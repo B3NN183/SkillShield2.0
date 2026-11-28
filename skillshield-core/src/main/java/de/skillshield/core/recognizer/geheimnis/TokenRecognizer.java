@@ -2,8 +2,6 @@ package de.skillshield.core.recognizer.geheimnis;
 
 import de.skillshield.core.model.Finding;
 import de.skillshield.core.recognizer.Recognizer;
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 
@@ -15,8 +13,12 @@ import java.util.Objects;
  *
  * <p>Stand T-7: Kontextwoerter, Schema-Formen und die Verbinder K1 bis K4 (Quelle {@code token-kontext}), dazu die
  * kontextfreien Formen JWT, PEM-Koerper und Praefix-Token (D-10, D-11; Quellen {@code token-jwt},
- * {@code token-pem}, {@code token-praefix}; Regeln im Javadoc von {@code TokenFormen}); die Kommandozeile
- * ({@code --token}, {@code --api-key}) folgt in T-8. Der Erkenner nutzt dieselben zwei Durchgaenge wie der
+ * {@code token-pem}, {@code token-praefix}; Regeln im Javadoc von {@code TokenFormen}). Seit T-8 kommt die
+ * Verbindungsregel dazu ({@code Verbindungsregel}, Quelle {@code token-kontext}): die Kommandozeile
+ * ({@code --token Wert}, {@code --api-key=Wert}, {@code --client-secret}, {@code --secret}, {@code --access-token},
+ * {@code --apikey}), die Azure-Schluessel einer Zeichenfolge ({@code AccountKey=Wert;}, {@code SharedAccessKey=Wert;})
+ * und Attributpaare ({@code key="ApiToken" value="Wert"}); ihre Kandidaten haben bei gleichem Bereich Vorrang
+ * ({@code --token=Wert} bleibt feldgleich). Der Erkenner nutzt dieselben zwei Durchgaenge wie der
  * {@link PasswortRecognizer}: erster Durchgang K1 und Zeilenumbruch ({@code KontextRegel}), zweiter Durchgang nur K2
  * bis K4 ({@code SchwacheVerbinder}); der zweite meldet nur, was keinen Kandidaten des ersten beruehrt.
  *
@@ -126,7 +128,19 @@ import java.util.Objects;
  * <li>Steht das Schema in Anfuehrungszeichen ({@code "Authorization": "Bearer Wert"}), bleibt das Schema-Wort
  * Klartext und der Wert ist der Fund, in jeder Laenge bis 4 096 Zeichen (Entscheidung 3 nach Pruefung T-6).</li>
  * <li>Ein Wert mit weniger als 16 Zeichen nach {@code Authorization: Basic} oder {@code Authorization: Token} bleibt
- * sichtbar, ebenso ein Schluessel in der Kommandozeile ({@code --token}; T-8).</li>
+ * sichtbar; die Kommandozeile ({@code --token Wert}) hat dagegen den vollen Wert-Test ohne diese Laenge (T-8).</li>
+ * <li>{@code AccountKey} (Azure, T-8) ist nur in einer Zeichenfolge mit zweitem Paar ({@code AccountName=a;
+ * AccountKey=Wert;}) erfasst, kein Stamm der Kontextregel: {@code AccountKey: Wert} bleibt sichtbar. Mit dem Stamm
+ * verlor der Zufallslauf in 18 von 120 000 Texten eine von T-7 geschuetzte Position (das Kontextwort als Wert
+ * verbraucht den naechsten Kontext). Test {@code bekannteGrenze_accountKeyOhneZweitesPaar_istKeinStamm_keinFund}
+ * ({@code VerbindungTest}); {@code Endpoint=sb://...} am Anfang uebernimmt der URL-Fund (G-4). Weitere Grenzen der
+ * Verbindungsregel stehen im Javadoc von {@link PasswortRecognizer}.</li>
+ * <li>Zweites Geheimnis hinter einem Platzhalter-Wert (T-8; Grenze, vom Nutzer angenommen, siehe architektur.md,
+ * Abnahme von T-8): {@code SharedAccessKey=<Platzhalter>;Pwd=;token=Wert} laesst den Token lesbar, weil hinter einem
+ * Platzhalter-Wert kein Kandidat entsteht und der Rest nicht neu gelesen wird (gemessen: alle betroffenen Zufallsfaelle
+ * haben einen Token-Schluessel). Test {@code bekannteGrenze_zweitesGeheimnisHinterPlatzhalterWert_bleibtLesbar}
+ * ({@code VerbindungTest}). Die Grenze "Laufzeit bei Extremeingaben" steht im Javadoc von
+ * {@link PasswortRecognizer}.</li>
  * </ul>
  *
  * <p><b>W6 hinter schwaecheren Verbindern (Entscheidung des Nutzers nach T-6, Durchlauf 2).</b> Hinter K2 bis K4 und
@@ -180,59 +194,6 @@ public final class TokenRecognizer implements Recognizer {
         if (formen.isEmpty()) {
             return kontext;
         }
-        return vereinige(text, kontext, formen);
-    }
-
-    /**
-     * Vereinigt zwei aufsteigende, je ueberlappungsfreie Listen: Kontext-Kandidaten bleiben feldgleich, ausser einer
-     * mit genau dem Bereich eines Formen-Kandidaten (er wird durch diesen ersetzt); ein Formen-Kandidat wird auf die
-     * Teile ausserhalb aller Kontext-Kandidaten zugeschnitten (ohne Kuerzung). Ein Durchlauf ueber beide Listen.
-     */
-    private static List<Finding> vereinige(String text, List<Finding> kontext, List<Finding> formen) {
-        boolean[] ersetzt = new boolean[kontext.size()];
-        List<Finding> neu = new ArrayList<>(formen.size());
-        int k = 0;
-        for (Finding form : formen) {
-            while (k < kontext.size() && kontext.get(k).end() <= form.start()) {
-                k++;
-            }
-            int ab = form.start();
-            int j = k;
-            boolean gleich = false;
-            while (j < kontext.size() && kontext.get(j).start() < form.end()) {
-                Finding kf = kontext.get(j);
-                if (kf.start() == form.start() && kf.end() == form.end()) {
-                    ersetzt[j] = true;
-                    gleich = true;
-                    break;
-                }
-                if (kf.start() > ab) {
-                    neu.add(stueck(text, form, ab, kf.start()));
-                }
-                ab = Math.max(ab, kf.end());
-                j++;
-            }
-            if (gleich) {
-                neu.add(form);
-            } else if (ab < form.end()) {
-                neu.add(stueck(text, form, ab, form.end()));
-            }
-        }
-        List<Finding> ergebnis = new ArrayList<>(kontext.size() + neu.size());
-        for (int i = 0; i < kontext.size(); i++) {
-            if (!ersetzt[i]) {
-                ergebnis.add(kontext.get(i));
-            }
-        }
-        ergebnis.addAll(neu);
-        ergebnis.sort(Comparator.comparingInt(Finding::start));
-        return List.copyOf(ergebnis);
-    }
-
-    private static Finding stueck(String text, Finding form, int von, int bis) {
-        if (von == form.start() && bis == form.end()) {
-            return form;
-        }
-        return new Finding(form.type(), text.substring(von, bis), von, bis, form.confidence(), form.source());
+        return Vereinigung.vereinige(text, kontext, formen);
     }
 }

@@ -180,7 +180,10 @@ class TokenFormenVergleichT6Test {
      */
     private static final Map<String, String> ERWARTET_MENGEN = Map.of(
             "Negativkorpus", "texte=372|t6=0|identisch=0|ersetzt=0|zusaetzlich=0|textMitUnterschied=0",
-            "Positivkorpus", "texte=199|t6=26|identisch=26|ersetzt=0|zusaetzlich=38|textMitUnterschied=38",
+            // Umgestellt durch geheimnisse-erkennung T-8: alt texte=199|t6=26|identisch=26 (mit den 27 Faellen von
+            // ODBC, ORACLE und KOMMANDOZEILE), neu texte=172|t6=22|identisch=22 (ohne sie, siehe
+            // PasswortVergleichT5Test.mengen()); zusaetzlich=38 und textMitUnterschied=38 bleiben.
+            "Positivkorpus", "texte=172|t6=22|identisch=22|ersetzt=0|zusaetzlich=38|textMitUnterschied=38",
             "Negativ-Generator", "texte=100000|t6=0|identisch=0|ersetzt=0|zusaetzlich=0|textMitUnterschied=0",
             "Verletzend-Generator", "texte=100000|t6=0|identisch=0|ersetzt=0|zusaetzlich=0|textMitUnterschied=0",
             "Positiv-Generator",
@@ -367,7 +370,9 @@ class TokenFormenVergleichT6Test {
     /** Gemessen am 27.11.2026; Positivkorpus: 38 Texte mit Form-Kandidat, 37 mit Unterschied (JWT in der URL nicht). */
     private static final Map<String, String> ERWARTET_SCANNER = Map.of(
             "Negativkorpus", "texte=372|mitForm=0|mitUnterschied=0",
-            "Positivkorpus", "texte=199|mitForm=38|mitUnterschied=37",
+            // Umgestellt durch geheimnisse-erkennung T-8: alt texte=199 (mit den 27 Faellen von ODBC, ORACLE und
+            // KOMMANDOZEILE), neu texte=172; mitForm=38 und mitUnterschied=37 bleiben.
+            "Positivkorpus", "texte=172|mitForm=38|mitUnterschied=37",
             "Negativ-Generator", "texte=100000|mitForm=0|mitUnterschied=0",
             "Verletzend-Generator", "texte=100000|mitForm=0|mitUnterschied=0",
             "Positiv-Generator", "texte=100000|mitForm=0|mitUnterschied=0",

@@ -1010,3 +1010,35 @@ security bleibt bestehen und ist vom Nutzer angenommen. Festzuhalten (nur Tests 
 
 `SynthetischeGeheimnisse`: Die Anforderung definiert nur `P1`, `P2`, `P3`, `P6` und `P7`; „P1 bis P7“ in Kap. 6.2
 ist ungenau.
+
+### Nachtrag zu T-8: Attributpaare (Entscheidung der Hauptsitzung, 28.11.2026)
+
+Die Form `key="…Password|Token…" value="…"` (Schlüssel/Wert-Attribute) war nach T-4 (Entscheidung 6) für T-5
+vorgesehen und ist mit „T-5 verkleinert“ entfallen. Die Hauptsitzung hat sie mit dem Auftrag zu T-8 unter Bedingung
+freigegeben: Aufnahme nur bei vollständig grünem Prüfstand und ohne neue Fehlalarm-Klasse, sonst Grenze mit Test.
+Messung des engineers (Durchlauf 1): Prüfstand unverändert grün (Negativkorpus 0, Grenzfälle 0, Generatoren 100 %),
+0 Fehlalarme in der Stichprobe `verbindung-stichprobe.txt` (u. a. `PasswordPolicy`, `ResetPasswordUrl`,
+`ForgotPassword`, leere und `${…}`-Werte), im Zufallslauf 12 277 zusätzliche Kandidaten der Art „attribut“, 0
+freigewordene Wertzeichen gegenüber T-7. Die Form ist damit Teil von T-8 (Klasse `Verbindungsregel`, Quelle
+`passwort-verbindung`); andere Anordnungen (`value` vor `key`, weitere Attribute dazwischen) bleiben Grenze mit Test.
+Der Stamm `accountkey` (Punkt 5 der Entscheidungen nach T-6, Durchlauf 1) ist nicht aufgenommen: Mit ihm verloren
+18 von 120 000 Zufallstexten eine von T-7 geschützte Position. `AccountKey`/`SharedAccessKey` sind stattdessen
+Schlüssel der ODBC-Regel; ohne zweites Paar Grenze mit Test.
+
+### Abnahme von T-8 mit Grenzen (Entscheidung des Nutzers, 28.11.2026)
+
+Nach Durchlauf 3: reviewer PASS, security FAIL (mittel). Der Nutzer hat auf Rückfrage entschieden, T-8 **ohne
+weiteren Engineer-Durchlauf an der Produktlogik** abzunehmen und beide Punkte als Grenze festzuhalten. Das FAIL von
+security bleibt bestehen und ist vom Nutzer angenommen. Festzuhalten (nur Tests und Javadoc):
+1. **Grenze (security, mittel): zweites Geheimnis hinter einem Platzhalter-Wert.** Beginnt ein ODBC-Wert mit einem
+   Platzhalter- oder Maskenzeichen (`${…}`, `<…>`, `%…%`, `[…]`, `{…}`), erzeugt die Kontextregel keinen Kandidaten
+   und liest den Rest hinter dem `;` nicht neu. Ein zweites Geheimnis in derselben Zeichenfolge bleibt dann lesbar,
+   z. B. `Password=${DB_PW};CertificatePassword=<P>`, `Pwd=[PW];SslPassword=<P>`,
+   `SharedAccessKey=<Platzhalter>;Pwd=;token=<T>`. Gegenüber T-7 ein Schutzverlust in einem Teil der Fälle (security,
+   Zufallslauf Seed 2: 36 von 150 000 Texten, alle Token-Schlüssel). Behebung (nicht umgesetzt): bei einem
+   ausgenommenen ODBC-Schlüssel ab `behaltBis` bzw. Wertende weitersuchen, auch ohne Kandidaten.
+2. **Grenze (security, niedrig; AK-46): Laufzeit bei Extremeingaben.** Das Neulesen des Rests ist O(n·Wortlänge) mit
+   Wortlänge bis 4 096. Gemessen (security, 1 Mio. Zeichen, Wörter mit etwa 4 000 Zeichen und vielen kurzen
+   `Pwd=…;`-Paaren): 1,6–4,7 s je Scan, über der AK-46-Grenze von 2 s. Gewöhnliche Tickets und die Grenzlast-Bausteine
+   des Prüfstands sind nicht betroffen. Behebung (nicht umgesetzt): Neulesen auf den Abschnitt bis zum nächsten `;`
+   begrenzen oder den Wort-Scan je Wort nur einmal ausführen. Für T-9 vorgemerkt: erneut bewerten.

@@ -1000,6 +1000,61 @@ class KlartextFreiheitTest {
         assertAusgabeKlartextfrei("Token-Formen-Test", ausgabe);
     }
 
+    /**
+     * geheimnisse-erkennung T-8 (AK-42): Die Verbindungsregel (ODBC/ADO, Oracle-Form, Kommandozeile, Attributpaar) und
+     * ihre Einbindung in beide Erkenner. Die Werte tragen den Marker; er steht in keinem Fund, keiner Fundliste,
+     * keinem pseudonymisierten Text, keinem Mapping und keiner Ausnahme ausser im Eingabetext und in der
+     * Rueckuebersetzung des Originals.
+     */
+    @Test
+    void verbindungsregel_keinMarkerInFundenAusnahmenUndAusgabe() {
+        String wert = "AbcdMarker7Efgh";
+        String token = "AbcdMarkerEfghIjkl7Mnop";
+        List<String> texte = List.of("Server=Beispiel;Uid=u;Pwd=" + wert + ";Database=Demo",
+                "Server=Beispiel;Password='" + wert + "';x=1", "Server=Beispiel;PWD={" + wert + "}",
+                "Server=Beispiel;Pwd=" + wert + " mit Leerzeichen;x=1", "Server=Beispiel;AccountKey=" + token + ";x=1",
+                "Endpoint=sb://example.invalid/;SharedAccessKey=" + token + ";x=1", "jdbc:oracle:thin:scott/" + wert
+                        + "@dbsrv-ora01:1521/dienst", "sqlplus -S scott/" + wert + "@ORCL",
+                "sqlplus scott/" + wert + "@orcl.kv-beispiel.example", "CONNECT scott/" + wert + "@ORCL",
+                "--password=" + wert, "--password " + wert, "--passwd=" + wert, "tool --pass " + wert + " --verbose",
+                "--client-secret=" + token, "--token " + token, "--api-key=" + token,
+                "<add key=\"DbPassword\" value=\"" + wert + "\" />", "<property name=\"password\" value=\"" + wert
+                        + "\"/>", "<add key=\"ApiToken\" value=\"" + token + "\" />");
+        Ausgabe ausgabe = erfasse(() -> {
+            int gefunden = 0;
+            for (int i = 0; i < texte.size(); i++) {
+                String text = texte.get(i);
+                assertTrue(findeMarker(text).isPresent(), "Suchfunktion findet den Marker im Eingabetext " + i);
+                for (Recognizer erkenner : List.of(new PasswortRecognizer(), new TokenRecognizer())) {
+                    List<Finding> kandidaten = erkenner.detect(text);
+                    gefunden += kandidaten.size();
+                    assertToStringKlartextfrei("Verbindungs-Kandidaten " + i, kandidaten);
+                    for (Finding f : kandidaten) {
+                        assertToStringKlartextfrei("Finding.toString Verbindungs-Kandidat " + i, f);
+                        assertToStringKlartextfrei("Finding.source Verbindungs-Kandidat " + i, f.source());
+                        assertToStringKlartextfrei("FindingType Verbindungs-Kandidat " + i, f.type());
+                    }
+                }
+                List<Finding> funde = TextScanner.standard().scan(text);
+                assertToStringKlartextfrei("Liste der Funde Verbindungs-Text " + i, funde);
+                PseudonymizationResult pseudo = PSEUDONYMIZER.pseudonymize(text, funde);
+                assertToStringKlartextfrei("PseudonymizationResult Verbindungs-Text " + i, pseudo);
+                assertToStringKlartextfrei("PlaceholderMapping Verbindungs-Text " + i, pseudo.mapping());
+                ReidentificationResult zurueck = REIDENTIFIER.restore(pseudo.text(), pseudo.mapping());
+                assertTrue(text.equals(zurueck.text()), "Roundtrip Verbindungs-Text " + i);
+                assertToStringKlartextfrei("ReidentificationResult Verbindungs-Text " + i, zurueck);
+                assertTrue(findeMarker(pseudo.text()).isEmpty(), "Marker im pseudonymisierten Text " + i);
+            }
+            assertTrue(gefunden >= texte.size(), "der Test trifft die Regel zu selten: " + gefunden);
+            for (Recognizer erkenner : List.of(new PasswortRecognizer(), new TokenRecognizer())) {
+                NullPointerException npe = assertThrows(NullPointerException.class, () -> erkenner.detect(null));
+                assertKlartextfrei("Erkenner.detect(null) mit Verbindungsregel", npe);
+                assertEquals("text", npe.getMessage());
+            }
+        });
+        assertAusgabeKlartextfrei("Verbindungsregel-Test", ausgabe);
+    }
+
     @Test
     void selbsttest_kvMarkerUndIhreErstenSechsZiffernWerdenGefunden() {
         assertTrue(findeMarker("x " + LANR_MARKER + " y").isPresent(), "LANR voll");

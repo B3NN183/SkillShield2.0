@@ -37,8 +37,8 @@ import org.junit.jupiter.params.provider.MethodSource;
  *
  * <p>Stand T-7: die Kontextregel mit K1, Umbruch und K2 bis K4 (zwei Durchgaenge) fuer Passwort und Token, dazu
  * {@code Bearer}, {@code Authorization} und {@code API Key}, und die kontextfreien Formen JWT, PEM-Koerper und
- * Praefix-Token. Die Faelle fuer ODBC, Oracle und Kommandozeile folgen mit T-8. Die Texte entstehen zur Laufzeit;
- * keine Meldung nennt Text oder Wert.
+ * Praefix-Token. Stand T-8: dazu die Verbindungsregel (ODBC, Oracle, Kommandozeile, Attributpaare). Die Texte
+ * entstehen zur Laufzeit; keine Meldung nennt Text oder Wert.
  */
 class GeheimnisGrenzlastTest {
 
@@ -453,6 +453,80 @@ class GeheimnisGrenzlastTest {
         long tGross = minNanos(erkenner, gross, 5, 6);
         assertTrue(tGross < 10L * Math.max(tKlein, 1_000_000L),
                 "Zeit waechst zu stark bei " + name + ": " + tKlein + " ns gegen " + tGross + " ns");
+    }
+
+    // ------------------------------------------------------------------ Verbindungsregel (T-8)
+
+    /**
+     * Faelle fuer ODBC/ADO, Oracle-Form, Kommandozeile und Attributpaare (T-8; AK-46): Je Fall die erwartete Zahl der
+     * PASSWORT-Funde und der TOKEN-Funde nach der Formel (Zahl der Bausteine k = {@code anzahl(baustein)}).
+     * {@code Server=a;Pwd=} wiederholt: der Wert hinter jedem {@code Pwd=} ist das folgende {@code Server=a}, nur der
+     * letzte Schluessel hat keinen Wert (k - 1 Funde). {@code Server=a;Pwd=' } (mit Leerzeichen hinter dem
+     * Anfuehrungszeichen, damit das Schlusszeichen einen Wert beenden darf) wiederholt: Jeder zweite Schluessel (ab
+     * dem ersten) schliesst sein Anfuehrungszeichen im naechsten Baustein, der Inhalt enthaelt den dazwischen
+     * liegenden Schluessel (floor(k / 2) Funde).
+     */
+    static Stream<Arguments> verbindungFaelle() {
+        String odbcWert = "Server=a;Pwd=" + P1 + ";";
+        String odbcToken = "Server=a;AccountKey=" + T + ";";
+        String oracle = "sqlplus scott/" + P3 + "@ORCL ";
+        String kommando = "--password=" + P1 + " ";
+        String kommandoLeer = "--token " + T + " ";
+        String attribut = "<add key=\"Password\" value=\"" + P1 + "\" /> ";
+        // Leerzeichen hinter dem Anfuehrungszeichen: Das Schlusszeichen darf einen Wert beenden
+        String kette = "Server=a;Pwd=' ";
+        return Stream.of(
+                Arguments.of("Server=a;Pwd= wiederholt", wiederholt("Server=a;Pwd="), anzahl("Server=a;Pwd=") - 1, 0),
+                Arguments.of("Server=a;Pwd=Wert; wiederholt", wiederholt(odbcWert), anzahl(odbcWert), 0),
+                // Bewusst kein Fall mit Woertern von etwa 4 000 Zeichen und vielen kurzen Pwd=...;-Paaren: Das ist
+                // die vom Nutzer angenommene Grenze "Laufzeit bei Extremeingaben" (architektur.md, Abnahme von T-8), 1,6 bis
+                // 4,7 s je Scan.
+                Arguments.of("Server=a;AccountKey=Wert; wiederholt", wiederholt(odbcToken), 0, anzahl(odbcToken)),
+                Arguments.of("Server=a;Pwd=' wiederholt", wiederholt(kette), anzahl(kette) / 2, 0),
+                Arguments.of("jdbc:oracle:thin: wiederholt", wiederholt("jdbc:oracle:thin:"), 0, 0),
+                Arguments.of("sqlplus scott/Wert@ORCL wiederholt", wiederholt(oracle), anzahl(oracle), 0),
+                Arguments.of("sqlplus -a -b wiederholt", wiederholt("sqlplus -a -b "), 0, 0),
+                Arguments.of("sqlplus scott/ wiederholt", wiederholt("sqlplus scott/"), 0, 0),
+                Arguments.of("--password wiederholt", wiederholt("--password "), 0, 0),
+                Arguments.of("--password=Wert wiederholt", wiederholt(kommando), anzahl(kommando), 0),
+                Arguments.of("--token Wert wiederholt", wiederholt(kommandoLeer), 0, anzahl(kommandoLeer)),
+                Arguments.of("--password= ohne Wert wiederholt", wiederholt("--password="), 0, 0),
+                Arguments.of("key=\"Password\" value=\" wiederholt", wiederholt("key=\"Password\" value=\""), 0, 0),
+                Arguments.of("<add key=\"Password\" value=\"Wert\" /> wiederholt", wiederholt(attribut),
+                        anzahl(attribut), 0),
+                Arguments.of("ein ODBC-Wert von einer Million Zeichen", "Server=a;Pwd=" + "a1".repeat(500_000), 0, 0),
+                Arguments.of("ein Wort von einer Million Zeichen hinter --password ",
+                        "--password " + "a1".repeat(500_000), 0, 0),
+                Arguments.of("ein Oracle-Passwort von einer Million Zeichen",
+                        "sqlplus scott/" + "a1".repeat(500_000) + "@ORCL", 0, 0));
+    }
+
+    @ParameterizedTest(name = "[{index}] {0}")
+    @MethodSource("verbindungFaelle")
+    void ak46_verbindungsregel_eineMillionZeichen_dreiSchritteJeUnterZweiSekundenMitExakterFundzahl(String name,
+            String text, int passwoerter, int tokens) {
+        pruefe(name, text, passwoerter, tokens);
+    }
+
+    /** Wie oben fuer die Verbindungsregel (T-8): Bausteine fuer jeden Zweig, beide Erkenner. */
+    @Test
+    void ak46_verbindungsregel_vervierfachterText_zeitWaechstDeutlichSchwaecherAlsQuadratisch() {
+        List<String> bausteine = List.of("Server=a;Pwd=", "Server=a;Pwd=" + P1 + ";", "Server=a;Pwd='",
+                "Server=a;Pwd={", "Server=a;Pwd=a b c ", "Server=a; Password = ", "Pwd=Pwd=Pwd=", "x=1;y=2;Pwd=;",
+                "\"Server=a;Pwd=" + P1 + "\" ", "Server=a;AccountKey=" + T + ";", "Server=a;SharedAccessKey=",
+                "jdbc:oracle:thin:", "jdbc:oracle:thin:scott/", "sqlplus ", "sqlplus -a -b ", "sqlplus scott/",
+                "sqlplus scott/" + P3 + "@", "sqlplus scott/" + P3 + "@ORCL ", "connect conn expdp ", "--password ",
+                "--password=", "--password=" + P1 + " ", "--token " + T + " ", "--", "---password ",
+                "key=\"Password\" value=\"", "<add key=\"Password\" value=\"" + P1 + "\" /> ", "key=\"", "name=\"x",
+                "\"Pwd=x\" ", "x=1;Pwd=y Pwd=y ", "x=1;Pwd=a;Pwd=b;", "SQL> connect ", "connect scott/\"", "\"conn ",
+                "key=\"Token\" value=\"" + T + "\" ");
+        for (Recognizer erkenner : List.of(new PasswortRecognizer(), new TokenRecognizer())) {
+            for (String baustein : bausteine) {
+                pruefeFaktor(erkenner, baustein.repeat(250_000 / baustein.length() + 1),
+                        baustein.repeat(1_000_000 / baustein.length() + 1),
+                        "Baustein der Laenge " + baustein.length());
+            }
+        }
     }
 
     @Test

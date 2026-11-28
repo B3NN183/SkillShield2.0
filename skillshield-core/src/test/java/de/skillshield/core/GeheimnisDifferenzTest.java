@@ -241,7 +241,11 @@ class GeheimnisDifferenzTest {
         // Umgestellt durch geheimnisse-erkennung T-7: alt texte=134, funde=22; neu texte=172 (dazu die 38 Faelle von
         // JWT, PEM und PRAEFIX), funde=25 (die Bestandsfunde der Faelle mit URL und mit Pfad-Zeile im PEM-Koerper);
         // die Gleichheit der zusaetzlichen Funde mit den erwarteten bleibt.
-        assertEquals("Positivkorpus aktiv|texte=172|funde=25|zusaetzlich=" + erwartetAktiv, a.kurz());
+        // Umgestellt durch geheimnisse-erkennung T-8: alt texte=172, funde=25; neu texte=199 (dazu die 27 Faelle von
+        // ODBC, ORACLE und KOMMANDOZEILE; alle 16 Kategorien sind aktiv), funde=29 (dazu die vier Bestandsfunde der
+        // Faelle mit Punkt im Ziel der Oracle-Form und der URL im Kommandozeilen-Fall); die Gleichheit der
+        // zusaetzlichen Funde mit den erwarteten bleibt.
+        assertEquals("Positivkorpus aktiv|texte=199|funde=29|zusaetzlich=" + erwartetAktiv, a.kurz());
         Messung i = vergleiche("Positivkorpus inaktiv", inaktiv, TextScannerStandGeheimnis.ALT,
                 TextScanner.standard());
         assertEquals(List.of(), i.verstoesse());
@@ -261,7 +265,11 @@ class GeheimnisDifferenzTest {
         // Umgestellt durch geheimnisse-erkennung T-7: alt texte=65, funde=7, zusaetzlich=10; neu texte=27 (die 38
         // Faelle von JWT, PEM und PRAEFIX sind jetzt aktiv und stehen oben), funde=4 (die drei Bestandsfunde dieser
         // Faelle stehen jetzt im aktiven Teil), zusaetzlich=10 bleibt (ODBC und Kommandozeile, aendert sich mit T-8).
-        assertEquals("Positivkorpus inaktiv|texte=27|funde=4|zusaetzlich=10", i.kurz());
+        // Umgestellt durch geheimnisse-erkennung T-8: alt texte=27, funde=4, zusaetzlich=10 (sechs vorgezogene
+        // PASSWORT-Funde und vier vorgezogene TOKEN-Funde der Kontextregel bei ODBC und Kommandozeile); neu texte=0,
+        // funde=0, zusaetzlich=0, weil alle 16 Kategorien aktiv sind. Die zehn vorgezogenen Funde stehen jetzt mit
+        // den erwarteten Funden dieser Faelle (Quelle passwort-verbindung bzw. token-kontext) im aktiven Teil.
+        assertEquals("Positivkorpus inaktiv|texte=0|funde=0|zusaetzlich=0", i.kurz());
     }
 
     /**

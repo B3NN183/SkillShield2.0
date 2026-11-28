@@ -1,0 +1,205 @@
+# Fehlalarm-Stichprobe der Verbindungsregel (geheimnisse-erkennung T-8). Alle Zeilen enthalten kein Geheimnis;
+# der Scan darf in keiner Zeile einen PASSWORT- oder TOKEN-Fund liefern. Eingefroren: Bei einem Treffer wird die
+# Regel geaendert, nicht diese Datei. Zeilen nach LF, UTF-8 ohne BOM; \n steht fuer einen Zeilenumbruch.
+# Kategorie: ODBC_PLATZHALTER
+Server=db01;Database=Demo;User Id=svc_x;Password=<Passwort>;
+Server=db01;Uid=svc_x;Pwd=<password>;Database=Demo
+Driver={ODBC Driver 17 for SQL Server};Server=tcp:db01,1433;Database=Demo;Uid=svc_x;Pwd=***;
+Data Source=db01;Initial Catalog=Demo;User Id=svc_x;Password=${DB_PASS};
+Server=db01;User Id=svc_x;Password=%PASSWORD%;
+Server=db01;Database=Demo;Uid=svc_x;Pwd=xxxxxxxx;
+Server=db01;Database=Demo;Password=;
+Password=;Server=db01;Database=Demo
+Server=db01;Database=Demo;User Id=svc_x;Password={{ vault_db_password }};
+Server=db01;Database=Demo;User Id=svc_x;Password=[[PASSWORT_1]];
+Server=db01;Database=Demo;User Id=svc_x;Password=$(DB_PASS);
+Server=db01;Database=Demo;Uid=svc_x;Pwd=<geheim>;
+Server=db01;Database=Demo;Uid=svc_x;Password=******;
+Server=db01;Database=Demo;Uid=svc_x;Pwd=<Kennwort des Dienstkontos>;
+Server=db01;Database=Demo;Uid=svc_x;Pwd={{ db_pwd }}
+Server=db01;Database=Demo;Uid=svc_x;Pwd=${env:DB_PWD};
+Server=db01;Database=Demo;Uid=svc_x;Pwd=%DB_PWD%;Encrypt=yes;
+Server=db01;Database=Demo;Uid=svc_x;Pwd=[entfernt];
+Server=db01;Database=Demo;Uid=svc_x;Pwd=<hier eintragen>;Timeout=30
+Server=db01;Database=Demo;Uid=svc_x;Pwd=
+Server=db01;Database=Demo;Uid=svc_x;Pwd=;Timeout=30;
+Server=db01;Database=Demo;Trusted_Connection=yes;
+Integrated Security=SSPI;Data Source=db01;Initial Catalog=Demo;
+Server=db01;Database=Demo;Authentication=ActiveDirectoryIntegrated;
+Beispiel: Server=meinserver;Database=meinedb;Uid=meinuser;Pwd=<meinkennwort>;
+Setzen Sie Pwd=<Kennwort> in der Verbindungszeichenfolge und starten Sie den Dienst neu.
+Die Zeichenfolge enthaelt Server, Database, Uid und Pwd.
+Im Feld Pwd steht das Kennwort des Dienstkontos, es wird nicht protokolliert.
+Password=geheim
+Password=changeme
+Password=required
+Pwd=Passwort
+Server=db01;Pwd
+Server=db01;Password
+Server=db01 Password=
+# Kategorie: AZURE_PLATZHALTER
+DefaultEndpointsProtocol=https;AccountName=demo;AccountKey=<key>;EndpointSuffix=core.windows.net
+DefaultEndpointsProtocol=https;AccountName=demo;AccountKey=***;EndpointSuffix=core.windows.net
+DefaultEndpointsProtocol=https;AccountName=demo;AccountKey=${STORAGE_KEY};EndpointSuffix=core.windows.net
+Endpoint=sb://example.invalid/;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=<key>
+Endpoint=sb://example.invalid/;SharedAccessKeyName=send;SharedAccessKey=${SB_KEY}
+Endpoint=sb://example.invalid/;SharedAccessKeyName=send;SharedAccessKey=xxxxxxxxxxxxxxxx
+Der Parameter AccountKey enthaelt den Speicherschluessel des Kontos.
+SharedAccessKeyName bezeichnet die Richtlinie, nicht den Schluessel.
+AccountKey: siehe Tresor
+AccountKey=<key>
+# Kategorie: KOMMANDOZEILE_ANDERE_BEDEUTUNG
+docker run -p 8080:80 nginx
+docker run -d -p 5432:5432 --name db01 postgres
+docker run --rm -p 192.0.2.10:8443:443 app
+mkdir -p /opt/app/logs
+cp -p quelle.txt ziel.txt
+ssh -p 22 svc_x@host.example
+scp -P 2222 datei.txt svc_x@host.example:/tmp
+mysql -h db01 -P 3306 -u svc_x demo
+mysql -h db01 -u svc_x -p
+psql -h db01 -p 5432 -U svc_x demo
+sqlplus /nolog
+sqlplus / as sysdba
+sqlplus -S /nolog
+sqlplus -S / as sysdba
+sqlplus -L -S /nolog
+connect / as sysdba
+conn /nolog
+expdp system directory=dump_dir dumpfile=a.dmp
+curl -u svc_x https://example.invalid/api
+curl -H "Accept: application/json" https://example.invalid/api
+sshpass -f pwfile ssh svc_x@host.example
+htpasswd -c /etc/apache2/.htpasswd svc_x
+net use Z: \\srv\freigabe /persistent:no
+ls -p /opt/app
+tool -p 8080
+tool --port 8080 --host db01
+# Kategorie: KOMMANDOZEILE_OPTIONEN
+tool --password-file /etc/app/pw
+tool --password-file=/etc/app/pw
+tool --password-stdin
+docker login --username svc_x --password-stdin
+tool --passwordless
+tool --passphrase-file /etc/app/phrase
+tool --no-password
+tool --token-file /var/run/secrets/token
+tool --token-url https://example.invalid/token
+tool --tokenizer simple
+tool --secret-name db-pass
+tool --secret-file /etc/app/secret
+tool --api-key-file /etc/app/key
+tool --access-token-lifetime 3600
+tool --pass-through
+tool --password
+tool --password=
+tool --password -v
+tool --password --verbose
+tool --pwd
+tool --token
+tool --secret
+tool --api-key
+Verwenden Sie --password nur zusammen mit --user.
+Die Option --token erwartet ein Zugriffstoken.
+Die Option --password uebergibt das Kennwort an den Dienst.
+Mit --api-key wird der Schluessel uebergeben.
+Usage: tool --password <Passwort> --user <Benutzer>
+Usage: tool --token <token> --url <url>
+tool --password=<Passwort>
+tool --password=${DB_PASS}
+tool --password=%DB_PASS%
+tool --password=***
+tool --password=xxxxxx
+tool --password $DB_PASS
+tool --password "${DB_PASS}"
+tool --password '$DB_PASS'
+tool --password $(cat /etc/app/pw)
+tool --token=${TOKEN}
+tool --token $TOKEN
+tool --token <token>
+tool --api-key=<key>
+tool --api-key ${API_KEY}
+tool --secret=xxxxxxxx
+tool --client-secret=<secret>
+tool --client-secret=${CLIENT_SECRET}
+tool --password prompt
+tool --password stdin
+tool --token expired
+tool --token missing
+tool --secret none
+tool --pass through
+tool --pass ask
+# Kategorie: ORACLE_ANDERE
+jdbc:oracle:thin:@dbsrv-ora01:1521/dienst
+jdbc:oracle:thin:@//dbsrv-ora01:1521/dienst
+jdbc:oracle:oci:@dbsrv-ora01
+sqlplus scott@ORCL
+sqlplus scott
+sqlplus -S scott
+Aufruf: sqlplus benutzer/<passwort>@ziel
+Aufruf: sqlplus <benutzer>/<passwort>@<ziel>
+Aufruf: sqlplus benutzer/***@ziel
+Aufruf: sqlplus benutzer/xxxxxx@ziel
+pfad/name@host
+scott/pw@ORCL
+Datei: konfig/name@version
+connect scott
+connect to db01
+Bitte connect und conn nicht mit Benutzername und Kennwort in der Kommandozeile verwenden.
+Wir verbinden uns mit sqlplus und fragen das Kennwort interaktiv ab.
+Bitte connect mit/"Admin"@Team abstimmen.
+Wir connect Vertrieb/"Q4 Planung"@Montag
+Wir nutzen conn A/"B"@C nicht mehr.
+# Kategorie: KONFIGURATION_OHNE_WERT
+password=
+password: ""
+password: ''
+db.password=${DB_PASSWORD}
+spring.datasource.password=${DB_PASS:}
+export DB_PASSWORD=
+export DB_PASSWORD=$DB_PASSWORD
+export TOKEN=$TOKEN
+secret: ${SECRET}
+<add key="DbPassword" value="" />
+<add key="DbPassword" value="${DB_PASS}" />
+<add key="ApiToken" value="${TOKEN}" />
+<add key="ApiSecret" value="<secret>" />
+<add key="PasswordPolicy" value="Mindestens 12 Zeichen" />
+<add key="PasswordMinLength" value="12" />
+<add key="PasswordExpiryDays" value="90" />
+<add key="TokenLifetime" value="3600" />
+<add key="TokenUrl" value="https://example.invalid/token" />
+<add key="ResetPasswordUrl" value="https://example.invalid/reset" />
+<add key="ForgotPassword" value="Passwort vergessen?" />
+<add key="ChangePassword" value="Kennwort aendern" />
+<add key="PasswordHint" value="Name des ersten Haustiers" />
+<property name="password" value="" />
+<property name="password" value="${db.password}" />
+<property name="passwordEncoder" value="bcrypt" />
+<property name="tokenService" value="tokenService" />
+<add name="DbPassword" connectionString="Server=db01;Database=Demo;Trusted_Connection=yes" />
+<add name="Default" connectionString="Server=db01;Database=Demo;User Id=svc_x;Password=<Passwort>" />
+<add name="Default" connectionString="Server=db01;Database=Demo;User Id=svc_x;Password=${DB_PASS}" providerName="x" />
+"ConnectionStrings": { "Default": "Server=db01;Database=Demo;User Id=svc_x;Password=<Passwort>" }
+"ConnectionStrings": { "Default": "Server=db01;Database=Demo;User Id=svc_x;Password=${DB_PASS}" }
+<password>${db.password}</password>
+<password></password>
+key="Password"
+name="password"
+<add key="Password" />
+# Kategorie: TABELLE_UND_DOKU
+| Schluessel | Bedeutung |
+| Pwd | Kennwort des Dienstkontos |
+| Password | siehe Tresor |
+| Server | Name des Datenbankservers |
+| --password | Kennwort, nur ueber stdin |
+| --token | Zugriffstoken des Dienstes |
+Die Verbindungszeichenfolge besteht aus Paaren wie Server=db01 und Database=Demo, getrennt durch Semikolon.
+Das Kennwort steht nie in der Zeichenfolge, sondern wird zur Laufzeit aus dem Tresor gelesen.
+Ticket: Verbindungszeichenfolge im Dienst ABR_Export angepasst, Kennwort bleibt im Tresor.
+Bitte die Zeichenfolge Server=db01;Database=Demo;Uid=svc_x pruefen und das Kennwort separat erfragen.
+Aenderung CHG0012345: Zeichenfolge des Dienstes auf Version 4.2 umgestellt.
+Konfiguration: connectionTimeout=30; commandTimeout=60; retries=3
+Optionen: timeout=30; retries=3; verbose=true
+Server=db01;Port=1433;Database=Demo;Application Name=ArvisPro;Encrypt=yes
+Name=Wert;Name2=Wert2

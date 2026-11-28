@@ -37,8 +37,10 @@ import org.junit.jupiter.api.Test;
  * {@code bekannteGrenze...}, der festhaelt, was der Erkenner absichtlich nicht oder anders tut. Stand T-5: G-1, G-2,
  * G-7, G-8, G-9, G-10, G-12, G-13, G-14, G-18, G-19, G-20 sowie die Grenzen der Auszeichnung (Entscheidung 6), des
  * ISO-Zeitstempels (D-8 W3 (e)), der Fachbegriffe hinter K2, der entfallenen Verbinderformen und die zwei offenen
- * Punkte aus T-4 (Rueckstrich vor dem Begrenzer, leerer Wert in kompaktem JSON). Die uebrigen Grenzen gehoeren zu
- * spaeteren Tasks (Tokens, Verbindungszeichenfolgen) oder zur Oberflaeche.
+ * Punkte aus T-4 (Rueckstrich vor dem Begrenzer, leerer Wert in kompaktem JSON). Stand T-8: dazu G-5, G-6 und die
+ * Grenzen der Verbindungsregel (ODBC-Wert bis zum Zeilenende, Wert ueber 256 Zeichen, Wert in der naechsten Zeile,
+ * Attributpaare, G-20 hinter einem Schluessel). Die uebrigen Grenzen gehoeren zu spaeteren Tasks oder zur
+ * Oberflaeche.
  *
  * <p>Meldungen nennen nur Fall-Nummern und Zahlen, nie einen Text oder Wert (Plan Kapitel 6.1).
  */
@@ -346,7 +348,9 @@ class PasswortGrenzenTest {
         ungeschuetztWieT4("is mit Doppelpunkt", "password is: " + P1);
         ungeschuetztWieT4("Gedankenstrich", "Passwort - " + P1);
         ungeschuetztWieT4("Pfeil ->", "Passwort -> " + P1);
-        ungeschuetztWieT4("Attributpaar", "<add key=\"DbPassword\" value=\"" + P1 + "\" />");
+        // Umgestellt durch geheimnisse-erkennung T-8: alt "Attributpaar" ({@code key="DbPassword" value="..."}) bleibt
+        // ungeschuetzt wie in T-4; neu erfasst die Verbindungsregel das Attributpaar (VerbindungTest,
+        // attributpaar_keyUndNameMitPasswortOderTokenName_einFundUeberDenWert); die uebrigen Formen bleiben.
         ungeschuetztWieT4("mehr als drei Woerter nach fuer K2",
                 "Passwort " + FUER + " den alten Benutzer svc_x ist " + P1);
         ungeschuetztWieT4("mehr als drei Woerter nach fuer K3",
@@ -448,5 +452,101 @@ class PasswortGrenzenTest {
         String antwort = "Bitte setzen Sie [[PASSWORT_1]] neu.";
         String zurueck = new Reidentifier().restore(antwort, p.mapping()).text();
         assertTrue(("Bitte setzen Sie " + P3 + " neu.").equals(zurueck), "G-12 Passwort steht wieder im Text");
+    }
+
+    // ------------------------------------------------------------------ G-5, G-6, Verbindungsregel (T-8)
+
+    private static final String AT = "@";
+
+    @Test
+    void bekannteGrenze_g5_nichtErfassteAufrufformen_keinFund() {
+        keinFund("sshpass -p", "sshpass -p " + P1 + " ssh svc_x" + AT + "host.example");
+        keinFund("mysql -pWert", "mysql -u root -p" + P1);
+        keinFund("-p Wert", "tool -p " + P1);
+        keinFund("curl -u", "curl -u svc_x:" + P1 + " https://example.invalid/api");
+        keinFund("net use", "net use Z: \\\\srv\\freigabe /user:svc_x " + P1);
+        keinFund("Benutzer:Passwort@Host ohne Schema", "svc_x:" + P1 + AT + "host.example");
+        keinFund("positionell", "tool svc_x " + P1);
+        keinFund("sqlldr userid=", "sqlldr userid=scott/" + P3 + AT + "ORCL control=a.ctl");
+        keinFund("Oracle in Anfuehrungszeichen", "sqlplus \"scott/" + P3 + AT + "ORCL\"");
+    }
+
+    @Test
+    void bekannteGrenze_g6_oracleFormMitPunktImZiel_derBestehendeEmailFundDecktDasPasswort() {
+        String[] texte = {"jdbc:oracle:thin:scott/" + P3 + AT + "dbsrv-ora01.kvbsp.local:1521/ABRPROD",
+            "sqlplus scott/" + P3 + AT + "orcl.kvbsp.local",
+            "sqlplus scott/" + P3 + AT + "dbsrv-ora01.kvbsp.local:1521/ABRPROD"};
+        for (int i = 0; i < texte.length; i++) {
+            List<Finding> funde = STANDARD.scan(texte[i]);
+            assertEquals(TextScannerStandGeheimnis.ALT.scan(texte[i]), funde, "G-6 wie vor dem Feature " + i);
+            assertEquals(1, funde.size(), "G-6 Zahl " + i);
+            assertEquals("EMAIL", funde.get(0).type().name(), "G-6 Typ " + i);
+            assertEquals(List.of(), passwoerter(texte[i]), "G-6 kein PASSWORT-Fund " + i);
+            PseudonymizationResult p = new Pseudonymizer().pseudonymize(texte[i], funde);
+            assertTrue(!p.text().contains(P3), "G-6 Passwort nicht im Klartext " + i);
+        }
+    }
+
+    @Test
+    void bekannteGrenze_g5_oracleUndKommandozeile_passwortMitSchraegstrichOderAtUndZweiLeerzeichen() {
+        // Passwort mit / ohne Anfuehrungszeichen: nicht erkannt (der Benutzername/Passwort-Trenner ist mehrdeutig)
+        keinFund("Passwort mit Schraegstrich", "sqlplus scott/ab/c1x" + AT + "ORCL");
+        // Passwort mit @ ohne Anfuehrungszeichen: nur der Teil bis zum ersten @ ist geschuetzt, der Rest bleibt
+        List<Finding> funde = passwoerter("sqlplus scott/ab1" + AT + "c9x" + AT + "ORCL");
+        assertEquals(1, funde.size(), "Zahl");
+        assertTrue("ab1".equals(funde.get(0).originalValue()), "nur bis zum ersten At");
+        // Kommandozeile: zwei Leerzeichen hinter der Option sind kein Fund (genau ein Leerzeichen, D-12)
+        keinFund("zwei Leerzeichen", "--password  " + P1);
+    }
+
+    @Test
+    void bekannteGrenze_odbcWertAusEinemWiederholtenZeichen_gilltAlsMaske() {
+        // W5: aaaaaa ist eine Maske (AK-24: Pwd=xxxxxx; ist kein Fund). T-7 deckte den Wert samt Rest ab, weil das
+        // erste Wort aaaaaa;Database=b ein Gleichheitszeichen enthaelt; jetzt bleibt er sichtbar (Durchlauf 2).
+        keinFund("aaaaaa", "Server=a;Pwd=aaaaaa;Database=b");
+        assertEquals(1, passwoerter("Server=a;Pwd=x;Database=b").size(), "ein Zeichen ist ein Fund");
+    }
+
+    @Test
+    void bekannteGrenze_odbc_wertOhneSemikolonReichtBisZumZeilenende_text_dahinterWirdMitErsetzt() {
+        String text = "Server=a;Pwd=" + P2 + " und dann folgt noch Text";
+        List<Finding> funde = passwoerter(text);
+        // Der T-7-Kandidat (erstes Wort) bleibt, der Rest des ODBC-Werts schliesst sich als Reststueck an
+        assertTrue(!funde.isEmpty(), "mindestens ein Fund");
+        assertEquals(text.length(), funde.get(funde.size() - 1).end(), "bis zum Zeilenende");
+        for (int i = 1; i < funde.size(); i++) {
+            assertEquals(funde.get(i - 1).end(), funde.get(i).start(), "lueckenlos");
+        }
+    }
+
+    @Test
+    void bekannteGrenze_odbc_wertUeber256ZeichenOhneAnfuehrung_dieKontextregelGiltWieBisher() {
+        String text = "Server=a;Pwd=" + "a1".repeat(200) + ";x=1";
+        List<Finding> funde = passwoerter(text);
+        assertEquals(1, funde.size(), "Zahl");
+        assertEquals("passwort-kontext", funde.get(0).source(), "Quelle");
+    }
+
+    @Test
+    void bekannteGrenze_odbc_wertAufDerNaechstenZeile_nurDieKontextregelMitUmbruch() {
+        String text = "Server=a;Pwd=\n" + P1;
+        List<Finding> funde = passwoerter(text);
+        assertEquals(1, funde.size(), "Zahl");
+        assertEquals(0.80, funde.get(0).confidence(), "Konfidenz");
+        assertEquals("passwort-kontext", funde.get(0).source(), "Quelle");
+    }
+
+    @Test
+    void bekannteGrenze_attributpaar_andereAnordnungenSindNichtErfasst() {
+        keinFund("value vor key", "<add value=\"" + P2 + "\" key=\"DbPassword\" />");
+        keinFund("anderes Attribut dazwischen", "<add key=\"DbPassword\" type=\"x\" value=\"" + P2 + "\" />");
+        keinFund("JSON name/value", "{\"name\": \"password\", \"value\": \"" + P2 + "\"}");
+    }
+
+    @Test
+    void bekannteGrenze_g20_odbcPlatzhalterMitSonderzeichen_istEinFund() {
+        List<Finding> funde = passwoerter("Server=db01;Database=Demo;Uid=svc_x;Pwd=@@DB_PWD@@;");
+        assertEquals(1, funde.size(), "Zahl");
+        assertEquals("passwort-verbindung", funde.get(0).source(), "Quelle");
     }
 }

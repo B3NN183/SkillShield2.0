@@ -55,13 +55,16 @@ class GeheimnisPositivKorpusTest {
      * Umgestellt durch geheimnisse-erkennung T-5: alt K1, ZWISCHENTEIL, UMBRUCH, ANFUEHRUNG, MEHRFACH; neu dazu K2,
      * K3, K4 (nur die Freischaltung, die Pruefung bleibt unveraendert).
      * Umgestellt durch geheimnisse-erkennung T-6: neu dazu TOKEN_KONTEXT und SCHEMA (MEHRFACH war schon aktiv).
+     * Umgestellt durch geheimnisse-erkennung T-8: neu dazu ODBC, ORACLE und KOMMANDOZEILE; damit sind alle 16
+     * Kategorien aktiv (nur die Freischaltung, die Pruefung bleibt unveraendert).
      */
     static final Set<String> AKTIVE_KATEGORIEN = Set.of(GeheimnisPositivKorpus.K1,
             GeheimnisPositivKorpus.ZWISCHENTEIL, GeheimnisPositivKorpus.UMBRUCH,
             GeheimnisPositivKorpus.ANFUEHRUNG, GeheimnisPositivKorpus.MEHRFACH, GeheimnisPositivKorpus.K2,
             GeheimnisPositivKorpus.K3, GeheimnisPositivKorpus.K4, GeheimnisPositivKorpus.TOKEN_KONTEXT,
             GeheimnisPositivKorpus.SCHEMA, GeheimnisPositivKorpus.JWT, GeheimnisPositivKorpus.PEM,
-            GeheimnisPositivKorpus.PRAEFIX);
+            GeheimnisPositivKorpus.PRAEFIX, GeheimnisPositivKorpus.ODBC, GeheimnisPositivKorpus.ORACLE,
+            GeheimnisPositivKorpus.KOMMANDOZEILE);
 
     /**
      * Treffer von {@code standard()} im Positiv-Generator je Typ. Erlaubt sind nur 0 (noch nicht freigeschaltet) und

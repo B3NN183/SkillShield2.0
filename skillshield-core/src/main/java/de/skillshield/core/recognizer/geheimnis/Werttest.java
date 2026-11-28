@@ -148,6 +148,28 @@ final class Werttest {
         return false;
     }
 
+    /**
+     * Halber Wert-Test der Verbindungsregel (D-12 Fall 1 und 2, T-8): der Wert {@code text[start, end)} ist nicht
+     * leer und keine Maske, Variable oder Vorlage (W5: nicht mit {@code [[ $ % { < [} beginnend und nicht ein einziges
+     * wiederholtes Zeichen). Laenge, Zeichenmischung, Fachbegriffe und Pfadformen werden nicht geprueft, weil die
+     * Schreibweise eindeutig ist ({@code Pwd=geheim;}).
+     */
+    static boolean halbBesteht(String text, int start, int end) {
+        if (start < 0 || end > text.length() || start >= end) {
+            return false;
+        }
+        int ersterCp = text.codePointAt(start);
+        boolean einZeichen = true;
+        for (int i = start; i < end && einZeichen; ) {
+            int cp = text.codePointAt(i);
+            i += Character.charCount(cp);
+            einZeichen = cp == ersterCp;
+        }
+        // Ein einzelnes Zeichen ist kein "wiederholtes" Zeichen: {@code Pwd=x;} bleibt ein Fund (T-8, Durchlauf 2)
+        boolean wiederholt = einZeichen && text.codePointCount(start, end) > 1;
+        return !istMaske(text.substring(start, end), wiederholt);
+    }
+
     private static boolean schwachBesteht(int laenge, int gross, int klein, int ziffern, int sonder) {
         if (laenge < MIN_LAENGE_SCHWACH) {
             return false;

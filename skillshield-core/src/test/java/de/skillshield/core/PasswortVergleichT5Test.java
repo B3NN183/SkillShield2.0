@@ -91,6 +91,14 @@ class PasswortVergleichT5Test {
         alle.put("Negativkorpus", negativ);
         List<String> positiv = new ArrayList<>();
         for (GeheimnisPositivKorpus.Fall f : GeheimnisPositivKorpus.faelle()) {
+            // Umgestellt durch geheimnisse-erkennung T-8: alt alle 199 Faelle, neu 172 (ohne die 27 Faelle von ODBC,
+            // ORACLE und KOMMANDOZEILE). Diese Kategorien aendert T-8 nach Plan (Vorrang der Verbindungsregel,
+            // ausgenommene ODBC-Schluessel, Kommandozeile mit Leerzeichen); der Vergleich gegen den Stand T-7 steht in
+            // VerbindungVergleichT7Test und deckt sie ab.
+            if (GeheimnisPositivKorpus.ODBC.equals(f.kategorie()) || GeheimnisPositivKorpus.ORACLE.equals(f.kategorie())
+                    || GeheimnisPositivKorpus.KOMMANDOZEILE.equals(f.kategorie())) {
+                continue;
+            }
             positiv.add(f.text());
         }
         alle.put("Positivkorpus", positiv);
@@ -135,7 +143,8 @@ class PasswortVergleichT5Test {
         assertEquals(0, n.t5Kandidaten(), "T-5-Kandidaten im Negativkorpus");
         Zahlen p = vergleiche("Positivkorpus", mengen.get("Positivkorpus"));
         assertEquals(List.of(), p.verstoesse());
-        assertEquals(199, p.texte(), "Texte Positivkorpus");
+        // Umgestellt durch geheimnisse-erkennung T-8: alt 199, neu 172 (siehe mengen()).
+        assertEquals(172, p.texte(), "Texte Positivkorpus");
         assertTrue(p.t5Kandidaten() > 100, "T-5-Kandidaten im Positivkorpus " + p.t5Kandidaten());
     }
 

@@ -13,8 +13,18 @@ import java.util.Objects;
  *
  * <p>Stand T-5: Kontextwoerter, Zwischenteil, Verbinder K1 ({@code :} oder {@code =}) auch mit Zeilenumbruch,
  * Wertgrenzen und Wert-Test, dazu die schwaecheren Verbinder K2 ({@code ist}, {@code lautet}, {@code is}), K3
- * (senkrechter Strich, Tabulator) und K4 (XML-Element) mit Konfidenz 0,80. Die Verbindungszeichenfolgen (Quelle
- * {@code passwort-verbindung}) und die Kommandozeile folgen in spaeteren Tasks.
+ * (senkrechter Strich, Tabulator) und K4 (XML-Element) mit Konfidenz 0,80.
+ *
+ * <p>Stand T-8: dazu die Verbindungsregel ({@code Verbindungsregel}, Quelle {@value #QUELLE_VERBINDUNG}, Konfidenz
+ * 0,95; D-12 Fall 1 bis 3): ODBC/ADO-Zeichenfolgen ({@code Server=a;Pwd=Wert;Database=b}), die Oracle-Form
+ * ({@code sqlplus scott/Wert@ORCL}, {@code jdbc:oracle:thin:scott/Wert@host:1521/dienst}), die Kommandozeile
+ * ({@code --password=Wert}, {@code --password Wert}) und Attributpaare ({@code key="DbPassword" value="Wert"}). Die
+ * Regeln im Einzelnen (Schluessel, Anker, Wertgrenzen, halber Wert-Test, Linearitaet) stehen im Javadoc von
+ * {@code Verbindungsregel}. Bei gleichem Bereich bleibt der Kandidat der Verbindungsregel ({@code --password=Wert}
+ * liefert die Quelle {@code passwort-verbindung} und die Konfidenz 0,95 statt {@code passwort-kontext}); ein
+ * ausgewerteter ODBC-Schluessel behaelt den Kandidaten der Kontextregel nur bis zum ersten {@code ;} hinter dem Wert
+ * (der planmaessige Rest {@code ;Database=b} wird frei, jede andere Position, die T-7 schuetzte, bleibt gedeckt);
+ * bei leerem oder maskiertem Wert entfaellt er.
  *
  * <p><b>Zwei Durchgaenge.</b> Der erste Durchgang ({@code KontextRegel}: K1 und Zeilenumbruch) ist der Stand von T-4
  * und bleibt unveraendert; seine Kandidaten werden nie veraendert oder entfernt. Der zweite Durchgang
@@ -68,9 +78,7 @@ import java.util.Objects;
  * Erkenners aendern sich dadurch nicht), JWT, PEM und Praefix-Token gehoeren dessen spaeterem Ausbau. Bei
  * Verbindungszeichenfolgen und URLs (D-12) wird nur das Geheimnis geschuetzt: Host, Port und Dienstname gehoeren
  * zu Feature 3, der Benutzername zu Feature 4. Eine URL mit Zugangsdaten ersetzt der bestehende URL-Fund als
- * Ganzes (Fall 4, G-4); die ODBC-Regel, die Oracle-Form und
- * die Kommandozeile (Faelle 1 bis 3, Quelle {@code passwort-verbindung}) folgen in T-8, bis dahin wertet die
- * Kontextregel solche Schluessel mit ({@code Pwd=...} liest das erste Wort bis zum Leerraum).
+ * Ganzes (Fall 4, G-4); die ODBC-Regel, die Oracle-Form und die Kommandozeile (Faelle 1 bis 3) gelten seit T-8.
  *
  * <p><b>Bekannte Grenzen</b> (je ein Test {@code bekannteGrenze...} in {@code PasswortGrenzenTest}):
  * <ul>
@@ -106,7 +114,7 @@ import java.util.Objects;
  * Kontextwort und Verbinder ({@code Passwort (neu): ...}, {@code Passwort neu: ...}), mehr als drei Woerter nach
  * {@code fuer}, die Verbinder {@code =>}, {@code :=}, ein {@code :} in voller Breite, {@code ist:}, {@code lautet:},
  * {@code is:}, ein Verbinder ohne Kontextwort davor ({@code ist} direkt hinter einem Einzelwort), ein Strich oder
- * Pfeil ({@code ->}) und Attributpaare ({@code key="...Password" value="..."}), ein Kontextwort mit Auszeichnung
+ * Pfeil ({@code ->}), ein Kontextwort mit Auszeichnung
  * oder Anfuehrungszeichen vor K2 bis K4 ({@code **Passwort** ist ...}) und ein Wert nach K2 bis K4 mit Leerraum
  * ausserhalb von Anfuehrungszeichen (nur das erste Wort zaehlt, im Element gar nichts).</li>
  * <li>Ein Wert hinter K2 bis K4, der ein Kontextwort mit K1 enthaelt ({@code Passwort ist x-Passwort: Wert}),
@@ -132,8 +140,42 @@ import java.util.Objects;
  * {@code |K|*S*|S|}, {@code |K|S<br>S|S|}, wenn der erste Teil den Wert-Test besteht.</li>
  * <li>Ein Element mit Attribut ({@code <password type="x">Wert</password>}) ist kein Fund: Das Kontextwort steht
  * unmittelbar zwischen {@code <} und {@code >}.</li>
+ * <li>G-5 (T-8): Nicht erfasste Aufrufformen bleiben sichtbar: {@code -p}, {@code sshpass -p}, {@code net use},
+ * {@code curl -u}, {@code mysql -pWert}, {@code Benutzer:Passwort@Host} ohne Schema, positionelle Argumente, eine
+ * die ganze Oracle-Zeichenfolge in Anfuehrungszeichen und {@code sqlldr userid=...}. Test
+ * {@code bekannteGrenze_g5_nichtErfassteAufrufformen_keinFund}. Dazu Oracle: Ein Passwort mit {@code /} ohne
+ * Anfuehrungszeichen ist kein Fund, eines mit {@code @} nur bis zum ersten {@code @} geschuetzt (in doppelten
+ * Anfuehrungszeichen, {@code scott/"a@b/c"@ORCL}, ist es erfasst); Kommandozeile: zwei Leerzeichen hinter der Option
+ * ergeben keinen Fund. Test
+ * {@code bekannteGrenze_g5_oracleUndKommandozeile_passwortMitSchraegstrichOderAtUndZweiLeerzeichen}.</li>
+ * <li>G-6 (T-8, AK-26): Die Oracle-Form mit Punkt im Ziel ({@code scott/Wert@host.domaene}) erfasst der bestehende
+ * E-Mail-Erkenner ganz (EMAIL, 0,95, Quelle email); der Fund bleibt unveraendert, das Passwort ist darin geschuetzt,
+ * die Struktur geht verloren. Test {@code bekannteGrenze_g6_oracleFormMitPunktImZiel_...} (PasswortGrenzenTest; AK-26).
+ * ODBC: Ein Wert aus einem wiederholten Zeichen ({@code Pwd=aaaaaa;}) gilt als Maske (W5), T-7 deckte ihn samt Rest;
+ * Test {@code bekannteGrenze_odbcWertAusEinemWiederholtenZeichen_gilltAlsMaske}.</li>
+ * <li>ODBC (T-8): Ein Wert ohne Anfuehrung reicht bis {@code ;}, bis zum schliessenden Zeichen eines offenen
+ * Anfuehrungszeichens der Zeile oder bis zum Zeilenende (hoechstens 256 Zeichen); Text dahinter ohne {@code ;} wird
+ * mit ersetzt. Ein laengerer Wert und ein Wert auf der naechsten Zeile bleiben bei der Kontextregel. Ein Wert wie
+ * {@code siehe Tresor} oder {@code @@DB_PWD@@} ist ein Fund (halber Wert-Test, G-20). {@code AccountKey} ist nur in
+ * einer Zeichenfolge mit zweitem Paar erfasst, kein Stamm der Kontextregel; mit dem Stamm verlor der Zufallslauf in 18
+ * von 120 000 Texten eine von T-7 geschuetzte Position. Ein {@code Endpoint=sb://...} am Anfang uebernimmt der
+ * URL-Fund (G-4). Tests in {@code PasswortGrenzenTest} und {@code VerbindungTest}.</li>
+ * <li>Attributpaare (T-8): Nur {@code key=}/{@code name=} unmittelbar gefolgt von {@code value=} sind erfasst; andere
+ * Anordnungen ({@code value} zuerst, ein Attribut dazwischen, JSON mit {@code name}/{@code value}) bleiben sichtbar.
+ * Test {@code bekannteGrenze_attributpaar_andereAnordnungenSindNichtErfasst}.</li>
+ * <li>ODBC, zweites Geheimnis hinter einem Platzhalter-Wert (T-8, security mittel; Grenze, vom Nutzer angenommen,
+ * siehe architektur.md, Abnahme von T-8): Beginnt der Wert mit {@code ${...}}, {@code <...>}, {@code %...%},
+ * {@code [...]} oder {@code {...}}, entsteht kein Kandidat und der Rest hinter dem {@code ;} wird nicht neu gelesen;
+ * ein zweites Geheimnis ({@code Password=${DB_PW};CertificatePassword=Wert}) bleibt lesbar. Gegenueber T-7 ein
+ * Schutzverlust in einem Teil der Faelle. Test
+ * {@code bekannteGrenze_zweitesGeheimnisHinterPlatzhalterWert_bleibtLesbar} ({@code VerbindungTest}).</li>
+ * <li>Laufzeit bei Extremeingaben (T-8, security niedrig, AK-46; Grenze, vom Nutzer angenommen): Das Neulesen des Rests
+ * hinter dem {@code ;} ist O(n mal Wortlaenge) mit Woertern bis 4 096 Zeichen; bei 1 Mio. Zeichen aus Woertern von etwa
+ * 4 000 Zeichen mit vielen kurzen {@code Pwd=...;}-Paaren gemessen 1,6 bis 4,7 s je Scan. Gewoehnliche Tickets und
+ * die Grenzlast-Bausteine des Prufstands sind nicht betroffen. Behebung (nicht umgesetzt): Neulesen auf den Abschnitt
+ * bis zum naechsten {@code ;} begrenzen oder den Wort-Scan je Wort nur einmal ausfuehren; fuer T-9 vorgemerkt.</li>
  * </ul>
- * Die uebrigen Grenzen (G-3 bis G-6, G-11, G-12, G-14 bis G-17) betreffen Folgetasks oder die Oberflaeche und sind im
+ * Die uebrigen Grenzen (G-3, G-11, G-12, G-14 bis G-17) betreffen Folgetasks oder die Oberflaeche und sind im
  * Plan beschrieben.
  *
  * <p>Der Erkenner ist zustandslos und laeuft linear (Javadoc von {@code KontextRegel}). Die Kandidaten sind
@@ -144,6 +186,9 @@ public final class PasswortRecognizer implements Recognizer {
 
     /** Quelle der Funde nach Kontextwort (Konfidenz 0,95 oder 0,80). */
     public static final String QUELLE_KONTEXT = "passwort-kontext";
+
+    /** Quelle der Funde in Verbindungszeichenfolgen und Kommandozeilen (D-12, Konfidenz 0,95). */
+    public static final String QUELLE_VERBINDUNG = "passwort-verbindung";
 
     /**
      * Liefert die Kandidaten fuer Passwoerter nach einem Kontextwort.

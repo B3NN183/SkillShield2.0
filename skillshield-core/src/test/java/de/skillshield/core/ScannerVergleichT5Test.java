@@ -143,7 +143,9 @@ class ScannerVergleichT5Test {
         assertEquals(0, negativ.mitUnterschied(), "Unterschiede im Negativkorpus");
         Zahlen positiv = vergleiche("Positivkorpus", mengen.get("Positivkorpus"));
         assertEquals(List.of(), positiv.verstoesse());
-        assertEquals(199, positiv.texte(), "Texte Positivkorpus");
+        // Umgestellt durch geheimnisse-erkennung T-8: alt 199, neu 172 (ohne die 27 Faelle von ODBC, ORACLE und
+        // KOMMANDOZEILE, siehe PasswortVergleichT5Test.mengen()).
+        assertEquals(172, positiv.texte(), "Texte Positivkorpus");
         assertEquals(0, positiv.freiePositionen(), "freie Positionen im Positivkorpus");
         assertTrue(positiv.mitTokenKandidat() >= 22, "Texte mit Token-Kandidat " + positiv.mitTokenKandidat());
         Zahlen ng = vergleiche("Negativ-Generator", mengen.get("Negativ-Generator"));

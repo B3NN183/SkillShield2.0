@@ -129,6 +129,12 @@ class PasswortVergleichT4Test {
         List<String> texte = new ArrayList<>();
         int erwartetK2K4 = 0;
         for (GeheimnisPositivKorpus.Fall f : GeheimnisPositivKorpus.faelle()) {
+            // Umgestellt durch geheimnisse-erkennung T-8: ohne die 27 Faelle von ODBC, ORACLE und KOMMANDOZEILE
+            // (alt alle 199 Faelle); sie aendert T-8 nach Plan, der Vergleich steht in VerbindungVergleichT7Test.
+            if (GeheimnisPositivKorpus.ODBC.equals(f.kategorie()) || GeheimnisPositivKorpus.ORACLE.equals(f.kategorie())
+                    || GeheimnisPositivKorpus.KOMMANDOZEILE.equals(f.kategorie())) {
+                continue;
+            }
             texte.add(f.text());
             if (GeheimnisPositivKorpus.K2.equals(f.kategorie()) || GeheimnisPositivKorpus.K3.equals(f.kategorie())
                     || GeheimnisPositivKorpus.K4.equals(f.kategorie())) {
@@ -137,9 +143,16 @@ class PasswortVergleichT4Test {
         }
         Zahlen z = vergleiche("Positivkorpus", texte);
         assertEquals(List.of(), z.verstoesse());
-        assertEquals(199, z.texte(), "Texte");
+        assertEquals(172, z.texte(), "Texte (T-8: alt 199, ohne die Faelle von ODBC, ORACLE, KOMMANDOZEILE)");
         assertEquals(erwartetK2K4, z.weitere(), "weitere Kandidaten = erwartete Funde von K2, K3, K4");
-        assertTrue(z.t4Kandidaten() > 100, "T-4-Kandidaten " + z.t4Kandidaten());
+        // Umgestellt durch geheimnisse-erkennung T-8: Die Mindestzahl 100 gilt weiter, jetzt fuer alle 199 Faelle des
+        // Korpus (T-4-Kandidaten, vom Stand T-4 gezaehlt); fuer die 172 verglichenen Faelle sind es exakt 99.
+        int imGanzenKorpus = 0;
+        for (GeheimnisPositivKorpus.Fall f : GeheimnisPositivKorpus.faelle()) {
+            imGanzenKorpus += T4.detect(f.text()).size();
+        }
+        assertTrue(imGanzenKorpus > 100, "T-4-Kandidaten im ganzen Positivkorpus " + imGanzenKorpus);
+        assertEquals(99, z.t4Kandidaten(), "T-4-Kandidaten in den 172 verglichenen Faellen");
     }
 
     @Test

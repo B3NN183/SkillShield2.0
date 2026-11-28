@@ -320,4 +320,32 @@ class GeheimnisKandidatenTest {
             assertEquals(PASSWORT.detect(texte.get(i)), PASSWORT.detect(texte.get(i)), "Determinismus " + i);
         }
     }
+
+    // ------------------------------------------------------------------ Verbindungsregel (T-8)
+
+    @Test
+    void verbindungsregel_zufallslauf_beideErkenner_kandidatenUeberlappungsfrei() {
+        // Texte mit ODBC-, Oracle-, JDBC-, Azure-, Kommandozeilen- und Attributformen und Kontextwoertern gemischt
+        List<String> texte = VerbindungVergleichT7Test.verbindungZufall(new java.util.HashMap<>());
+        int passwoerter = 0;
+        int tokens = 0;
+        for (int i = 0; i < texte.size(); i++) {
+            passwoerter += pruefe(PASSWORT, "Zufall Verbindung", i, texte.get(i));
+            tokens += pruefe(TOKEN, "Zufall Verbindung", i, texte.get(i));
+        }
+        assertTrue(passwoerter >= texte.size() / 2, "zu wenige Passwort-Kandidaten: " + passwoerter);
+        assertTrue(tokens >= texte.size() / 10, "zu wenige Token-Kandidaten: " + tokens);
+    }
+
+    @Test
+    void verbindungsregel_stichprobeUndPositivkorpus_kandidatenUeberlappungsfrei() {
+        for (GeheimnisPositivKorpus.Fall f : GeheimnisPositivKorpus.faelle()) {
+            pruefe(PASSWORT, f.id(), 0, f.text());
+            pruefe(TOKEN, f.id(), 0, f.text());
+        }
+        for (String zeile : SynthetischeGeheimnisse.korpusZeilen("verbindung-stichprobe.txt")) {
+            assertEquals(0, pruefe(PASSWORT, "Stichprobe", 0, zeile), "Passwort-Kandidat in der Stichprobe");
+            assertEquals(0, pruefe(TOKEN, "Stichprobe", 0, zeile), "Token-Kandidat in der Stichprobe");
+        }
+    }
 }

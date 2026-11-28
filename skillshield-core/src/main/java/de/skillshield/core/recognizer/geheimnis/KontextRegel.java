@@ -12,7 +12,9 @@ import java.util.List;
  * Durchgang {@link SchwacheVerbinder} aus (T-5, nutzt Kontextwort, Zwischenteil und Wertgrenzen dieser Klasse). Die
  * Art {@link Art#TOKEN} (T-6) nutzt dieselbe Regel mit den Kontextwoertern aus {@link TokenKontext}; die
  * Schema-Formen ({@code Bearer}, {@code Authorization}) lesen den Wert mit den Klassen {@link Klasse#SCHEMA} und
- * {@link Klasse#SCHEMA_OHNE}. Die Verbindungsregeln folgen in T-8.
+ * {@link Klasse#SCHEMA_OHNE}. Die {@link Verbindungsregel} (T-8) liest ODBC-Zeichenfolgen, die Oracle-Form, die
+ * Kommandozeile und Attributpaare; sie ruft {@link #wert} fuer die Kommandozeile auf, und diese Regel verwirft ihren
+ * eigenen Kandidaten fuer die ODBC-Schluessel, die jene liest (Parameter {@code ausgenommen} von {@link #finde}).
  *
  * <p><b>Ablauf.</b> Ein Durchlauf liest jeden Wortkoerper (maximale Folge aus Buchstaben, Ziffern, kombinierenden
  * Zeichen, {@code _} und {@code -}) einmal vorwaerts. Erst an seinem Ende wird rueckwaerts verglichen (hoechstens
@@ -48,14 +50,23 @@ import java.util.List;
  * <p><b>Weitersuche.</b> Nach jedem ausgewerteten Wert (Fund oder nicht) wird hinter dem gelesenen Wertbereich
  * (Wort bzw. Anfuehrungspaar) weitergesucht; ohne Wert hinter dem Kontextwort bzw. dem Verbinder. Das erfuellt D-7
  * (mehrere Werte je Zeile) und haelt den Aufwand linear. Folge ist die Grenze G-19: ein Kontextwort innerhalb eines
- * verworfenen Werts ohne Leerraum wird nicht mehr ausgewertet.
+ * verworfenen Werts ohne Leerraum wird nicht mehr ausgewertet. Fuer ODBC-Schluessel, die die {@link Verbindungsregel}
+ * liest (T-8), kuerzt {@code beschneide} den Kandidaten auf den Teil vor dem ersten {@code ;} hinter dem Wert (bei
+ * leerem oder maskiertem Wert entfaellt er) und die Suche geht dann am gekuerzten Ende bzw. am Wertende weiter, damit
+ * ein zweites Geheimnis im Rest nicht uebersprungen wird; das geschieht nur, wenn ein Kandidat gekuerzt oder
+ * verworfen wurde, und hoechstens einmal je {@code ausgenommen}-Eintrag.
  *
  * <p><b>Linearitaet (AK-46).</b> Der Haupt-Durchlauf besucht jedes Zeichen einmal. Je Kontextwort liest die Regel
  * hoechstens ein Zwischenwort, drei Woerter zu je hoechstens 65 gelesenen Zeichen, den Leerraum dazwischen, den
  * Verbinder und den Wert; die Suche nach dem schliessenden Anfuehrungszeichen ist auf 257 Zeichen begrenzt, ein
  * Wort wird einmal bis zu seinem Ende gelesen und danach nicht noch einmal. Die Kuerzung am Ende nutzt Zaehler und
  * liest den Wert nicht mehrfach. Es gibt keinen regulaeren Ausdruck, keine Rekursion und kein Zuruecksetzen der
- * Leseposition ueber eine feste Schranke hinaus. Zusaetzlicher Speicher: konstant, plus die Kandidatenliste.
+ * Leseposition ueber eine feste Schranke hinaus (Ausnahme: das Neulesen des Rests hinter einem gekuerzten
+ * ODBC-Kandidaten, hoechstens einmal je {@code ausgenommen}-Eintrag und nur bis zum Ende des Worts, also hoechstens
+ * 4 096 Zeichen). Bei Extremeingaben (Woerter von etwa 4 000 Zeichen mit vielen kurzen {@code Pwd=...;}-Paaren) ist das
+ * O(n mal Wortlaenge) und brauchte bei 1 Mio. Zeichen 1,6 bis 4,7 s, mehr als die 2 s von AK-46: bekannte Grenze, vom
+ * Nutzer angenommen (architektur.md, Abnahme von T-8), Behebung fuer T-9 vorgemerkt. Zusaetzlicher Speicher: konstant,
+ * plus die Kandidatenliste.
  *
  * <p>Die Funde sind je Aufruf ueberlappungsfrei und aufsteigend, weil die Suche hinter dem Wertbereich
  * weitergeht (Plan Nachtrag Entscheidung 8). Keine Meldung und keine Ausnahme nennt Text oder Wert.
@@ -128,11 +139,18 @@ final class KontextRegel {
      *
      * @param text der Text, nicht {@code null}
      * @param art  die Art (Typ und Quelle der Funde)
+     * @param ausgenommen Paare (Anfang, Ende) aufsteigend sortiert: Schluessel einer ODBC-Zeichenfolge, die die
+     *                    {@link Verbindungsregel} liest (T-8). Der Schluessel wird wie bisher ausgewertet (die Suche
+     *                    geht an derselben Stelle weiter), ein Kandidat aus dieser Auswertung, der nicht hinter
+     *                    dem Ende des ODBC-Werts beginnt, entfaellt: seine Stelle gehoert der Verbindungsregel. Ein
+     *                    Kandidat auf einer spaeteren Stelle ({@code Pwd=} am Zeilenende, Wert in der naechsten Zeile)
+     *                    bleibt; ein Wort ohne Eintrag verhaelt sich wie bisher
      * @param ziel die Liste, an die die Kandidaten angehaengt werden
      */
-    static void finde(String text, Art art, List<Finding> ziel) {
+    static void finde(String text, Art art, int[] ausgenommen, List<Finding> ziel) {
         int n = text.length();
         int i = 0;
+        int a = 0;
         while (i < n) {
             int cp = text.codePointAt(i);
             if (!GeheimnisZeichen.istWortkoerperZeichen(cp)) {
@@ -148,13 +166,77 @@ final class KontextRegel {
                 ende += Character.charCount(c);
             }
             int weiter = ende;
+            while (a < ausgenommen.length && ausgenommen[a] < i) {
+                a += AUSNAHME_SCHRITT;
+            }
+            int vorher = ziel.size();
             if (art == Art.TOKEN) {
                 weiter = Math.max(ende, TokenKontext.auswerten(text, i, ende, ziel));
             } else if (istKontextwort(text, i, ende, true)) {
                 weiter = Math.max(ende, auswerten(text, ende, art, ziel));
             }
+            if (a < ausgenommen.length && ausgenommen[a] == i) {
+                int neu = beschneide(text, ziel, vorher, ausgenommen[a + 1], ausgenommen[a + 2]);
+                if (neu >= 0) {
+                    weiter = Math.min(weiter, Math.max(ende, neu));
+                }
+            }
             i = weiter;
         }
+    }
+
+    private static boolean enthaeltLeerraum(String wert) {
+        for (int i = 0; i < wert.length(); i++) {
+            char c = wert.charAt(i);
+            if (GeheimnisZeichen.istLeerraum(c) || GeheimnisZeichen.istZeilenumbruch(c)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Zahl der Werte je Eintrag in {@code ausgenommen}: Anfang des Schluessels, Ende des Werts, {@code behaltBis}. */
+    private static final int AUSNAHME_SCHRITT = 3;
+
+    /**
+     * Beschneidet die Kandidaten {@code ziel[vorher..]} aus der Auswertung eines von der {@link Verbindungsregel}
+     * gelesenen Schluessels: Beginnt ein Kandidat hinter {@code wertEnde}, bleibt er (Wert in der naechsten Zeile).
+     * Sonst entfaellt er bei {@link Verbindungsregel#VERWERFEN} (leerer oder maskierter Wert) und wird sonst auf den
+     * Teil vor {@code behaltBis} gekuerzt (das erste {@code ;} hinter dem Wert): Nur der planmaessige Rest hinter dem
+     * {@code ;} wird frei, jede andere Position, die der Kandidat schuetzte, bleibt gedeckt. Ein Kandidat mit
+     * Leerraum ist der Inhalt eines Anfuehrungszeichen-Paars, dessen Aufbau die Verbindungsregel anders liest; er
+     * bleibt unveraendert (Stand T-7).
+     *
+     * @return die Stelle, ab der die Suche weitergeht, wenn der Rest hinter dem gekuerzten oder verworfenen Kandidaten
+     *         neu gelesen werden muss (damit ein Kontextwort im Rest, etwa ein zweites Geheimnis hinter dem
+     *         {@code ;}, nicht uebersprungen wird), sonst -1
+     */
+    private static int beschneide(String text, List<Finding> ziel, int vorher, int wertEnde, int behaltBis) {
+        boolean unveraendert = false;
+        boolean geaendert = false;
+        for (int k = ziel.size() - 1; k >= vorher; k--) {
+            Finding c = ziel.get(k);
+            if (c.start() > wertEnde || enthaeltLeerraum(c.originalValue())) {
+                unveraendert = true;
+                continue;
+            }
+            if (behaltBis == Verbindungsregel.VERWERFEN || behaltBis <= c.start()) {
+                ziel.remove(k);
+                geaendert = true;
+            } else if (c.end() > behaltBis) {
+                ziel.set(k, new Finding(c.type(), text.substring(c.start(), behaltBis), c.start(), behaltBis,
+                        c.confidence(), c.source()));
+                geaendert = true;
+            } else {
+                unveraendert = true;
+            }
+        }
+        // Ohne geaenderten Kandidaten (etwa ein Wort ueber 4 096 Zeichen, das T-7 ganz uebersprang) bleibt es bei
+        // der Weitersuche wie in T-7; sonst koennte das Wort bei jedem Schluessel neu gelesen werden (quadratisch).
+        if (!geaendert || unveraendert || behaltBis == Verbindungsregel.OHNE) {
+            return -1;
+        }
+        return behaltBis == Verbindungsregel.VERWERFEN ? wertEnde : behaltBis;
     }
 
     // ------------------------------------------------------------------ Kontextwort (D-4)
