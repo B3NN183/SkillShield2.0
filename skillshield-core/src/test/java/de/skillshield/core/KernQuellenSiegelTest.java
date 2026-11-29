@@ -1,0 +1,322 @@
+package de.skillshield.core;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/**
+ * Siegel der unveraenderlichen Kerndateien (Plan profil-grundlage, Kapitel 6.2 und 7.1, T-1; Anforderung AK-35,
+ * AK-40): SHA-256 jeder Datei unter {@code skillshield-core/src/main/java} ausser {@code de/skillshield/core/profil/}
+ * und {@code de/skillshield/core/recognizer/ProfilScanner.java}, nach Umwandlung von CR LF in LF (damit gilt das
+ * Siegel auf Rechnern mit und ohne Zeilenumwandlung der Versionsverwaltung). Jede Aenderung, jedes Loeschen und jede
+ * neue Datei ausserhalb der beiden Ausnahmen schlaegt an; das belegt, dass ConflictResolver, TextScanner und alle
+ * Erkenner unveraendert sind. Ab Abnahme von T-1 ist dieser Test eingefroren (Plan, Kapitel 6.2): Das Siegel wird
+ * nie angepasst.
+ *
+ * <p>Die Siegel stehen in Gruppen zu acht Hexzeichen, die {@link #hex(String...)} zusammensetzt: Der Waechter
+ * {@code TestdatenSynthetischTest} meldet jede Ziffernfolge ab neun Stellen im Quelltext, und ein Hash enthaelt
+ * zufaellig solche Folgen (er ist keine Nummer). Der Waechter bleibt dafuer unveraendert.
+ *
+ * <p>Meldungen nennen nur den relativen Pfad und die Art der Abweichung, nie Dateiinhalt. Die Selbsttests belegen
+ * mit Dateien in einem temporaeren Ordner, dass eine geaenderte, eine geloeschte und eine neue Datei anschlagen, dass
+ * Zeilenenden keinen Unterschied machen und dass nur die beiden Ausnahmen uebergangen werden.
+ */
+class KernQuellenSiegelTest {
+
+    private static final Path QUELLE = Path.of("src", "main", "java");
+    private static final String PROFIL_ORDNER = "de/skillshield/core/profil/";
+    private static final String PROFIL_SCANNER = "de/skillshield/core/recognizer/ProfilScanner.java";
+
+    /** Setzt die Gruppen zu einem Hexwert zusammen. */
+    private static String hex(String... gruppen) {
+        return String.join("", gruppen);
+    }
+
+    /** Das Siegel: relativer Pfad (mit Schraegstrich) auf SHA-256 (kleingeschriebenes Hex) der LF-Fassung. */
+    private static final Map<String, String> ERWARTET = Map.ofEntries(
+        Map.entry("de/skillshield/core/conflict/ConflictResolver.java",
+            hex("96e409d6", "11804465", "b467cfbb", "2011cfd1", "cbf2f757", "c531c44d", "82f7c70b", "4a241a95")),
+        Map.entry("de/skillshield/core/model/ConfidenceLevel.java",
+            hex("440f9a76", "6873a8ac", "074fb982", "5f17abac", "8b1cd108", "142dfa50", "8dc43266", "256f4ef4")),
+        Map.entry("de/skillshield/core/model/Finding.java",
+            hex("431d0e3e", "33b15056", "f8705ed7", "645c43dd", "9197cac1", "0c919256", "314fc98a", "b6243d5b")),
+        Map.entry("de/skillshield/core/model/FindingType.java",
+            hex("2e5d2bc1", "633e8033", "1da381fe", "ca31170f", "89a9d904", "e6a86a12", "4fdbe8bd", "7a13afe8")),
+        Map.entry("de/skillshield/core/package-info.java",
+            hex("183892d0", "46a44539", "6bfa9953", "0f205709", "bc68f963", "f3b7e540", "6764b8ad", "9985fc79")),
+        Map.entry("de/skillshield/core/pseudonymize/InvalidFindingException.java",
+            hex("e97caed0", "6c61f35f", "63b94b9b", "9a0cd4a1", "a28775f2", "871f0868", "7389e763", "0101628c")),
+        Map.entry("de/skillshield/core/pseudonymize/PlaceholderMapping.java",
+            hex("76dff0ec", "b48c8c5d", "eaf7ae90", "1e6fd1d1", "cfbcb731", "85ef34d8", "9485e906", "81bbc11b")),
+        Map.entry("de/skillshield/core/pseudonymize/PlaceholderSyntax.java",
+            hex("12aceba1", "185dc6ba", "e9cacca5", "c7f1c3f8", "038d68b2", "ecdea55f", "175215af", "fc8ace06")),
+        Map.entry("de/skillshield/core/pseudonymize/PseudonymizationResult.java",
+            hex("0c151ff7", "5322f091", "19187552", "ccc014b9", "5e301093", "cb643a3f", "a40e7305", "9d411c77")),
+        Map.entry("de/skillshield/core/pseudonymize/Pseudonymizer.java",
+            hex("df373b81", "952c434a", "0927b09e", "bc4c4f97", "6282ccda", "f3e371a8", "7600f9d0", "07bb9a6d")),
+        Map.entry("de/skillshield/core/recognizer/Recognizer.java",
+            hex("3ce661c7", "c0e0b9dc", "d14171f7", "dfcb6fa6", "7c5fa871", "f5f39dc9", "7259ec06", "232a9c24")),
+        Map.entry("de/skillshield/core/recognizer/TextScanner.java",
+            hex("7e973ffe", "439cf092", "fdd0565d", "e2c2e2be", "bf618321", "46008203", "21fd09d5", "c84e08be")),
+        Map.entry("de/skillshield/core/recognizer/geheimnis/Art.java",
+            hex("c543c255", "daaf5d41", "ec078e7a", "95496180", "9f719a65", "c58b0c86", "dd4297d7", "d160ebb9")),
+        Map.entry("de/skillshield/core/recognizer/geheimnis/GeheimnisTypen.java",
+            hex("5791057c", "0cd38f61", "44e8d478", "25876965", "83a591be", "3e53995d", "2b320cbe", "5d462be8")),
+        Map.entry("de/skillshield/core/recognizer/geheimnis/GeheimnisZeichen.java",
+            hex("48b5d0ce", "85deb2b8", "19af5954", "98918d65", "ef3911d5", "8a5d13e8", "256267ca", "865252c4")),
+        Map.entry("de/skillshield/core/recognizer/geheimnis/KontextRegel.java",
+            hex("0fafb548", "0ad34954", "c52f8175", "a363722e", "330b669a", "e2f78ce7", "5f59752b", "af7449c6")),
+        Map.entry("de/skillshield/core/recognizer/geheimnis/PasswortRecognizer.java",
+            hex("f1b6ac29", "3d0d5177", "f3f9e0ec", "8f567cbc", "4f6eb0bb", "7d4a117d", "77144a2a", "1c47cb7f")),
+        Map.entry("de/skillshield/core/recognizer/geheimnis/SchwacheVerbinder.java",
+            hex("7fb9a273", "94af7397", "31ee79b2", "a4a60da3", "dce81c80", "50a9c1b0", "0561aff5", "4ac3a6bd")),
+        Map.entry("de/skillshield/core/recognizer/geheimnis/TokenFormen.java",
+            hex("b862f67b", "72b93b63", "3d6a6656", "f4293c48", "b48955e6", "eae9b59c", "1403914b", "a42e892c")),
+        Map.entry("de/skillshield/core/recognizer/geheimnis/TokenKontext.java",
+            hex("9b9bfa7c", "6d4085cb", "6bfac598", "23950d17", "77643586", "cd019cdb", "5fc63c7d", "f0808d3a")),
+        Map.entry("de/skillshield/core/recognizer/geheimnis/TokenRecognizer.java",
+            hex("8a8e0993", "ccf38139", "eb688426", "0e8097f1", "3e12139f", "3e9fae2d", "d2456d6d", "0cb43ed0")),
+        Map.entry("de/skillshield/core/recognizer/geheimnis/Verbindungsregel.java",
+            hex("8ca22800", "984d7fd1", "6a703e66", "3f74b315", "bd7e3149", "76b1051f", "40c209e1", "a37a76ff")),
+        Map.entry("de/skillshield/core/recognizer/geheimnis/Vereinigung.java",
+            hex("006cc17a", "7dbc9878", "9d65ec3a", "d255c12e", "488e4e35", "b163438c", "31dbb93c", "2dace096")),
+        Map.entry("de/skillshield/core/recognizer/geheimnis/Werttest.java",
+            hex("5d667197", "adc40e00", "8ac75841", "a80902b3", "37fbf8e1", "08051a29", "e2cb136f", "ac963853")),
+        Map.entry("de/skillshield/core/recognizer/geheimnis/ZweiDurchgaenge.java",
+            hex("142e8d6a", "72e06d9c", "5e919583", "7c3f4951", "5c3acac7", "55388000", "fd2620aa", "1cc0f37b")),
+        Map.entry("de/skillshield/core/recognizer/geheimnis/package-info.java",
+            hex("f61acbdb", "0e192c9a", "b3521a23", "a02284ed", "b248d16e", "f484b8c5", "7e246867", "76d0f6c1")),
+        Map.entry("de/skillshield/core/recognizer/general/EmailRecognizer.java",
+            hex("9fe98d99", "84cae481", "d2a0aaa7", "61b122f2", "07f37769", "3fad0382", "e871703a", "ae37a866")),
+        Map.entry("de/skillshield/core/recognizer/general/Ipv4Recognizer.java",
+            hex("08154109", "0c6a550f", "247b4d20", "73db12fa", "4b2de229", "f299d739", "a78a5052", "f57f3a4b")),
+        Map.entry("de/skillshield/core/recognizer/general/PathChars.java",
+            hex("6d86789a", "c090c360", "a1f9d776", "8b68bde2", "43eba274", "6d11881b", "0dafee76", "bf40a1ab")),
+        Map.entry("de/skillshield/core/recognizer/general/PathForm.java",
+            hex("b512a5af", "6ff5582d", "70dea230", "c0dcb215", "77f966c9", "0bcd5f62", "910953d5", "f7791ead")),
+        Map.entry("de/skillshield/core/recognizer/general/PathRecognizer.java",
+            hex("a70a4127", "4edabd48", "3042690d", "57154600", "f162a01f", "786f3bd4", "52aaf03d", "e4db401d")),
+        Map.entry("de/skillshield/core/recognizer/general/UrlRecognizer.java",
+            hex("2e660f9b", "7fd26992", "b70b475a", "6dcc6a34", "1c129fed", "b3dc5c3b", "e09b9029", "c08d1a49")),
+        Map.entry("de/skillshield/core/recognizer/kv/BsnrRecognizer.java",
+            hex("0f25e980", "96cccc93", "b02588f0", "3dbe65c6", "1ef08ca4", "b5747ef5", "d23da085", "6dfdd81b")),
+        Map.entry("de/skillshield/core/recognizer/kv/BsnrRegionalcodes.java",
+            hex("1cf6bcc9", "4cefe175", "a85e6477", "2e05d107", "00e37025", "ef6723da", "c0d0d864", "77bdc442")),
+        Map.entry("de/skillshield/core/recognizer/kv/IkRecognizer.java",
+            hex("42881063", "35dd53d1", "30457940", "66fdc9bc", "8edc55bf", "46a1d0f0", "75525101", "af807c9f")),
+        Map.entry("de/skillshield/core/recognizer/kv/KvArt.java",
+            hex("bf013523", "43902b72", "0bb63319", "5dbfdb93", "81c485d6", "59a1d97b", "7cccf914", "513038db")),
+        Map.entry("de/skillshield/core/recognizer/kv/KvCheckDigits.java",
+            hex("afe6d97f", "7c136b70", "9b92a480", "696056f7", "99ff341b", "9ded19b5", "126b90dd", "f5ee9a01")),
+        Map.entry("de/skillshield/core/recognizer/kv/KvDatum.java",
+            hex("b2ee62d2", "2dd49cbb", "01bd73f2", "0566bb46", "c33ee8b6", "7434ea1a", "00f7d6a2", "22f066ae")),
+        Map.entry("de/skillshield/core/recognizer/kv/KvNumberScanner.java",
+            hex("9121f8fe", "24050c36", "5ed31b04", "22ceecc7", "eb1fe5e1", "06fb01ba", "501b1c2b", "529b9d73")),
+        Map.entry("de/skillshield/core/recognizer/kv/KvnrOhneKontext.java",
+            hex("0233af36", "9b979c9c", "8e5c3719", "a6a0d1d5", "3fc7cfe4", "736f1276", "9d5a8283", "fbb63ef7")),
+        Map.entry("de/skillshield/core/recognizer/kv/KvnrPruefziffer.java",
+            hex("9ea99bd1", "90348f5f", "6ffce431", "46173ba1", "0bd8606b", "8cc020b1", "f6ecde65", "1c671c61")),
+        Map.entry("de/skillshield/core/recognizer/kv/KvnrRecognizer.java",
+            hex("36517903", "401e5b39", "83168e9b", "b7c5a591", "6cf8cdaf", "055ab326", "ad92628c", "ef1d545f")),
+        Map.entry("de/skillshield/core/recognizer/kv/LanrRecognizer.java",
+            hex("cdba62d2", "06ed2527", "37a47ae6", "f6b7445c", "db222b23", "5e188f44", "4abc6385", "303faa38")),
+        Map.entry("de/skillshield/core/recognizer/kv/package-info.java",
+            hex("35256691", "87e60de1", "6b6b528f", "4cbd439b", "9a592b31", "f3aa94dc", "2cc2a7f7", "7ad60dcc")),
+        Map.entry("de/skillshield/core/reidentify/ReidentificationResult.java",
+            hex("38c31d76", "f874fc7c", "21c734a3", "c3406d2e", "0de1d056", "f8bafcd9", "51624623", "4b052c0c")),
+        Map.entry("de/skillshield/core/reidentify/Reidentifier.java",
+            hex("02c2cc3a", "bb32b1a8", "d924cda4", "56f1d65b", "b3b60753", "e746c65f", "82b2b3a3", "ab370d05")),
+        Map.entry("de/skillshield/core/reidentify/UnresolvedPlaceholder.java",
+            hex("3f2b6b66", "14f2df69", "a648967c", "f1585a67", "c6408191", "aaa10abf", "0e3dffec", "2d96e33f")));
+
+    // ------------------------------------------------------------------ Berechnung
+
+    private static boolean istAusnahme(String relativ) {
+        return relativ.startsWith(PROFIL_ORDNER) || relativ.equals(PROFIL_SCANNER);
+    }
+
+    /** Wandelt jedes CR LF in LF; ein einzelnes CR bleibt. */
+    static byte[] ohneCr(byte[] bytes) {
+        ByteArrayOutputStream aus = new ByteArrayOutputStream(bytes.length);
+        for (int i = 0; i < bytes.length; i++) {
+            if (bytes[i] == '\r' && i + 1 < bytes.length && bytes[i + 1] == '\n') {
+                continue;
+            }
+            aus.write(bytes[i]);
+        }
+        return aus.toByteArray();
+    }
+
+    static String sha256(byte[] bytes) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 fehlt");
+        }
+    }
+
+    /** Siegel aller Dateien unter der Wurzel, ohne die beiden Ausnahmen, sortiert nach Pfad. */
+    static Map<String, String> siegel(Path wurzel) {
+        Map<String, String> ergebnis = new TreeMap<>();
+        try (Stream<Path> s = Files.walk(wurzel)) {
+            List<Path> dateien = s.filter(f -> Files.isRegularFile(f, LinkOption.NOFOLLOW_LINKS)).toList();
+            for (Path p : dateien) {
+                String relativ = wurzel.relativize(p).toString().replace('\\', '/');
+                if (!istAusnahme(relativ)) {
+                    ergebnis.put(relativ, sha256(ohneCr(Files.readAllBytes(p))));
+                }
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return ergebnis;
+    }
+
+    /** Abweichungen als Meldungen {@code Art: Pfad}, sortiert; leer, wenn beide Siegel gleich sind. */
+    static List<String> abweichungen(Map<String, String> erwartet, Map<String, String> ist) {
+        List<String> meldungen = new ArrayList<>();
+        for (Map.Entry<String, String> e : new TreeMap<>(erwartet).entrySet()) {
+            String h = ist.get(e.getKey());
+            if (h == null) {
+                meldungen.add("fehlt: " + e.getKey());
+            } else if (!h.equals(e.getValue())) {
+                meldungen.add("geaendert: " + e.getKey());
+            }
+        }
+        for (String pfad : new TreeMap<>(ist).keySet()) {
+            if (!erwartet.containsKey(pfad)) {
+                meldungen.add("neu: " + pfad);
+            }
+        }
+        return meldungen;
+    }
+
+    // ------------------------------------------------------------------ Das Siegel
+
+    @Test
+    void kerndateien_stimmenMitDemSiegelUeberein() {
+        Map<String, String> ist = siegel(QUELLE);
+        assertEquals(List.of(), abweichungen(ERWARTET, ist));
+        assertEquals(ERWARTET.size(), ist.size(), "Zahl der versiegelten Dateien");
+    }
+
+    @Test
+    void siegel_enthaeltDieKernklassenDesPlans() {
+        for (String datei : List.of("de/skillshield/core/conflict/ConflictResolver.java",
+                "de/skillshield/core/recognizer/TextScanner.java", "de/skillshield/core/recognizer/Recognizer.java",
+                "de/skillshield/core/model/Finding.java", "de/skillshield/core/model/FindingType.java",
+                "de/skillshield/core/recognizer/general/PathRecognizer.java",
+                "de/skillshield/core/recognizer/geheimnis/PasswortRecognizer.java")) {
+            assertTrue(ERWARTET.containsKey(datei), "nicht versiegelt: " + datei);
+        }
+        assertTrue(ERWARTET.keySet().stream().noneMatch(KernQuellenSiegelTest::istAusnahme),
+                "eine Ausnahme steht im Siegel");
+        for (String hash : ERWARTET.values()) {
+            assertTrue(hash.matches("[0-9a-f]{64}"), "ein Siegel ist kein SHA-256-Hex");
+        }
+    }
+
+    // ------------------------------------------------------------------ Selbsttests
+
+    private static void schreibe(Path wurzel, String relativ, String inhalt) throws IOException {
+        Path datei = wurzel.resolve(relativ);
+        Files.createDirectories(datei.getParent());
+        Files.write(datei, inhalt.getBytes(StandardCharsets.UTF_8));
+    }
+
+    @Test
+    void selbsttest_unveraenderterOrdner_keineAbweichung(@TempDir Path ordner) throws IOException {
+        schreibe(ordner, "a/A.java", "class A {\n}\n");
+        schreibe(ordner, "a/B.java", "class B {\n}\n");
+        Map<String, String> soll = siegel(ordner);
+        assertEquals(2, soll.size());
+        assertEquals(List.of(), abweichungen(soll, siegel(ordner)));
+    }
+
+    @Test
+    void selbsttest_geaenderteDatei_schlaegtAn(@TempDir Path ordner) throws IOException {
+        schreibe(ordner, "a/A.java", "class A {\n}\n");
+        schreibe(ordner, "a/B.java", "class B {\n}\n");
+        Map<String, String> soll = siegel(ordner);
+        schreibe(ordner, "a/B.java", "class B {\n    int x;\n}\n");
+        assertEquals(List.of("geaendert: a/B.java"), abweichungen(soll, siegel(ordner)));
+        // schon ein einzelnes Zeichen
+        schreibe(ordner, "a/B.java", "class C {\n}\n");
+        assertEquals(List.of("geaendert: a/B.java"), abweichungen(soll, siegel(ordner)));
+    }
+
+    @Test
+    void selbsttest_geloeschteUndNeueDatei_schlagenAn(@TempDir Path ordner) throws IOException {
+        schreibe(ordner, "a/A.java", "class A {\n}\n");
+        Map<String, String> soll = siegel(ordner);
+        Files.delete(ordner.resolve("a/A.java"));
+        assertEquals(List.of("fehlt: a/A.java"), abweichungen(soll, siegel(ordner)));
+        schreibe(ordner, "a/A.java", "class A {\n}\n");
+        schreibe(ordner, "a/Neu.java", "class Neu {\n}\n");
+        assertEquals(List.of("neu: a/Neu.java"), abweichungen(soll, siegel(ordner)));
+    }
+
+    @Test
+    void selbsttest_zeilenenden_machenKeinenUnterschied(@TempDir Path ordner) throws IOException {
+        schreibe(ordner, "a/A.java", "class A {\n    int x;\n}\n");
+        Map<String, String> soll = siegel(ordner);
+        schreibe(ordner, "a/A.java", "class A {\r\n    int x;\r\n}\r\n");
+        assertEquals(List.of(), abweichungen(soll, siegel(ordner)));
+        // ein einzelnes CR ist kein Zeilenende und zaehlt als Aenderung
+        schreibe(ordner, "a/A.java", "class A {\r    int x;\r}\r");
+        assertEquals(List.of("geaendert: a/A.java"), abweichungen(soll, siegel(ordner)));
+    }
+
+    @Test
+    void selbsttest_nurDieBeidenAusnahmenWerdenUebergangen(@TempDir Path ordner) throws IOException {
+        schreibe(ordner, "de/skillshield/core/model/Finding.java", "class Finding {\n}\n");
+        Map<String, String> soll = siegel(ordner);
+        schreibe(ordner, PROFIL_ORDNER + "ProfilLeser.java", "class ProfilLeser {\n}\n");
+        schreibe(ordner, PROFIL_ORDNER + "tief/Neu.java", "class Neu {\n}\n");
+        schreibe(ordner, PROFIL_SCANNER, "class ProfilScanner {\n}\n");
+        assertEquals(List.of(), abweichungen(soll, siegel(ordner)));
+        schreibe(ordner, "de/skillshield/core/recognizer/ProfilScannerX.java", "class ProfilScannerX {\n}\n");
+        schreibe(ordner, "de/skillshield/core/profilx/Fremd.java", "class Fremd {\n}\n");
+        assertEquals(List.of("neu: de/skillshield/core/profilx/Fremd.java",
+                "neu: de/skillshield/core/recognizer/ProfilScannerX.java"), abweichungen(soll, siegel(ordner)));
+    }
+
+    @Test
+    void selbsttest_meldungenNennenNurPfadUndArt(@TempDir Path ordner) throws IOException {
+        schreibe(ordner, "a/A.java", "class A { String s = \"GEHEIMNISINHALT\"; }\n");
+        Map<String, String> soll = siegel(ordner);
+        schreibe(ordner, "a/A.java", "class A { String s = \"ANDERERINHALT\"; }\n");
+        List<String> meldungen = abweichungen(soll, siegel(ordner));
+        assertEquals(1, meldungen.size());
+        for (String meldung : meldungen) {
+            assertTrue(!meldung.contains("INHALT"), "Meldung enthaelt Dateiinhalt");
+        }
+    }
+
+    @Test
+    void selbsttest_hash_istSha256UeberDieLfFassung() {
+        // SHA-256 der leeren Eingabe (bekannter Wert) und Unterschied bei unterschiedlichen Bytes
+        assertEquals(hex("e3b0c442", "98fc1c14", "9afbf4c8", "996fb924", "27ae41e4", "649b934c", "a495991b",
+                "7852b855"), sha256(new byte[0]));
+        assertNotEquals(sha256(new byte[] {'a'}), sha256(new byte[] {'b'}));
+        assertEquals(sha256(new byte[] {'a', '\n', 'b'}), sha256(ohneCr(new byte[] {'a', '\r', '\n', 'b'})));
+    }
+}

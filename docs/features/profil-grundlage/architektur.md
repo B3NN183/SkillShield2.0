@@ -729,3 +729,15 @@ Der Nutzer hat Anforderung und Plan freigegeben und alle fünf Empfehlungen aus 
 bis „Ohne Profil fortfahren“; Datei im Ordner von `skillshield.jar` (Scan gesperrt, wenn nicht bestimmbar); Lesen in
 `skillshield-io`; Restrisiko Laufzeit bei bösartigem Profil hingenommen (G-16). Die offenen Fragen OF-F1 bis OF-F6 der
 Anforderung gelten mit der Freigabe als bestätigt. Plan.md ist angepasst (Profile: beschlossen).
+
+## Nachtrag der Hauptsitzung nach T-1 (29.11.2026)
+
+1. **22 statt 21 Mengen:** Kap. 7.1 zählt 22 Mengen auf (14 Bestandsmengen, Teil 1i, Negativ-/Positivkorpus, drei
+   Generatoren, Mischmenge, Referenz-Ticket); „21“ ist ein Zählfehler. Es gelten die 22 Mengen.
+2. **7.1, Beispiele aus AK-24 bis AK-30:** Die Vermutung, `ArvisPro.exe` und `ArvisPro/logs` lägen heute in einem
+   eingebauten Fund, trifft nicht zu (gemessen: kein Fund, frei). In T-4 werden sie Profil-Funde über `ArvisPro`.
+3. Die Aussage „kein weiteres Wort des Tickets trifft einen Eintrag von Profil B“ wird erst in T-5 gemessen.
+4. **Für spätere Tasks vorgemerkt (security T-1, niedrig):** (a) Unverändertheit von `skillshield-core/pom.xml` und
+   `src/main/resources` in jeder Abnahme per git diff belegen (oder ins Kern-Siegel aufnehmen); (b) ab T-3 prüfen, dass
+   jede Datei unter `core/profil/` das Paket `de.skillshield.core.profil` deklariert; (c) Meldungen zu Profil-Funden
+   nennen nur Positionen und Fall-IDs, keine Profilwörter.
