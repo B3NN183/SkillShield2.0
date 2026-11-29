@@ -59,9 +59,9 @@ Dieser Abschnitt geht dem Text darüber vor, wo beide sich widersprechen.
   ersetzen“.
 - **Profile (zu Kap. 4 und 6):** Die Namenskonventionen für Konten, Rollen, Gruppen, Server und
   Datenbankobjekte sind organisationsabhängig und müssen konfigurierbar sein. SnakeYAML ist eine
-  Fremdbibliothek und nicht freigegeben. Vorgeschlagen, aber noch nicht vom Nutzer freigegeben, ist eine
-  einfache Textdatei, die mit Bordmitteln des JDK gelesen wird, ohne reguläre Ausdrücke (Übersicht,
-  Abschnitt 5).
+  Fremdbibliothek und nicht freigegeben. Beschlossen (Freigabe des Nutzers am 29.11.2026 mit dem Plan
+  `docs/features/profil-grundlage/architektur.md`) ist eine einfache Textdatei `skillshield-profil.txt`,
+  die mit Bordmitteln des JDK gelesen wird, ohne reguläre Ausdrücke (Übersicht, Abschnitt 5).
 - **Stand der Umsetzung (zu Kap. 14):** Erkennungskern für Pfade, URLs, E-Mail, IPv4 und die vier
   KV-Nummern; Pseudonymisierung und Rückübersetzung; Oberfläche (Swing + FlatLaf) mit Scan, Prüfen,
   Markieren von Hand, Kopieren und Rückübersetzen; startbare JAR mit Startskript. Noch nicht umgesetzt:
