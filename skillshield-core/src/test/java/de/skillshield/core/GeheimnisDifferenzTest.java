@@ -35,6 +35,10 @@ import org.junit.jupiter.api.Test;
  * {@code GEHEIMNISTYPEN} wird dagegen abgeglichen.
  * Meldungen nennen Menge, Textindex, Bereich, Typ und Quelle, nie Text oder Werte.
  *
+ * <p>Stand T-9 (Abschluss): dazu die Mischmenge ({@link GeheimnisMischGenerator}, 100 000 Texte aus Bestandsbausteinen
+ * und Geheimnis-Kontexten davor, dahinter, darin und ueberlappend) und die drei Generatoren ueber alle 100 000 Texte;
+ * die Endzahlen stehen in {@code MISCHMENGE_ERWARTET} und den Tests {@code generatoren_vollstaendig_...}.
+ *
  * <p>Die Gegenproben belegen, dass der Vergleich anschlaegt: ein kuenstlicher Erkenner mit einem Fund ausserhalb des
  * Bestands zaehlt als zusaetzlicher Fund, einer mit einem Fund im Bestand veraendert einen Fund von ALT und wird als
  * Verstoss gemeldet.
@@ -305,6 +309,54 @@ class GeheimnisDifferenzTest {
         assertEquals(0, v.zusaetzlich());
         assertEquals("Verletzend-Generator|texte=20000|funde=0|zusaetzlich=0", v.kurz());
     }
+
+    // ------------------------------------------------------------------ Endzahlen (T-9)
+
+    /**
+     * Mischmenge (T-9, Plan Kapitel 7.2): 100 000 Texte aus Bestandsbausteinen und Geheimnis-Kontexten davor, dahinter,
+     * darin und ueberlappend. Jeder Fund von ALT bleibt feldgleich, jeder weitere Fund ist PASSWORT oder TOKEN und
+     * ueberlappt keinen Fund von ALT, die Abdeckung neu ist alt plus Geheimnis-Kandidaten; die Zahlen sind gemessen
+     * und fest.
+     */
+    @Test
+    void mischmenge_standardGleichAlt_keinBestandsfundVeraendert_zahlenExakt() {
+        List<String> texte = GeheimnisMischGenerator.texte();
+        assertEquals(GeheimnisMischGenerator.ANZAHL, texte.size());
+        Messung m = vergleiche("Mischmenge", texte, TextScannerStandGeheimnis.ALT, TextScanner.standard());
+        assertEquals(List.of(), m.verstoesse());
+        assertEquals(MISCHMENGE_ERWARTET, m.kurz());
+        long pfadUrlEmail = texte.stream().filter(t -> t.contains("@") || t.contains("://")).count();
+        assertTrue(pfadUrlEmail > 10_000, "Mischmenge enthaelt zu wenige URLs und Adressen: " + pfadUrlEmail);
+    }
+
+    /** Gemessener Endstand der Mischmenge (Name, Texte, Funde von ALT, zusaetzliche Funde). */
+    private static final String MISCHMENGE_ERWARTET = "Mischmenge|texte=100000|funde=146463|zusaetzlich=91682";
+
+    /**
+     * Endzahlen der drei Generatoren ueber alle 100 000 Texte (T-9; die Pruefstand-Tests oben nehmen nur die ersten
+     * 20 000): Positiv-Generator je Text genau ein zusaetzlicher Fund, Negativ- und Verletzend-Generator kein
+     * zusaetzlicher Fund.
+     */
+    @Test
+    void generatoren_vollstaendig_endzahlenExakt() {
+        List<String> positiv = new ArrayList<>();
+        for (GeheimnisPositivGenerator.Text t : GeheimnisPositivGenerator.lauf().texte()) {
+            positiv.add(t.text());
+        }
+        Messung p = vergleiche("Positiv-Generator", positiv, TextScannerStandGeheimnis.ALT, TextScanner.standard());
+        assertEquals(List.of(), p.verstoesse());
+        assertEquals("Positiv-Generator|texte=100000|funde=0|zusaetzlich=100000", p.kurz());
+        Messung n = vergleiche("Negativ-Generator", GeheimnisNegativGenerator.lauf().texte(),
+                TextScannerStandGeheimnis.ALT, TextScanner.standard());
+        assertEquals(List.of(), n.verstoesse());
+        assertEquals(NEGATIV_ERWARTET, n.kurz());
+        Messung v = vergleiche("Verletzend-Generator", GeheimnisPositivGenerator.verletzend().texte(),
+                TextScannerStandGeheimnis.ALT, TextScanner.standard());
+        assertEquals(List.of(), v.verstoesse());
+        assertEquals("Verletzend-Generator|texte=100000|funde=0|zusaetzlich=0", v.kurz());
+    }
+
+    private static final String NEGATIV_ERWARTET = "Negativ-Generator|texte=100000|funde=0|zusaetzlich=0";
 
     @Test
     void bestandsmengen_keineMengeIstLeer_dieSummeIstGross() {

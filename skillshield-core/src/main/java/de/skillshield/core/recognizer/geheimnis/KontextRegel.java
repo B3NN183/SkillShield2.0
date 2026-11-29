@@ -63,10 +63,11 @@ import java.util.List;
  * liest den Wert nicht mehrfach. Es gibt keinen regulaeren Ausdruck, keine Rekursion und kein Zuruecksetzen der
  * Leseposition ueber eine feste Schranke hinaus (Ausnahme: das Neulesen des Rests hinter einem gekuerzten
  * ODBC-Kandidaten, hoechstens einmal je {@code ausgenommen}-Eintrag und nur bis zum Ende des Worts, also hoechstens
- * 4 096 Zeichen). Bei Extremeingaben (Woerter von etwa 4 000 Zeichen mit vielen kurzen {@code Pwd=...;}-Paaren) ist das
- * O(n mal Wortlaenge) und brauchte bei 1 Mio. Zeichen 1,6 bis 4,7 s, mehr als die 2 s von AK-46: bekannte Grenze, vom
- * Nutzer angenommen (architektur.md, Abnahme von T-8), Behebung fuer T-9 vorgemerkt. Zusaetzlicher Speicher: konstant,
- * plus die Kandidatenliste.
+ * 4 096 Zeichen). Bei Extremeingaben (Woerter von etwa 4 000 Zeichen, {@code Server=a;} gefolgt von {@code Pwd=;}
+ * wiederholt, nach jeweils etwa 4 000 Zeichen ein Leerzeichen) ist das O(n mal Wortlaenge) und braucht bei 1 Mio.
+ * Zeichen etwa 3 bis ueber 6 s je Scan (je nach Geraet und Last), mehr als die 2 s von AK-46: bekannte Grenze, vom
+ * Nutzer angenommen (architektur.md, "Nachtrag zu T-9: Laufzeit-Grenze aus T-8 neu gemessen"). Zusaetzlicher
+ * Speicher: konstant, plus die Kandidatenliste.
  *
  * <p>Die Funde sind je Aufruf ueberlappungsfrei und aufsteigend, weil die Suche hinter dem Wertbereich
  * weitergeht (Plan Nachtrag Entscheidung 8). Keine Meldung und keine Ausnahme nennt Text oder Wert.

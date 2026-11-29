@@ -19,8 +19,10 @@ import de.skillshield.core.recognizer.geheimnis.TokenRecognizer;
 import de.skillshield.core.reidentify.ReidentificationResult;
 import de.skillshield.core.reidentify.Reidentifier;
 import java.time.Duration;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -37,7 +39,9 @@ import org.junit.jupiter.params.provider.MethodSource;
  *
  * <p>Stand T-7: die Kontextregel mit K1, Umbruch und K2 bis K4 (zwei Durchgaenge) fuer Passwort und Token, dazu
  * {@code Bearer}, {@code Authorization} und {@code API Key}, und die kontextfreien Formen JWT, PEM-Koerper und
- * Praefix-Token. Stand T-8: dazu die Verbindungsregel (ODBC, Oracle, Kommandozeile, Attributpaare). Die Texte
+ * Praefix-Token. Stand T-9: dazu {@link #ak46Faelle()}, die 14 Eingaben der Anforderung in ihrer Reihenfolge
+ * (Vollstaendigkeitsprobe). Stand T-8: dazu die Verbindungsregel (ODBC, Oracle, Kommandozeile,
+ * Attributpaare). Die Texte
  * entstehen zur Laufzeit; keine Meldung nennt Text oder Wert.
  */
 class GeheimnisGrenzlastTest {
@@ -479,8 +483,8 @@ class GeheimnisGrenzlastTest {
                 Arguments.of("Server=a;Pwd= wiederholt", wiederholt("Server=a;Pwd="), anzahl("Server=a;Pwd=") - 1, 0),
                 Arguments.of("Server=a;Pwd=Wert; wiederholt", wiederholt(odbcWert), anzahl(odbcWert), 0),
                 // Bewusst kein Fall mit Woertern von etwa 4 000 Zeichen und vielen kurzen Pwd=...;-Paaren: Das ist
-                // die vom Nutzer angenommene Grenze "Laufzeit bei Extremeingaben" (architektur.md, Abnahme von T-8), 1,6 bis
-                // 4,7 s je Scan.
+                // die vom Nutzer angenommene Grenze "Laufzeit bei Extremeingaben" (architektur.md, Nachtrag zu T-9),
+                // etwa 3 bis ueber 6 s je Scan.
                 Arguments.of("Server=a;AccountKey=Wert; wiederholt", wiederholt(odbcToken), 0, anzahl(odbcToken)),
                 Arguments.of("Server=a;Pwd=' wiederholt", wiederholt(kette), anzahl(kette) / 2, 0),
                 Arguments.of("jdbc:oracle:thin: wiederholt", wiederholt("jdbc:oracle:thin:"), 0, 0),
@@ -526,6 +530,83 @@ class GeheimnisGrenzlastTest {
                         baustein.repeat(1_000_000 / baustein.length() + 1),
                         "Baustein der Laenge " + baustein.length());
             }
+        }
+    }
+
+    // ------------------------------------------------------------------ Die 14 Faelle der Anforderung (T-9)
+
+    /**
+     * Die 14 Eingaben aus AK-46 in der Reihenfolge der Anforderung, je mit der erwarteten Zahl der PASSWORT- und
+     * TOKEN-Funde nach der Formel (k = Zahl der Wiederholungen des Bausteins). Sie stehen teils auch in den Gruppen
+     * oben; diese Liste ist die Vollstaendigkeitsprobe zu AK-46 (T-9) und prueft jeden Fall mit allen drei Schritten
+     * (Scan, Pseudonymisierung, Rueckuebersetzung) je unter 2 Sekunden.
+     */
+    static Stream<Arguments> ak46Faelle() {
+        String vorlage = "Passwort: " + P1 + " ";
+        String kopf = SynthetischeGeheimnisse.pemKopfzeile("PRIVATE KEY");
+        String fuss = SynthetischeGeheimnisse.pemFusszeile("PRIVATE KEY");
+        String jwtAnfang = "ey" + "J" + ".";
+        return Stream.of(
+                Arguments.of("01 Passwort: wiederholt", wiederholt("Passwort: "), 0, 0),
+                Arguments.of("02 Passwort: Wert wiederholt", wiederholt(vorlage), anzahl(vorlage), 0),
+                Arguments.of("03 Passwort ist wiederholt", wiederholt("Passwort ist "), 0, 0),
+                Arguments.of("04 Passwort fuer a b c d e wiederholt",
+                        wiederholt("Passwort f" + (char) 0xFC + "r a b c d e "), 0, 0),
+                Arguments.of("05 Passwort: Anfuehrungszeichen wiederholt, nie schliessend", wiederholt("Passwort: \""),
+                        0, 0),
+                Arguments.of("06 Passwort: LF wiederholt", wiederholt("Passwort:\n"), 0, 0),
+                Arguments.of("07 BEGIN PRIVATE KEY LF wiederholt, ohne END", wiederholt(kopf + "\n"), 0, 0),
+                Arguments.of("08 PEM-Koerper von einer Million Zeichen",
+                        kopf + "\n" + pemZeilen("\n", MIN_ZEICHEN) + "\n" + fuss, 0, 1),
+                Arguments.of("09 Zeile aus einer Million Buchstaben und Ziffern hinter Token: ",
+                        "Token: " + "a1".repeat(500_000), 0, 0),
+                Arguments.of("10 eyJ und Punkt wiederholt", wiederholt(jwtAnfang), 0, 0),
+                Arguments.of("11 Server=a;Pwd= wiederholt", wiederholt("Server=a;Pwd="), anzahl("Server=a;Pwd=") - 1,
+                        0),
+                Arguments.of("12 jdbc:oracle:thin: wiederholt", wiederholt("jdbc:oracle:thin:"), 0, 0),
+                Arguments.of("13 --password wiederholt", wiederholt("--password "), 0, 0),
+                Arguments.of("14 ein Wort von einer Million Zeichen auf passwort endend, dann Doppelpunkt",
+                        "a".repeat(999_990) + "passwort" + ": ", 0, 0));
+    }
+
+    @ParameterizedTest(name = "[{index}] {0}")
+    @MethodSource("ak46Faelle")
+    void ak46_vierzehnFaelleDerAnforderung_dreiSchritteJeUnterZweiSekundenMitFormel(String name, String text,
+            int passwoerter, int tokens) {
+        pruefe(name, text, passwoerter, tokens);
+    }
+
+    /**
+     * Bekannte Grenze (Abnahme von T-8 Punkt 2, in T-9 neu gemessen; architektur.md, "Nachtrag zu T-9:
+     * Laufzeit-Grenze aus T-8 neu gemessen"; vom Nutzer angenommen): Das Neulesen des Rests hinter ausgenommenen
+     * ODBC-Werten ist O(n mal Wortlaenge). Reproduzierbare Eingabe: {@code Server=a;} gefolgt von {@code Pwd=;}
+     * (auch {@code Pwd=***;}, {@code Pwd=Ab9k;}) wiederholt, nach jeweils etwa 4 000 Zeichen ein Leerzeichen; bei
+     * 1 Mio. Zeichen braucht der ganze Scanner dafuer <b>etwa 3 bis ueber 6 s je Scan</b> (je nach Geraet und Last),
+     * also mehr als die 2 s von AK-46. Dieser Test belegt <b>nicht</b>, dass die Grenze eingehalten wird: Er prueft
+     * nur dieselbe Form mit kurzen Woertern (etwa 100 und 250 Zeichen, unter 1 s) unter 2 s samt Pseudonymisierung
+     * und Rueckuebersetzung. Kein Test erwartet mehr als 2 s. Gewoehnliche Tickets und die Bausteine dieser Klasse
+     * sind nicht betroffen.
+     */
+    @Test
+    void bekannteGrenze_laufzeitBeiLangenWoertern_dieselbeFormMitKurzenWoerternBleibtUnterZweiSekunden() {
+        for (int paare : new int[] {20, 50}) {
+            String wort = "Pwd=;".repeat(paare) + " ";
+            String text = "Server=a;" + wort.repeat(MIN_ZEICHEN / wort.length() + 1);
+            pruefe("Pwd=; wiederholt, Wortlaenge " + wort.length(), text, 0);
+        }
+    }
+
+    @Test
+    void ak46_vierzehnFaelleDerAnforderung_vollstaendigUndEindeutig() {
+        List<Arguments> faelle = ak46Faelle().toList();
+        assertEquals(14, faelle.size(), "Zahl der Faelle aus AK-46");
+        Set<String> namen = new HashSet<>();
+        for (int i = 0; i < faelle.size(); i++) {
+            Object[] a = faelle.get(i).get();
+            String name = (String) a[0];
+            assertTrue(namen.add(name), "doppelter Name " + name);
+            assertTrue(name.startsWith(String.format("%02d ", i + 1)), "Reihenfolge der Anforderung bei " + name);
+            assertTrue(((String) a[1]).length() >= MIN_ZEICHEN, name + ": Text zu kurz");
         }
     }
 

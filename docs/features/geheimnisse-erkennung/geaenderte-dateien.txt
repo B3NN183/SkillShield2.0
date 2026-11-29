@@ -1,0 +1,87 @@
+# Geaenderte und neue Dateien des Features geheimnisse-erkennung (Stand T-9, gegen kern-pruefsummen-vorher.txt)
+# Quelle: Vergleich von kern-pruefsummen-vorher.txt und -nachher.txt (skillshield-core/src) und git diff gegen ad6ad40 fuer die anderen Module.
+
+## skillshield-core, Produktivcode (src/main): geaendert (M) und neu (A)
+M skillshield-core/src/main/java/de/skillshield/core/recognizer/TextScanner.java
+A skillshield-core/src/main/java/de/skillshield/core/recognizer/geheimnis/Art.java
+A skillshield-core/src/main/java/de/skillshield/core/recognizer/geheimnis/GeheimnisTypen.java
+A skillshield-core/src/main/java/de/skillshield/core/recognizer/geheimnis/GeheimnisZeichen.java
+A skillshield-core/src/main/java/de/skillshield/core/recognizer/geheimnis/KontextRegel.java
+A skillshield-core/src/main/java/de/skillshield/core/recognizer/geheimnis/PasswortRecognizer.java
+A skillshield-core/src/main/java/de/skillshield/core/recognizer/geheimnis/SchwacheVerbinder.java
+A skillshield-core/src/main/java/de/skillshield/core/recognizer/geheimnis/TokenFormen.java
+A skillshield-core/src/main/java/de/skillshield/core/recognizer/geheimnis/TokenKontext.java
+A skillshield-core/src/main/java/de/skillshield/core/recognizer/geheimnis/TokenRecognizer.java
+A skillshield-core/src/main/java/de/skillshield/core/recognizer/geheimnis/Verbindungsregel.java
+A skillshield-core/src/main/java/de/skillshield/core/recognizer/geheimnis/Vereinigung.java
+A skillshield-core/src/main/java/de/skillshield/core/recognizer/geheimnis/Werttest.java
+A skillshield-core/src/main/java/de/skillshield/core/recognizer/geheimnis/ZweiDurchgaenge.java
+A skillshield-core/src/main/java/de/skillshield/core/recognizer/geheimnis/package-info.java
+
+## skillshield-core, Tests und Testressourcen (src/test): geaendert (M) und neu (A)
+A skillshield-core/src/test/java/de/skillshield/core/GeheimnisDifferenzTest.java
+A skillshield-core/src/test/java/de/skillshield/core/GeheimnisFehlalarmTest.java
+A skillshield-core/src/test/java/de/skillshield/core/GeheimnisGrenzlastTest.java
+A skillshield-core/src/test/java/de/skillshield/core/GeheimnisJavadocTest.java
+A skillshield-core/src/test/java/de/skillshield/core/GeheimnisKandidatenTest.java
+A skillshield-core/src/test/java/de/skillshield/core/GeheimnisKorpusWaechterTest.java
+A skillshield-core/src/test/java/de/skillshield/core/GeheimnisLiteralWaechterTest.java
+A skillshield-core/src/test/java/de/skillshield/core/GeheimnisMischGenerator.java
+A skillshield-core/src/test/java/de/skillshield/core/GeheimnisNegativGenerator.java
+A skillshield-core/src/test/java/de/skillshield/core/GeheimnisPositivGenerator.java
+A skillshield-core/src/test/java/de/skillshield/core/GeheimnisPositivKorpus.java
+A skillshield-core/src/test/java/de/skillshield/core/GeheimnisPositivKorpusTest.java
+A skillshield-core/src/test/java/de/skillshield/core/GeheimnisRoundtripTest.java
+A skillshield-core/src/test/java/de/skillshield/core/GeheimnisVorabMessungTest.java
+M skillshield-core/src/test/java/de/skillshield/core/KlartextFreiheitTest.java
+A skillshield-core/src/test/java/de/skillshield/core/PasswortVergleichT4Test.java
+A skillshield-core/src/test/java/de/skillshield/core/PasswortVergleichT5Test.java
+A skillshield-core/src/test/java/de/skillshield/core/ReferenzTicketTest.java
+M skillshield-core/src/test/java/de/skillshield/core/RoundtripKorpusTest.java
+A skillshield-core/src/test/java/de/skillshield/core/ScannerVergleichT5Test.java
+A skillshield-core/src/test/java/de/skillshield/core/SynthetischeGeheimnisse.java
+A skillshield-core/src/test/java/de/skillshield/core/SynthetischeGeheimnisseTest.java
+A skillshield-core/src/test/java/de/skillshield/core/TokenFormenVergleichT6Test.java
+A skillshield-core/src/test/java/de/skillshield/core/VerbindungFehlalarmTest.java
+A skillshield-core/src/test/java/de/skillshield/core/VerbindungVergleichT7Test.java
+M skillshield-core/src/test/java/de/skillshield/core/recognizer/BsnrScannerKollisionenTest.java
+M skillshield-core/src/test/java/de/skillshield/core/recognizer/TextScannerKvnrTest.java
+A skillshield-core/src/test/java/de/skillshield/core/recognizer/TextScannerLueckenTest.java
+A skillshield-core/src/test/java/de/skillshield/core/recognizer/TextScannerStandGeheimnis.java
+M skillshield-core/src/test/java/de/skillshield/core/recognizer/TextScannerTest.java
+A skillshield-core/src/test/java/de/skillshield/core/recognizer/geheimnis/GeheimnisZeichenTest.java
+A skillshield-core/src/test/java/de/skillshield/core/recognizer/geheimnis/KontextRegelStandT4.java
+A skillshield-core/src/test/java/de/skillshield/core/recognizer/geheimnis/KontextRegelStandT5.java
+A skillshield-core/src/test/java/de/skillshield/core/recognizer/geheimnis/KontextRegelStandT6.java
+A skillshield-core/src/test/java/de/skillshield/core/recognizer/geheimnis/PasswortGrenzenTest.java
+A skillshield-core/src/test/java/de/skillshield/core/recognizer/geheimnis/PasswortKontextTest.java
+A skillshield-core/src/test/java/de/skillshield/core/recognizer/geheimnis/PasswortRecognizerStandT4.java
+A skillshield-core/src/test/java/de/skillshield/core/recognizer/geheimnis/PasswortRecognizerStandT5.java
+A skillshield-core/src/test/java/de/skillshield/core/recognizer/geheimnis/PasswortRecognizerStandT7.java
+A skillshield-core/src/test/java/de/skillshield/core/recognizer/geheimnis/PasswortTabellenTest.java
+A skillshield-core/src/test/java/de/skillshield/core/recognizer/geheimnis/SchwacheVerbinderStandT5.java
+A skillshield-core/src/test/java/de/skillshield/core/recognizer/geheimnis/SchwacheVerbinderStandT6.java
+A skillshield-core/src/test/java/de/skillshield/core/recognizer/geheimnis/TokenFormenFehlalarmTest.java
+A skillshield-core/src/test/java/de/skillshield/core/recognizer/geheimnis/TokenFormenTest.java
+A skillshield-core/src/test/java/de/skillshield/core/recognizer/geheimnis/TokenGrenzenTest.java
+A skillshield-core/src/test/java/de/skillshield/core/recognizer/geheimnis/TokenKontextStandT6.java
+A skillshield-core/src/test/java/de/skillshield/core/recognizer/geheimnis/TokenKontextTest.java
+A skillshield-core/src/test/java/de/skillshield/core/recognizer/geheimnis/TokenRecognizerStandT6.java
+A skillshield-core/src/test/java/de/skillshield/core/recognizer/geheimnis/TokenRecognizerStandT7.java
+A skillshield-core/src/test/java/de/skillshield/core/recognizer/geheimnis/TokenSchemaStrengeTest.java
+A skillshield-core/src/test/java/de/skillshield/core/recognizer/geheimnis/VerbindungTest.java
+A skillshield-core/src/test/java/de/skillshield/core/recognizer/geheimnis/WerttestTest.java
+A skillshield-core/src/test/java/de/skillshield/core/recognizer/geheimnis/ZweiDurchgaengeStandT6.java
+M skillshield-core/src/test/java/de/skillshield/core/recognizer/kv/BsnrKlartextFreiheitTest.java
+M skillshield-core/src/test/java/de/skillshield/core/recognizer/kv/KvStandDatumTest.java
+A skillshield-core/src/test/resources/de/skillshield/core/geheimnis/negativkorpus.txt
+A skillshield-core/src/test/resources/de/skillshield/core/geheimnis/referenz-ticket.txt
+A skillshield-core/src/test/resources/de/skillshield/core/geheimnis/verbindung-stichprobe.txt
+A skillshield-core/src/test/resources/de/skillshield/core/geheimnis/wortliste.txt
+
+## Andere Module
+M	skillshield-ui/src/main/java/de/skillshield/ui/logik/Beschriftungen.java
+M	skillshield-ui/src/test/java/de/skillshield/ui/logik/BeschriftungenTest.java
+
+## Geloescht
+keine

@@ -135,6 +135,19 @@ import java.util.Objects;
  * verbraucht den naechsten Kontext). Test {@code bekannteGrenze_accountKeyOhneZweitesPaar_istKeinStamm_keinFund}
  * ({@code VerbindungTest}); {@code Endpoint=sb://...} am Anfang uebernimmt der URL-Fund (G-4). Weitere Grenzen der
  * Verbindungsregel stehen im Javadoc von {@link PasswortRecognizer}.</li>
+ * <li>T-9: Folge-Kontextwort an den Wert geklebt (Grenze, vom Nutzer angenommen, siehe architektur.md, Abnahme von
+ * T-9): {@code Token: WertToken: Wert2} und {@code privatekey: Wertapikey: Wert2} lassen den zweiten Wert lesbar;
+ * mit einem Leerzeichen dazwischen sind beide geschuetzt. Test
+ * {@code bekannteGrenze_folgeKontextwortAnDenWertGeklebt_folgewertBleibtLesbar} ({@code PasswortGrenzenTest}, die
+ * Faelle mit Token stehen im selben Test).</li>
+ * <li>T-9: AccountKey hinter Text in derselben Zeile ({@code Hinweis: Server=a;AccountKey=Wert;}, auch hinter
+ * {@code a.cfg }, {@code a, }, URL, IP, E-Mail, {@code Verbindung: AccountName=a;AccountKey=Wert;}) bleibt lesbar: Die
+ * Paare werden ab dem Zeilenanfang gelesen, ein Paarname darf nur Buchstaben, Ziffern, Leerzeichen, {@code _} und
+ * {@code -} enthalten. Nicht betroffen: volle Azure-Zeichenfolgen mit {@code DefaultEndpointsProtocol} und
+ * {@code EndpointSuffix}, der Zeilenanfang. Behebung (Paarnamen ab dem letzten Leerraum oder Satzzeichen lesen) waere
+ * Produktcode, Folgethema. Test {@code bekannteGrenze_accountKeyMitTextVorDerZeichenfolge_keinFund}
+ * ({@code VerbindungTest}). Ebenso: ein JWT ohne Trenner an ein Vorwort geklebt ist kein Fund (Test
+ * {@code bekannteGrenze_jwtOhneTrennerAnDasVorwortGeklebt_keinFund}, {@code TokenGrenzenTest}).</li>
  * <li>Zweites Geheimnis hinter einem Platzhalter-Wert (T-8; Grenze, vom Nutzer angenommen, siehe architektur.md,
  * Abnahme von T-8): {@code SharedAccessKey=<Platzhalter>;Pwd=;token=Wert} laesst den Token lesbar, weil hinter einem
  * Platzhalter-Wert kein Kandidat entsteht und der Rest nicht neu gelesen wird (gemessen: alle betroffenen Zufallsfaelle

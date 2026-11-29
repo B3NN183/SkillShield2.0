@@ -86,8 +86,17 @@ import java.util.List;
  * ({@code ${...}}, {@code <...>}, {@code %...%}, {@code [...]}, {@code {...}}), wird der Rest nicht neu gelesen; ein
  * zweites Geheimnis dort bleibt lesbar (Behebung nicht umgesetzt: bei einem ausgenommenen Schluessel ab
  * {@code behaltBis} bzw. Wertende auch ohne Kandidaten weitersuchen). (2) Das Neulesen des Rests ist bei
- * Extremeingaben (Woerter von etwa 4 000 Zeichen mit vielen kurzen {@code Pwd=...;}-Paaren) O(n mal Wortlaenge) und
- * brauchte bei 1 Mio. Zeichen 1,6 bis 4,7 s (AK-46: 2 s).</p>
+ * Extremeingaben (Woerter von etwa 4 000 Zeichen, {@code Server=a;} gefolgt von {@code Pwd=;} wiederholt) O(n mal
+ * Wortlaenge) und braucht bei 1 Mio. Zeichen etwa 3 bis ueber 6 s je Scan, je nach Geraet und Last (AK-46: 2 s;
+ * architektur.md, "Nachtrag zu T-9: Laufzeit-Grenze aus T-8 neu gemessen"). (3) Die Kommandozeile trennt Option und
+ * Wert nur durch ein Leerzeichen (nicht NBSP, U+2009, U+202F, U+2007, U+3000, zwei Leerzeichen); Optionen ausserhalb
+ * der Liste ({@code --db-password}) sind kein Fund; die Anker ({@code --password}, {@code sqlplus}, {@code conn})
+ * brauchen Leerraum oder den Zeilenanfang davor. (4) T-9: AccountKey hinter Text in derselben Zeile: Die Paare werden
+ * ab dem Zeilenanfang gelesen, ein Paarname besteht nur aus Buchstaben, Ziffern, Leerzeichen, {@code _} und
+ * {@code -}; steht vor {@code Server=a;AccountKey=Wert;} ein Wort mit Satzzeichen ({@code Hinweis: }, {@code a.cfg },
+ * URL, IP, E-Mail), fehlt das zweite Paar und der Schluessel bleibt lesbar (Test
+ * {@code bekannteGrenze_accountKeyMitTextVorDerZeichenfolge_keinFund}). Behebung (Paarnamen ab dem letzten Leerraum
+ * oder Satzzeichen lesen) waere Produktcode und ist ein Folgethema.</p>
  */
 final class Verbindungsregel {
 

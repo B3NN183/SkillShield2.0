@@ -3,6 +3,8 @@ package de.skillshield.core.recognizer.geheimnis;
 import static de.skillshield.core.SynthetischeGeheimnisse.P1;
 import static de.skillshield.core.SynthetischeGeheimnisse.P2;
 import static de.skillshield.core.SynthetischeGeheimnisse.P3;
+import static de.skillshield.core.SynthetischeGeheimnisse.P6;
+import static de.skillshield.core.SynthetischeGeheimnisse.P7;
 import static de.skillshield.core.SynthetischeGeheimnisse.P_BEGRIFF_SONDER;
 import static de.skillshield.core.SynthetischeGeheimnisse.P_BEZEICHNER;
 import static de.skillshield.core.SynthetischeGeheimnisse.P_BEZEICHNER_EXCHANGE;
@@ -19,8 +21,10 @@ import static de.skillshield.core.SynthetischeGeheimnisse.P_PROGRAMM;
 import static de.skillshield.core.SynthetischeGeheimnisse.P_ZQ9;
 import static de.skillshield.core.SynthetischeGeheimnisse.hex64;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.skillshield.core.SynthetischeGeheimnisse;
 import de.skillshield.core.model.Finding;
 import de.skillshield.core.model.FindingType;
 import de.skillshield.core.pseudonymize.PseudonymizationResult;
@@ -452,6 +456,123 @@ class PasswortGrenzenTest {
         String antwort = "Bitte setzen Sie [[PASSWORT_1]] neu.";
         String zurueck = new Reidentifier().restore(antwort, p.mapping()).text();
         assertTrue(("Bitte setzen Sie " + P3 + " neu.").equals(zurueck), "G-12 Passwort steht wieder im Text");
+    }
+
+    // ------------------------------------------------------------------ Mischmenge (T-9)
+
+    /**
+     * Bekannte Grenze (D-9, AK-16; in der Mischmenge in T-9 gezaehlt): Hinter den schwachen Verbindern (K2 {@code ist},
+     * {@code lautet}, K3 {@code |}, K4 Element) und nach dem Zeilenumbruch ist ein Wert mit sechs oder sieben Zeichen
+     * kein Fund (Mindestlaenge acht); hinter K1 in derselben Zeile genuegen sechs Zeichen (Konfidenz 0,80).
+     */
+    @Test
+    void bekannteGrenze_k2bisK4UndUmbruch_wertMitSechsOderSiebenZeichen_keinFund() {
+        for (String wert : List.of(P6, P7)) {
+            keinFund("K2 ist", "Passwort ist " + wert);
+            keinFund("K2 lautet", "Passwort lautet " + wert);
+            keinFund("K3 Tabelle", "| Passwort | " + wert + " |");
+            keinFund("K4 Element", "<password>" + wert + "</password>");
+            keinFund("Umbruch", "Passwort:\n" + wert);
+            assertEquals(1, passwoerter("Passwort: " + wert).size(), "Gegenprobe K1 in derselben Zeile");
+        }
+        assertEquals(1, passwoerter("Passwort ist " + P2).size(), "Gegenprobe K2 mit 13 Zeichen");
+    }
+
+    /**
+     * Bekannte Grenze (G-8, in der Mischmenge in T-9 gezaehlt): {@code pw} und {@code pwd} sind nur als ganzer
+     * Wortkoerper Kontextwoerter; an ein Vorwort geklebt ({@code e.jsonPW: Wert}) ist es kein Fund, ebenso ein
+     * Kontextwort mit Bindestrich-Vorsilbe, das nicht auf einem Stamm der Liste endet.
+     */
+    @Test
+    void bekannteGrenze_g8_pwUndPwdAnEinVorwortGeklebt_keinFund() {
+        keinFund("PW geklebt", "e.jsonPW: " + P1);
+        keinFund("pwd geklebt", "e.jsonpwd=" + P1);
+        keinFund("PW mit Bindestrich", "x.json-PW: " + P1);
+        fundUeber("Gegenprobe mit Leerzeichen", "e.json PW: ", P1, "");
+    }
+
+    private static boolean gedeckt(String text, String wert) {
+        int p = text.indexOf(wert);
+        for (Finding f : STANDARD.scan(text)) {
+            if (f.start() <= p && f.end() >= p + wert.length()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Bekannte Grenze (T-9; Grenze, vom Nutzer angenommen, siehe architektur.md, Abnahme von T-9): Ein Kontextwort,
+     * das ohne Leerraum an das Ende eines gelesenen Werts geklebt ist ({@code Passwort: WertKennwort: Wert2}), wird
+     * nicht ausgewertet; der zweite Wert bleibt lesbar. Gegenproben: mit einem Leerzeichen dazwischen sind beide
+     * Werte geschuetzt; ein Kontextwort, das an einen Wert aus Bestandsfund oder Wort ohne Leerraum geklebt ist,
+     * siehe G-19.
+     */
+    @Test
+    void bekannteGrenze_folgeKontextwortAnDenWertGeklebt_folgewertBleibtLesbar() {
+        String t1 = SynthetischeGeheimnisse.T;
+        String t2 = SynthetischeGeheimnisse.T_16;
+        String[][] faelle = {
+            {"Passwort: " + P1, "Kennwort: ", P2},
+            {"Passwort: " + P3, "Passwort: ", P2},
+            {"Token: " + t1, "Token: ", P2},
+            {"privatekey: " + t1, "apikey: ", t2},
+            {"Passwort f" + UE + "r svc_x: " + P1, "db-passwort: ", P2}};
+        for (int i = 0; i < faelle.length; i++) {
+            String erster = faelle[i][0];
+            String text = erster + faelle[i][1] + faelle[i][2];
+            assertTrue(!gedeckt(text, faelle[i][2]), "Fall " + i + ": der Folgewert bleibt lesbar");
+            String mitLeerzeichen = erster + " " + faelle[i][1] + faelle[i][2];
+            assertTrue(gedeckt(mitLeerzeichen, faelle[i][2]), "Fall " + i + ": Gegenprobe, Folgewert mit Leerzeichen");
+            assertTrue(gedeckt(mitLeerzeichen, erster.substring(erster.indexOf(": ") + 2)),
+                    "Fall " + i + ": Gegenprobe, erster Wert");
+        }
+        // Der erste Wert ist in beiden Formen geschuetzt
+        assertTrue(gedeckt("Passwort: " + P1 + "Kennwort: " + P2, P1), "erster Wert geschuetzt");
+        // Gegenprobe: Der Folgewert ist geschuetzt, wenn das Kontextwort nicht an einen Passwort-Wert geklebt ist
+        assertTrue(gedeckt("Passwort: " + P2 + "Token: " + t1, t1), "Token hinter Passwort-Wert");
+        assertTrue(gedeckt("Passwort: " + P2 + "Token: " + t1, P2), "Passwort-Wert vor dem Token");
+    }
+
+    // ------------------------------------------------------------------ G-3, G-11, G-15, maskierte Anfuehrung (T-9)
+
+    @Test
+    void bekannteGrenze_g3_derselbeWertAnEinerZweitenStelleOhneKontextBleibtStehen() {
+        String text = "Passwort: " + P1 + " und spaeter nochmal " + P1 + " im Log";
+        List<Finding> funde = passwoerter(text);
+        assertEquals(1, funde.size(), "G-3 nur die Stelle mit Kontextwort");
+        assertEquals(10, funde.get(0).start(), "G-3 Beginn");
+        String ersetzt = new Pseudonymizer().pseudonymize(text, STANDARD.scan(text)).text();
+        assertTrue(ersetzt.contains(P1), "G-3 die zweite Stelle bleibt im Klartext");
+    }
+
+    @Test
+    void bekannteGrenze_g11_derWertStehtImFundImKlartext_wieJederFundtext() {
+        List<Finding> funde = passwoerter("Passwort: " + P1);
+        assertEquals(1, funde.size(), "G-11 Zahl");
+        assertTrue(P1.equals(funde.get(0).originalValue()), "G-11 Wert im Fund");
+        assertFalse(funde.get(0).toString().contains(P1), "G-11 toString nennt den Wert nicht");
+    }
+
+    @Test
+    void bekannteGrenze_g15_dieZuordnungEnthaeltDasGeheimnisImKlartext_einTresorMussSieAusnehmen() {
+        String text = "Passwort: " + P1;
+        var p = new Pseudonymizer().pseudonymize(text, STANDARD.scan(text));
+        assertTrue(P1.equals(p.mapping().resolve("[[PASSWORT_1]]").orElseThrow()), "G-15 Zuordnung im Klartext");
+        assertTrue(p.mapping().typeNames().contains("PASSWORT"), "G-15 Typ PASSWORT ist nicht ausgenommen");
+    }
+
+    /**
+     * Grenze (aus dem Nachtrag zu T-5): Ein Wert in maskierten Anfuehrungszeichen ausserhalb von JSON
+     * ({@code Passwort: \"Wert\"}) ist kein Fund, der Wert bleibt lesbar (Stand T-4: das Wort beginnt mit dem
+     * Rueckstrich, der Wert-Test verwirft es).
+     */
+    @Test
+    void bekannteGrenze_maskierteAnfuehrungszeichenAusserhalbVonJson_keinFund_wertBleibtLesbar() {
+        keinFund("maskiert, ein Wort", "Passwort: \\\"" + P2 + "\\\"");
+        keinFund("maskiert, mit Leerzeichen", "Passwort: \\\"Wolke Fuchs 7x!\\\"");
+        keinFund("maskiert, im Satz", "x Passwort: \\\"" + P2 + "\\\" y");
+        fundUeber("Gegenprobe ohne Rueckstrich", "Passwort: \"", P2, "\"");
     }
 
     // ------------------------------------------------------------------ G-5, G-6, Verbindungsregel (T-8)

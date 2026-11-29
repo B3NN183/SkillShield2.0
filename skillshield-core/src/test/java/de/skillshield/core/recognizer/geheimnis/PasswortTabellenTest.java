@@ -223,6 +223,24 @@ class PasswortTabellenTest {
         assertEquals(List.of(), NEU.detect("|| Passwort || " + P1 + " ||"), "Leerraum um die Strich-Folge");
     }
 
+    /**
+     * Grenze (T-9, aus dem Nachtrag zu T-5): Tabellenzeilen mit Leerraum nur hinter dem ersten Strich sind Fehlalarme
+     * ({@code |K| S|S|}, {@code |K| S| S|}); hingenommen. Es ist nur dann ein Fehlalarm, wenn das erste Wort den
+     * Wert-Test besteht: {@code |K| S|S|} bei {@code Benutzer|Rolle|} (das Wort reicht bis zum Wortende),
+     * {@code |K| S| S|} nur mit Ziffer oder Sonderzeichen im ersten Wort ({@code Status1|}). Gegenprobe: ein Wort ohne
+     * Ziffer und Sonderzeichen vor dem Strich ({@code Benutzer|}) besteht ihn nicht.
+     */
+    @Test
+    void bekannteGrenze_tabelleMitLeerraumNurHinterDemErstenStrich_fehlalarm() {
+        List<Finding> a = NEU.detect("|Passwort| Benutzer|Rolle|");
+        assertEquals(1, a.size(), "|K| S|S|");
+        assertEquals(15, a.get(0).end() - a.get(0).start(), "|K| S|S|: Wort bis zum Wortende");
+        List<Finding> b = NEU.detect("|Passwort| Status1| Rolle|");
+        assertEquals(1, b.size(), "|K| S| S| mit Ziffer im ersten Wort");
+        assertEquals(8, b.get(0).end() - b.get(0).start(), "|K| S| S|: nur das erste Wort");
+        assertEquals(List.of(), NEU.detect("|Passwort| Benutzer| Rolle|"), "Gegenprobe ohne Ziffer");
+    }
+
     @Test
     void tabulatorOhneStrich_unveraendert_dasGanzeWortWirdGeprueft() {
         assertEquals(1, NEU.detect("Passwort\t" + P_MIT_STRICH_KURZ).size(), "Tabulator ganzes Wort");

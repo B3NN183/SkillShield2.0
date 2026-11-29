@@ -2208,4 +2208,43 @@ class RoundtripKorpusTest {
                 "KI-Antwort wird rueckuebersetzt");
         assertTrue(r.unresolved().isEmpty(), "keine Meldung");
     }
+
+    // ------------------------------------------------------------------ Geheimnisse (geheimnisse-erkennung T-9)
+
+    /**
+     * Neue Faelle mit Geheimnissen (T-9, AK-39, AK-40): je Fall Scan, Pseudonymisierung aller Funde, erwarteter
+     * Ausgabetext, Rueckuebersetzung zeichengleich ohne Meldung. Die Faelle mischen Bestandsfunde (Pfad, URL, E-Mail,
+     * KV-Nummer) mit Passwort und Token; die bestehenden Faelle oben bleiben unveraendert.
+     */
+    @Test
+    void geheimnis_faelleMitPasswortUndToken_scanPseudonymisierungRoundtrip() {
+        String p1 = SynthetischeGeheimnisse.P1;
+        String p2 = SynthetischeGeheimnisse.P2;
+        String t = SynthetischeGeheimnisse.T;
+        String[][] faelle = {
+            {"ge-pfad-passwort", "Datei C:\\Temp\\x.log, Passwort: " + p1,
+                "Datei [[PFAD_1]], Passwort: [[PASSWORT_2]]"},
+            {"ge-url-und-token", "Aufruf https://host.example/api mit Token: " + t,
+                "Aufruf [[URL_1]] mit Token: [[TOKEN_2]]"},
+            {"ge-email-passwort-doppelt", "Konto svc_x@kv-beispiel.example, Passwort: " + p2 + ", nochmal Passwort: "
+                + p2, "Konto [[EMAIL_1]], Passwort: [[PASSWORT_2]], nochmal Passwort: [[PASSWORT_2]]"},
+            {"ge-ip-odbc", "Host 192.0.2.7: Server=a;Pwd=" + p1 + ";Database=b",
+                "Host [[IP_1]]: Server=a;Pwd=[[PASSWORT_2]];Database=b"},
+            {"ge-lanr-bearer", "LANR " + LANR_GUELTIG + " Authorization: Bearer " + t,
+                "LANR [[LANR_1]] Authorization: Bearer [[TOKEN_2]]"},
+            {"ge-kommandozeile", "tool --user svc_x --password " + p2 + " --host a",
+                "tool --user svc_x --password [[PASSWORT_1]] --host a"}
+        };
+        for (String[] fall : faelle) {
+            String name = fall[0];
+            List<Finding> funde = SCANNER.scan(fall[1]);
+            PseudonymizationResult pseudo = PSEUDONYMIZER.pseudonymize(fall[1], funde);
+            assertTrue(fall[2].equals(pseudo.text()), name + ": Ausgabetext");
+            assertFalse(pseudo.text().contains(p1) || pseudo.text().contains(p2) || pseudo.text().contains(t),
+                    name + ": ein Wert steht noch im Ausgabetext");
+            ReidentificationResult zurueck = REIDENTIFIER.restore(pseudo.text(), pseudo.mapping());
+            assertTrue(fall[1].equals(zurueck.text()), name + ": Rueckuebersetzung");
+            assertTrue(zurueck.unresolved().isEmpty(), name + ": Meldung");
+        }
+    }
 }

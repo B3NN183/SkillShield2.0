@@ -475,6 +475,20 @@ class TokenGrenzenTest {
         assertEquals(text.length() - fuss.length(), funde.get(0).end(), "bis zur END-Markierung");
     }
 
+    /**
+     * Grenze (T-9, Mischmenge): Ein JWT ohne Trenner an ein Vorwort geklebt (IP-Adresse, Nummer) ist kein Fund; die
+     * Form braucht Leerraum, Zeilenanfang oder Anfuehrung davor. Gegenprobe: mit Leerzeichen ein Fund.
+     */
+    @Test
+    void bekannteGrenze_jwtOhneTrennerAnDasVorwortGeklebt_keinFund() {
+        String jwt = SynthetischeGeheimnisse.jwt();
+        assertEquals(List.of(), tokens("192.0.2.7" + jwt), "an eine IP-Adresse geklebt");
+        assertEquals(List.of(), tokens("LANR 0012351" + jwt), "an eine Nummer geklebt");
+        assertEquals(List.of(), tokens("abc" + jwt), "an ein Wort geklebt");
+        assertEquals(1, tokens("192.0.2.7 " + jwt).size(), "Gegenprobe mit Leerzeichen");
+        assertEquals(1, tokens("Hinweis: " + jwt).size(), "Gegenprobe nach Doppelpunkt");
+    }
+
     /** Grenze: Ein PuTTY-Schluessel hat keine BEGIN-Markierung und wird nicht erkannt. */
     @Test
     void bekannteGrenze_puttySchluessel_keinFund() {

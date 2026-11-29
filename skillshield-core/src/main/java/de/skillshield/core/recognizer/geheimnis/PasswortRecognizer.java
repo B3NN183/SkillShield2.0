@@ -170,10 +170,37 @@ import java.util.Objects;
  * Schutzverlust in einem Teil der Faelle. Test
  * {@code bekannteGrenze_zweitesGeheimnisHinterPlatzhalterWert_bleibtLesbar} ({@code VerbindungTest}).</li>
  * <li>Laufzeit bei Extremeingaben (T-8, security niedrig, AK-46; Grenze, vom Nutzer angenommen): Das Neulesen des Rests
- * hinter dem {@code ;} ist O(n mal Wortlaenge) mit Woertern bis 4 096 Zeichen; bei 1 Mio. Zeichen aus Woertern von etwa
- * 4 000 Zeichen mit vielen kurzen {@code Pwd=...;}-Paaren gemessen 1,6 bis 4,7 s je Scan. Gewoehnliche Tickets und
- * die Grenzlast-Bausteine des Prufstands sind nicht betroffen. Behebung (nicht umgesetzt): Neulesen auf den Abschnitt
- * bis zum naechsten {@code ;} begrenzen oder den Wort-Scan je Wort nur einmal ausfuehren; fuer T-9 vorgemerkt.</li>
+ * hinter dem {@code ;} ist O(n mal Wortlaenge) mit Woertern bis 4 096 Zeichen; bei 1 Mio. Zeichen aus {@code Server=a;}
+ * gefolgt von {@code Pwd=;} (auch {@code Pwd=***;}, {@code Pwd=Ab9k;}) wiederholt, nach jeweils etwa 4 000 Zeichen ein
+ * Leerzeichen, gemessen etwa 3 bis ueber 6 s je Scan (je nach Geraet und Last; ganzer Scanner, fast nur dieser
+ * Erkenner; architektur.md, "Nachtrag zu T-9: Laufzeit-Grenze aus T-8 neu gemessen"). Bei kurzen Woertern (bis etwa
+ * 250 Zeichen) unter 1 s. Gewoehnliche Tickets und die Grenzlast-Bausteine des Prufstands sind nicht betroffen.
+ * Behebung (nicht umgesetzt): Neulesen auf den Abschnitt bis zum naechsten {@code ;} begrenzen oder den Wort-Scan
+ * je Wort nur einmal ausfuehren. Test
+ * {@code bekannteGrenze_laufzeitBeiLangenWoertern_...} ({@code GeheimnisGrenzlastTest}, nur die Form mit kurzen
+ * Woertern).</li>
+ * <li>Kommandozeile mit anderem Leerraum (T-9, AK-45): {@code --password Wert} und {@code --token Wert} sind nur mit
+ * einem Leerzeichen (oder, wegen der Kontextregel, einem Tabulator) ein Fund; mit NBSP, U+2009, U+202F, U+2007,
+ * U+3000, zwei Leerzeichen, Leerzeichen und NBSP oder zwei NBSP bleibt der Wert lesbar; {@code --pass} mit Tabulator
+ * ebenfalls. {@code --db-password Wert} (Schluessel nicht in der Liste der Optionen) ist mit einem Leerzeichen kein
+ * Fund, mit einem Tabulator ein Fund. Tests in {@code GeheimnisRoundtripTest}
+ * ({@code bekannteGrenze_kommandozeile...}).</li>
+ * <li>T-9: AccountKey hinter Text in derselben Zeile: {@code Hinweis: Server=a;AccountKey=Wert;} (auch hinter
+ * {@code a.cfg }, {@code a, }, URL, IP, E-Mail, {@code Verbindung: AccountName=a;AccountKey=Wert;}) bleibt lesbar,
+ * weil die Paare ab dem Zeilenanfang gelesen werden und der Paarname nur Buchstaben, Ziffern, Leerzeichen, {@code _}
+ * und {@code -} enthalten darf; Details und Gegenproben im Javadoc von {@code Verbindungsregel}. Behebung (Paarnamen
+ * ab dem letzten Leerraum oder Satzzeichen lesen) waere Produktcode und ist ein Folgethema. Test
+ * {@code bekannteGrenze_accountKeyMitTextVorDerZeichenfolge_keinFund} ({@code VerbindungTest}).</li>
+ * <li>T-9: Folge-Kontextwort an den Wert geklebt (Grenze, vom Nutzer angenommen, siehe architektur.md, Abnahme von
+ * T-9): {@code Passwort: WertKennwort: Wert2}, {@code Token: WertToken: Wert2}, {@code privatekey: Wertapikey: Wert2}
+ * und {@code Passwort fuer svc_x: Wertdb-passwort: Wert2} lassen den zweiten Wert lesbar, weil ein Kontextwort ohne
+ * Leerraum hinter dem gelesenen Wert nicht ausgewertet wird (Verwandtschaft: G-19). Mit einem Leerzeichen sind beide
+ * Werte geschuetzt. Test {@code bekannteGrenze_folgeKontextwortAnDenWertGeklebt_folgewertBleibtLesbar}
+ * ({@code PasswortGrenzenTest}).</li>
+ * <li>T-9: Werte mit sechs oder sieben Zeichen hinter K2 bis K4 und nach dem Zeilenumbruch sind kein Fund
+ * (Mindestlaenge acht, AK-16); die Anker der Verbindungsregel brauchen Leerraum davor ({@code x.json--password Wert}
+ * ist kein Fund); {@code pw}/{@code pwd} an ein Vorwort geklebt (G-8). Tests in {@code PasswortGrenzenTest} und
+ * {@code VerbindungTest}.</li>
  * </ul>
  * Die uebrigen Grenzen (G-3, G-11, G-12, G-14 bis G-17) betreffen Folgetasks oder die Oberflaeche und sind im
  * Plan beschrieben.

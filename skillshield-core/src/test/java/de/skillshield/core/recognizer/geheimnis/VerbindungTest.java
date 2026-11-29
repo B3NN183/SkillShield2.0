@@ -226,6 +226,63 @@ class VerbindungTest {
         keinFund("account_key", "account_key: " + T);
     }
 
+    /**
+     * Bekannte Grenze (T-9, Mischmenge): Die Anker der Verbindungsregel ({@code --password}, {@code sqlplus},
+     * {@code conn}) brauchen Leerraum oder den Zeilenanfang davor; ohne Leerraum an ein Vorwort geklebt
+     * ({@code x.json--password Wert}) ist es kein Fund. Gegenproben mit Leerzeichen sind Funde.
+     */
+    @Test
+    void bekannteGrenze_ankerOhneLeerraumDavor_keinFund() {
+        assertTrue(!gedeckt("x.json--password " + P1, P1), "--password an ein Vorwort geklebt");
+        assertTrue(!gedeckt("a.cfg--password " + P1, P1), "--password an eine Datei geklebt");
+        assertTrue(!gedeckt("x.jsonsqlplus scott/" + P1 + AT + "ORCL", P1), "sqlplus geklebt");
+        assertTrue(!gedeckt("x.jsonconn scott/" + P1 + AT + "ORCL", P1), "conn geklebt");
+        assertTrue(gedeckt("a.cfg --password " + P1, P1), "Gegenprobe --password mit Leerzeichen");
+        assertTrue(gedeckt("abc sqlplus scott/" + P1 + AT + "ORCL", P1), "Gegenprobe sqlplus mit Leerzeichen");
+    }
+
+    private static boolean gedeckt(String text, String wert) {
+        int p = text.indexOf(wert);
+        for (Finding f : geheimnisse(text)) {
+            if (f.start() <= p && f.end() >= p + wert.length()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Bekannte Grenze (T-9, security; "T-9: AccountKey hinter Text in derselben Zeile"): Ein Azure-Schluessel in der
+     * Form {@code Server=a;AccountKey=Wert;} bleibt lesbar, wenn in derselben Zeile Text davor steht. Ursache: Die
+     * Verbindungsregel liest Paare ab dem Zeilenanfang, und ein Paarname besteht nur aus Buchstaben, Ziffern,
+     * Leerzeichen, {@code _} und {@code -}; steht vor {@code Server=a} ein Wort mit Satzzeichen ({@code Hinweis: },
+     * {@code a.cfg }, {@code a, }, URL, IP, E-Mail), wird der erste Paarname ungueltig, das zweite Paar
+     * ({@code AccountKey=}) fehlt und es gibt keinen Fund. Nicht betroffen sind volle Azure-Zeichenfolgen mit
+     * {@code DefaultEndpointsProtocol} und {@code EndpointSuffix}, {@code Pwd}/{@code Password} mit einem Paar
+     * dahinter und der Zeilenanfang. Behebung (Paarnamen ab dem letzten Leerraum oder Satzzeichen lesen) waere
+     * Produktcode und ist ein Folgethema.
+     */
+    @Test
+    void bekannteGrenze_accountKeyMitTextVorDerZeichenfolge_keinFund() {
+        String paar = "Server=a;AccountKey=" + T + ";";
+        List<String> mitText = List.of("Hinweis: " + paar, "a.cfg " + paar,
+                "Verbindung: AccountName=a;AccountKey=" + T + ";", "Siehe Ticket 4711. " + paar, "a, " + paar,
+                "https://host.example/x " + paar, "svc_x" + AT + "host.example " + paar);
+        for (int i = 0; i < mitText.size(); i++) {
+            assertTrue(!gedeckt(mitText.get(i), T), "Fall " + i + ": Schluessel bleibt lesbar");
+        }
+        // Gegenproben: Zeilenanfang, volle Azure-Zeichenfolge, Pwd mit Paar dahinter, Text ohne Satzzeichen davor,
+        // weiteres Paar hinter dem Schluessel
+        assertTrue(!gedeckt("a.cfg" + paar, T), "A2: Server=a an das Vorwort geklebt");
+        assertTrue(gedeckt("abc" + paar, T), "Gegenprobe zu A2: Buchstaben davor, Paarname bleibt gueltig");
+        assertTrue(gedeckt(paar, T), "Zeilenanfang");
+        assertTrue(gedeckt("Hinweis: DefaultEndpointsProtocol=https;AccountName=a;AccountKey=" + T
+                + ";EndpointSuffix=core.example", T), "volle Azure-Zeichenfolge");
+        assertTrue(gedeckt("Hinweis: Server=a;Pwd=" + P1 + ";Database=b", P1), "Pwd mit Paar dahinter");
+        assertTrue(gedeckt("Hinweis " + paar, T), "Text ohne Satzzeichen davor");
+        assertTrue(gedeckt("Hinweis: Server=a;AccountKey=" + T + ";Database=b;", T), "Paar dahinter");
+    }
+
     // ------------------------------------------------------------------ AK-25 und AK-26 (Oracle-Form)
 
     @Test

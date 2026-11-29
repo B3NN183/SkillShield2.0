@@ -1042,3 +1042,33 @@ security bleibt bestehen und ist vom Nutzer angenommen. Festzuhalten (nur Tests 
    `Pwd=…;`-Paaren): 1,6–4,7 s je Scan, über der AK-46-Grenze von 2 s. Gewöhnliche Tickets und die Grenzlast-Bausteine
    des Prüfstands sind nicht betroffen. Behebung (nicht umgesetzt): Neulesen auf den Abschnitt bis zum nächsten `;`
    begrenzen oder den Wort-Scan je Wort nur einmal ausführen. Für T-9 vorgemerkt: erneut bewerten.
+
+### Nachtrag zu T-9: Laufzeit-Grenze aus T-8 neu gemessen (Hauptsitzung, 28.11.2026)
+
+Die Nachmessung von security in T-9 (Stand gleich `ge-t8-verbindung`, Bytecode-Vergleich) ersetzt die Zahlen aus
+„Abnahme von T-8 mit Grenzen“, Punkt 2: Ganzer Scanner bei 1 Mio. Zeichen **etwa 3 bis über 6 s je Scan, abhängig
+von Gerät und Last** (Messungen security in T-9: 2,2–6,2 s ohne Last, bis 7,4 s unter Last). Reproduzierbare
+Eingabe: `Server=a;` gefolgt von `Pwd=;` (bzw. `Pwd=***;`, `Pwd=Ab9k;`) wiederholt, nach jeweils etwa 4 000 Zeichen ein
+Leerzeichen. Linear in der Textlänge, quadratisch in der Wortlänge (bis 4 096); fast die ganze Zeit entfällt auf
+`PasswortRecognizer`. Bei Wörtern bis 1 000 Zeichen 0,34 s bei 400 000 Zeichen. Die Grenze bleibt (vom Nutzer
+angenommen, Abschlussbericht nennt die neuen Zahlen); T-9 ändert keinen Produktcode.
+
+### Abnahme von T-9 mit Grenzen (Entscheidung des Nutzers, 29.11.2026)
+
+Nach Durchlauf 3: reviewer FAIL, security FAIL (mittel). Der Nutzer hat auf Rückfrage entschieden, T-9 **ohne
+weiteren Engineer-Durchlauf** abzunehmen und die offenen Punkte als Grenze festzuhalten. Beide FAILs bleiben bestehen
+und sind vom Nutzer angenommen. Festzuhalten (nur Tests und Javadoc, keine Änderung an der Klassifizierung):
+1. **Grenze (security, mittel): Folge-Kontextwort an den Wert geklebt.** Klebt ein zweites Kontextwort ohne Leerraum am
+   Wert des ersten (`Passwort: <P1>Kennwort: <P2>`, `Token: <T1>Token: <T2>`, `privatekey: <T>apikey: <T>`,
+   `Passwort für svc_x: <P1>db-passwort: <P2>`), wird es nicht ausgewertet; der zweite Wert bleibt lesbar. Mit
+   Leerraum dazwischen ist er geschützt. In der Mischmenge: Klasse R (1 Text) und 2 der 5 Texte der Klasse K
+   (Texte 8044, 15741). Die Bezeichnung „Zählartefakt, keine Grenze“ für R in `GeheimnisRoundtripTest` ist falsch.
+2. **Testschwäche (reviewer):** Die Klassen K, P und J in `GeheimnisRoundtripTest.klasse` prüfen lockerer, als ihr
+   Javadoc sagt (K: jedes Zweitvorkommen hinter `": "`; P: jeder Wert ≥ 100 Zeichen oder mit Umbruch; J: jeder Wert
+   mit Anfang `eyJ`). Die Zahlen stimmen mit der unabhängigen Klassifizierung von security überein; die Aussage
+   „keines ist G-3“ ist für K damit nicht durch den Test belegt.
+3. **Grenze (niedrig): A2** (`Server=a` direkt an Text mit Satzzeichen geklebt) hat im Grenztest kein eigenes Beispiel.
+4. **Weitere in T-9 offengelegte Grenzen, vom Nutzer als Grenzen stehen gelassen (keine Folge-Behebung geplant):**
+   AccountKey hinter Text in derselben Zeile (A/A2), Werte mit 6/7 Zeichen hinter K2–K4 und Umbruch (D), Anker der
+   Verbindungsregel ohne Leerraum davor (G), JWT ohne Trenner angeklebt (J), Kommandozeile mit anderem Leerraum und
+   Option außerhalb der Liste, Laufzeit bei langen Wörtern.
