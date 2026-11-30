@@ -1,0 +1,45 @@
+# SkillShield-Profil B (Beispielprofil der Uebersicht, Abschnitt 5.3, ohne die Art fuer Domaenen; alle Namen erfunden)
+profil-version = 1
+profil-name = Beispiel-KV
+
+[PROGRAMM]
+anzeige = Programm
+stufe = sicher
+wort = ArvisPro
+
+[KONTO]
+anzeige = Konto
+stufe = sicher
+praefix = svc_
+
+[ROLLE]
+anzeige = Rolle
+stufe = wahrscheinlich
+muster = ABR_*_RW
+muster = ABR_*_RO
+
+[GRUPPE]
+anzeige = Gruppe
+stufe = sicher
+praefix = GG-
+
+[HOST]
+anzeige = Server
+stufe = wahrscheinlich
+schreibweise = egal
+praefix = srv-
+praefix = dbsrv-
+
+[SCHEMA]
+anzeige = Datenbankschema
+stufe = wahrscheinlich
+kontext = Schema
+schreibweise = gross
+wort = ABR_STAGE
+
+[TABELLE]
+anzeige = Datenbanktabelle
+stufe = wahrscheinlich
+kontext = Tabelle, View
+schreibweise = gross
+muster = T_*

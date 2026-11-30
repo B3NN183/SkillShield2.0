@@ -1,0 +1,6 @@
+profil-version = 1
+profil-name = Beispiel-KV
+[PROGRAMM]
+anzeige = Programm
+stufe = sicher
+wort = ArvisPro

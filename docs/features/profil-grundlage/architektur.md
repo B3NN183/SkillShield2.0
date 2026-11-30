@@ -741,3 +741,23 @@ Anforderung gelten mit der Freigabe als bestätigt. Plan.md ist angepasst (Profi
    `src/main/resources` in jeder Abnahme per git diff belegen (oder ins Kern-Siegel aufnehmen); (b) ab T-3 prüfen, dass
    jede Datei unter `core/profil/` das Paket `de.skillshield.core.profil` deklariert; (c) Meldungen zu Profil-Funden
    nennen nur Positionen und Fall-IDs, keine Profilwörter.
+
+## Nachtrag der Hauptsitzung nach T-2 (30.11.2026)
+
+1. **Muster `*a*a*a*b` (Kap. 7.2, AK-55) hat vier `*`** und wäre nach D-5 (höchstens drei) ungültig. Es gelten
+   stattdessen die gültigen Muster `a*a*a*b` und `*a*a*b`; Eingabe (Wörter aus 256 `a`) und Erwartung (0 Funde)
+   bleiben. AK-55 ist in diesem Sinne zu lesen.
+2. **Referenz-Auswerter im Testbaum** (`ProfilPruefstand.Referenz`): unabhängige, langsame Auswertung der Regeln
+   D-3 bis D-6 nur für Tests; belegt schon in T-2, dass Prüfstand und Regeln zueinander passen. Ab T-4 laufen die
+   Prüfstandtests zusätzlich gegen den echten Erkenner; der Referenz-Auswerter bleibt als zweite Meinung.
+3. **Grenzlast-Eingaben nach T-2 (ersetzt die Liste in Kap. 7.2):** `ProfilGrenzlastEingaben.eingaben()` enthält 11
+   Eingaben mit AK-55-Schranke (< 2 s je Schritt) gegen das Maximalprofil, darunter die Sicherheits-Eingaben „volles
+   Fach, Maske passt“, „127 Präfixlängen“, „viele kurze Wörter“ und „Faltung mit `ausser`“. `gegnerEingaben()`
+   enthält 4 Gegner-Fälle zu G-16 (bösartiges Profil, Restrisiko vom Nutzer hingenommen) **ohne Schranke**: alter
+   Gegner-Fall, „Mittelsegment scheitert spät“, „Faltung bei Mustern“, „Sonderfach `*`/`?`/`#`“. T-5 misst sie nur
+   und nennt die Zahlen im Bericht.
+4. **Hinweise für T-5 (security T-2, Durchlauf 3):** (a) Gegner-Fall 1 misst nur den Masken-Vorfilter (alle Muster
+   verworfen); teuer sind die Fälle 2 bis 4 – beim Nennen der Zahl vermerken. (b) Modellrechnung security für die
+   Fälle 2 bis 4: 70 bis 280 s je Scan bei 1 Mio. Zeichen (G-16, ohne Schranke); die Zahl ist im T-5-Bericht und im
+   Abschlussbericht ausdrücklich zu nennen. (c) Die Eingabe „volles Fach, Maske passt“ ist mit etwa 0,8 s im Modell
+   die knappste mit Schranke – in T-5 zuerst messen (R-1).
