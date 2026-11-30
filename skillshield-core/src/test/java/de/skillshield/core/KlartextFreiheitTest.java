@@ -17,6 +17,10 @@ import de.skillshield.core.model.ConfidenceLevel;
 import de.skillshield.core.model.Finding;
 import de.skillshield.core.model.FindingType;
 import de.skillshield.core.pseudonymize.InvalidFindingException;
+import de.skillshield.core.profil.Fehlerart;
+import de.skillshield.core.profil.ProfilFehler;
+import de.skillshield.core.profil.ProfilLeser;
+import de.skillshield.core.profil.ProfilZustand;
 import de.skillshield.core.pseudonymize.InvalidFindingException.Reason;
 import de.skillshield.core.pseudonymize.PlaceholderMapping;
 import de.skillshield.core.pseudonymize.PlaceholderSyntax;
@@ -1145,5 +1149,61 @@ class KlartextFreiheitTest {
         assertThrows(AssertionError.class, () -> assertKlartextfrei("selbst", new RuntimeException(MARKER_PFAD)));
         assertThrows(AssertionError.class,
                 () -> assertToStringKlartextfrei("selbst", (Object) ("Finding " + MARKER_MAIL)));
+    }
+
+    // ------------------------------------------------------------------ Profilpruefung (profil-grundlage T-3)
+
+    /** Profile mit dem Marker-Pfad und der Marker-E-Mail in der fehlerhaften Zeile, je ein Fehlerpfad. */
+    private static List<String> profileMitMarker() {
+        String kopf = "profil-version = 1\nprofil-name = Beispiel-KV\n[PROGRAMM]\nwort = Gueltig\n";
+        return List.of(
+            kopf + "wort = " + MARKER_PFAD + "\n",
+            kopf + "wort = " + MARKER_MAIL + "\n",
+            kopf + MARKER_MAIL + " = x\n",
+            kopf + "domaene = " + MARKER_PFAD + "\n",
+            kopf + "stufe = " + MARKER_MAIL + "\n",
+            kopf + "[" + MARKER_PFAD + "]\nwort = Zweites\n",
+            kopf + "wort = Gueltig # " + MARKER_PFAD + "\n",
+            kopf + "# " + MARKER_PFAD.repeat(10) + "\n",
+            kopf + MARKER_PFAD + " ohne Gleichheitszeichen\n",
+            "profil-version = " + MARKER_MAIL + "\nprofil-name = " + MARKER_PFAD + "\n" + kopf);
+    }
+
+    @Test
+    void profil_fehlerpfade_meldungenToStringUndAusgabeEnthaltenKeinenMarker() {
+        Ausgabe ausgabe = erfasse(() -> {
+            for (String profil : profileMitMarker()) {
+                byte[] daten = profil.getBytes(StandardCharsets.UTF_8);
+                assertTrue(findeMarker(profil).isPresent(), "Suchfunktion findet den Marker im Profil");
+                ProfilZustand z = ProfilLeser.lesen(daten, "ef".repeat(32));
+                assertToStringKlartextfrei("ProfilZustand", z);
+                assertToStringKlartextfrei("Fehlerliste", z.fehler());
+                for (ProfilFehler f : z.fehler()) {
+                    assertToStringKlartextfrei("ProfilFehler", f);
+                    assertToStringKlartextfrei("Fehlerart.text", f.art().text());
+                }
+                assertToStringKlartextfrei("anzeigenamen", z.anzeigenamen());
+            }
+        });
+        assertAusgabeKlartextfrei("Profilpruefung", ausgabe);
+    }
+
+    @Test
+    void profil_fehlerpfade_ausnahmenEnthaltenKeinenMarker() {
+        byte[] daten = ("profil-version = 1\nprofil-name = Beispiel-KV\nwort = " + MARKER_PFAD + "\n")
+                .getBytes(StandardCharsets.UTF_8);
+        List<Throwable> ausnahmen = List.of(
+            assertThrows(NullPointerException.class, () -> ProfilLeser.lesen(null, "ef".repeat(32))),
+            assertThrows(NullPointerException.class, () -> ProfilLeser.lesen(daten, null)),
+            assertThrows(IllegalArgumentException.class, () -> ProfilLeser.lesen(daten, MARKER_MAIL)),
+            assertThrows(IllegalArgumentException.class, () -> ProfilLeser.lesen(daten, MARKER_PFAD)),
+            assertThrows(IllegalStateException.class, () -> ProfilLeser.lesen(daten, "ef".repeat(32)).name()),
+            assertThrows(IllegalStateException.class, () -> ProfilLeser.lesen(daten, "ef".repeat(32)).erkenner()),
+            assertThrows(IllegalArgumentException.class, () -> ProfilZustand.fehlerhaft(List.of(), false)),
+            assertThrows(IllegalArgumentException.class, () -> new ProfilFehler(0, Fehlerart.UNGUELTIGER_EINTRAG)),
+            assertThrows(NullPointerException.class, () -> new ProfilFehler(1, null)));
+        for (Throwable t : ausnahmen) {
+            assertKlartextfrei("Profil-Ausnahme", t);
+        }
     }
 }

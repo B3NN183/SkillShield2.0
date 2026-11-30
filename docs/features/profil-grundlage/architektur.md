@@ -761,3 +761,13 @@ Anforderung gelten mit der Freigabe als bestätigt. Plan.md ist angepasst (Profi
    Fälle 2 bis 4: 70 bis 280 s je Scan bei 1 Mio. Zeichen (G-16, ohne Schranke); die Zahl ist im T-5-Bericht und im
    Abschlussbericht ausdrücklich zu nennen. (c) Die Eingabe „volles Fach, Maske passt“ ist mit etwa 0,8 s im Modell
    die knappste mit Schranke – in T-5 zuerst messen (R-1).
+
+## Nachtrag der Hauptsitzung zu T-3 (30.11.2026)
+
+1. **CR am Dateiende (Widerspruch AK-20 / Plan 1.6 3a):** Es gilt Plan 1.6 3a. Ein CR unmittelbar am Dateiende ohne
+   LF gilt als Zeilenende; jedes andere einzelne CR ohne LF ist abgelehnt. AK-20 ist in diesem Sinne zu lesen.
+   Entscheidung der Hauptsitzung (fehlalarm- und bedienfreundlicher, kein Schutzverlust).
+2. **Fehlende Kopfangabe:** Sie wird als ein Fehler `KOPFANGABE` an Zeile 1 gemeldet und entfällt, wenn vor dem ersten
+   Abschnitt eine Zeile unlesbar war (kein Folgefehler). Verfeinerung von Plan 1.6 Punkt 4.
+3. **Höchstens ein Fehler je Zeile:** `KOPFANGABE` entfällt auch, wenn Zeile 1 schon einen Fehler hat (ergänzt Plan 1.6
+   Punkt 4 und Punkt 2 dieses Nachtrags).
