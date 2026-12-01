@@ -8,6 +8,7 @@ import de.skillshield.core.SynthetischeKvNummern;
 import de.skillshield.core.model.Finding;
 import de.skillshield.core.model.FindingType;
 import de.skillshield.core.recognizer.TextScanner;
+import de.skillshield.ui.ProfilDialoge;
 import de.skillshield.ui.logik.Attrappen.TestDialoge;
 import de.skillshield.ui.logik.Attrappen.TestZwischenablage;
 import java.io.ByteArrayOutputStream;
@@ -345,35 +346,6 @@ class KlartextFreiheitOberflaecheTest {
 
     private static final String PROFIL_MARKE = de.skillshield.ui.ProfilTestdaten.MARKE;
 
-    /** Dialoge, die die Fehlerliste sammeln und fortfahren oder nicht. */
-    private static final class ProfilDialoge implements Dialoge {
-        final StringBuilder gesehen = new StringBuilder();
-        boolean fortfahren;
-
-        @Override
-        public boolean bestaetigt(Rueckfrage frage) {
-            gesehen.append(frage.text()).append('\n');
-            return true;
-        }
-
-        @Override
-        public boolean erneutVersuchen(Rueckfrage frage) {
-            gesehen.append(frage.text()).append('\n');
-            return true;
-        }
-
-        @Override
-        public boolean ohneProfilFortfahren(String fehlerliste) {
-            gesehen.append(fehlerliste).append('\n');
-            return fortfahren;
-        }
-
-        @Override
-        public void fehler(String text) {
-            gesehen.append(text).append('\n');
-        }
-    }
-
     private static void profilSammeln(StringBuilder gesehen, Sitzung s) {
         Profilanzeige a = s.profilanzeige();
         gesehen.append(a.text()).append('|').append(a.kurzinfo()).append('|').append(a).append('\n');
@@ -401,8 +373,8 @@ class KlartextFreiheitOberflaecheTest {
         });
 
         assertFalse(gesehenProfil.toString().isBlank());
-        assertTrue(d.gesehen.toString().contains("Zeile "), "Fehlerliste mit Zeilennummern");
-        for (String alles : List.of(gesehenProfil.toString(), d.gesehen.toString(), konsole)) {
+        assertTrue(d.gesehen().contains("Zeile "), "Fehlerliste mit Zeilennummern");
+        for (String alles : List.of(gesehenProfil.toString(), d.gesehen(), konsole)) {
             assertFalse(alles.contains(PROFIL_MARKE), "Profilmarke in Anzeige, Dialog oder Konsole");
         }
         assertEquals("", konsole, "die Standardstroeme bleiben leer");

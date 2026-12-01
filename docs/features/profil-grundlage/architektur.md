@@ -808,3 +808,15 @@ Anforderung gelten mit der Freigabe als bestätigt. Plan.md ist angepasst (Profi
    `html.disable` und erst dann den Text (Bestandsschwäche, heute ohne Auswirkung). Dazu reviewer-Anmerkungen:
    Klassen-Javadoc `Sitzung` zum Profilzustand, Konstante für die 12 Prüfsummen-Zeichen, Test-Helfer
    `assertNotEquals` → `assertNotSame`, gemeinsame Dialog-Attrappe.
+
+## Nachtrag der Hauptsitzung zu T-7 (02.12.2026)
+
+1. **Offene Kleinpunkte (security T-7 Durchlauf 2, niedrig, nur Tests/Doku, nach Abschluss nachzuziehen):**
+   (a) `LeseStellenTest`: Muster mit führendem `.` (z. B. `.exec(`) greifen wegen der Wortgrenzen-Prüfung nicht;
+   (b) `IO_VERBOTEN` um `javax.net.`, `java.nio.channels`, `java.rmi` ergänzen; (c) `ProfilDateiTest` Junction-Fall:
+   erst `waitFor` mit Zeitgrenze, dann Ausgabe lesen, `destroyForcibly()`; TempDir-Pfad auf cmd-Metazeichen prüfen;
+   (d) Anleitung Z. 424: „symbolischer Link oder Junction“ statt „Verknüpfung“ (eine `.lnk`-Datei wird als
+   fehlerhaftes Profil gelesen, Scan gesperrt).
+2. **Build:** Im zweiten Durchlauf scheiterte der unveränderte Core-Test
+   `PathRecognizerUnixTest.ak49DreizehnAnfuehrungszeichenArtenMitUnixKoepfen` an seiner 2-s-Grenze bei starker
+   Rechnerlast (Spiel/Docker); in Durchlauf 1 grün. qa läuft auf entlastetem Rechner.

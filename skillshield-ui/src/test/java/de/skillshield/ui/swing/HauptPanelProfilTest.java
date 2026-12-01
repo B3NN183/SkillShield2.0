@@ -6,6 +6,7 @@ import static de.skillshield.ui.swing.SwingAttrappen.edt;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -60,6 +61,22 @@ class HauptPanelProfilTest {
     }
 
     // ------------------------------------------------------------------ Etikett (AK-49, AK-50, AK-52)
+
+    @Test
+    void etikettUndTooltipDerStatuszeileDeutenKeinHtml() {
+        ProfilAufbau a = new ProfilAufbau(ProfilTestdaten.profilA());
+
+        edt(() -> {
+            JLabel etikett = statusProfil(a);
+            assertEquals(Boolean.TRUE, etikett.getClientProperty("html.disable"));
+            assertNull(etikett.getClientProperty(BasicHTML.propertyKey), "keine HTML-Ansicht");
+            assertNotNull(etikett.getToolTipText(), "Kurzinfo mit der Pruefsumme");
+            assertEquals(Boolean.TRUE, etikett.createToolTip().getClientProperty("html.disable"));
+            // Auch ein spaeter gesetzter Text, der wie HTML beginnt, bleibt Text.
+            etikett.setText("<html><b>x</b>");
+            assertNull(etikett.getClientProperty(BasicHTML.propertyKey));
+        });
+    }
 
     @Test
     void ohneProfilZeigtDasEtikettKeinProfilGeladenUndEsGibtKeinenKnopf() {
@@ -270,7 +287,7 @@ class HauptPanelProfilTest {
         assertEquals(PROGRAMM_TEXT, edt(() -> a.panel.eingabeBereich().eingabe().getText()));
         Fokusreihenfolge reihe = (Fokusreihenfolge) a.panel.getFocusTraversalPolicy();
         Component davor = a.panel.zuruecksetzenKnopf();
-        assertNotEquals(a.panel.profilfehlerKnopf(), edt(() -> reihe.getComponentBefore(a.panel, davor)));
+        assertNotSame(a.panel.profilfehlerKnopf(), edt(() -> reihe.getComponentBefore(a.panel, davor)));
 
         edt(() -> a.panel.scannen());
 
@@ -357,9 +374,5 @@ class HauptPanelProfilTest {
             }
             assertFalse(a.panel.toString().contains(MARKE));
         });
-    }
-
-    private static void assertNotEquals(Object nicht, Object ist) {
-        assertTrue(nicht != ist, "unerwartet gleich");
     }
 }

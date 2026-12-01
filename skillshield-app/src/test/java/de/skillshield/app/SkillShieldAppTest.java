@@ -8,8 +8,12 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.formdev.flatlaf.FlatLightLaf;
+import de.skillshield.core.profil.Fehlerart;
+import de.skillshield.core.profil.ProfilFehler;
+import de.skillshield.core.profil.ProfilZustand;
 import de.skillshield.ui.logik.Dialoge;
 import de.skillshield.ui.logik.Fehlerbehandlung;
+import de.skillshield.ui.logik.Funktion;
 import de.skillshield.ui.logik.Rueckfrage;
 import de.skillshield.ui.logik.ScanAuftrag;
 import de.skillshield.ui.logik.Sitzung;
@@ -259,6 +263,71 @@ class SkillShieldAppTest {
         assertTrue(namen.contains("beenden"));
         assertTrue(namen.contains("zuruecksetzen"));
         assertEquals("Bausatz", bausatz[0].toString());
+    }
+
+    // ------------------------------------------------------------------ Profil beim Start (profil-grundlage T-7)
+
+    @Test
+    void bauenMitFehlerhaftemProfilSperrtDenScanUndZeigtDenZustand() throws Exception {
+        ProfilZustand fehlerhaft = ProfilZustand.fehlerhaft(
+                List.of(new ProfilFehler(3, Fehlerart.UNBEKANNTER_SCHLUESSEL)), false);
+        SkillShieldApp.Bausatz[] bausatz = new SkillShieldApp.Bausatz[1];
+
+        imEreignisThread(() -> bausatz[0] = SkillShieldApp.bauen(new Clipboard("test"), new Antwort(true),
+                () -> { }, fehlerhaft));
+
+        Sitzung sitzung = bausatz[0].sitzung();
+        assertTrue(sitzung.profilFehlerhaft());
+        assertFalse(sitzung.bedienzustand().istAktiv(Funktion.SCANNEN));
+        assertTrue(sitzung.scanAnfordern("Mail " + MARKER).isEmpty(), "gesperrt: kein Scan-Auftrag");
+        assertEquals(Texte.profilFehlerhaft(1, false), sitzung.profilanzeige().text());
+        List<String> namen = alle(bausatz[0].panel()).stream().map(Component::getName).toList();
+        assertTrue(namen.contains("profilfehler"), "Knopf Profilfehler ...");
+    }
+
+    @Test
+    void bauenOhneProfilAngabeBleibtOhneProfilUndScanntWieBisher() throws Exception {
+        SkillShieldApp.Bausatz[] bausatz = new SkillShieldApp.Bausatz[1];
+
+        imEreignisThread(() -> bausatz[0] = SkillShieldApp.bauen(new Clipboard("test"), new Antwort(true),
+                () -> { }));
+
+        Sitzung sitzung = bausatz[0].sitzung();
+        assertFalse(sitzung.profilFehlerhaft());
+        assertEquals(Texte.PROFIL_KEIN, sitzung.profilanzeige().text());
+        assertTrue(sitzung.bedienzustand().istAktiv(Funktion.SCANNEN));
+        assertTrue(sitzung.scanAnfordern("Mail " + MARKER).isPresent());
+        assertFalse(alle(bausatz[0].panel()).stream().map(Component::getName).toList().contains("profilfehler"));
+    }
+
+    @Test
+    void bauenMitKeinProfilIstDasselbeWieOhneAngabe() throws Exception {
+        SkillShieldApp.Bausatz[] bausatz = new SkillShieldApp.Bausatz[1];
+
+        imEreignisThread(() -> bausatz[0] = SkillShieldApp.bauen(new Clipboard("test"), new Antwort(true),
+                () -> { }, ProfilZustand.keinProfil()));
+
+        assertEquals(Texte.PROFIL_KEIN, bausatz[0].sitzung().profilanzeige().text());
+        assertTrue(bausatz[0].sitzung().bedienzustand().istAktiv(Funktion.SCANNEN));
+    }
+
+    @Test
+    void bauenOhneProfilzustandWirftMitFesterMeldung() {
+        NullPointerException e = assertThrows(NullPointerException.class,
+                () -> SkillShieldApp.bauen(new Clipboard("test"), new Antwort(true), () -> { }, null));
+
+        assertEquals("profil", e.getMessage());
+    }
+
+    @Test
+    void dieProfildateiWirdImStartAnGenauEinerStelleUeberDenCodeOrtGeladen() throws IOException {
+        Path quelle = Path.of("src", "main", "java", "de", "skillshield", "app", "SkillShieldApp.java");
+        String text = Files.readString(quelle, StandardCharsets.UTF_8);
+        String aufruf = "ProfilDatei.ladenAmAnwendungsort(SkillShieldApp.class)";
+
+        assertEquals(text.indexOf(aufruf), text.lastIndexOf(aufruf));
+        assertTrue(text.contains(aufruf));
+        assertFalse(text.contains("ProfilDatei.laden("), "kein Ordner aus dem Programm");
     }
 
     @Test

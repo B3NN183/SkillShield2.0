@@ -41,6 +41,11 @@ public final class ProfilTestdaten {
         return ressource("profil-a.txt");
     }
 
+    /** Die Bytes von Profil B. */
+    public static byte[] bytesB() {
+        return ressource("profil-b.txt");
+    }
+
     /** Ein fehlerhaftes Profil mit {@code anzahl} fehlerhaften Zeilen, jede mit der Marke als Schluessel. */
     public static ProfilZustand fehlerhaft(int anzahl) {
         StringBuilder text = new StringBuilder(KOPF);

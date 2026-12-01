@@ -34,8 +34,14 @@ final class Bausteine {
         return komponente;
     }
 
+    /**
+     * Etikett, deren Text und Tooltip nie als HTML gedeutet werden. Das Etikett wird leer angelegt,
+     * {@code html.disable} gesetzt und erst dann der Text: Der Konstruktor mit Text legt die HTML-Ansicht sonst
+     * vor dem Abschalten an.
+     */
     static JLabel etikett(String text, String name) {
-        JLabel etikett = htmlAus(new JLabel(text));
+        JLabel etikett = htmlAus(new Etikett());
+        etikett.setText(text);
         etikett.setName(name);
         return etikett;
     }
@@ -63,6 +69,14 @@ final class Bausteine {
             super(text);
         }
 
+        @Override
+        public JToolTip createToolTip() {
+            return htmlAus(super.createToolTip());
+        }
+    }
+
+    /** Etikett, deren Tooltip nie als HTML gedeutet wird (wie {@link Knopf}; die Property liegt am Tooltip). */
+    private static final class Etikett extends JLabel {
         @Override
         public JToolTip createToolTip() {
             return htmlAus(super.createToolTip());

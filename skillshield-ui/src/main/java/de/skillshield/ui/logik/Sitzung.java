@@ -40,6 +40,13 @@ import java.util.function.Function;
  * Ergebnis eingefroren (Abweichung A-2, Kap. 3.5), bis neu gescannt wird. Zurückübersetzt wird nur mit einer
  * eingefrorenen Zuordnung (S-2), also nur die Antwort zum zuletzt kopierten Text.
  *
+ * <p>Profilzustand (profil-grundlage D-10 bis D-12): Die Sitzung bekommt den beim Start geladenen Zustand der
+ * Profildatei ({@link #mitProfil}) und ändert ihn nie. Ohne Profil und nach "Ohne Profil fortfahren" scannt sie mit
+ * {@code TextScanner.standard()}, mit gültigem Profil mit dem Profil-Scanner, bei fehlerhaftem Profil ist
+ * {@code SCANNEN} gesperrt (auch über {@link #scanAnfordern}), bis die Anwenderin fortfährt; diese Entscheidung gilt
+ * bis zum Programmende, auch nach "Zurücksetzen". Die Statuszeile zeigt nur Zustand, Name, Zahl und Prüfsumme
+ * ({@link #profilanzeige()}), nie Einträge oder Zeilen der Datei.
+ *
  * <p>Invariante von {@code zuletztKopierteZuordnung}: Sie überlebt einen neuen Scan und wird nur für den Hinweis
  * "Platzhalter geändert" verglichen, nie zur Rückübersetzung benutzt; Zurücksetzen und Beenden verwerfen sie.
  */
@@ -664,7 +671,8 @@ public final class Sitzung {
         return switch (profil.art()) {
             case KEIN_PROFIL -> new Profilanzeige(Texte.PROFIL_KEIN, "");
             case GELADEN -> new Profilanzeige(
-                    Texte.profilGeladen(profil.name(), profil.eintraege(), profil.pruefsumme().substring(0, 12)),
+                    Texte.profilGeladen(profil.name(), profil.eintraege(),
+                            profil.pruefsumme().substring(0, Texte.PRUEFSUMME_KURZ)),
                     Texte.profilKurzinfo(profil.pruefsumme()));
             case FEHLERHAFT -> new Profilanzeige(
                     Texte.profilFehlerhaft(profil.fehler().size(), profil.weitereFehler()), "");

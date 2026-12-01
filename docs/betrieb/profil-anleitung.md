@@ -416,3 +416,14 @@ Die Mittel lassen sich kombinieren. Je enger das Muster, desto weniger Fehlalarm
 - Das Profil wirkt nur auf Text, nicht auf Dateien oder Bilder.
 - Eine absichtlich bösartig gebaute Profildatei kann einen Scan stark verlangsamen; wer die Datei schreiben kann, kann
   auch zusätzliche Funde erzeugen. Schützen Sie den Anwendungsordner vor Schreibzugriff.
+- Die Prüfsumme belegt die Version der Datei, nicht ihre Herkunft; es gibt keine Signatur.
+- Wer im Anwendungsordner schreiben darf, kann die Datei zwischen Prüfung und Öffnen austauschen (unter Linux kann
+  eine untergeschobene Pipe den Start blockieren). Harte Links erkennt SkillShield nicht; sie sind normale Dateien.
+  Auch hier gilt: Schützen Sie den Anwendungsordner vor Schreibzugriff.
+- In der Entwicklungsumgebung gilt der Ordner der übersetzten Klassen als Anwendungsordner.
+- Eine Profildatei, die als Verknüpfung oder Cloud-Platzhalter (Reparse-Punkt unter Windows) angelegt ist, wird in der
+  Regel als „keine normale Datei“ abgelehnt. Legen Sie die Datei als gewöhnliche, lokal gespeicherte Datei ab und legen
+  Sie den Anwendungsordner nicht in einen synchronisierten Ordner (OneDrive o. Ä.).
+- Wird SkillShield von einer Netzfreigabe (UNC-Pfad) gestartet, liegt der Anwendungsordner im Netz, und die
+  Profildatei wird ebenfalls über das Netz gelesen; wer die Freigabe beschreiben kann, kann die Datei austauschen.
+  Empfohlen ist ein lokaler Anwendungsordner, der vor Schreibzugriff geschützt ist.

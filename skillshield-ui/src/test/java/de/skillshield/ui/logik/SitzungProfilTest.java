@@ -12,6 +12,7 @@ import de.skillshield.core.model.Finding;
 import de.skillshield.core.profil.ProfilZustand;
 import de.skillshield.core.recognizer.ProfilScanner;
 import de.skillshield.core.recognizer.TextScanner;
+import de.skillshield.ui.ProfilDialoge;
 import de.skillshield.ui.ProfilTestdaten;
 import de.skillshield.ui.logik.Attrappen.TestZwischenablage;
 import java.util.ArrayList;
@@ -27,36 +28,6 @@ class SitzungProfilTest {
 
     private static final String SERVER_TEXT = "Mail mustermann@example.org, Server 192.0.2.10 meldet Fehler.";
     private static final String PROGRAMM_TEXT = "Das Programm ArvisPro stuerzt auf Server 192.0.2.10 ab.";
-
-    /** Dialoge, die die Fehlerliste merken und mit der vorgegebenen Antwort antworten; Rueckfragen: "Ja". */
-    private static final class ProfilDialoge implements Dialoge {
-        final List<String> listen = new ArrayList<>();
-        final List<Rueckfrage> fragen = new ArrayList<>();
-        boolean fortfahren;
-
-        @Override
-        public boolean bestaetigt(Rueckfrage frage) {
-            fragen.add(frage);
-            return true;
-        }
-
-        @Override
-        public boolean erneutVersuchen(Rueckfrage frage) {
-            fragen.add(frage);
-            return true;
-        }
-
-        @Override
-        public boolean ohneProfilFortfahren(String fehlerliste) {
-            listen.add(fehlerliste);
-            return fortfahren;
-        }
-
-        @Override
-        public void fehler(String text) {
-            // nicht erwartet
-        }
-    }
 
     private final ProfilDialoge dialoge = new ProfilDialoge();
     private final TestZwischenablage zwischenablage = new TestZwischenablage();

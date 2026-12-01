@@ -280,6 +280,9 @@ public final class Texte {
         return text.toString();
     }
 
+    /** Zahl der Prüfsummen-Zeichen in der Statuszeile; die vollständigen 64 Zeichen stehen in der Kurzinfo. */
+    public static final int PRUEFSUMME_KURZ = 12;
+
     /**
      * Statuszeile im Zustand "geladen": {@code Profil „Name“: 3 Einträge, Prüfsumme 0123456789ab}. Der Name ist der
      * Profilname aus der Kopfzeile der Datei (Anzeige erlaubt, nie in Logs, D-14); weitere Profilinhalte gibt es nicht.

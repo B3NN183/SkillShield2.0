@@ -1,6 +1,8 @@
 package de.skillshield.app;
 
 import com.formdev.flatlaf.FlatLightLaf;
+import de.skillshield.core.profil.ProfilZustand;
+import de.skillshield.io.ProfilDatei;
 import de.skillshield.ui.logik.Dialoge;
 import de.skillshield.ui.logik.Fehlerbehandlung;
 import de.skillshield.ui.logik.Sitzung;
@@ -27,6 +29,7 @@ import javax.swing.UIManager;
  * Startpunkt des Programms (OF-1). Der Start richtet nur ein und öffnet das Fenster auf dem Ereignis-Thread; er
  * schreibt nichts auf die Platte (FlatLaf ohne native Bibliothek, keine gespeicherten Einstellungen) und nichts auf
  * die Konsole, mit einer Ausnahme: Ohne Bildschirm erscheint genau ein fester Text und der Prozess endet mit Code 2.
+ * Gelesen wird einmal beim Start nur die Profildatei neben der JAR ({@link ProfilDatei}, G-7).
  *
  * <p>Beenden läuft auf jedem Weg (Schließen-Kreuz, Alt+F4, Schaltfläche) über denselben Ablauf
  * ({@link #beendenAblauf}): erst {@code Sitzung.beendenAnfordern()}, nur bei Erfolg Felder verwerfen und den Prozess
@@ -137,10 +140,22 @@ public final class SkillShieldApp {
      * @param prozessEnde wird nach erfolgreichem Beenden-Ablauf gerufen und beendet den Prozess
      */
     static Bausatz bauen(Clipboard clipboard, Dialoge dialoge, Runnable prozessEnde) {
+        return bauen(clipboard, dialoge, prozessEnde, ProfilZustand.keinProfil());
+    }
+
+    /**
+     * Wie {@link #bauen(Clipboard, Dialoge, Runnable)}, aber mit dem beim Start geladenen Profilzustand
+     * (profil-grundlage T-7): Ist er fehlerhaft, bleibt der Scan gesperrt, bis die Anwenderin "Ohne Profil
+     * fortfahren" wählt.
+     *
+     * @param profil der Zustand der Profildatei (im Programm {@link ProfilDatei#ladenAmAnwendungsort(Class)})
+     */
+    static Bausatz bauen(Clipboard clipboard, Dialoge dialoge, Runnable prozessEnde, ProfilZustand profil) {
         Objects.requireNonNull(dialoge, "dialoge");
         Objects.requireNonNull(prozessEnde, "prozessEnde");
+        Objects.requireNonNull(profil, "profil");
         AwtZwischenablage zwischenablage = new AwtZwischenablage(clipboard);
-        Sitzung sitzung = Sitzung.standard(zwischenablage, dialoge);
+        Sitzung sitzung = Sitzung.mitProfil(profil, zwischenablage, dialoge);
         AtomicReference<HauptPanel> panelRef = new AtomicReference<>();
         Runnable beenden = beendenAblauf(sitzung, () -> panelRef.get().felderVerwerfen(), prozessEnde);
         HauptPanel panel = new HauptPanel(sitzung, zwischenablage, dialoge, beenden);
@@ -202,8 +217,10 @@ public final class SkillShieldApp {
 
     private static void fensterErzeugen() {
         oberflaecheEinrichten();
+        // Einmal beim Start; kein Nachladen (G-7). Wirft nie, ein fehlerhafter Zustand sperrt den Scan.
+        ProfilZustand profil = ProfilDatei.ladenAmAnwendungsort(SkillShieldApp.class);
         Bausatz bausatz = bauen(systemZwischenablage(), new SwingDialoge(() -> fenster),
-                SkillShieldApp::prozessBeenden);
+                SkillShieldApp::prozessBeenden, profil);
         HauptFenster hauptFenster = new HauptFenster(bausatz.panel(), bausatz.beenden());
         fenster = hauptFenster;
         hauptFenster.anzeigen();
