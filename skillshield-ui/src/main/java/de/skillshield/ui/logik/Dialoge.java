@@ -17,6 +17,18 @@ public interface Dialoge {
      */
     boolean erneutVersuchen(Rueckfrage frage);
 
+    /**
+     * Zeigt die Fehlerliste des Profils (profil-grundlage, AK-8, AK-9) mit den Antworten
+     * {@link Texte#OHNE_PROFIL_FORTFAHREN} und {@link Texte#ABBRECHEN} (Standard). Der Text besteht nur aus festen
+     * Texten und Zeilennummern ({@link Texte#profilFehlerliste}), nie aus Inhalt der Profildatei.
+     *
+     * @return {@code true} nur bei der ausdrücklichen Antwort "Ohne Profil fortfahren"; "Abbrechen", Schließen und
+     *         Esc ergeben {@code false}. Vorgabe: {@code false} (bestehende Attrappen brauchen keine Änderung).
+     */
+    default boolean ohneProfilFortfahren(String fehlerliste) {
+        return false;
+    }
+
     /** Zeigt einen Fehlertext (fester Text mit Klassenname der Ausnahme, nie deren Meldung) mit "OK". */
     void fehler(String text);
 }

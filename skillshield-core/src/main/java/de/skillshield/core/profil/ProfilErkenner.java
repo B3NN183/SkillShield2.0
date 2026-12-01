@@ -86,8 +86,10 @@ import java.util.Set;
  * Stueck traegt Profiltyp, Profilquelle und Stufe (Einzelheiten in {@code ProfilScanner}).</li>
  * <li>G-16: Die Laufzeit ist mit einem absichtlich bosartig gebauten Profil nur durch eine grosse Konstante
  * begrenzt (viele lange, sich wiederholende Muster gegen passende Woerter). Die Eingaben der Abnahme (AK-55) bleiben
- * mit grossem Abstand unter zwei Sekunden; die Gegner-Faelle misst {@code ProfilGrenzlastTest} ohne Schranke. Wer
- * die Profildatei schreiben kann, kann ohnehin Funde hinzufuegen (G-10).</li>
+ * mit grossem Abstand unter zwei Sekunden; im Build laeuft davon nur eine Stichprobe, die vollen Zeiten (1 Mio.
+ * Zeichen) wurden einmalig gemessen. Die Gegner-Faelle misst {@code ProfilGrenzlastTest} ohne Schranke, ebenfalls im
+ * Build nur an einer Stichprobe, die vollen Zeiten wurden einmalig gemessen. Wer die Profildatei schreiben kann,
+ * kann ohnehin Funde hinzufuegen (G-10).</li>
  * </ul>
  *
  * <p>Der Erkenner ist zustandslos und unveraenderlich. Sein {@code toString()} nennt nur die Zahl der Abschnitte;

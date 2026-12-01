@@ -341,6 +341,107 @@ class KlartextFreiheitOberflaecheTest {
         keinMarkerSichtbar(konsole);
     }
 
+    // ---- profil-grundlage T-6 (AK-21, AK-50, AK-54): kein Profilinhalt in der Oberflaeche
+
+    private static final String PROFIL_MARKE = de.skillshield.ui.ProfilTestdaten.MARKE;
+
+    /** Dialoge, die die Fehlerliste sammeln und fortfahren oder nicht. */
+    private static final class ProfilDialoge implements Dialoge {
+        final StringBuilder gesehen = new StringBuilder();
+        boolean fortfahren;
+
+        @Override
+        public boolean bestaetigt(Rueckfrage frage) {
+            gesehen.append(frage.text()).append('\n');
+            return true;
+        }
+
+        @Override
+        public boolean erneutVersuchen(Rueckfrage frage) {
+            gesehen.append(frage.text()).append('\n');
+            return true;
+        }
+
+        @Override
+        public boolean ohneProfilFortfahren(String fehlerliste) {
+            gesehen.append(fehlerliste).append('\n');
+            return fortfahren;
+        }
+
+        @Override
+        public void fehler(String text) {
+            gesehen.append(text).append('\n');
+        }
+    }
+
+    private static void profilSammeln(StringBuilder gesehen, Sitzung s) {
+        Profilanzeige a = s.profilanzeige();
+        gesehen.append(a.text()).append('|').append(a.kurzinfo()).append('|').append(a).append('\n');
+        gesehen.append(s).append(s.statusleiste()).append(s.bedienzustand()).append('\n');
+        gesehen.append(s.bedienzustand().sperrgrund().values()).append('\n');
+    }
+
+    @Test
+    void keinProfilinhaltInAnzeigeFehlerlisteToStringUndKonsoleBeiFehlerhaftemProfil() {
+        ProfilDialoge d = new ProfilDialoge();
+        Sitzung s = Sitzung.mitProfil(de.skillshield.ui.ProfilTestdaten.fehlerhaft(15), zwischenablage, d);
+        StringBuilder gesehenProfil = new StringBuilder();
+
+        String konsole = ausgabeVon(() -> {
+            profilSammeln(gesehenProfil, s);
+            s.scanAnfordern(EINGABE);
+            profilSammeln(gesehenProfil, s);
+            s.ohneProfilFortfahren();
+            profilSammeln(gesehenProfil, s);
+            d.fortfahren = true;
+            s.ohneProfilFortfahren();
+            profilSammeln(gesehenProfil, s);
+            scannen(s, EINGABE);
+            profilSammeln(gesehenProfil, s);
+        });
+
+        assertFalse(gesehenProfil.toString().isBlank());
+        assertTrue(d.gesehen.toString().contains("Zeile "), "Fehlerliste mit Zeilennummern");
+        for (String alles : List.of(gesehenProfil.toString(), d.gesehen.toString(), konsole)) {
+            assertFalse(alles.contains(PROFIL_MARKE), "Profilmarke in Anzeige, Dialog oder Konsole");
+        }
+        assertEquals("", konsole, "die Standardstroeme bleiben leer");
+    }
+
+    @Test
+    void keinProfilinhaltBeiGeladenemProfilAusserDemNamenInDerStatuszeile() {
+        ProfilDialoge d = new ProfilDialoge();
+        Sitzung s = Sitzung.mitProfil(de.skillshield.ui.ProfilTestdaten.profilB(), zwischenablage, d);
+        StringBuilder gesehenProfil = new StringBuilder();
+
+        String konsole = ausgabeVon(() -> {
+            scannen(s, "Das Programm ArvisPro auf srv-001 und Konto svc_betrieb in " + EINGABE);
+            profilSammeln(gesehenProfil, s);
+            s.fuerKiKopieren();
+            s.zurueckuebersetzen("[[PROGRAMM_1]] [[KONTO_9]]");
+            profilSammeln(gesehenProfil, s);
+        });
+
+        String alles = gesehenProfil.toString() + s.rueckuebersetzung().orElseThrow().listenzeilen();
+        for (String inhalt : List.of("ArvisPro", "svc_", "srv-", "ABR_", "GG-")) {
+            assertFalse(alles.contains(inhalt), "Profilinhalt in Anzeige oder toString: " + inhalt);
+        }
+        assertEquals("", konsole, "die Standardstroeme bleiben leer");
+    }
+
+    @Test
+    void dieFestenProfilTexteEnthaltenKeinenProfilinhalt() {
+        StringBuilder alle = new StringBuilder();
+        alle.append(Texte.PROFIL_KEIN).append(Texte.PROFIL_OHNE_FORTGEFAHREN).append(Texte.PROFIL_GESPERRT)
+                .append(Texte.PROFILFEHLER).append(Texte.OHNE_PROFIL_FORTFAHREN).append(Texte.TITEL_PROFILFEHLER)
+                .append(Texte.NAME_PROFILSTATUS).append(Texte.NAME_PROFILFEHLER);
+
+        assertFalse(alle.toString().contains(PROFIL_MARKE));
+        for (String marker : MARKER) {
+            assertFalse(alle.toString().contains(marker));
+        }
+    }
+
     @Test
     void dieFestenTexteDerRueckfragenUndMeldungenEnthaltenKeineMarker() {
         StringBuilder alle = new StringBuilder();

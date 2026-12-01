@@ -206,4 +206,94 @@ class SwingDialogeTest {
         assertEquals(1, aufrufe.size(), "die Anzeige wurde versucht");
         assertEquals(List.of(), unbehandelt, "keine Ausnahme auf dem Ereignis-Thread");
     }
+
+    // ---- profil-grundlage T-6: Dialog "Profilfehler" (AK-8, AK-9, AK-52)
+
+    @Test
+    void profilfehlerDialogHatOhneProfilFortfahrenUndAbbrechenMitStandardAbbrechen() {
+        assertArrayEquals(new Object[] {"Ohne Profil fortfahren", "Abbrechen"}, SwingDialoge.profilOptionen());
+        assertEquals("Abbrechen", SwingDialoge.profilStandardOption());
+    }
+
+    @Test
+    void nurAusdruecklichesOhneProfilFortfahrenGiltAlsFortfahren() {
+        assertTrue(SwingDialoge.fortfahrenNach(0));
+        assertFalse(SwingDialoge.fortfahrenNach(1));
+        assertFalse(SwingDialoge.fortfahrenNach(JOptionPane.CLOSED_OPTION));
+        assertFalse(SwingDialoge.fortfahrenNach(-1));
+    }
+
+    @Test
+    void profilfehlerDialogZeigtDieFehlerlisteMitTitelOptionenUndStandard() {
+        String liste = Texte.profilFehlerliste(
+                List.of(new de.skillshield.core.profil.ProfilFehler(12,
+                        de.skillshield.core.profil.Fehlerart.UNBEKANNTER_SCHLUESSEL)), false);
+
+        assertTrue(dialoge(0).ohneProfilFortfahren(liste));
+
+        assertEquals(1, aufrufe.size());
+        Aufruf aufruf = aufrufe.get(0);
+        assertEquals(Texte.TITEL_PROFILFEHLER, aufruf.titel());
+        assertEquals(JOptionPane.WARNING_MESSAGE, aufruf.art());
+        assertArrayEquals(new Object[] {"Ohne Profil fortfahren", "Abbrechen"}, aufruf.optionen());
+        assertEquals("Abbrechen", aufruf.standard());
+        assertTrue(aufruf.text().contains("Zeile 12: unbekannter Schlüssel"));
+        assertTrue(aufruf.text().lines().allMatch(z -> z.length() <= SwingDialoge.UMBRUCH + 1),
+                "jede Zeile ist umgebrochen");
+    }
+
+    @Test
+    void profilfehlerDialogAbbrechenSchliessenUndEscFahrenNichtFort() {
+        assertFalse(dialoge(1).ohneProfilFortfahren("Text"));
+        assertFalse(dialoge(JOptionPane.CLOSED_OPTION).ohneProfilFortfahren("Text"));
+    }
+
+    @Test
+    void profilfehlerDialogGibtEineAusnahmeBeimAnzeigenWeiterStattFortzufahren() {
+        SwingDialoge defekt = new SwingDialoge(() -> null, (eltern, text, titel, art, optionen, standard) -> {
+            throw new IllegalStateException("kein Bildschirm");
+        });
+
+        assertThrows(IllegalStateException.class, () -> defekt.ohneProfilFortfahren("Text"));
+    }
+
+    @Test
+    void profilfehlerDialogVerlangtEinenText() {
+        assertThrows(NullPointerException.class, () -> dialoge(0).ohneProfilFortfahren(null));
+    }
+
+    @Test
+    void zeilenUmbrechenBrichtJedeZeileFuerSichUndBehaeltLeerzeilen() {
+        String text = "a b\n\n" + "wort ".repeat(30).strip() + "\nEnde";
+
+        String umbrochen = SwingDialoge.zeilenUmbrechen(text, 20);
+
+        assertTrue(umbrochen.startsWith("a b\n\n"));
+        assertTrue(umbrochen.endsWith("\nEnde"));
+        assertTrue(umbrochen.lines().allMatch(z -> z.length() <= 20));
+        assertEquals(text.replace('\n', ' ').replaceAll(" +", " ").strip(),
+                umbrochen.replace('\n', ' ').replaceAll(" +", " ").strip());
+    }
+
+    @Test
+    void dieStandardMethodeDerSchnittstelleFaehrtNieFort() {
+        de.skillshield.ui.logik.Dialoge ohneUeberschreibung = new de.skillshield.ui.logik.Dialoge() {
+            @Override
+            public boolean bestaetigt(Rueckfrage frage) {
+                return true;
+            }
+
+            @Override
+            public boolean erneutVersuchen(Rueckfrage frage) {
+                return true;
+            }
+
+            @Override
+            public void fehler(String text) {
+                // nicht gebraucht
+            }
+        };
+
+        assertFalse(ohneUeberschreibung.ohneProfilFortfahren("Text"));
+    }
 }

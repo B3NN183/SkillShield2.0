@@ -31,6 +31,22 @@ public final class Beschriftungen {
         return TYPEN.getOrDefault(name, name);
     }
 
+    /**
+     * Typ des Fundes mit den Anzeigenamen eines Profils: zuerst die eingebaute Beschriftung, sonst der Anzeigename
+     * des Profils, sonst der Typname (AK-51, D-13). Der Anzeigename ist reiner Text; die Anzeige wertet ihn nie als
+     * HTML aus. Die Namen sind Profilinhalt und gehören nicht in Logs (D-14).
+     *
+     * @param profilNamen Typname auf Anzeigename; leer ohne Profil
+     */
+    public static String typ(Finding fund, Map<String, String> profilNamen) {
+        String name = fund.type().name();
+        String eingebaut = TYPEN.get(name);
+        if (eingebaut != null) {
+            return eingebaut;
+        }
+        return profilNamen.getOrDefault(name, name);
+    }
+
     /** "sicher", "wahrscheinlich" oder "fraglich". */
     public static String stufe(ConfidenceLevel stufe) {
         return switch (stufe) {

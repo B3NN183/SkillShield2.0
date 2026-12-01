@@ -125,6 +125,42 @@ public final class SwingDialoge implements Dialoge {
                 JOptionPane.QUESTION_MESSAGE, optionen(frage), standardOption(frage));
     }
 
+    /** Optionen des Dialogs "Profilfehler": "Ohne Profil fortfahren" und "Abbrechen". */
+    static Object[] profilOptionen() {
+        return new Object[] {Texte.OHNE_PROFIL_FORTFAHREN, Texte.ABBRECHEN};
+    }
+
+    /** Standardoption des Dialogs "Profilfehler": "Abbrechen". */
+    static Object profilStandardOption() {
+        return profilOptionen()[1];
+    }
+
+    /** {@code true} nur bei "Ohne Profil fortfahren" (Index 0); Abbrechen, Schließen und Esc ergeben {@code false}. */
+    static boolean fortfahrenNach(int rueckgabe) {
+        return rueckgabe == 0;
+    }
+
+    /** Bricht jede Zeile eines mehrzeiligen Textes für sich um; Leerzeilen bleiben. */
+    static String zeilenUmbrechen(String text, int breite) {
+        String[] zeilen = text.split("\n", -1);
+        for (int i = 0; i < zeilen.length; i++) {
+            zeilen[i] = umbrechen(zeilen[i], breite);
+        }
+        return String.join("\n", zeilen);
+    }
+
+    /**
+     * Zeigt die Fehlerliste des Profils mit "Ohne Profil fortfahren" und "Abbrechen" (Standard). Der Text kommt aus
+     * {@link Texte#profilFehlerliste} und enthält nie Inhalt der Profildatei. Eine Ausnahme beim Anzeigen wird
+     * weitergegeben und nie als "Fortfahren" gedeutet.
+     */
+    @Override
+    public boolean ohneProfilFortfahren(String fehlerliste) {
+        Objects.requireNonNull(fehlerliste, "fehlerliste");
+        return fortfahrenNach(anzeige.zeige(eltern.get(), zeilenUmbrechen(fehlerliste, UMBRUCH),
+                Texte.TITEL_PROFILFEHLER, JOptionPane.WARNING_MESSAGE, profilOptionen(), profilStandardOption()));
+    }
+
     /** Zeigt den Fehlertext mit "OK"; von einem anderen Thread aus wird der Dialog auf dem Ereignis-Thread gezeigt. */
     @Override
     public void fehler(String text) {

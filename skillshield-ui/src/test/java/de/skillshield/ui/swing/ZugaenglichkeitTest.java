@@ -384,4 +384,56 @@ class ZugaenglichkeitTest {
             }
         });
     }
+
+    // ---- profil-grundlage T-6 (AK-52): neue Bedienelemente und Zustand FEHLERHAFT
+
+    @Test
+    void beiFehlerhaftemProfilHabenAlleBedienelementeUndDasProfilEtikettFesteNamen() {
+        ProfilAufbau a = new ProfilAufbau(de.skillshield.ui.ProfilTestdaten.fehlerhaft(2));
+        edt(() -> {
+            List<Component> bedien = new ArrayList<>(((Fokusreihenfolge) a.panel.getFocusTraversalPolicy())
+                    .reihenfolge());
+            assertEquals(14 + 1, bedien.size(), "14 Bedienelemente und der Knopf Profilfehler");
+            bedien.add(a.panel.komponente("statusProfil"));
+            for (Component k : bedien) {
+                String name = ((Accessible) k).getAccessibleContext().getAccessibleName();
+                assertNotNull(name, k.getName() + " ohne zugaenglichen Namen");
+                assertFalse(name.isBlank(), k.getName());
+                assertTrue(FESTE.contains(name), k.getName() + ": kein fester Text: " + name);
+            }
+            Set<String> gesehen = new HashSet<>();
+            for (Component k : bedien) {
+                assertTrue(gesehen.add(((Accessible) k).getAccessibleContext().getAccessibleName()));
+            }
+        });
+    }
+
+    @Test
+    void beiFehlerhaftemProfilNenntTooltipUndBeschreibungVonScannenDenFestenSperrgrund() {
+        ProfilAufbau a = new ProfilAufbau(de.skillshield.ui.ProfilTestdaten.fehlerhaft(1));
+        edt(() -> {
+            JButton scannen = a.panel.eingabeBereich().scannen();
+            assertEquals(Texte.PROFIL_GESPERRT, scannen.getToolTipText());
+            assertEquals(Texte.PROFIL_GESPERRT, scannen.getAccessibleContext().getAccessibleDescription());
+            assertTrue(FESTE.contains(scannen.getToolTipText()));
+            assertNull(a.panel.profilfehlerKnopf().getToolTipText());
+        });
+    }
+
+    @Test
+    void imGeladenenZustandIstDieKurzinfoDieVollePruefsummeUndKeinProfilinhalt() {
+        ProfilAufbau a = new ProfilAufbau(de.skillshield.ui.ProfilTestdaten.profilA());
+        edt(() -> {
+            JLabel etikett = a.panel.profilStatusEtikett();
+            String summe = a.sitzung.profilanzeige().kurzinfo();
+            assertTrue(summe.startsWith("Prüfsumme (SHA-256) der Profildatei: "));
+            assertEquals(summe, etikett.getToolTipText());
+            assertEquals(summe, etikett.getAccessibleContext().getAccessibleDescription());
+            assertEquals(Texte.NAME_PROFILSTATUS, etikett.getAccessibleContext().getAccessibleName());
+            for (String inhalt : List.of("ArvisPro", "Programm")) {
+                assertFalse(etikett.getText().contains(inhalt), "Profilinhalt in der Statuszeile");
+                assertFalse(summe.contains(inhalt), "Profilinhalt in der Kurzinfo");
+            }
+        });
+    }
 }

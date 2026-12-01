@@ -140,4 +140,40 @@ class HtmlAbschaltungTest {
             assertFalse(frage.text().contains("<"), frage.name());
         }
     }
+
+    // ---- profil-grundlage T-6 (AK-50, AK-51): Anzeigename als reiner Text
+
+    @Test
+    void anzeigenameMitHtmlWirdInDerFundtabelleNurAlsTextGezeigt() {
+        de.skillshield.core.model.Finding programm = de.skillshield.core.model.Finding.manual(
+                de.skillshield.core.model.FindingType.TEXT, "x", 0, 1);
+        de.skillshield.core.model.Finding profilFund = new de.skillshield.core.model.Finding(
+                new de.skillshield.core.model.FindingType("PROGRAMM"), "x", 0, 1, 0.95, "profil-wort");
+        String anzeigename = HTML + "</html>";
+
+        String beschriftung = de.skillshield.ui.logik.Beschriftungen.typ(profilFund,
+                java.util.Map.of("PROGRAMM", anzeigename));
+
+        assertEquals(anzeigename, beschriftung, "der Name wird unveraendert durchgereicht");
+        assertEquals("Manuell", de.skillshield.ui.logik.Beschriftungen.typ(programm,
+                java.util.Map.of("TEXT", anzeigename)), "eingebaute Beschriftung geht vor");
+        edt(() -> {
+            JTable tabelle = new JTable(1, 2);
+            Component zelle = new Bausteine.TabellenText().getTableCellRendererComponent(tabelle, beschriftung,
+                    false, false, 0, 1);
+            keineHtmlView((JComponent) zelle);
+            assertEquals(anzeigename, ((JLabel) zelle).getText(), "der Text wird als Text gezeigt");
+        });
+    }
+
+    @Test
+    void profilEtikettUndKnopfHabenHtmlAbgeschaltet() {
+        ProfilAufbau a = new ProfilAufbau(de.skillshield.ui.ProfilTestdaten.fehlerhaft(1));
+        edt(() -> {
+            keineHtmlView((JComponent) a.panel.komponente("statusProfil"));
+            keineHtmlView(a.panel.profilfehlerKnopf());
+            assertNull(a.panel.profilfehlerKnopf().createToolTip().getClientProperty(BasicHTML.propertyKey));
+            assertEquals(Boolean.TRUE, a.panel.profilfehlerKnopf().createToolTip().getClientProperty("html.disable"));
+        });
+    }
 }

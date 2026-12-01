@@ -92,7 +92,7 @@ final class FundTabellenModell extends AbstractTableModel {
         FundZeile fundZeile = alle.get(zeile);
         return switch (spalte) {
             case 0 -> fundZeile.angewaehlt();
-            case 1 -> Beschriftungen.typ(fundZeile.fund());
+            case 1 -> kontext.sitzung.typBeschriftung(fundZeile.fund());
             case 2 -> fundZeile.fund().originalValue();
             case 3 -> Beschriftungen.stufe(fundZeile.fund().level());
             case 4 -> fundZeile.platzhalter() == null ? Texte.NICHT_ERSETZT : fundZeile.platzhalter();

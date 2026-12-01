@@ -1,5 +1,6 @@
 package de.skillshield.ui.logik;
 
+import de.skillshield.core.profil.ProfilFehler;
 import java.util.List;
 import java.util.Locale;
 
@@ -170,6 +171,25 @@ public final class Texte {
     /** Titel des Hauptfensters (AK-1): genau dieser Text, nie mit Inhalt. */
     public static final String FENSTERTITEL = "SkillShield";
 
+    // ---- Profil (profil-grundlage T-6, D-12, AK-49, AK-50); feste Texte, Zahlen und der Profilname, nie Inhalt
+
+    /** Statuszeile, wenn es keine Profildatei gibt (AK-1, AK-49). */
+    public static final String PROFIL_KEIN = "Kein Profil geladen";
+    /** Statuszeile nach "Ohne Profil fortfahren" (AK-8, AK-49). */
+    public static final String PROFIL_OHNE_FORTGEFAHREN = "Ohne Profil fortgefahren";
+    /** Sperrgrund und Meldung der gesperrten Schaltfläche "Scannen" bei fehlerhaftem Profil (AK-7). */
+    public static final String PROFIL_GESPERRT = "Profil fehlerhaft: siehe „Profilfehler …“";
+    /** Beschriftung der Schaltfläche, die die Fehlerliste zeigt (AK-9, AK-52); nur bei fehlerhaftem Profil. */
+    public static final String PROFILFEHLER = "Profilfehler …";
+    /** Antwort "Ohne Profil fortfahren" im Dialog der Fehlerliste (AK-8). */
+    public static final String OHNE_PROFIL_FORTFAHREN = "Ohne Profil fortfahren";
+    /** Titel des Dialogs mit der Fehlerliste. */
+    public static final String TITEL_PROFILFEHLER = "Profilfehler";
+    /** Zugänglicher Name der Profil-Statuszeile (AK-52). */
+    public static final String NAME_PROFILSTATUS = "Profilstatus";
+    /** Zugänglicher Name der Schaltfläche "Profilfehler …" (AK-52). */
+    public static final String NAME_PROFILFEHLER = "Profilfehler anzeigen";
+
     /** Höchstzahl der angezeigten Zeilen der Liste "Nicht zurückübersetzt"; der Rest wird nur gezählt. */
     public static final int MAX_LISTENZEILEN = 500;
 
@@ -257,6 +277,59 @@ public final class Texte {
             text.append(' ').append(nichtErsetzt)
                     .append(nichtErsetzt == 1 ? " Fund wird" : " Funde werden").append(" nicht ersetzt.");
         }
+        return text.toString();
+    }
+
+    /**
+     * Statuszeile im Zustand "geladen": {@code Profil „Name“: 3 Einträge, Prüfsumme 0123456789ab}. Der Name ist der
+     * Profilname aus der Kopfzeile der Datei (Anzeige erlaubt, nie in Logs, D-14); weitere Profilinhalte gibt es nicht.
+     *
+     * @param name          der Profilname
+     * @param eintraege     Zahl der Einträge mit einer Art
+     * @param pruefsumme12  die ersten 12 Zeichen der Prüfsumme
+     */
+    public static String profilGeladen(String name, int eintraege, String pruefsumme12) {
+        return "Profil „" + name + "“: " + eintraege + (eintraege == 1 ? " Eintrag" : " Einträge")
+                + ", Prüfsumme " + pruefsumme12;
+    }
+
+    /** Kurzinfo im Zustand "geladen": die vollständige Prüfsumme (64 Zeichen). */
+    public static String profilKurzinfo(String pruefsumme) {
+        return "Prüfsumme (SHA-256) der Profildatei: " + pruefsumme;
+    }
+
+    /**
+     * Statuszeile im Zustand "fehlerhaft": {@code Profil fehlerhaft, Scan gesperrt (2 Fehler)} bzw.
+     * {@code (10 Fehler, weitere nicht aufgeführt)}.
+     *
+     * @param gemeldet Zahl der aufgeführten Fehler
+     * @param weitere  ob es weitere, nicht aufgeführte Fehler gibt
+     */
+    public static String profilFehlerhaft(int gemeldet, boolean weitere) {
+        return "Profil fehlerhaft, Scan gesperrt (" + gemeldet + " Fehler"
+                + (weitere ? ", weitere nicht aufgeführt" : "") + ")";
+    }
+
+    /**
+     * Text des Dialogs "Profilfehler" (AK-9): Kopfsatz, je Fehler eine Zeile {@code Zeile 12: unbekannter Schlüssel}
+     * bzw. {@code Datei: Datei zu groß}, bei weiteren Fehlern der Hinweis, und der Hinweis zur Folge von
+     * "Ohne Profil fortfahren". Die Zeilen bestehen nur aus Zeilennummer und dem festen Text der Fehlerart, nie aus
+     * Inhalt der Datei.
+     */
+    public static String profilFehlerliste(List<ProfilFehler> fehler, boolean weitere) {
+        StringBuilder text = new StringBuilder();
+        text.append("Die Profildatei ist fehlerhaft. Solange der Fehler besteht, ist der Scan gesperrt.");
+        text.append("\n\n");
+        for (ProfilFehler f : fehler) {
+            text.append(f.zeile() == 0 ? "Datei" : "Zeile " + f.zeile()).append(": ").append(f.art().text())
+                    .append('\n');
+        }
+        if (weitere) {
+            text.append("(weitere Fehler nicht aufgeführt)\n");
+        }
+        text.append("\nMit „").append(OHNE_PROFIL_FORTFAHREN).append("“ wird ohne die Profil-Regeln gescannt: ")
+                .append("Namen aus dem Profil werden dann nicht geschützt. ")
+                .append("Beim nächsten Start ist der Scan wieder gesperrt, solange der Fehler besteht.");
         return text.toString();
     }
 

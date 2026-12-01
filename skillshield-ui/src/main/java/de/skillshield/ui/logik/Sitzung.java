@@ -2,10 +2,12 @@ package de.skillshield.ui.logik;
 
 import de.skillshield.core.model.ConfidenceLevel;
 import de.skillshield.core.model.Finding;
+import de.skillshield.core.profil.ProfilZustand;
 import de.skillshield.core.pseudonymize.PlaceholderMapping;
 import de.skillshield.core.pseudonymize.PlaceholderSyntax;
 import de.skillshield.core.pseudonymize.PseudonymizationResult;
 import de.skillshield.core.pseudonymize.Pseudonymizer;
+import de.skillshield.core.recognizer.ProfilScanner;
 import de.skillshield.core.recognizer.TextScanner;
 import de.skillshield.core.reidentify.ReidentificationResult;
 import de.skillshield.core.reidentify.Reidentifier;
@@ -67,6 +69,12 @@ public final class Sitzung {
     /** Rückübersetzung; im Test austauschbar, im Programm der {@link Reidentifier} des Kerns. */
     private final BiFunction<String, PlaceholderMapping, ReidentificationResult> restore;
     private final List<Runnable> beobachter = new ArrayList<>();
+    /** Zustand der Profildatei; unveränderlich. Nie in Logs ausgeben (D-14). */
+    private final ProfilZustand profil;
+    /** Anzeigenamen des Profils (Typname auf Anzeigename); leer, solange das Profil nicht geladen ist. */
+    private final Map<String, String> profilNamen;
+    /** {@code true}, wenn der Anwender bei fehlerhaftem Profil "Ohne Profil fortfahren" gewählt hat (AK-8). */
+    private boolean ohneProfilFortgefahren;
 
     private ScanZustand zustand = ScanZustand.KEIN_SCAN;
     private ScanZustand vorherigerZustand = ScanZustand.KEIN_SCAN;
@@ -105,15 +113,39 @@ public final class Sitzung {
     /** Wie der öffentliche Konstruktor, mit austauschbarer Rückübersetzung (für Tests des Fehlerzweigs). */
     Sitzung(Function<String, List<Finding>> scanner, Zwischenablage zwischenablage, Dialoge dialoge,
             BiFunction<String, PlaceholderMapping, ReidentificationResult> restore) {
+        this(scanner, zwischenablage, dialoge, restore, ProfilZustand.keinProfil());
+    }
+
+    private Sitzung(Function<String, List<Finding>> scanner, Zwischenablage zwischenablage, Dialoge dialoge,
+            BiFunction<String, PlaceholderMapping, ReidentificationResult> restore, ProfilZustand profil) {
         this.scanner = Objects.requireNonNull(scanner, "scanner");
         this.zwischenablage = new ZwischenablageRegel(Objects.requireNonNull(zwischenablage, "zwischenablage"));
         this.dialoge = Objects.requireNonNull(dialoge, "dialoge");
         this.restore = Objects.requireNonNull(restore, "restore");
+        this.profil = profil;
+        this.profilNamen = profil.art() == ProfilZustand.Art.GELADEN ? profil.anzeigenamen() : Map.of();
     }
 
-    /** Sitzung mit dem Standard-Scanner des Kerns ({@code TextScanner.standard()}). */
+    /** Sitzung mit dem Standard-Scanner des Kerns ({@code TextScanner.standard()}), ohne Profil. */
     public static Sitzung standard(Zwischenablage zwischenablage, Dialoge dialoge) {
-        return new Sitzung(TextScanner.standard()::scan, zwischenablage, dialoge);
+        return mitProfil(ProfilZustand.keinProfil(), zwischenablage, dialoge);
+    }
+
+    /**
+     * Sitzung mit dem Zustand der Profildatei (profil-grundlage, D-10 bis D-12). Ohne Profil und im Zustand
+     * "fehlerhaft" scannt die Sitzung mit {@code TextScanner.standard()}; im Zustand "fehlerhaft" ist das Scannen
+     * gesperrt, bis {@link #ohneProfilFortfahren()} bestätigt wurde. Mit geladenem Profil gilt
+     * {@link ProfilScanner} (Standard-Scan plus Profil-Funde in den Lücken). Die Sitzung hält den Zustand und gibt
+     * nie Profilinhalt aus: {@link #toString()} und Meldungen nennen nur feste Texte und Zahlen (D-14).
+     *
+     * @throws NullPointerException wenn ein Argument {@code null} ist
+     */
+    public static Sitzung mitProfil(ProfilZustand profil, Zwischenablage zwischenablage, Dialoge dialoge) {
+        Objects.requireNonNull(profil, "profil");
+        Function<String, List<Finding>> scanner = profil.art() == ProfilZustand.Art.GELADEN
+                ? new ProfilScanner(TextScanner.standard(), profil.erkenner())::scan
+                : TextScanner.standard()::scan;
+        return new Sitzung(scanner, zwischenablage, dialoge, new Reidentifier()::restore, profil);
     }
 
     /** Meldet einen Beobachter an, der nach jeder Zustandsänderung aufgerufen wird. */
@@ -133,6 +165,9 @@ public final class Sitzung {
      */
     public Optional<ScanAuftrag> scanAnfordern(String eingabe) {
         Objects.requireNonNull(eingabe, "eingabe");
+        if (profilFehlerhaft()) {
+            return ablehnen(Texte.PROFIL_GESPERRT);
+        }
         if (zustand == ScanZustand.LAEUFT) {
             return Optional.empty();
         }
@@ -583,7 +618,9 @@ public final class Sitzung {
         boolean gueltig = zustand == ScanZustand.GUELTIG;
         String ohneScan = sperrgrundOhneGueltigenScan();
 
-        schalte(aktiv, sperrgrund, Funktion.SCANNEN, !laeuft, Texte.SCAN_LAEUFT);
+        boolean profilGesperrt = profilFehlerhaft();
+        schalte(aktiv, sperrgrund, Funktion.SCANNEN, !laeuft && !profilGesperrt,
+                profilGesperrt ? Texte.PROFIL_GESPERRT : Texte.SCAN_LAEUFT);
         schalte(aktiv, sperrgrund, Funktion.EINGABE_BEARBEITEN, !laeuft, Texte.SCAN_LAEUFT);
         boolean hatFunde = gueltig && !funde.isEmpty();
         String ohneFunde = gueltig ? Texte.KEINE_FUNDE : ohneScan;
@@ -611,6 +648,57 @@ public final class Sitzung {
         String anzeige = zuordnung == null ? Texte.KEINE_ZUORDNUNG
                 : zuordnungEingefroren ? Texte.zuordnung(zuordnung.size()) : Texte.ZUORDNUNG_ERST_NACH_KOPIEREN;
         return new Statusleiste(meldung, anzeige);
+    }
+
+    // ------------------------------------------------------------------ Profil (profil-grundlage T-6)
+
+    /**
+     * Die Anzeige des Profilzustands für die Statuszeile (D-12, AK-49): vier Zustände "kein Profil", "geladen" (Name,
+     * Zahl der Einträge, die ersten 12 Zeichen der Prüfsumme; die vollständige als Kurzinfo), "fehlerhaft" (mit Zahl
+     * der Fehler) und "ohne Profil fortgefahren". Nie Einträge, Typnamen, Kontextwörter oder Zeilen der Datei (AK-50).
+     */
+    public Profilanzeige profilanzeige() {
+        if (ohneProfilFortgefahren) {
+            return new Profilanzeige(Texte.PROFIL_OHNE_FORTGEFAHREN, "");
+        }
+        return switch (profil.art()) {
+            case KEIN_PROFIL -> new Profilanzeige(Texte.PROFIL_KEIN, "");
+            case GELADEN -> new Profilanzeige(
+                    Texte.profilGeladen(profil.name(), profil.eintraege(), profil.pruefsumme().substring(0, 12)),
+                    Texte.profilKurzinfo(profil.pruefsumme()));
+            case FEHLERHAFT -> new Profilanzeige(
+                    Texte.profilFehlerhaft(profil.fehler().size(), profil.weitereFehler()), "");
+        };
+    }
+
+    /** {@code true}, solange das Profil fehlerhaft ist und der Anwender nicht "Ohne Profil fortfahren" gewählt hat. */
+    public boolean profilFehlerhaft() {
+        return profil.art() == ProfilZustand.Art.FEHLERHAFT && !ohneProfilFortgefahren;
+    }
+
+    /**
+     * Fragt bei fehlerhaftem Profil mit der Fehlerliste, ob ohne Profil fortgefahren wird (AK-8, AK-9). Bei der
+     * ausdrücklichen Bestätigung ist der Scan frei (ohne Profil-Funde, wie {@code TextScanner.standard()}); bei
+     * "Abbrechen" ändert sich nichts. Ohne fehlerhaftes Profil oder nach dem Fortfahren geschieht nichts. Die
+     * Entscheidung gilt nur für diese Sitzung; beim nächsten Start gilt wieder die Profildatei.
+     */
+    public void ohneProfilFortfahren() {
+        if (!profilFehlerhaft()) {
+            return;
+        }
+        if (dialoge.ohneProfilFortfahren(Texte.profilFehlerliste(profil.fehler(), profil.weitereFehler()))) {
+            ohneProfilFortgefahren = true;
+            meldung = Texte.BEREIT;
+            informieren();
+        }
+    }
+
+    /**
+     * Beschriftung des Fundtyps für die Fundtabelle: eingebaute Beschriftung, sonst Anzeigename des Profils, sonst
+     * der Typname (AK-51).
+     */
+    public String typBeschriftung(Finding fund) {
+        return Beschriftungen.typ(fund, profilNamen);
     }
 
     /** Nur Zustand und Zahlen, nie Text. */

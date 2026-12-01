@@ -22,7 +22,6 @@ package de.skillshield.core.profil;
 final class Muster {
 
     private final int abschnitt;
-    private final boolean gefaltet;
     private final int[] zeichen;
     private final int[] segStart;
     private final int[] segLaenge;
@@ -38,7 +37,6 @@ final class Muster {
      */
     Muster(int abschnitt, String muster, boolean gefaltet) {
         this.abschnitt = abschnitt;
-        this.gefaltet = gefaltet;
         String text = gefaltet ? ProfilZeichen.falte(muster) : muster;
         this.zeichen = text.codePoints().toArray();
         int sterne = 0;
@@ -89,10 +87,6 @@ final class Muster {
 
     int abschnitt() {
         return abschnitt;
-    }
-
-    boolean gefaltet() {
-        return gefaltet;
     }
 
     /**

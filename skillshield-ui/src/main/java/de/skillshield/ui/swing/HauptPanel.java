@@ -3,6 +3,7 @@ package de.skillshield.ui.swing;
 import de.skillshield.ui.logik.Bedienzustand;
 import de.skillshield.ui.logik.Dialoge;
 import de.skillshield.ui.logik.Funktion;
+import de.skillshield.ui.logik.Profilanzeige;
 import de.skillshield.ui.logik.ScanAuftrag;
 import de.skillshield.ui.logik.Sitzung;
 import de.skillshield.ui.logik.Statusleiste;
@@ -14,6 +15,7 @@ import java.awt.Container;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -52,6 +54,9 @@ public final class HauptPanel extends JPanel {
     private final JButton beendenKnopf;
     private final JLabel statusMeldung = Bausteine.etikett(Texte.BEREIT, "statusMeldung");
     private final JLabel statusZuordnung = Bausteine.etikett(Texte.KEINE_ZUORDNUNG, "statusZuordnung");
+    private final JLabel statusProfil = Bausteine.etikett(Texte.PROFIL_KEIN, "statusProfil");
+    /** "Profilfehler …": nur vorhanden, wenn das Profil beim Start fehlerhaft ist; sonst {@code null} (AK-8). */
+    private final JButton profilfehler;
     /** Der Text, der zuletzt zum Scan angenommen wurde; nur gegen diesen Text passen die Fundpositionen. */
     private String gescannterText = "";
 
@@ -85,6 +90,8 @@ public final class HauptPanel extends JPanel {
         bereich4 = new AntwortBereich(kontext, this::zurueckuebersetzen, this::ergebnisKopieren);
         zuruecksetzen = Bausteine.knopf(Texte.ZURUECKSETZEN, "zuruecksetzen", this::zuruecksetzen);
         beendenKnopf = Bausteine.knopf(Texte.BEENDEN, "beenden", this::beenden);
+        profilfehler = sitzung.profilFehlerhaft()
+                ? Bausteine.knopf(Texte.PROFILFEHLER, "profilfehler", this::profilfehlerZeigen) : null;
 
         JPanel raster = new JPanel(new GridLayout(2, 2, 8, 8));
         raster.setName("bereiche");
@@ -94,11 +101,15 @@ public final class HauptPanel extends JPanel {
         raster.add(bereich4);
         JPanel fussleiste = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
         fussleiste.setName("fussleiste");
+        if (profilfehler != null) {
+            fussleiste.add(profilfehler);
+        }
         fussleiste.add(zuruecksetzen);
         fussleiste.add(beendenKnopf);
         JPanel status = new JPanel(new BorderLayout(8, 0));
         status.setName("statusleiste");
         status.setBorder(BorderFactory.createEmptyBorder(2, 4, 2, 4));
+        status.add(statusProfil, BorderLayout.WEST);
         status.add(statusMeldung, BorderLayout.CENTER);
         status.add(statusZuordnung, BorderLayout.EAST);
         JPanel unten = new JPanel(new BorderLayout(0, 2));
@@ -124,6 +135,10 @@ public final class HauptPanel extends JPanel {
         status.getAccessibleContext().setAccessibleName(Texte.NAME_STATUSLEISTE);
         statusMeldung.getAccessibleContext().setAccessibleName(Texte.NAME_STATUSMELDUNG);
         statusZuordnung.getAccessibleContext().setAccessibleName(Texte.NAME_ZUORDNUNGSANZEIGE);
+        statusProfil.getAccessibleContext().setAccessibleName(Texte.NAME_PROFILSTATUS);
+        if (profilfehler != null) {
+            profilfehler.getAccessibleContext().setAccessibleName(Texte.NAME_PROFILFEHLER);
+        }
     }
 
     /**
@@ -131,10 +146,15 @@ public final class HauptPanel extends JPanel {
      * Aktionsmethoden wie die Schaltflächen.
      */
     private void tastaturEinrichten() {
-        List<JComponent> reihenfolge = List.of(bereich1.eingabe(), bereich1.scannen(), bereich2.tabelle(),
-                bereich2.alleAnwaehlen(), bereich2.markieren(), bereich3.text(), bereich3.kopieren(),
-                bereich4.antwort(), bereich4.zurueckuebersetzen(), bereich4.ergebnis(), bereich4.ergebnisKopieren(),
-                bereich4.liste(), zuruecksetzen, beendenKnopf);
+        List<JComponent> reihenfolge = new ArrayList<>(List.of(bereich1.eingabe(), bereich1.scannen(),
+                bereich2.tabelle(), bereich2.alleAnwaehlen(), bereich2.markieren(), bereich3.text(),
+                bereich3.kopieren(), bereich4.antwort(), bereich4.zurueckuebersetzen(), bereich4.ergebnis(),
+                bereich4.ergebnisKopieren(), bereich4.liste()));
+        if (profilfehler != null) {
+            reihenfolge.add(profilfehler);
+        }
+        reihenfolge.add(zuruecksetzen);
+        reihenfolge.add(beendenKnopf);
         Map<Tastatur.Kuerzel, Runnable> aktionen = new EnumMap<>(Tastatur.Kuerzel.class);
         aktionen.put(Tastatur.Kuerzel.SCANNEN, this::scannen);
         aktionen.put(Tastatur.Kuerzel.FUER_KI_KOPIEREN, this::fuerKiKopieren);
@@ -154,6 +174,9 @@ public final class HauptPanel extends JPanel {
         Tastatur.alt(bereich3.kopieren(), 'K', "KI");
         Tastatur.alt(bereich4.zurueckuebersetzen(), 'R', "r");
         Tastatur.alt(bereich4.ergebnisKopieren(), 'T', "Text");
+        if (profilfehler != null) {
+            Tastatur.alt(profilfehler, 'P', "P");
+        }
         Tastatur.alt(zuruecksetzen, 'Z', "Z");
         Tastatur.alt(beendenKnopf, 'E', "e");
         for (int i = 1; i <= 4; i++) {
@@ -223,6 +246,19 @@ public final class HauptPanel extends JPanel {
         kontext.sicher(sitzung::ergebnisKopieren);
     }
 
+    /**
+     * "Profilfehler …": zeigt die Fehlerliste und fragt, ob ohne Profil fortgefahren wird. Nach "Ohne Profil
+     * fortfahren" ist der Knopf ausgeblendet ({@link #aktualisieren()}) und der Fokus wandert ins Eingabefeld.
+     */
+    void profilfehlerZeigen() {
+        kontext.sicher(() -> {
+            sitzung.ohneProfilFortfahren();
+            if (!sitzung.profilFehlerhaft()) {
+                bereich1.eingabe().requestFocusInWindow();
+            }
+        });
+    }
+
     /** "Zurücksetzen": nach der Zustimmung der Sitzung werden Eingabe und KI-Antwort verworfen. */
     void zuruecksetzen() {
         kontext.sicher(() -> {
@@ -274,6 +310,14 @@ public final class HauptPanel extends JPanel {
         Bausteine.sperrgrund(beendenKnopf, zustand, Funktion.BEENDEN);
         statusMeldung.setText(leiste.meldung());
         statusZuordnung.setText(leiste.zuordnung());
+        Profilanzeige profil = sitzung.profilanzeige();
+        String kurzinfo = profil.kurzinfo().isEmpty() ? null : profil.kurzinfo();
+        statusProfil.setText(profil.text());
+        statusProfil.setToolTipText(kurzinfo);
+        statusProfil.getAccessibleContext().setAccessibleDescription(kurzinfo);
+        if (profilfehler != null) {
+            profilfehler.setVisible(sitzung.profilFehlerhaft());
+        }
     }
 
     // ------------------------------------------------------------------ Zugriff für Tests und Tastatur
@@ -292,6 +336,15 @@ public final class HauptPanel extends JPanel {
 
     AntwortBereich antwortBereich() {
         return bereich4;
+    }
+
+    /** Der Knopf "Profilfehler …"; {@code null}, wenn das Profil beim Start nicht fehlerhaft war. */
+    JButton profilfehlerKnopf() {
+        return profilfehler;
+    }
+
+    JLabel profilStatusEtikett() {
+        return statusProfil;
     }
 
     JButton zuruecksetzenKnopf() {

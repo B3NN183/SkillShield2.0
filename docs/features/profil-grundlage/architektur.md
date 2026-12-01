@@ -798,3 +798,13 @@ Anforderung gelten mit der Freigabe als bestätigt. Plan.md ist angepasst (Profi
    (Zeichenpaare, seltenstes festes Zeichen) ist ein späteres Thema.
 3. Javadoc ProfilErkenner zu G-16 („ohne Schranke gemessen“) und toter Code `Muster.gefaltet` werden in T-6/T-7
    nebenbei bereinigt (reviewer-Anmerkungen T-5).
+
+## Nachtrag der Hauptsitzung zu T-6 (01.12.2026)
+
+1. **Statuszeile:** „1 Eintrag“ (Einzahl), sonst „<n> Einträge“ – sprachliche Präzisierung von Kap. 1.8.
+2. **„Zurücksetzen“ hebt „Ohne Profil fortfahren“ nicht auf;** die Entscheidung gilt bis zum Programmende (AK-8).
+3. **Für T-7 vorgemerkt (security T-6, niedrig, Härtung):** (a) Etiketten mit Tooltip (`statusProfil`) bekommen wie
+   `Bausteine.Knopf` ein `createToolTip()` mit `html.disable`; (b) `Bausteine.etikett` legt das JLabel leer an, setzt
+   `html.disable` und erst dann den Text (Bestandsschwäche, heute ohne Auswirkung). Dazu reviewer-Anmerkungen:
+   Klassen-Javadoc `Sitzung` zum Profilzustand, Konstante für die 12 Prüfsummen-Zeichen, Test-Helfer
+   `assertNotEquals` → `assertNotSame`, gemeinsame Dialog-Attrappe.
