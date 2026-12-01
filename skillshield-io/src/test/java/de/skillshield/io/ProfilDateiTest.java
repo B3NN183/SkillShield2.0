@@ -202,11 +202,17 @@ class ProfilDateiTest {
                 "keine Windows-Junction auf diesem System: nicht geprueft");
         Path ziel = Files.createDirectory(ordner.resolve("junction-ziel"));
         Files.write(ziel.resolve("inhalt.txt"), bytes(PROFIL_A));
+        Assumptions.assumeTrue((datei().toString() + ziel).chars().noneMatch(c -> "&|<>^%\"!".indexOf(c) >= 0),
+                "TempDir-Pfad mit cmd-Metazeichen: nicht ausfuehrbar");
         Process prozess = new ProcessBuilder("cmd", "/c", "mklink", "/J", datei().toString(), ziel.toString())
                 .redirectErrorStream(true).start();
-        prozess.getInputStream().readAllBytes();
         boolean fertig = prozess.waitFor(30, TimeUnit.SECONDS);
-        Assumptions.assumeTrue(fertig && prozess.exitValue() == 0 && Files.exists(datei(), LinkOption.NOFOLLOW_LINKS),
+        if (!fertig) {
+            prozess.destroyForcibly();
+        }
+        Assumptions.assumeTrue(fertig, "mklink nicht rechtzeitig fertig: nicht ausfuehrbar");
+        prozess.getInputStream().readAllBytes();
+        Assumptions.assumeTrue(prozess.exitValue() == 0 && Files.exists(datei(), LinkOption.NOFOLLOW_LINKS),
                 "Junction nicht anlegbar: nicht geprueft");
         try {
             AtomicInteger aufrufe = new AtomicInteger();

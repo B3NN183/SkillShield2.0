@@ -421,8 +421,9 @@ Die Mittel lassen sich kombinieren. Je enger das Muster, desto weniger Fehlalarm
   eine untergeschobene Pipe den Start blockieren). Harte Links erkennt SkillShield nicht; sie sind normale Dateien.
   Auch hier gilt: Schützen Sie den Anwendungsordner vor Schreibzugriff.
 - In der Entwicklungsumgebung gilt der Ordner der übersetzten Klassen als Anwendungsordner.
-- Eine Profildatei, die als Verknüpfung oder Cloud-Platzhalter (Reparse-Punkt unter Windows) angelegt ist, wird in der
-  Regel als „keine normale Datei“ abgelehnt. Legen Sie die Datei als gewöhnliche, lokal gespeicherte Datei ab und legen
+- Eine Profildatei, die als symbolischer Link oder Junction oder als Cloud-Platzhalter (Reparse-Punkt unter Windows)
+  angelegt ist, wird in der Regel als „keine normale Datei“ abgelehnt. Eine Windows-Verknüpfung (.lnk-Datei) unter dem
+  Namen der Profildatei wird als fehlerhaftes Profil gelesen und sperrt den Scan. Legen Sie die Datei als gewöhnliche, lokal gespeicherte Datei ab und legen
   Sie den Anwendungsordner nicht in einen synchronisierten Ordner (OneDrive o. Ä.).
 - Wird SkillShield von einer Netzfreigabe (UNC-Pfad) gestartet, liegt der Anwendungsordner im Netz, und die
   Profildatei wird ebenfalls über das Netz gelesen; wer die Freigabe beschreiben kann, kann die Datei austauschen.

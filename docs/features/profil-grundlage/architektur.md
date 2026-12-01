@@ -820,3 +820,5 @@ Anforderung gelten mit der Freigabe als bestätigt. Plan.md ist angepasst (Profi
 2. **Build:** Im zweiten Durchlauf scheiterte der unveränderte Core-Test
    `PathRecognizerUnixTest.ak49DreizehnAnfuehrungszeichenArtenMitUnixKoepfen` an seiner 2-s-Grenze bei starker
    Rechnerlast (Spiel/Docker); in Durchlauf 1 grün. qa läuft auf entlastetem Rechner.
+3. **Nachgang erledigt (01.12.2026):** Punkte (a) bis (d) umgesetzt (nur Tests und Anleitung). reviewer, security
+   und qa PASS; vollständiger Build grün (io jetzt 51 Tests, 2 übersprungen: symbolische Links unter Windows).

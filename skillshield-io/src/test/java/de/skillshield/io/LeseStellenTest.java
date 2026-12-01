@@ -60,7 +60,7 @@ class LeseStellenTest {
     /** Verboten in allen Quellen von skillshield-io (Netz, Prozesse, Konsole, Umgebung); Netz zusaetzlich per Regex. */
     static final List<String> IO_VERBOTEN = List.of("Socket", "URLConnection", "HttpClient", "InetAddress",
             "ProcessBuilder", "Runtime.getRuntime", ".exec(", "System.out", "System.err", "getenv", "getProperty",
-            "Desktop");
+            "Desktop", "javax.net.", "java.nio.channels", "java.rmi");
 
     private static final Set<String> ERLAUBTE_FILES = Set.of("readAttributes", "newInputStream");
 
@@ -85,8 +85,10 @@ class LeseStellenTest {
     static int vorkommen(String text, String api) {
         String t = normalisiert(text);
         int anzahl = 0;
+        // Wortgrenze nur, wenn das Muster selbst mit einem Bezeichnerzeichen beginnt (nicht bei fuehrendem Punkt).
+        boolean wortgrenze = !api.isEmpty() && Character.isJavaIdentifierPart(api.charAt(0));
         for (int i = t.indexOf(api); i >= 0; i = t.indexOf(api, i + 1)) {
-            if (i == 0 || !Character.isJavaIdentifierPart(t.charAt(i - 1))) {
+            if (!wortgrenze || i == 0 || !Character.isJavaIdentifierPart(t.charAt(i - 1))) {
                 anzahl++;
             }
         }
@@ -203,6 +205,23 @@ class LeseStellenTest {
         assertEquals(List.of("java.net.URL"), verstoesseImIo("new java.net.URL(s)"));
         assertEquals(List.of(), verstoesseImIo("import java.net.URI; URI u; // harmlos"));
         assertEquals(List.of("getenv"), verstoesseImIo("x.getenv()"));
+    }
+
+    @Test
+    void selbsttest_musterMitFuehrendemPunktGreifen_auchNachBezeichner() {
+        assertEquals(List.of(".exec("), verstoesseImIo("meinRuntime.exec(cmd)"));
+        assertEquals(List.of(".exec("), verstoesseImIo("proc . exec (cmd)"));
+        assertEquals(1, vorkommen("a.exec(x)", ".exec("));
+        // bestehende Ausnahme: Muster mit Bezeichneranfang behalten die Wortgrenze davor
+        assertEquals(0, vorkommen("MyFiles.lines()", "Files."));
+        assertEquals(List.of(), verstoesseImIo("Dieser Text erwaehnt exec ohne Klammer"));
+    }
+
+    @Test
+    void selbsttest_dieErgaenztenNetzVerboteSchlagenAn() {
+        assertEquals(List.of("javax.net."), verstoesseImIo("import javax.net.ssl.SSLContext;"));
+        assertEquals(List.of("java.nio.channels"), verstoesseImIo("import java.nio.channels.Channels;"));
+        assertEquals(List.of("java.rmi"), verstoesseImIo("import java.rmi.Remote;"));
     }
 
     @Test
