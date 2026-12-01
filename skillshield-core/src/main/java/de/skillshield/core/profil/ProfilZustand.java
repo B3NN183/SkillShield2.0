@@ -43,6 +43,7 @@ public final class ProfilZustand {
     private final List<ProfilFehler> fehler;
     private final boolean weitere;
     private final List<Abschnitt> abschnitte;
+    private final Recognizer erkenner;
 
     private ProfilZustand(Art art, String name, int eintraege, String pruefsumme, List<ProfilFehler> fehler,
             boolean weitere, List<Abschnitt> abschnitte) {
@@ -53,6 +54,7 @@ public final class ProfilZustand {
         this.fehler = fehler;
         this.weitere = weitere;
         this.abschnitte = abschnitte;
+        this.erkenner = art == Art.GELADEN ? new ProfilErkenner(abschnitte) : null;
     }
 
     /** Der Zustand ohne Datei. */
@@ -133,12 +135,17 @@ public final class ProfilZustand {
     }
 
     /**
-     * Der Erkenner des Profils. In diesem Stand gibt es noch keinen Erkenner; kein Produktcode ruft die Methode.
+     * Der Erkenner des Profils (Arten {@code wort} und {@code praefix}; Muster folgen mit T-5). Er entsteht beim
+     * Laden und ist unveraenderlich.
      *
-     * @throws IllegalStateException immer, mit der festen Meldung {@code kein Erkenner}
+     * @throws IllegalStateException wenn der Zustand nicht {@code GELADEN} ist, mit der festen Meldung
+     *                               {@code kein Erkenner}
      */
     public Recognizer erkenner() {
-        throw new IllegalStateException("kein Erkenner");
+        if (erkenner == null) {
+            throw new IllegalStateException("kein Erkenner");
+        }
+        return erkenner;
     }
 
     /**

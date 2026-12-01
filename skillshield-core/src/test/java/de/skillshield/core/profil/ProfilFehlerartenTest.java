@@ -161,7 +161,10 @@ class ProfilFehlerartenTest {
                 assertThrows(NullPointerException.class, () -> ProfilLeser.lesen(daten, null)));
         ausnahmen.put("pruefsumme Marke", assertThrows(IllegalArgumentException.class,
                 () -> ProfilLeser.lesen(daten, MARKE + "x".repeat(51))));
-        ausnahmen.put("erkenner", assertThrows(IllegalStateException.class, () -> lesen(datei("[A]", "wort = " + MARKE))
+        // Umgestellt durch profil-grundlage T-4: vorher wurde hier eine gueltige Datei benutzt, deren erkenner()
+        // bis T-4 immer warf; ab T-4 liefert der Zustand GELADEN einen Erkenner, die Ausnahme gibt es nur noch
+        // ausserhalb von GELADEN (hier: Eintrag vor dem ersten Abschnitt, Zustand FEHLERHAFT).
+        ausnahmen.put("erkenner", assertThrows(IllegalStateException.class, () -> lesen(datei("wort = " + MARKE))
                 .erkenner()));
         ausnahmen.put("name", assertThrows(IllegalStateException.class, () -> lesen(datei("wort = " + MARKE)).name()));
         ausnahmen.put("pruefsumme", assertThrows(IllegalStateException.class,

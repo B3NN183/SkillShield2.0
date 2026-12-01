@@ -49,7 +49,7 @@ import org.junit.jupiter.api.Test;
 class ProfilFehlalarmTest {
 
     /** Ab T-4 {@code true}: dann laufen Korpus und Generator zusaetzlich gegen den echten Erkenner. */
-    static final boolean ECHT_AKTIV = false;
+    static final boolean ECHT_AKTIV = true;
 
     private static final List<String> KATEGORIEN = List.of("FACHBEGRIFF", "VERSION", "DATUM", "NUMMER",
             "FASTTREFFER", "KONTEXT");

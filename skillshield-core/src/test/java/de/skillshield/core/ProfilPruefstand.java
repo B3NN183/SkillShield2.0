@@ -2,6 +2,9 @@ package de.skillshield.core;
 
 import de.skillshield.core.model.Finding;
 import de.skillshield.core.model.FindingType;
+import de.skillshield.core.profil.ProfilLeser;
+import de.skillshield.core.recognizer.ProfilScanner;
+import de.skillshield.core.recognizer.TextScanner;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -39,7 +42,8 @@ final class ProfilPruefstand {
     }
 
     /** Der echte Erkenner; in T-2 nicht vorhanden ({@code null}), ab T-4 mit ProfilScanner belegt. */
-    static final ScanFabrik ECHT = null;
+    static final ScanFabrik ECHT = bytes -> new ProfilScanner(TextScanner.standard(),
+            ProfilLeser.lesen(bytes, "ab".repeat(32)).erkenner())::scan;
 
     /** Der Referenz-Auswerter als Fabrik. */
     static final ScanFabrik REFERENZ = bytes -> Referenz.lesen(

@@ -771,3 +771,16 @@ Anforderung gelten mit der Freigabe als bestätigt. Plan.md ist angepasst (Profi
    Abschnitt eine Zeile unlesbar war (kein Folgefehler). Verfeinerung von Plan 1.6 Punkt 4.
 3. **Höchstens ein Fehler je Zeile:** `KOPFANGABE` entfällt auch, wenn Zeile 1 schon einen Fehler hat (ergänzt Plan 1.6
    Punkt 4 und Punkt 2 dieses Nachtrags).
+
+## Nachtrag der Hauptsitzung zu T-4 (01.12.2026)
+
+1. **Erkenner wird in `ProfilZustand` gebaut**, nicht in `ProfilLeser` (kleine Abweichung von Kap. 2.x, ohne Folgen).
+2. **AK-37 gemessen** mit eigenem Profil `praefix = ArvisPro-` bzw. `praefix = 47-`: IP-Fund bleibt feldgleich,
+   das Teilstück außerhalb trägt den Profiltyp ungekürzt (G-15). Mit Profil A entsteht dort kein Profil-Fund,
+   weil `ArvisPro-192` ein Wort ist.
+3. **Für T-5 vorgemerkt (security/reviewer T-4, niedrig):** (a) `ProfilReferenzTicketTest` :70, :87, :108 auf
+   `assertTrue(a.equals(b), "<Fall-ID>")` umstellen (Passwort/Profilwort nicht in Meldungen); (b) G-11 im Javadoc um
+   die gemessenen Unicode-Fälle ergänzen: treffen bei `egal`: Kelvin K→k, İ→i, ẞ→ß; treffen nicht: ı/i, ſ/s, ς/σ,
+   NFC/NFD (auch bei `genau`), Vollbreitenzeichen – eine Normalisierung wäre ein späteres Thema; (c) Javadoc
+   `ProfilErkenner` „Den Erkenner baut ProfilLeser“ berichtigen, `gefaltetesWort()`-Seiteneffekt entwirren,
+   unerreichbaren Quellen-Tiebreak kommentieren, Kontextwort-Limit-Test ehrlich benennen.
