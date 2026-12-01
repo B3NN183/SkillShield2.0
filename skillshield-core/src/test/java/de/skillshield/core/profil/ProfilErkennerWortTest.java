@@ -278,12 +278,12 @@ class ProfilErkennerWortTest {
     }
 
     @Test
-    void profilOhneEintraegeUndMusterLiefernKeinenFund() {
+    void profilOhneEintraegeLiefertKeinenFund() {
         ProfilZustand nurKopf = lesen(datei());
         assertEquals(0, nurKopf.erkenner().detect("ArvisPro svc_a T_X").size(), "nur Kopf");
-        // Stand T-4: Muster werden noch nicht ausgewertet (Javadoc von ProfilErkenner; entfaellt mit T-5)
+        // Umgestellt durch profil-grundlage T-5: Muster werden ausgewertet (in T-4 lieferten sie keinen Fund).
         Recognizer erk = erkenner("[ROLLE]", "muster = ABR_*_RW");
-        assertEquals(0, erk.detect("ABR_Sachbearbeitung_RW").size(), "Muster in T-4 inaktiv");
+        assertEquals(1, erk.detect("ABR_Sachbearbeitung_RW").size(), "Muster ab T-5 aktiv");
     }
 
     @Test
@@ -306,9 +306,11 @@ class ProfilErkennerWortTest {
         assertEquals(0, erk.detect("AB" + "x".repeat(300)).size(), "Praefix, 302 Zeichen");
         assertEquals(0, erk.detect("a " + "Langwort" + "y".repeat(260) + " b").size(), "Wort plus Anhang");
         assertEquals(1, erk.detect("a Langwort b").size(), "kurzes Wort bleibt Fund");
-        // ein Wort mit 257 Zeichen steht auch als Kontext nie in der Kontextmenge
+        // Ein Wort ueber 256 Zeichen ist nie ein Fund und steht als vorheriges Wort nie in der Kontextmenge
+        // (Kontextwoerter haben hoechstens 64 Zeichen); die Grenze von 128 UTF-16-Einheiten im Erkenner ist nur
+        // eine Abkuerzung dafuer.
         Recognizer mitKontext = erkenner("[SCHEMA]", "kontext = Schema", "wort = ABR_STAGE");
-        assertEquals(0, mitKontext.detect("Schema" + "x".repeat(300) + " ABR_STAGE").size(), "langes Kontextwort");
+        assertEquals(0, mitKontext.detect("Schema" + "x".repeat(300) + " ABR_STAGE").size(), "langes Vorwort");
     }
 
     /** G-4: Der Fund endet am ersten Nicht-Wortzeichen; Bindestrich gehoert zum Wort. */
@@ -322,6 +324,32 @@ class ProfilErkennerWortTest {
         assertEquals(text.indexOf("dbsrv-ora01") + "dbsrv-ora01".length(), funde.get(0).end(), "Ende vor dem Punkt");
         // ArvisPro-Server wird von wort = ArvisPro nicht erfasst; dafuer gaebe es muster = ArvisPro-*
         assertEquals(0, profilA().detect("Der ArvisPro-Server laeuft").size(), "ArvisPro-Server");
+    }
+
+    /** G-11, gemessene Unicode-Faelle (siehe Javadoc von ProfilErkenner): wer trifft bei egal, wer nicht. */
+    @Test
+    void bekannteGrenze_G11_gemesseneUnicodeFaelle() {
+        Recognizer kilo = erkenner("[B]", "schreibweise = egal", "wort = Kilo");
+        assertEquals(1, kilo.detect(zeichen(0x212A) + "ilo").size(), "Kelvin-Zeichen trifft k");
+        Recognizer iris = erkenner("[B]", "schreibweise = egal", "wort = Iris");
+        assertEquals(1, iris.detect(zeichen(0x130) + "ris").size(), "I mit Punkt trifft i");
+        assertEquals(0, iris.detect(zeichen(0x131) + "ris").size(), "punktloses i trifft nicht");
+        Recognizer strasse = erkenner("[B]", "schreibweise = egal", "wort = Stra" + zeichen(0xDF) + "e");
+        assertEquals(1, strasse.detect("STRA" + zeichen(0x1E9E) + "E").size(), "grosses scharfes S trifft");
+        assertEquals(0, strasse.detect("STRASSE").size(), "SS trifft nicht");
+        Recognizer sonne = erkenner("[B]", "schreibweise = egal", "wort = sonne");
+        assertEquals(0, sonne.detect(zeichen(0x17F) + "onne").size(), "langes s trifft nicht");
+        Recognizer sigma = erkenner("[B]", "schreibweise = egal", "wort = ma" + zeichen(0x3C3));
+        assertEquals(1, sigma.detect("MA" + zeichen(0x3A3)).size(), "grosses Sigma trifft");
+        assertEquals(0, sigma.detect("ma" + zeichen(0x3C2)).size(), "Schluss-Sigma trifft nicht");
+        String eAkut = "Caf" + zeichen(0xE9);
+        String eZerlegt = "Cafe" + zeichen(0x301);
+        assertEquals(0, erkenner("[B]", "wort = " + eAkut).detect(eZerlegt).size(), "NFC gegen NFD bei genau");
+        assertEquals(0, erkenner("[B]", "schreibweise = egal", "wort = " + eAkut).detect(eZerlegt).size(),
+                "NFC gegen NFD bei egal");
+        Recognizer alpha = erkenner("[B]", "schreibweise = egal", "wort = Alpha");
+        String breit = zeichen(0xFF21) + zeichen(0xFF4C) + zeichen(0xFF50) + zeichen(0xFF48) + zeichen(0xFF41);
+        assertEquals(0, alpha.detect(breit).size(), "Vollbreitenzeichen treffen nicht");
     }
 
     /** G-11: {@code egal} ist einfache Kleinschreibung je Codepoint; das scharfe S bleibt, es ist nicht SS. */

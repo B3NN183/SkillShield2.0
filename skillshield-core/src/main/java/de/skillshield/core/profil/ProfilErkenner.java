@@ -13,21 +13,20 @@ import java.util.Set;
 
 /**
  * Der Erkenner eines geladenen Profils (Plan profil-grundlage, Kapitel 1.2 bis 1.5; Anforderung D-3 bis D-6, D-11):
- * Er liefert Kandidaten fuer die Eintraege der Arten {@code wort} und {@code praefix} mit allen Optionen
- * ({@code stufe}, {@code kontext}, {@code schreibweise}, {@code ausser}; {@code anzeige} wirkt nur in der
- * Oberflaeche). Den Erkenner baut {@link ProfilLeser}; {@link ProfilZustand#erkenner()} gibt ihn heraus. Er steht
- * nie allein im {@code TextScanner}, sondern hinter {@code ProfilScanner}, der seine Funde nur in die Luecken
- * zwischen den eingebauten Funden legt.
- *
- * <p><b>Stand (T-4):</b> Eintraege der Art {@code muster} werden in diesem Stand weder gebaut noch ausgewertet; ein
- * Profil mit Mustern laedt, die Muster liefern aber keinen Fund. Dieser Vermerk entfaellt mit T-5.
+ * Er liefert Kandidaten fuer die Eintraege der Arten {@code wort}, {@code praefix} und {@code muster} mit allen
+ * Optionen ({@code stufe}, {@code kontext}, {@code schreibweise}, {@code ausser}; {@code anzeige} wirkt nur in der
+ * Oberflaeche). Gebaut wird er beim Laden vom {@link ProfilZustand} aus den geprueften Abschnitten;
+ * {@link ProfilZustand#erkenner()} gibt ihn heraus. Er steht nie allein im {@code TextScanner}, sondern hinter
+ * {@code ProfilScanner}, der seine Funde nur in die Luecken zwischen den eingebauten Funden legt.
  *
  * <h2>Woerter (D-5)</h2>
  * Gelesen wird nach Codepoints; ein Fund beginnt und endet nie in einem Ersatzzeichenpaar. Wortzeichen sind
  * Buchstaben, Ziffern, {@code _}, {@code -} und kombinierende Zeichen. Ein Wort im Text ist ein maximaler Lauf aus
  * Wortzeichen, Bindestriche am Anfang und am Ende gehoeren nicht dazu; ein Lauf nur aus Bindestrichen ist kein Wort.
  * Ein Eintrag trifft immer nur ein ganzes Wort, der Fund umfasst genau dieses Wort. {@code wort = X}: das Wort ist
- * gleich X. {@code praefix = X}: das Wort beginnt mit X, und mindestens ein weiteres Zeichen folgt.
+ * gleich X. {@code praefix = X}: das Wort beginnt mit X, und mindestens ein weiteres Zeichen folgt. {@code muster = X}:
+ * das ganze Wort passt auf X ({@code *} ein oder mehr Wortzeichen, {@code ?} genau eines, {@code #} genau eine
+ * ASCII-Ziffer; Einzelheiten in {@link Muster}).
  *
  * <h2>Optionen (D-6)</h2>
  * <ul>
@@ -44,34 +43,51 @@ import java.util.Set;
  * </ul>
  *
  * <h2>Auswahl je Wort</h2>
- * Je Abschnitt und Wort hoechstens ein Kandidat; Vorrang {@code wort} vor {@code praefix} (Quellen
- * {@value #QUELLE_WORT} und {@value #QUELLE_PRAEFIX}). Treffen mehrere Abschnitte dasselbe Wort, bleibt genau ein
- * Kandidat: hoechste Konfidenz, bei Gleichstand der Typname in alphabetischer Reihenfolge, dann die Quelle. Jede
- * Position bleibt geschuetzt. Die Funde sind aufsteigend sortiert und ueberlappungsfrei.
+ * Je Abschnitt und Wort hoechstens ein Kandidat; Vorrang {@code wort} vor {@code praefix} vor {@code muster} (Quellen
+ * {@value #QUELLE_WORT}, {@value #QUELLE_PRAEFIX} und {@value #QUELLE_MUSTER}). Treffen mehrere Abschnitte dasselbe
+ * Wort, bleibt genau ein Kandidat: hoechste Konfidenz, bei Gleichstand der Typname in alphabetischer Reihenfolge.
+ * Jede Position bleibt geschuetzt. Die Funde sind aufsteigend sortiert und ueberlappungsfrei.
  *
  * <h2>Laufzeit (Plan 1.5)</h2>
  * Jedes Zeichen wird vom Zerleger einmal gelesen. Je Wort mit hoechstens 256 Zeichen sind ein Teilstring und je zwei
  * Nachschlagen in Hash-Tabellen noetig (genau und gefaltet), dazu je vorkommende Praefixlaenge unter der Wortlaenge
- * ein Nachschlagen (hoechstens 127 Laengen). Der Aufwand je Wort ist durch Konstanten begrenzt, der Gesamtaufwand
- * linear in der Textlaenge; es gibt keine Rekursion, kein Zuruecksetzen ueber die Wortgrenze und keinen regulaeren
- * Ausdruck. Fuer Woerter ueber 256 Zeichen wird kein Teilstring gebildet (Speicher unabhaengig von der Textlaenge).
- * Zusaetzlicher Speicher: die Tabellen des Profils und die Kandidatenliste.
+ * ein Nachschlagen (hoechstens 127 Laengen). Muster liegen in Faechern nach ihrem ersten festen Zeichen (gefaltet bei
+ * {@code egal}), Muster mit Platzhalter am Anfang in einem eigenen Fach; je Wort werden das Fach seines ersten
+ * Zeichens und das Sonderfach durchlaufen, jedes Muster zuerst mit zwei Vorfiltern in O(1) (Laenge, 64-Bit-Maske der
+ * festen Zeichen) und nur bei Bestehen mit dem Segmentvergleich ({@link Muster}). Der Aufwand je Wort ist durch
+ * Konstanten begrenzt (Wortlaenge hoechstens 256, hoechstens 127 Praefixlaengen, hoechstens 2 000 Eintraege mit
+ * hoechstens 128 Zeichen und hoechstens drei {@code *}), der Gesamtaufwand also linear in der Textlaenge; es gibt
+ * keine Rekursion, kein Zuruecksetzen ueber die Wortgrenze und keinen regulaeren Ausdruck. Fuer Woerter ueber 256
+ * Zeichen wird kein Teilstring gebildet (Speicher unabhaengig von der Textlaenge). Zusaetzlicher Speicher: die
+ * Tabellen des Profils und die Kandidatenliste.
  *
  * <h2>Bekannte Grenzen (je ein Test {@code bekannteGrenze...}: G-3, G-4, G-11 in {@code ProfilErkennerWortTest},
- * G-5 in {@code ProfilErkennerOptionenTest}, G-6 und G-15 in {@code ProfilScannerTest})</h2>
+ * G-5 in {@code ProfilErkennerOptionenTest}, G-8 und G-16 in {@code ProfilErkennerMusterTest} bzw.
+ * {@code ProfilGrenzlastTest}, G-6 und G-15 in {@code ProfilScannerTest})</h2>
  * <ul>
  * <li>G-3: Woerter ueber 256 Zeichen sind nie ein Fund.</li>
  * <li>G-4: Der Fund endet am ersten Nicht-Wortzeichen. In {@code dbsrv-ora01.kvbsp.local} wird nur
  * {@code dbsrv-ora01} erfasst; {@code ArvisPro-Server} wird von {@code wort = ArvisPro} nicht erfasst, weil der
- * Bindestrich zum Wort gehoert.</li>
+ * Bindestrich zum Wort gehoert; dafuer gibt es {@code muster = ArvisPro-*}.</li>
  * <li>G-5: Ein Wert an einer zweiten Stelle ohne Kontext bleibt dort stehen, wenn sein Eintrag ein {@code kontext}
  * verlangt. Eintraege ohne {@code kontext} treffen jedes Vorkommen.</li>
  * <li>G-6: Ein Wort innerhalb eines eingebauten Fundes ({@code ArvisPro} im Laufwerkspfad) geht im eingebauten Fund
  * auf (Lueckenregel in {@code ProfilScanner}); es hat dort keinen eigenen Platzhalter.</li>
- * <li>G-11: {@code egal} ist einfache Kleinschreibung je Codepoint, kein Sonderfall: das scharfe S (U+00DF) bleibt
- * unveraendert und ist nicht {@code SS}.</li>
+ * <li>G-8: Keine Warnung vor zu weiten Mustern: {@code ab*} und {@code praefix = ab} sind gueltig und treffen
+ * erwartungsgemaess viele Woerter. Gegenmittel sind Stufe, Kontext, Schreibweise und Ausnahmeliste.</li>
+ * <li>G-11: {@code egal} ist einfache Kleinschreibung je Codepoint ({@code Character.toLowerCase(int)}), kein
+ * Sonderfall, keine Normalisierung, keine {@code Locale}. Gemessen: Es treffen bei {@code egal} das Kelvin-Zeichen
+ * (U+212A) auf {@code k}, das grosse I mit Punkt (U+0130) auf {@code i} und das grosse scharfe S (U+1E9E) auf das
+ * kleine (U+00DF). Es treffen nicht: das punktlose i (U+0131) auf {@code i}, das lange s (U+017F) auf {@code s}, das
+ * Schluss-Sigma auf das Sigma, {@code SS} auf das scharfe S, zusammengesetzte und zerlegte Formen desselben Zeichens
+ * (NFC gegen NFD, auch bei {@code genau}) und Vollbreitenzeichen auf ASCII-Zeichen. Das gilt wortgleich fuer
+ * {@code wort}, {@code praefix}, {@code muster}, {@code kontext} und {@code ausser}.</li>
  * <li>G-15: Ueberlappt ein Profilwort einen eingebauten Fund nur teilweise, wird nur der Teil ausserhalb ersetzt; das
  * Stueck traegt Profiltyp, Profilquelle und Stufe (Einzelheiten in {@code ProfilScanner}).</li>
+ * <li>G-16: Die Laufzeit ist mit einem absichtlich bosartig gebauten Profil nur durch eine grosse Konstante
+ * begrenzt (viele lange, sich wiederholende Muster gegen passende Woerter). Die Eingaben der Abnahme (AK-55) bleiben
+ * mit grossem Abstand unter zwei Sekunden; die Gegner-Faelle misst {@code ProfilGrenzlastTest} ohne Schranke. Wer
+ * die Profildatei schreiben kann, kann ohnehin Funde hinzufuegen (G-10).</li>
  * </ul>
  *
  * <p>Der Erkenner ist zustandslos und unveraenderlich. Sein {@code toString()} nennt nur die Zahl der Abschnitte;
@@ -83,7 +99,7 @@ public final class ProfilErkenner implements Recognizer {
     public static final String QUELLE_WORT = "profil-wort";
     /** Quelle der Funde aus einem Eintrag der Art {@code praefix}. */
     public static final String QUELLE_PRAEFIX = "profil-praefix";
-    /** Quelle der Funde aus einem Eintrag der Art {@code muster} (ab T-5). */
+    /** Quelle der Funde aus einem Eintrag der Art {@code muster}. */
     public static final String QUELLE_MUSTER = "profil-muster";
 
     /** Konfidenz der Stufe {@code sicher}. */
@@ -96,12 +112,17 @@ public final class ProfilErkenner implements Recognizer {
     /** Hoechste Wortlaenge (UTF-16), die ein Fund sein kann (G-3). */
     static final int MAX_WORT = 256;
     private static final int MAX_LUECKE = 8;
-    /** Laengstes Kontextwort in UTF-16-Einheiten (64 Codepoints). */
+    /**
+     * Laengstes Kontextwort in UTF-16-Einheiten (64 Codepoints, jedes hoechstens zwei Einheiten). Reine Abkuerzung:
+     * ein laengeres vorheriges Wort kann kein Kontextwort sein, der Teilstring wird dann gar nicht erst gebildet.
+     */
     private static final int MAX_KONTEXTWORT = 128;
     private static final int MAX_PRAEFIX = 128;
 
     private static final int ART_WORT = 0;
     private static final int ART_PRAEFIX = 1;
+    private static final int ART_MUSTER = 2;
+    private static final String[] QUELLEN = {QUELLE_WORT, QUELLE_PRAEFIX, QUELLE_MUSTER};
 
     private final int abschnitte;
     private final FindingType[] typen;
@@ -117,7 +138,45 @@ public final class ProfilErkenner implements Recognizer {
     private final int hoechsteLaenge;
     private final boolean hatEgal;
     private final boolean hatPraefix;
+    private final Faecher exaktMuster = new Faecher();
+    private final Faecher gefaltetMuster = new Faecher();
     private final boolean leer;
+
+    /** Muster nach dem ersten festen Zeichen gefaechert; Muster mit Platzhalter am Anfang im Sonderfach. */
+    private static final class Faecher {
+        private final Muster[][] ascii = new Muster[128][];
+        private final Map<Integer, Muster[]> weitere = new HashMap<>();
+        private Muster[] sonder = new Muster[0];
+        private boolean belegt;
+
+        void eintragen(Muster m) {
+            belegt = true;
+            int z = m.erstes();
+            if (z < 0) {
+                sonder = angehaengt(sonder, m);
+            } else if (z < 128) {
+                ascii[z] = angehaengt(ascii[z], m);
+            } else {
+                weitere.merge(z, new Muster[] {m}, (alt, neu) -> angehaengt(alt, neu[0]));
+            }
+        }
+
+        Muster[] fach(int z) {
+            if (z < 128) {
+                return ascii[z];
+            }
+            return weitere.get(z);
+        }
+
+        private static Muster[] angehaengt(Muster[] alt, Muster m) {
+            if (alt == null) {
+                return new Muster[] {m};
+            }
+            Muster[] neu = Arrays.copyOf(alt, alt.length + 1);
+            neu[alt.length] = m;
+            return neu;
+        }
+    }
 
     /** Baut den Erkenner aus den geprueften Abschnitten (nur {@link ProfilZustand}). */
     ProfilErkenner(List<Abschnitt> liste) {
@@ -153,6 +212,11 @@ public final class ProfilErkenner implements Recognizer {
                 praefix = true;
                 eintraege = true;
             }
+            for (String m : a.muster()) {
+                (gefaltet ? gefaltetMuster : exaktMuster).eintragen(new Muster(i, m, gefaltet));
+                egal |= gefaltet;
+                eintraege = true;
+            }
         }
         this.hoechsteLaenge = hoechste;
         this.hatEgal = egal;
@@ -177,7 +241,7 @@ public final class ProfilErkenner implements Recognizer {
     }
 
     /**
-     * Die Kandidaten des Textes (Funde der Arten {@code wort} und {@code praefix}), aufsteigend und
+     * Die Kandidaten des Textes (Funde der Arten {@code wort}, {@code praefix} und {@code muster}), aufsteigend und
      * ueberlappungsfrei.
      *
      * @param text der Text, nicht {@code null}
@@ -202,13 +266,18 @@ public final class ProfilErkenner implements Recognizer {
     private final class Lauf {
         private final String text;
         private final int[] gesehen = new int[abschnitte];
+        private int[] cps;
+        private int[] cpsGefaltet;
         private int wortNr;
         private int vorStart = -1;
         private int vorEnde = -1;
         private int wortStart;
         private int wortEnde;
         private String wort;
+        /** Das gefaltete Wort fuer die Nachschlagen bei {@code egal}; {@code null}, wenn kein Abschnitt es braucht. */
         private String gefaltet;
+        /** Das gefaltete Wort fuer {@code ausser}, erst bei Bedarf gebildet (eigenes Feld, beeinflusst keine Suche). */
+        private String gefaltetFuerAusnahme;
         private int besterAbschnitt;
         private int besteArt;
 
@@ -264,6 +333,7 @@ public final class ProfilErkenner implements Recognizer {
             wortNr++;
             wort = text.substring(wortStart, wortEnde);
             gefaltet = hatEgal ? ProfilZeichen.falte(wort) : null;
+            gefaltetFuerAusnahme = gefaltet;
             besterAbschnitt = -1;
             besteArt = -1;
             int[] t = exaktWort.get(wort);
@@ -282,11 +352,14 @@ public final class ProfilErkenner implements Recognizer {
                     praefixe(gefaltet, gefaltetPraefix);
                 }
             }
+            if (exaktMuster.belegt || gefaltetMuster.belegt) {
+                muster();
+            }
             if (besterAbschnitt < 0) {
                 return null;
             }
             return new Finding(typen[besterAbschnitt], wort, wortStart, wortEnde, konfidenz[besterAbschnitt],
-                    besteArt == ART_WORT ? QUELLE_WORT : QUELLE_PRAEFIX);
+                    QUELLEN[besteArt]);
         }
 
         /** Alle Praefixe des Worts (echte Teile, mindestens ein Zeichen bleibt uebrig) gegen die Tabelle. */
@@ -305,34 +378,93 @@ public final class ProfilErkenner implements Recognizer {
             }
         }
 
-        private void sammle(int[] abschnittsListe, int art) {
-            for (int a : abschnittsListe) {
-                if (gesehen[a] == wortNr) {
-                    continue;
-                }
-                gesehen[a] = wortNr;
-                if (!bedingungenErfuellt(a)) {
-                    continue;
-                }
-                if (besterAbschnitt < 0 || besser(a, art)) {
-                    besterAbschnitt = a;
-                    besteArt = art;
-                }
+        /** Die Muster: Fach des ersten Zeichens und Sonderfach, genau und gefaltet (Plan 1.5). */
+        private void muster() {
+            int[] puffer = zerlege(wort, false);
+            int n = laenge;
+            if (exaktMuster.belegt) {
+                durchlaufe(exaktMuster, puffer, n);
+            }
+            if (gefaltetMuster.belegt) {
+                durchlaufe(gefaltetMuster, zerlege(gefaltet != null ? gefaltet : wort, true), n);
             }
         }
 
-        /** Hoehere Konfidenz, bei Gleichstand der Typname, dann die Quelle (Plan 1.2, D-11). */
-        private boolean besser(int a, int art) {
+        private int laenge;
+
+        /** Die Codepoints des Wortes in einen wiederverwendeten Puffer; setzt {@link #laenge}. */
+        private int[] zerlege(String s, boolean faltung) {
+            int[] puffer = faltung ? cpsGefaltet : cps;
+            if (puffer == null) {
+                puffer = new int[MAX_WORT];
+                if (faltung) {
+                    cpsGefaltet = puffer;
+                } else {
+                    cps = puffer;
+                }
+            }
+            int k = 0;
+            for (int i = 0; i < s.length();) {
+                int cp = s.codePointAt(i);
+                puffer[k++] = cp;
+                i += Character.charCount(cp);
+            }
+            laenge = k;
+            return puffer;
+        }
+
+        private void durchlaufe(Faecher faecher, int[] puffer, int n) {
+            laenge = n;
+            long maske = Muster.maske(puffer, n);
+            Muster[] fach = faecher.fach(puffer[0]);
+            if (fach != null) {
+                probiere(fach, puffer, n, maske);
+            }
+            probiere(faecher.sonder, puffer, n, maske);
+        }
+
+        private void probiere(Muster[] fach, int[] puffer, int n, long maske) {
+            for (Muster m : fach) {
+                int a = m.abschnitt();
+                if (gesehen[a] == wortNr || !m.moeglich(n, maske) || !m.passt(puffer, n)) {
+                    continue;
+                }
+                sammle(a, ART_MUSTER);
+            }
+        }
+
+        private void sammle(int[] abschnittsListe, int art) {
+            for (int a : abschnittsListe) {
+                sammle(a, art);
+            }
+        }
+
+        private void sammle(int a, int art) {
+            if (gesehen[a] == wortNr) {
+                return;
+            }
+            gesehen[a] = wortNr;
+            if (!bedingungenErfuellt(a)) {
+                return;
+            }
+            if (besterAbschnitt < 0 || besser(a)) {
+                besterAbschnitt = a;
+                besteArt = art;
+            }
+        }
+
+        /**
+         * Hoehere Konfidenz, bei Gleichstand der Typname (Plan 1.2, D-11). Weiter braucht es nichts: Jeder Abschnitt
+         * liefert je Wort hoechstens einen Kandidaten ({@code gesehen}) und die Typnamen der Abschnitte sind
+         * verschieden (D-7), zwei Kandidaten haben also nie denselben Typnamen; ein Vergleich der Quelle waere
+         * unerreichbar.
+         */
+        private boolean besser(int a) {
             int c = Double.compare(konfidenz[a], konfidenz[besterAbschnitt]);
             if (c != 0) {
                 return c > 0;
             }
-            c = typen[a].name().compareTo(typen[besterAbschnitt].name());
-            if (c != 0) {
-                return c < 0;
-            }
-            return (art == ART_WORT ? QUELLE_WORT : QUELLE_PRAEFIX)
-                    .compareTo(besteArt == ART_WORT ? QUELLE_WORT : QUELLE_PRAEFIX) < 0;
+            return typen[a].name().compareTo(typen[besterAbschnitt].name()) < 0;
         }
 
         private boolean bedingungenErfuellt(int a) {
@@ -357,10 +489,10 @@ public final class ProfilErkenner implements Recognizer {
         }
 
         private String gefaltetesWort() {
-            if (gefaltet == null) {
-                gefaltet = ProfilZeichen.falte(wort);
+            if (gefaltetFuerAusnahme == null) {
+                gefaltetFuerAusnahme = ProfilZeichen.falte(wort);
             }
-            return gefaltet;
+            return gefaltetFuerAusnahme;
         }
 
         /** Kontext (D-6): vorheriges Wort in der Menge, dazwischen 1 bis 8 Zeichen aus Leerzeichen, TAB, ':' '='. */

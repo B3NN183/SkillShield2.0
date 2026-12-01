@@ -37,7 +37,7 @@ class ProfilPositivKorpusTest {
 
     /** Kategorien, die gegen den echten Erkenner laufen (T-4: WORT, PRAEFIX, OPTION; T-5: dazu MUSTER). */
     static final Set<String> AKTIVE_KATEGORIEN = Set.of(ProfilPositivKorpus.WORT, ProfilPositivKorpus.PRAEFIX,
-            ProfilPositivKorpus.OPTION);
+            ProfilPositivKorpus.OPTION, ProfilPositivKorpus.MUSTER);
 
     // ------------------------------------------------------------------ Istwerte und Siegel (eingefroren)
 

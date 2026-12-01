@@ -784,3 +784,17 @@ Anforderung gelten mit der Freigabe als bestätigt. Plan.md ist angepasst (Profi
    NFC/NFD (auch bei `genau`), Vollbreitenzeichen – eine Normalisierung wäre ein späteres Thema; (c) Javadoc
    `ProfilErkenner` „Den Erkenner baut ProfilLeser“ berichtigen, `gefaltetesWort()`-Seiteneffekt entwirren,
    unerreichbaren Quellen-Tiebreak kommentieren, Kontextwort-Limit-Test ehrlich benennen.
+
+## Nachtrag der Hauptsitzung zu T-5 (01.12.2026)
+
+1. **Gegner-Fälle G-16 gemessen** (volle Eingabe, 1 Mio. Zeichen, nur einmalig gemessen, im Build nur an der
+   Stichprobe): Fall 1 0,03–0,4 s (nur Masken-Vorfilter), Fall 2 ≈ 50–53 s, Fall 3 ≈ 51–53 s, Fall 4 ≈ 21–22 s;
+   eigener schärferer Fall von security 73 s. Obergrenze nach security: ≈ 1,3·10^11 Vergleiche, höchstens etwa
+   3 Minuten je Scan bei 1 Mio. Zeichen; Stunden ausgeschlossen.
+2. **Grenze (security T-5, niedrig): großes Infix-Profil gegen lange, zeichenreiche Wörter.** Ein gültiges, nicht
+   gezielt bösartiges Profil mit bis zu 2 000 Mustern der Form `*xxxx*` gegen Base64-artige Wörter (Anhänge, lange
+   Tokens im Log) braucht 1,7–3,7 s je Scan bei 1 Mio. Zeichen (über AK-55, aber keine der elf AK-55-Eingaben).
+   Kein Schutzverlust. Wird G-16 zugeschlagen und im Abschlussbericht genannt; möglicher stärkerer Vorfilter
+   (Zeichenpaare, seltenstes festes Zeichen) ist ein späteres Thema.
+3. Javadoc ProfilErkenner zu G-16 („ohne Schranke gemessen“) und toter Code `Muster.gefaltet` werden in T-6/T-7
+   nebenbei bereinigt (reviewer-Anmerkungen T-5).

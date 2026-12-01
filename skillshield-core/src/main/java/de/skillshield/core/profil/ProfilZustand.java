@@ -135,8 +135,8 @@ public final class ProfilZustand {
     }
 
     /**
-     * Der Erkenner des Profils (Arten {@code wort} und {@code praefix}; Muster folgen mit T-5). Er entsteht beim
-     * Laden und ist unveraenderlich.
+     * Der Erkenner des Profils (Arten {@code wort}, {@code praefix} und {@code muster}). Er entsteht beim Laden und
+     * ist unveraenderlich.
      *
      * @throws IllegalStateException wenn der Zustand nicht {@code GELADEN} ist, mit der festen Meldung
      *                               {@code kein Erkenner}

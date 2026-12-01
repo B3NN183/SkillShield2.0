@@ -53,9 +53,8 @@
  *
  * <h2>Stand</h2>
  * Dieses Paket prueft die Datei, fuehrt die Abschnitte und baut daraus den
- * {@link de.skillshield.core.profil.ProfilErkenner} fuer die Arten Wort und Praefix mit allen Optionen
- * ({@link de.skillshield.core.profil.ProfilZustand#erkenner()}, nur im Zustand geladen). Bekannte Grenzen G-3, G-4,
- * G-5, G-6, G-11 und G-15 stehen im Javadoc des Erkenners. Muster-Eintraege eines gueltigen Profils werden in diesem
- * Stand weder gebaut noch ausgewertet (Vermerk entfaellt mit dem Task fuer Muster).
+ * {@link de.skillshield.core.profil.ProfilErkenner} fuer die Arten Wort, Praefix und Muster mit allen Optionen
+ * ({@link de.skillshield.core.profil.ProfilZustand#erkenner()}, nur im Zustand geladen). Bekannte Grenzen G-3 bis
+ * G-6, G-8, G-11, G-15 und G-16 stehen im Javadoc des Erkenners.
  */
 package de.skillshield.core.profil;

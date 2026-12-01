@@ -20,8 +20,9 @@ import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 
 /**
- * Differenztest alt gegen neu fuer das Feature profil-grundlage (Plan Kapitel 7.3, T-4; Anforderung AK-34, AK-35,
- * AK-37): Er vergleicht {@code TextScanner.standard()} (alt) mit dem {@link ProfilScanner} mit Profil A (neu) auf den
+ * Differenztest alt gegen neu fuer das Feature profil-grundlage (Plan Kapitel 7.3, T-4 und T-5; Anforderung AK-34,
+ * AK-35, AK-37): Er vergleicht {@code TextScanner.standard()} (alt) mit dem {@link ProfilScanner} mit Profil A (T-4)
+ * und mit Profil B (T-5, neu) auf den
  * 22 versiegelten Mengen von {@link ProfilStandSiegelTest} sowie dem Negativkorpus, dem Positivkorpus und den ersten
  * 20 000 Texten des Negativ-Generators des Profil-Pruefstands. Je Text gilt:
  * <ol>
@@ -63,6 +64,34 @@ class ProfilDifferenzTest {
         return m;
     }
 
+    /**
+     * Zusaetzliche Funde je Menge mit Profil B (gemessen in T-5). Die Zahlen stehen in {@link #zusaetzlichB()}; jeder
+     * Fund in einer Bestandsmenge ist im Bericht einzeln genannt.
+     */
+    static final Map<String, Integer> ZUSAETZLICH_B = zusaetzlichB();
+
+    private static Map<String, Integer> zusaetzlichB() {
+        Map<String, Integer> m = new LinkedHashMap<>();
+        for (String name : ProfilStandSiegelTest.NAMEN) {
+            m.put(name, 0);
+        }
+        // Die Geheimnis-Mengen enthalten Konten mit dem Praefix svc_ und Hosts mit srv-/dbsrv-: Profil B ersetzt sie
+        // (KONTO und HOST, Quelle profil-praefix); in den 15 Bestandsmengen gibt es keinen zusaetzlichen Fund.
+        m.put(ProfilStandSiegelTest.NEGATIVKORPUS, 10);
+        m.put(ProfilStandSiegelTest.POSITIVKORPUS, 13);
+        m.put(ProfilStandSiegelTest.NEGATIV_GENERATOR, 29235);
+        m.put(ProfilStandSiegelTest.POSITIV_GENERATOR, 20070);
+        m.put(ProfilStandSiegelTest.VERLETZEND_GENERATOR, 19819);
+        m.put(ProfilStandSiegelTest.MISCHMENGE, 4480);
+        // Referenz-Ticket: genau die elf Profil-Funde aus AK-58 Punkt 3
+        m.put(ProfilStandSiegelTest.REFERENZ_TICKET, 11);
+        m.put(PROFIL_NEGATIVKORPUS, 0);
+        // Die Faelle des Profil-Positivkorpus enthalten die Woerter der Profile absichtlich (69 Stellen mit Profil B)
+        m.put(PROFIL_POSITIVKORPUS, 69);
+        m.put(PROFIL_GENERATOR_20000, 0);
+        return m;
+    }
+
     /** Ergebnis des Vergleichs einer Menge. */
     record Messung(String menge, int texte, int funde, int zusaetzlich, List<String> verstoesse,
             List<String> zusatzFunde) {
@@ -79,7 +108,11 @@ class ProfilDifferenzTest {
     }
 
     private static Recognizer erkennerA() {
-        return ProfilLeser.lesen(ProfilPruefstand.bytes("profil-a.txt"), "ab".repeat(32)).erkenner();
+        return erkenner("profil-a.txt");
+    }
+
+    private static Recognizer erkenner(String datei) {
+        return ProfilLeser.lesen(ProfilPruefstand.bytes(datei), "ab".repeat(32)).erkenner();
     }
 
     // ------------------------------------------------------------------ Vergleich
@@ -157,10 +190,10 @@ class ProfilDifferenzTest {
         }
     }
 
-    /** Vergleicht eine Menge mit Profil A; Zahl der Texte und Funde von alt gegen das Siegel (soweit versiegelt). */
-    private static Messung messeMitProfilA(String name) {
-        ProfilScanner neu = scannerA();
-        Recognizer erkenner = erkennerA();
+    /** Vergleicht eine Menge mit einem Profil; Texte und Funde von alt gegen das Siegel (soweit versiegelt). */
+    private static Messung messeMitProfil(String name, String profilDatei) {
+        Recognizer erkenner = erkenner(profilDatei);
+        ProfilScanner neu = new ProfilScanner(TextScanner.standard(), erkenner);
         Messung m = vergleiche(name, texteDerMenge(name), TextScanner.standard()::scan, neu::scan, erkenner::detect);
         String siegel = ProfilStandSiegelTest.SIEGEL.get(name);
         if (siegel != null) {
@@ -171,12 +204,20 @@ class ProfilDifferenzTest {
     }
 
     private static void pruefeMengen(List<String> namen) {
+        pruefeMengen(namen, "profil-a.txt", ZUSAETZLICH_A);
+    }
+
+    private static void pruefeMengen(List<String> namen, String profilDatei, Map<String, Integer> erwartet) {
         for (String name : namen) {
-            Messung m = messeMitProfilA(name);
+            Messung m = messeMitProfil(name, profilDatei);
             assertEquals(List.of(), m.verstoesse(), name + ": Verstoesse");
-            assertEquals(ZUSAETZLICH_A.get(name), m.zusaetzlich(), name + ": zusaetzliche Funde, Liste: "
-                    + m.zusatzFunde());
+            assertEquals(erwartet.get(name), m.zusaetzlich(), name + ": zusaetzliche Funde, Liste: "
+                    + m.zusatzFunde().subList(0, Math.min(300, m.zusatzFunde().size())));
         }
+    }
+
+    private static void pruefeMengenB(List<String> namen) {
+        pruefeMengen(namen, "profil-b.txt", ZUSAETZLICH_B);
     }
 
     // ------------------------------------------------------------------ Mit Profil A
@@ -210,10 +251,43 @@ class ProfilDifferenzTest {
         pruefeMengen(List.of(PROFIL_NEGATIVKORPUS, PROFIL_POSITIVKORPUS, PROFIL_GENERATOR_20000));
     }
 
+    // ------------------------------------------------------------------ Mit Profil B (T-5)
+
+    @Test
+    void mitProfilB_bestandsmengen_keinVerstoss_zusaetzlicheFundeExakt() {
+        List<String> namen = new ArrayList<>(DatumMengen.NAMEN);
+        namen.add(ProfilStandSiegelTest.MENGE_1I);
+        pruefeMengenB(namen);
+    }
+
+    @Test
+    void mitProfilB_korporaUndReferenzTicket_keinVerstoss_zusaetzlicheFundeExakt() {
+        pruefeMengenB(List.of(ProfilStandSiegelTest.NEGATIVKORPUS, ProfilStandSiegelTest.POSITIVKORPUS,
+                ProfilStandSiegelTest.REFERENZ_TICKET));
+    }
+
+    @Test
+    void mitProfilB_generatoren_keinVerstoss_zusaetzlicheFundeExakt() {
+        pruefeMengenB(List.of(ProfilStandSiegelTest.NEGATIV_GENERATOR, ProfilStandSiegelTest.POSITIV_GENERATOR,
+                ProfilStandSiegelTest.VERLETZEND_GENERATOR));
+    }
+
+    @Test
+    void mitProfilB_mischmenge_keinVerstoss_zusaetzlicheFundeExakt() {
+        pruefeMengenB(List.of(ProfilStandSiegelTest.MISCHMENGE));
+    }
+
+    @Test
+    void mitProfilB_pruefstandMengenDesProfils_keinVerstoss_zusaetzlicheFundeExakt() {
+        pruefeMengenB(List.of(PROFIL_NEGATIVKORPUS, PROFIL_POSITIVKORPUS, PROFIL_GENERATOR_20000));
+    }
+
     @Test
     void zusatzfunde_proMenge_alleMengenSindErfasst() {
         assertEquals(ProfilStandSiegelTest.NAMEN.size() + 3, ZUSAETZLICH_A.size());
         assertTrue(ZUSAETZLICH_A.keySet().containsAll(ProfilStandSiegelTest.NAMEN));
+        assertEquals(ProfilStandSiegelTest.NAMEN.size() + 3, ZUSAETZLICH_B.size());
+        assertTrue(ZUSAETZLICH_B.keySet().containsAll(ProfilStandSiegelTest.NAMEN));
     }
 
     // ------------------------------------------------------------------ Ohne Profil (AK-35)

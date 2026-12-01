@@ -128,6 +128,16 @@ class ProfilErkennerOptionenTest {
     }
 
     @Test
+    void kontext_laengstesKontextwortWirktAuchMitErsatzzeichenpaaren() {
+        // 64 Zeichen: 64 UTF-16-Einheiten, bzw. 64 Codepoints ausserhalb der Grundebene = 128 Einheiten
+        for (String w : List.of("k".repeat(64), zeichen(0x10400).repeat(64))) {
+            Recognizer erk = erkenner("[SCHEMA]", "kontext = " + w, "wort = ABR_STAGE");
+            assertEquals(1, erk.detect(w + " ABR_STAGE").size(), "laengstes Kontextwort " + w.length());
+            assertEquals(0, erk.detect(w + "x ABR_STAGE").size(), "ein Zeichen mehr ist ein anderes Wort");
+        }
+    }
+
+    @Test
     void kontext_wirktAuchBeiPraefix() {
         Recognizer erk = erkenner("[KONTO]", "kontext = Benutzer", "praefix = svc_");
         assertEquals(1, erk.detect("Benutzer svc_abr").size(), "mit Kontext");
