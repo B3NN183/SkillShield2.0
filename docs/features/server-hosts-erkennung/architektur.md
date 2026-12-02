@@ -783,3 +783,18 @@ Modulrichtung (Kap. 5) unverändert.
 Anforderung und Plan sind „wie empfohlen“ freigegeben. Damit gelten alle Empfehlungen aus diesem Plan: die Änderung an
 `TextScanner` mit Siegel-Nachtrag, die Filterung der alten Siegel-Tests, die Platzhalternummern wie heute (P-1),
 das Oracle-Ziel ohne Passwort (P-4) und `wiki.kvbsp.de` als einzige `.de`-Domäne in den Testdaten (P-8).
+
+## Nachtrag der Hauptsitzung zu T-1 (02.12.2026)
+
+1. **Abgenommen im 2. Durchlauf** (reviewer, security, qa PASS). V-1 bis V-12 sind durch Messung bestätigt, keine
+   Umplanung. Die Verbindungszeile des Referenz-Tickets ist heute frei. Mit Profil A gibt es in keinem Fall einen
+   Profil-Fund; mit Profil B ist `dbsrv-ora01` HOST (profil-praefix), `.kvbsp.local` bleibt frei.
+2. **Wächter `ServerKorpusWaechterTest`:** Er prüft Namensketten erst ab drei Labels und nur innerhalb einer Zeile
+   (sonst wären Pflicht-Negativbeispiele wie `appsettings.local` nicht anlegbar). Von der Hauptsitzung angenommen.
+   Neue Korpus- und Testdateien ab T-2 werden deshalb bei reviewer/security zusätzlich von Hand auf Namen mit zwei
+   Labels und zur Laufzeit zusammengesetzte Werte geprüft.
+3. **Für T-2 mitzuerledigen (security, niedrig):** in `ServerKorpusWaechterTest` Z. 379 die zusammengesetzte
+   Domäne „praxis“ + „.de“ durch einen eindeutig erfundenen Namen ersetzen; Z. 414 die Mailadresse mit
+   `praxis-beispiel.de` auf eine reservierte Endung (`.example`) umstellen. Die Selbsttests müssen weiter anschlagen.
+4. **Bestandsbefund (kein Teil dieses Features):** `1.2.3.4.5` ist heute ein IP-Fund (ipv4, 0,85) über alle neun
+   Zeichen, also ein Fehlalarm auf Versionsnummern. Wird nur auf Wunsch des Nutzers als eigener Fix angegangen.
