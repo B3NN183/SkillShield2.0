@@ -376,7 +376,7 @@ class ServerKorpusWaechterTest {
     void selbsttest_namen_zweiLabelNamenWerdenNichtGeprueft() {
         // Pflichtbeispiele AK-4, AK-37 (Grenze im Javadoc)
         assertEquals(List.of(), pruefeText("d", "fileserver.local appsettings.local srv01.lan config.local ASP.NET"));
-        assertEquals(List.of(), pruefeText("d", "praxis-beispielname." + "local und praxis." + "de"));
+        assertEquals(List.of(), pruefeText("d", "praxis-beispielname." + "local und musterfirma-xyz." + "de"));
     }
 
     @Test
@@ -411,7 +411,7 @@ class ServerKorpusWaechterTest {
 
     @Test
     void selbsttest_emailUndIpv4_werdenWieImBestandsWaechterGemeldet() {
-        String mail = "erika" + "@" + "praxis-beispiel" + "." + "de";
+        String mail = "erika" + "@" + "musterfirma-xyz" + ".local";
         assertEquals(List.of("d:2: E-Mail-Adresse mit nicht reservierter Endung"), pruefeText("d", "ok\n" + mail));
         assertEquals(List.of("d:1: IPv4 ausserhalb der Dokumentationsnetze"),
                 pruefeText("d", "Server 10." + "20.30.47 antwortet"));

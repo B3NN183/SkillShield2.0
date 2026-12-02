@@ -798,3 +798,19 @@ das Oracle-Ziel ohne Passwort (P-4) und `wiki.kvbsp.de` als einzige `.de`-Domän
    `praxis-beispiel.de` auf eine reservierte Endung (`.example`) umstellen. Die Selbsttests müssen weiter anschlagen.
 4. **Bestandsbefund (kein Teil dieses Features):** `1.2.3.4.5` ist heute ein IP-Fund (ipv4, 0,85) über alle neun
    Zeichen, also ein Fehlalarm auf Versionsnummern. Wird nur auf Wunsch des Nutzers als eigener Fix angegangen.
+
+## Nachtrag der Hauptsitzung zu T-2 (02.12.2026)
+
+1. **Abgenommen im 3. Durchlauf** (reviewer, security, qa PASS). Negativkorpus 386 Sätze (Siegel 732829ab),
+   Positivkorpus 122 Fälle mit 181 Funden (Siegel 1d0c42e1), Generatoren je 100 000, 15 Grenzlast-Eingaben.
+   Die Prüfung gegen `standard()` ist über `AKTIVE_KATEGORIEN` (leer) abgeschaltet und wird je Task freigeschaltet.
+2. **Für T-3 verbindlich:** die Erweiterung von `ServerDifferenzTest` nach Kap. 7.2 (Negativkorpus, Positivkorpus,
+   Grenzfälle, die ersten 20 000 Texte jedes Generators). In T-2 bewusst verschoben.
+3. **Für T-7:** ein Test, dass `AKTIVE_KATEGORIEN` am Ende alle vier Kategorien enthält.
+4. **Formeln:** G14 (2n − 1) setzt die Weitersuche hinter dem Anker voraus (Kap. 1.4); T-5 muss das so umsetzen.
+5. **Testdaten:** ODBC-Rahmen `cs: "` statt `cs = "` (Plan 1.5 bleibt). Einzige `.de`-Domäne in den Korpora ist
+   `wiki.kvbsp.de`. Ausnahme: `musterfirma-xyz` + `.de`, zur Laufzeit zusammengesetzt, im Selbsttest von
+   `ServerKorpusWaechterTest` (zeigt, dass Namen mit zwei Labels nicht geprüft werden); von der Hauptsitzung
+   angenommen und dem Nutzer gemeldet.
+6. **Regelverstoß:** Der engineer hat in Durchlauf 2 einmal `sed -i` auf zwei Testdateien benutzt (selbst gemeldet).
+   reviewer und security haben beide Dateien vollständig gelesen und keine unbeabsichtigte Ersetzung gefunden.

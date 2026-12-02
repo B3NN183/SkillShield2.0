@@ -1,0 +1,403 @@
+# Negativkorpus Server, Hosts, Verbindungsziele, IPv6 (Plan server-hosts-erkennung, Kapitel 7.3 und T-2; Anforderung AK-37, AK-38).
+# Synthetische Ticket- und Dokumentationssaetze, in denen KEIN Fund dieses Features entstehen darf (kein HOST, kein
+# DBDIENST, keine IPv6-Adresse). Ein Treffer aendert die Regel, nie diese Datei.
+# Format: eine Zeile je Satz, UTF-8 ohne BOM, LF; "# Kategorie: NAME" beginnt eine Kategorie; die zwei Zeichen \n und
+# \t stehen fuer Zeilenumbruch und Tabulator. Kategorien (a) bis (i) der Anforderung AK-38 in dieser Reihenfolge:
+# DATEINAMEN, BEZEICHNER, VERSION_DATUM, NUMMERN, OEFFENTLICH, FAST_TREFFER, DOPPELPUNKT, VERBINDUNG, KONTEXT.
+# Saetze mit Beispielpasswoertern stehen nicht hier, sondern als Laufzeit-Grenzfaelle in ServerPruefstand.
+# Eingefroren ab Abnahme T-2.
+# Kategorie: DATEINAMEN
+Die Datei export.log wurde gestern rotiert.
+In batch.log steht kein Fehler.
+Bitte appsettings.local nicht ins Repository einchecken.
+Die Datei .env.local liegt im Projektordner.
+Die Datei config.local.json enthält die lokalen Einstellungen.
+backup.tar.gz wurde auf das Band geschrieben.
+Die Notizen stehen in notizen.txt.
+Der Export heißt abrechnung_2026-02.csv und ist 4 MB groß.
+Das Skript restart_dienst.sh bricht mit Exit-Code 1 ab.
+In web.config fehlt der Eintrag für den Timeout.
+Die Datei install.log enthält keine Warnungen.
+Bitte die Datei readme.md aktualisieren.
+Das Archiv logs.zip hängt am Ticket.
+Die Datei settings.json.bak kann gelöscht werden.
+Der Dienst schreibt nach error.log.1 und error.log.2.
+Die Datei service.config.xml wurde angepasst.
+Unter Linux heißt die Datei application.properties.
+Die Konfiguration steht in docker-compose.override.yml.
+Die Datei dump_2026_02_12.sql ist 2 GB groß.
+Bitte sichere die Datei hosts.bak vor der Änderung.
+Das Zertifikat liegt als server.crt im Ordner certs.
+Die Logdatei update.log zeigt den Fehler in Zeile 42.
+Die Datei pom.xml enthält die Abhängigkeiten.
+Die Vorlage vorlage.docx liegt im Wiki.
+Die Tabelle stammt aus bericht.xlsx.
+Im Ordner liegen jobs.log, jobs.log.1 und jobs.log.2.
+Das Archiv export.tar.gz.bak ist beschädigt.
+Die Datei app.local.config wurde nicht gefunden.
+Die Datei appsettings.production.json fehlt.
+Der Dateiname nginx.conf.default war falsch.
+In der Datei log4j2.xml ist der Level auf DEBUG gesetzt.
+Das Image heißt base.img.gz.
+Die Datei data.local.txt wird beim Start geladen.
+Das Archiv Abrechnung.Export.zip wurde entpackt.
+Die Datei server.lan.txt enthält die Hostliste.
+Die Datei Release_Notes.pdf liegt im Anhang.
+Datei: Protokoll.pdf, Größe: 120 KB.
+Bitte report.final.v2.docx verwenden.
+Die Datei notes.2026.02.12.txt ist neu.
+Das Skript deploy.ps1 und build.cmd laufen unter Windows.
+Die Sicherung nightly.corp.bak wurde verschoben.
+Das Protokoll liegt unter /var/log/arvis/batch.log.
+Die Datei export.log ist in UTF-8 kodiert.
+# Kategorie: BEZEICHNER
+Die Anwendung läuft auf Node.js und Vue.js.
+Das Portal basiert auf ASP.NET und wurde neu gebaut.
+Die Klasse System.Net.Http.HttpClient wirft eine Ausnahme.
+Im Code wird java.util.List verwendet.
+Das gilt z.B. für den Abrechnungsexport.
+Der Dienst läuft nicht, d.h. der Export bleibt stehen.
+Betroffen sind Drucker, Scanner u.a. Geräte.
+Die Berechtigung gilt für Gruppe A bzw. Gruppe B.
+Der Aufruf Namespace.Klasse.Methode liefert null.
+Die Funktion Math.round rundet falsch.
+Im Browser meldet console.log keine Fehler.
+Das Modul os.path.join wird verwendet.
+Die Bibliothek React.js wurde aktualisiert.
+Die Methode String.format erzeugt den Text.
+Microsoft.Extensions.Logging wirft eine Warnung.
+Der Namespace Firma.Produkt.Modul ist falsch geschrieben.
+Das Paket org.apache.commons.lang3 fehlt im Classpath.
+Das Objekt user.profile.name ist leer.
+In SQL steht dbo.Benutzer.Id als Schlüssel.
+Das Feld Antrag.Status ist ein Pflichtfeld.
+Die Eigenschaft Config.Timeout.Seconds wurde gesetzt.
+Im Log steht Exception in thread main java.lang.NullPointerException.
+Der Befehl ipconfig.exe zeigt die Netzwerkadapter.
+I.d.R. läuft der Export nachts.
+Das gilt o.ä. auch für den Test.
+Das Ticket betrifft ca. 40 Benutzer.
+Die Doku nennt u.U. andere Werte.
+Siehe Abb. 3 und Tab. 2.
+Der Parameter app.timeout.ms steht in der Konfiguration.
+Die Variable window.location.href ist leer.
+Der Typ System.Collections.Generic.List ist nicht eindeutig.
+Die Annotation javax.inject.Inject fehlt.
+Das Ticket wurde ggf. doppelt angelegt, evtl. auch dreifach.
+Es fehlen Drucker, Monitore usw. im Lager.
+Bitte alle Geräte inkl. Zubehör zurückgeben.
+Vgl. Kapitel 4 der Betriebsdokumentation.
+Das Modul Newtonsoft.Json wurde aktualisiert.
+Der Aufruf Task.Run blockiert den Thread.
+Die Klasse Program.Main startet den Dienst.
+Der Hash wird mit SHA-256 berechnet.
+Das Schlagwort COVID-19 steht im Ticket.
+Es gilt TLS-1.2 oder höher.
+Der Zeichensatz ist UTF-8.
+Die Eigenschaft Environment.MachineName ist leer.
+# Kategorie: VERSION_DATUM
+Die Datenbank wurde auf Version 4.2 aktualisiert.
+Wir setzen Version 4.2.1 ein.
+Der Build v4.2.1-rc1 ist im Test.
+Das Update 2.0.14 wurde installiert.
+Java 21.0.2 ist auf allen Servern installiert.
+Es gilt TLS 1.2 oder höher.
+Windows Server 2019 wird bis 2029 unterstützt.
+Der Termin ist am 12.02.2026.
+Die Wartung beginnt am 2026-02-12 um 22 Uhr.
+Das Fenster läuft vom 01.03.2026 bis 05.03.2026.
+Zuletzt geändert am 03.11.26.
+Der Zeitstempel 2026-02-12T10:30:45 stammt aus dem Log.
+Der Patch 15.3.7 wurde nachgezogen.
+Die Version v12.4.0 enthält Korrekturen.
+Das Release 3.1.0-beta2 ist noch nicht freigegeben.
+Die Änderung gilt ab Version 7.0.
+Das Zertifikat läuft am 31.12.2026 ab.
+Der Stand der Doku ist 2026-11-24.
+Update auf PostgreSQL 15.4 abgeschlossen.
+Die Anwendung benötigt .NET 8.0 oder neuer.
+Der Kernel 5.15.0 wurde installiert.
+Die Firmware 2.1.3 ist veraltet.
+Der Agent v3.8.1-SNAPSHOT läuft im Testsystem.
+Die Version 1.0 erschien am 15.06.2020.
+Das Datum 31.01.2027 liegt im nächsten Jahr.
+Stichtag ist der 30.06.26.
+Die Datenbank liegt auf Stand 2026.02.
+Der Treiber 19.3.0 passt nicht zur Datenbank 12.2.
+Version 4.2 ist nicht mit Version 5.0 kompatibel.
+Der Release-Kandidat v6.0.1-rc12 ist gebaut.
+Die Wartung am 2026-03-14 wurde verschoben.
+Das Ticket wurde am 05.02.2026 um 09:15 angelegt.
+Die Sicherung vom 2026-02-12 ist vollständig.
+Die API hat die Version v2.
+Das Plugin 0.9.3 ist instabil.
+Sie nutzen Version 10.0.19045 von Windows.
+Der Stand 12.02.2026 gilt für alle Standorte.
+Das Update 23H2 wurde freigegeben.
+Die Version 8.1.2-hotfix3 behebt den Fehler.
+# Kategorie: NUMMERN
+Siehe Ticket #48213 zur Störung.
+Die Änderung CHG0012345 wurde genehmigt.
+Der Incident INC0004711 ist gelöst.
+Das Problem PRB0001234 bleibt offen.
+Die Anforderung REQ0003321 wurde angelegt.
+Task TASK0004455 ist zugewiesen.
+Jira-Vorgang KVBSP-1234 ist verknüpft.
+Der Vorgang ITSM-99812 wurde geschlossen.
+Das Ticket #48213 wurde dem Second-Level übergeben.
+Bitte CHG0012346 im Änderungskalender eintragen.
+Zu INC0004712 gibt es keine Rückmeldung.
+Die Rufnummer des Service-Desks steht im Wiki.
+Die Änderung CHG0012347 und CHG0012348 gehören zusammen.
+Das Ticket #1021 ist veraltet.
+Der Auftrag 2026-0042 wurde ausgelöst.
+Die Bestellung BE-20260212 ist unterwegs.
+Die Wissensdatenbank-Artikel KB123456 und KB123457 passen nicht.
+Das Ticket #48214 verweist auf #48213.
+Im Ticket INC0004713 fehlt die Kategorie.
+Die Eskalation ESK-0815 wurde angelegt.
+Bitte REQ0003322 priorisieren.
+Der Port 1521 ist in der Firewall freigegeben.
+Port 1521 wird vom Listener verwendet.
+Die Datenbank lauscht auf 1521.
+Es wurden 1521 Zeilen importiert.
+Der Dienst verwendet den Port 8443 und den Port 8080.
+Die Warteschlange hat 4711 Einträge.
+Es gab 40 Fehler in 3 Stunden.
+Die Änderung CHG0099999 wurde zurückgezogen.
+Das Ticket INC0005001 ist ein Duplikat.
+Der Vorgang PRJ-2026-17 läuft bis Dezember.
+Die Position 12 der Liste ist doppelt.
+Ticket #48215 und Ticket #48216 wurden zusammengeführt.
+Die Release-Nummer R2026-04 ist reserviert.
+Bitte Ticket-Nr. 48217 angeben.
+Das Formular F-123 wurde ausgefüllt.
+Die Charge 77-3 wurde geprüft.
+Die Änderung CHG0100001 steht im Kalender.
+Der Task TASK0004456 ist erledigt.
+Das Ticket INC0005002 wurde eskaliert.
+# Kategorie: OEFFENTLICH
+Die Seite www.example.com ist nicht erreichbar.
+Bitte www.example.com im Browser öffnen.
+Das Wiki liegt unter wiki.example.org.
+Die Anleitung steht auf docs.example.net.
+Für Tests nutzen wir host.invalid.
+Die Testumgebung heißt www.kv-beispiel.example.
+Der Mailserver mail.kv-beispiel.example nimmt keine Post an.
+Die Domäne example.com ist für Beispiele reserviert.
+Das Portal wiki.kvbsp.de zeigt die Dokumentation.
+Der Link auf www.beispiel.example ist veraltet.
+Die Domäne beispiel.example gehört zum Beispielbestand.
+Das Zertifikat gilt für portal.example.org.
+Der Test läuft gegen api.example.com.
+Der Shop shop.example.net ist umgezogen.
+Die Weiterleitung führt nach www.example.org/hilfe.
+Der Name test.invalid wird nie aufgelöst.
+Der Eintrag host.test ist für Tests reserviert.
+Die Adresse mail.example ist kein gültiger Host.
+Die Domäne beispiel.test wurde nie registriert.
+Der Server login.example.com antwortet langsam.
+Der Zeitserver ntp.example.net ist nicht erreichbar.
+Der Dienst cdn.example.org liefert die Bilder aus.
+Die Seite https://www.example.com/hilfe öffnet sich nicht.
+Bitte https://wiki.example.org/start prüfen.
+Siehe www.kv-beispiel.example/hilfe/index.html.
+Kontakt: support@kv-beispiel.example
+Weitere Hinweise an hilfe@example.com.
+Der Absender noreply@mail.kv-beispiel.example wurde abgelehnt.
+The documentation is at docs.example.com.
+Die Seiten www.example.com, www.example.org und www.example.net sind erreichbar.
+Der Spiegel a.b.c.example liefert die Pakete.
+Die Anfrage an service.example schlägt fehl.
+Das Skript lädt Pakete von repo.example.com herunter.
+Die Dokumentation liegt auf handbuch.kv-beispiel.example.
+Der Proxy proxy.example.org wurde abgeschaltet.
+# Kategorie: FAST_TREFFER
+Der Name fileserver.local wird nicht aufgelöst.
+Die Datei appsettings.local fehlt.
+Der Alias srv01.lan steht in der Hostdatei.
+Die Einstellung config.local ist leer.
+Der Drucker drucker.intern ist offline.
+Der Eintrag app.corp wurde gelöscht.
+Die Zone wiki.internal ist veraltet.
+Die Domäne kvbsp.local ist nur intern bekannt.
+db01.lan antwortet nicht.
+Bitte share.local prüfen.
+Die Datei .env.local wird nicht eingecheckt.
+Der Eintrag .config.dev.local ist ungültig.
+Der Name x_a.b.local ist ungültig.
+Der Name a-.b.local wurde abgelehnt.
+Der Name -a.b.local wurde abgelehnt.
+Der Name a..b.local enthält ein leeres Label.
+Der Name a.b.local_x ist ungültig.
+Der Name _ldap._tcp.kvbsp.local ist ein SRV-Eintrag.
+Der Name büro.kvbsp.local enthält einen Umlaut.
+Die Zone a.b.localhost ist reserviert.
+Der Name a.b.locale ist kein Suffix.
+Der Name a.b.internals wurde nicht erkannt.
+Die Datei a.b.local.json liegt im Ordner.
+Die Sicherung host.kvbsp.local.bak ist alt.
+Der Name 4.2.local ist kein Host.
+Der Wert 10.20.local steht im Changelog.
+Der Name 1.2.3.local ist kein Host.
+Der Eintrag srv.kvbsp.local-x ist kein Host.
+Der Name app01.kvbsp.localx wurde nicht erkannt.
+Der Name srv.kvbsp.lan1 wurde nicht erkannt.
+Der Name srv.kvbsp.corporate gehört zu einer anderen Zone.
+Die Datei app.kvbsp.intern.log ist groß.
+Die Datei web.kvbsp.corp.bak wurde verschoben.
+Der Name x.kvbsp.localdomain ist ein anderes Suffix.
+Der Name host.local.kvbsp.example ist reserviert.
+Die Datei srv-01.kvbsp.lan.txt gehört zu einer Hostliste.
+Der Name x.kvbsp.local_ endet mit einem Unterstrich.
+Der Name a.kvbsp.local- endet mit einem Bindestrich.
+Der Name 0.kvbsp.local hat kein Label mit Buchstaben am Anfang.
+Der Name 2026.kvbsp.local ist kein Host.
+Der Alias drucker01.local steht nur auf dem Arbeitsplatz.
+Die Zone lokal.intern wird nicht verwendet.
+Der Eintrag tcp.local ist ein Dienstname.
+Der Name srv01.local steht nur in der Hostdatei.
+Der Name fileserver.lan wird nicht aufgelöst.
+Die Datei kvbsp.lan.bak wurde gelöscht.
+Der Name app.local.internal.bak ist eine Datei.
+# Kategorie: DOPPELPUNKT
+Die Uhrzeit 12:30:45 steht im Log.
+Das Verhältnis beträgt 3:1.
+Der Prozess beginnt um 10:30 Uhr.
+Der Zeitstempel 2026-02-12T10:30:45 ist korrekt.
+Der Wert std::string ist ein C++-Typ.
+Der Operator :: wird in C++ verwendet.
+Die Adresse ::1 ist der Loopback.
+Die Schreibweise 1:: ist kein Host.
+Der Bezeichner a::b wurde importiert.
+Der Wert dead::beef ist ein Bezeichner im Code.
+Die Konstante Add::Bad ist falsch benannt.
+Der Aufruf Namespace::Klasse liefert null.
+Die Methode Foo::bar() wird aufgerufen.
+Das Gerät hat die MAC-Adresse 00:1A:2B:3C:4D:5E.
+Die Adresse 00-1A-2B-3C-4D-5E gehört zum Drucker.
+Die Zeile Port:8080 steht in der Konfiguration.
+Der Eintrag ab:cd wurde nicht gefunden.
+Die Folge 2001:db8:85a3:0:0:8a2e:370 hat nur sieben Gruppen.
+Die Folge 2001:db8:85a3:0:0:8a2e:370:7334:1 hat neun Gruppen.
+Die Folge 20010:db8::1 hat eine Gruppe mit fünf Ziffern.
+Die Folge 2001::db8::1 enthält zwei Doppelpunkte.
+Die Folge x2001:db8::1 beginnt mit einem Buchstaben.
+Die Folge 2001:db8::1x endet mit einem Buchstaben.
+Die Folge :2001:db8::1 beginnt mit einem Doppelpunkt.
+Das Verhältnis 16:9 gilt für den Monitor.
+Der Wert 1:2:3 ist eine Reihenfolge.
+Das Ergebnis lautet 5:3 für die Heimmannschaft.
+Der Eintrag 10:20:30:40 steht in der Tabelle.
+Die Dauer 01:02:03 wurde gemessen.
+Die Zeit 23:59:59.123 steht im Log.
+Das Gerät meldet die Kennung 1A:2B:3C.
+Die Schlüssel a:b:c:d:e:f:a sind sieben Gruppen.
+Der Wert 12:30:45:12:30:45:12 hat sieben Gruppen.
+Der Abschnitt Zeit:10:30 beginnt bald.
+Der Eintrag Uhrzeit: 09:00 gilt für alle.
+Die Notation C::D ist keine Adresse.
+Der Aufruf Std::Vector<int> kompiliert nicht.
+Das Verhältnis 4:3 wurde nicht erreicht.
+Der Wert ff:ee:dd:cc ist eine Farbfolge.
+Der Wert 0:0:0:0:0:0:0 hat sieben Gruppen.
+Die Zahl 12:34:56:78:9a:bc steht im Log.
+Die Zeile Datum:2026-02-12 steht im Kopf.
+Der Wert 1:1:1:1:1:1:1:1:1 hat neun Gruppen.
+Die Folge 2001:db8:1:2:3:4:5:6:7 hat neun Gruppen.
+# Kategorie: VERBINDUNG
+Die Verbindung jdbc:oracle:thin:@dbsrv-ora01 hat keinen Port.
+Die Zeichenfolge jdbc:oracle:oci:@dbsrv-ora01 ist unvollständig.
+Der Aufruf sqlplus scott@ORCL ist kein Ziel mit Port.
+Der Eintrag jdbc:oracle:thin:@<host>:1521/<dienst> ist eine Vorlage.
+Die Vorlage jdbc:oracle:thin:@${DB_HOST}:1521/${DB_SERVICE} ist ein Platzhalter.
+Die Vorlage jdbc:oracle:thin:@%DB_HOST%:1521/x ist ein Platzhalter.
+Lokal gilt jdbc:oracle:thin:@localhost:1521/XE.
+Im Text steht schon jdbc:oracle:thin:@[[HOST_1]]:1521/[[DBDIENST_1]].
+Aufruf ohne Anker: pfad/name@host:1521/x
+Die Vorlage Server=<host>;Database=<db> wurde nicht angepasst.
+Die Zeichenfolge Server=localhost;Database=master; zeigt auf die Standarddatenbank.
+Die Zeichenfolge Server=.;Database=tempdb ist lokal.
+Die Vorlage Server=${DB_HOST};Database=${DB_NAME} ist ein Platzhalter.
+Die Vorlage Server=%DB_HOST%;Encrypt=yes ist ein Platzhalter.
+Die Zeichenfolge Server=;Database=; ist leer.
+Die Zeichenfolge Server=*;Encrypt=yes ist maskiert.
+Die Zeichenfolge Server=meine Daten;Encrypt=yes hat ein Leerzeichen im Wert.
+Die Zeichenfolge Server=192.0.2.10;Encrypt=yes zeigt auf eine Adresse.
+Setzen Sie Server=db01 in der Verbindungszeichenfolge.
+Die Angabe Server=db01 steht allein in der Zeile.
+Die Angabe Server=db01; hat nur ein Paar.
+Die Angabe Database=Demo hat nur ein Paar.
+Die erste Zeile Server=db01;\nDie zweite Zeile Database=Demo
+Server=db01;\nDatabase=Demo
+Die Zeichenfolge Server=localhost;Database=msdb steht im Skript.
+Die Zeichenfolge Server=LOCALHOST;Database=Model;Encrypt=yes steht im Skript.
+Die Zeichenfolge Data Source=(local);Initial Catalog=master;Encrypt=yes ist lokal.
+Die Zeichenfolge Host=localhost;Database=postgres;Port=5432 ist lokal.
+Die Zeichenfolge Server=localhost;Database=template1;Encrypt=yes ist lokal.
+Die Zeichenfolge Host=localhost;Database=mysql;Encrypt=yes ist lokal.
+Die Zeichenfolge Server=localhost;Database=sys;Encrypt=yes ist lokal.
+Die Zeichenfolge Server=localhost;Database=SYSTEM;Encrypt=yes ist lokal.
+Die Zeichenfolge Data Source=localhost;Initial Catalog=XE;Encrypt=yes ist lokal.
+Die Zeichenfolge Server=localhost;Database=ORCLCDB;Encrypt=yes ist lokal.
+Die Zeichenfolge Server=localhost;Database=orclpdb1;Encrypt=yes ist lokal.
+Die Zeichenfolge Server=localhost;Database=FREEPDB1;Encrypt=yes ist lokal.
+Die Zeichenfolge Server=localhost;Database=XEPDB1;Encrypt=yes ist lokal.
+Die Zeichenfolge Fileserver=x;Port=1433 hat keinen Host-Schlüssel.
+Die Zeichenfolge Hostname=db01;Port=1433 hat keinen Host-Schlüssel.
+Die Zeichenfolge Servername=db01;Port=1433 hat keinen Host-Schlüssel.
+Die Zeichenfolge SQLServer=db01;Port=1433 hat keinen Host-Schlüssel.
+Die Zeichenfolge Server=<host>;Database=<db>;Encrypt=yes ist eine Vorlage.
+Die Zeichenfolge Server=$(DB_HOST);Database=$(DB_NAME) ist eine Vorlage.
+Die Zeichenfolge Server={{ db_host }};Database={{ db_name }} ist eine Vorlage.
+Die Angabe Initial Catalog=Demo steht allein im Skript.
+Der Wert Server=db01 steht in der Dokumentation.
+# Kategorie: KONTEXT
+Der Server läuft wieder.
+Host nicht erreichbar.
+Verbindung zur Datenbank unterbrochen.
+Datenbankdienst neu gestartet.
+Server: SRV-APP07
+Host: dbsrv-ora01
+Server: Windows-10
+Host: SQL2019
+Rechner: läuft
+Server SRV-APP07
+Der Server antwortet nicht mehr.
+Der Host wurde neu gestartet.
+Der Datenbankserver benötigt mehr Arbeitsspeicher.
+Der Dienst läuft auf dem Anwendungsserver.
+Die Verbindung zum Server wurde getrennt.
+Der Rechner startet nach dem Update neu.
+Die Datenbank ist ab 22 Uhr nicht erreichbar.
+Der Datenbankdienst wurde beendet.
+Der Server ist ausgelastet.
+Bitte den Host im Monitoring prüfen.
+Der Host ist im Wartungsmodus.
+Der Dienst auf dem Server meldet einen Fehler.
+Server: läuft
+Server: ASP.NET
+Host: Node
+Host: Ubuntu
+Der Server SRV-APP07 läuft seit dem Neustart stabil.
+Der Host dbsrv-ora01 antwortet nicht.
+Die Datenbank ABRPROD ist ausgelastet.
+Der Datenbankdienst ABRPROD wurde neu gestartet.
+Das Rechenzentrum wurde umgebaut.
+Die Verbindung zum Rechenzentrum ist gestört.
+Der Terminalserver ist überlastet.
+Der Server heißt wie die Abteilung.
+Das Netzwerk ist langsam.
+Die Anmeldung am Server dauert lange.
+Der Dateiserver ist voll.
+Der Mailserver nimmt keine Nachrichten an.
+Der Druckserver wurde ersetzt.
+Der Datenbankserver wurde migriert.
+Der Server meldet Fehler 500.
+Der Host braucht ein Update.
+Beim Zugriff auf die Datenbank erscheint ein Fehler.
+Die Datenbankverbindung ist abgebrochen.
+Der Dienst Datenbankdienst startet nicht.
+Der Verbindungsaufbau zum Host schlägt fehl.
+Der Server SQL2019 wurde abgeschaltet.
+Der Host Windows-10 wurde ausgetauscht.
