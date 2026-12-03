@@ -130,6 +130,35 @@ class OdbcGrenzenTest {
                 form(neu.stream().filter(f -> !ServerPruefstand.istServerFund(f)).toList()));
     }
 
+    /**
+     * G-16a (Stand T-6): Ein Host als letztes Paar der Zeile mit {@code "} dahinter, Werte in Anfuehrungszeichen und
+     * ein Leerzeichen vor dem Port sind kein Fund; das jeweils andere Paar bleibt Fund. Mit abschliessendem
+     * {@code ;} vor dem Anfuehrungszeichen ist der Dienst ein Fund.
+     */
+    @Test
+    void bekannteGrenze_g16a_hostAlsLetztesPaarAnfuehrungszeichenUndLeerzeichenVorDemPort_keinFund() {
+        assertEquals(List.of("DBDIENST:Demo:odbc-dienst"), kurz("cs: \"Database=Demo;Server=db01\""),
+                "Host als letztes Paar vor dem Anfuehrungszeichen");
+        assertEquals(List.of("DBDIENST:Demo:odbc-dienst"), kurz("Server=\"db01\";Database=Demo"),
+                "Host in Anfuehrungszeichen");
+        assertTrue(ohneOdbcFund("Server='db01';Database='Demo'"), "Werte in einfachen Anfuehrungszeichen");
+        assertEquals(List.of("DBDIENST:Demo:odbc-dienst"), kurz("Server = tcp:db01 , 1433;Database=Demo"),
+                "Leerzeichen vor dem Port");
+        assertEquals(List.of("HOST:db01:odbc-host", "DBDIENST:Demo:odbc-dienst"),
+                kurz("cs: \"Server=db01;Database=Demo;\""), "mit abschliessendem Semikolon ist der Dienst Fund");
+    }
+
+    /**
+     * G-16b (Stand T-6): Die Kurzform {@code host/dienst} ohne Port im ODBC-Wert ({@code Data Source=db01/ABRPROD})
+     * liefert weder Host noch Dienst: {@code host:port/dienst} wird nur mit Port gelesen, der einfache Host darf kein
+     * {@code /} enthalten.
+     */
+    @Test
+    void bekannteGrenze_g16b_oracleKurzformOhnePortImOdbcWert_keinFund() {
+        assertEquals(List.of(), kurz("Data Source=db01/ABRPROD;User Id=u"));
+        assertTrue(ohneOdbcFund("Data Source=db01/ABRPROD;User Id=u"));
+    }
+
     private static List<String> form(List<Finding> funde) {
         List<String> liste = new ArrayList<>();
         for (Finding f : funde) {

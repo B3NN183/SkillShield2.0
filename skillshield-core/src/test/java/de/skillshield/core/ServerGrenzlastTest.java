@@ -10,10 +10,14 @@ import de.skillshield.core.model.Finding;
 import de.skillshield.core.pseudonymize.PseudonymizationResult;
 import de.skillshield.core.pseudonymize.Pseudonymizer;
 import de.skillshield.core.recognizer.TextScanner;
+import de.skillshield.core.recognizer.TextScannerStandServer;
 import de.skillshield.core.reidentify.ReidentificationResult;
 import de.skillshield.core.reidentify.Reidentifier;
 import java.time.Duration;
+import java.util.BitSet;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -21,12 +25,13 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
 /**
- * Grenzlast der Server-Erkenner (Plan server-hosts-erkennung, Kapitel 7.3; Anforderung AK-49), Stand T-6: alle 15
- * Eingaben aus {@link ServerGrenzlastEingaben} (FQDN, IPv6, ODBC, Oracle) mit mindestens einer Million Zeichen. Scan
+ * Grenzlast der Server-Erkenner (Plan server-hosts-erkennung, Kapitel 7.3; Anforderung AK-49), Endstand T-7: alle 15
+ * Eingaben aus {@link ServerGrenzlastEingaben} (FQDN, IPv6, ODBC, Oracle) mit mindestens einer Million Zeichen, dazu
+ * die Schutzgarantie gegen den Scanner vor dem Feature. Scan
  * ({@code standard()}), Pseudonymisierung und Rueckuebersetzung brauchen je weniger als 2 Sekunden (je Schritt
  * einzeln mit {@code assertTimeoutPreemptively}); die Zahl der Funde dieses Features stimmt exakt mit der Formel der
- * Eingabe ueberein, der Roundtrip ist zeichengleich, die Funde sind ueberlappungsfrei und decken genau die Positionen
- * der Funde ab. Spaetere Tasks nehmen ihre Kategorien hinzu. Meldungen nennen nur Namen und Zahlen.
+ * Eingabe ueberein, der Roundtrip ist zeichengleich, die Funde sind ueberlappungsfrei, und jede vom Scanner vor dem
+ * Feature geschuetzte Position bleibt geschuetzt. Meldungen nennen nur Namen und Zahlen.
  */
 class ServerGrenzlastTest {
 
@@ -34,15 +39,13 @@ class ServerGrenzlastTest {
     private static final Pseudonymizer PSEUDONYMIZER = new Pseudonymizer();
     private static final Reidentifier REIDENTIFIER = new Reidentifier();
 
-    /** Die freigeschalteten Kategorien dieses Tests (Stand T-6: IPv6, FQDN, Oracle und ODBC). */
-    private static final List<String> KATEGORIEN = List.of("IPV6", "FQDN", "ORACLE", "ODBC");
-
     private static <T> T zeitbegrenzt(Supplier<T> schritt) {
         return assertTimeoutPreemptively(GRENZE, schritt::get);
     }
 
     static Stream<Eingabe> eingaben() {
-        return ServerGrenzlastEingaben.alle().stream().filter(e -> KATEGORIEN.contains(e.kategorie()));
+        return ServerGrenzlastEingaben.alle().stream()
+                .filter(e -> ServerPruefstand.AKTIVE_KATEGORIEN.contains(e.kategorie()));
     }
 
     @ParameterizedTest(name = "{0}")
@@ -62,6 +65,19 @@ class ServerGrenzlastTest {
         }
         for (Finding f : ServerPruefstand.serverFunde(funde)) {
             assertFalse(Finding.SOURCE_MERGED.equals(f.source()), e.name() + ": zusammengelegter Fund");
+        }
+        // Schutzgarantie (T-7): jeder Fund des Scanners vor dem Feature steht feldgleich im Ergebnis, und jede
+        // Position, die er schuetzte, bleibt geschuetzt.
+        List<Finding> alt = TextScannerStandServer.ALT.scan(text);
+        BitSet geschuetzt = new BitSet();
+        for (Finding f : funde) {
+            geschuetzt.set(f.start(), f.end());
+        }
+        Set<Finding> fundmenge = new HashSet<>(funde);
+        for (Finding f : alt) {
+            assertTrue(fundmenge.contains(f), e.name() + ": Fund von alt fehlt oder ist veraendert");
+            assertTrue(geschuetzt.get(f.start(), f.end()).cardinality() == f.end() - f.start(),
+                    e.name() + ": Position von alt nicht mehr geschuetzt");
         }
     }
 

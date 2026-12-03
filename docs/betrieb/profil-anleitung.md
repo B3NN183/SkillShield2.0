@@ -428,3 +428,143 @@ Die Mittel lassen sich kombinieren. Je enger das Muster, desto weniger Fehlalarm
 - Wird SkillShield von einer Netzfreigabe (UNC-Pfad) gestartet, liegt der Anwendungsordner im Netz, und die
   Profildatei wird ebenfalls über das Netz gelesen; wer die Freigabe beschreiben kann, kann die Datei austauschen.
   Empfohlen ist ein lokaler Anwendungsordner, der vor Schreibzugriff geschützt ist.
+
+## 13. Fest eingebaut und Profil: Server, Hosts, Verbindungsziele, IPv6
+
+Stand: Feature `server-hosts-erkennung`. Alle Namen in diesem Abschnitt sind erfunden. Die Typnamen `HOST` und
+`DBDIENST` sind **nicht** gesperrt: Ein Profil darf Abschnitte `[HOST]` und `[DBDIENST]` enthalten. Ein Profil kann
+die eingebauten Regeln dieses Abschnitts aber weder abschalten noch ändern.
+
+**Fest eingebaut (ohne Profil wirksam, unabhängig von Ihrer Organisation):**
+
+- **Vollständige Servernamen im Text** mit einem der fünf internen Suffixe `local`, `intern`, `lan`, `corp`,
+  `internal`, mindestens drei Teilen (`rechner.domäne.suffix`) und einem Buchstaben im ersten Teil, zum Beispiel
+  `app01.kvbsp.local`. Typ `HOST`, Platzhalter `[[HOST_n]]`. Ein abschließender Punkt am Satzende gehört nicht dazu.
+- **Verbindungsziele:** Oracle (`jdbc:oracle:thin:@host:1521/dienst`, `sqlplus benutzer/passwort@host:1521/dienst`
+  und die Wörter `sqlldr`, `expdp`, `impdp`, `connect`, `conn`; der Port ist Pflicht) und ODBC/ADO-Zeichenfolgen
+  (`Server=…;Database=…`, `Data Source=…`, `Initial Catalog=…`, `Host=…`; mindestens zwei Paare in einer Zeile).
+  Verlassen Sie sich nicht darauf, dass jeder Name einer Verbindung ersetzt wird: Die Regeln greifen nur in den
+  genannten Formen und mit den Ausnahmen unter „Grenzen“ weiter unten. **Prüfen Sie die Fundtabelle immer.**
+  Ersetzt werden nur der Host (`HOST`) und der Dienstname (`DBDIENST`); Schema, Schlüsselwort, Port, `tcp:` und
+  `\Instanz` bleiben stehen. Standardnamen (`master`, `ORCL`, `XE` …), `localhost`, Platzhalter und Variablen
+  (`<host>`, `${DB_HOST}`) sind kein Fund.
+- **IPv6-Adressen** (`2001:db8::1`), Typ `IP`, Platzhalter `[[IP_n]]`. Ersetzt wird nur die Adresse selbst: eckige
+  Klammern, Port (`[2001:db8::1]:8443`), Präfixlänge (`2001:db8::/32`) und Zone (`fe80::1%eth0`) bleiben stehen.
+
+**Ins Profil gehört (organisationsabhängig):**
+
+- **Kurze Hostnamen nach Ihrer Namenskonvention**, also jeder Servername ohne internes Suffix, zum Beispiel
+  `srv-app07` oder `dbsrv-ora01`: als `praefix` (`srv-`, `dbsrv-`) oder als `muster`.
+- **Kontextwörter** wie `Server` oder `Host` vor Namen ohne Präfix: mit der Option `kontext` im Abschnitt.
+
+Ohne Profil ist `Der Dienst läuft auf SRV-APP07.` kein Fund, weil ohne Namenskonvention nicht von Wörtern wie
+`Windows-10` zu trennen. Ein Fund aus dem Profil endet am ersten Nicht-Wortzeichen: Bei `srv-app07.kvbsp.local` ist der
+eingebaute Fund der ganze Name (Vorrang vor dem Profil); bei `srv-app07.kvbsp.de` wird nur `srv-app07` ersetzt.
+
+Beispiel (erfundene Namen), das Kurznamen über Präfixe und Namen ohne Präfix über Kontextwort und Muster erfasst:
+
+```profil
+# Beispielprofil für Server mit erfundenen Namen
+profil-version = 1
+profil-name = Beispiel-KV-Server
+
+[HOST]
+anzeige = Server
+schreibweise = egal
+praefix = srv-
+praefix = dbsrv-
+
+[RECHNER]
+anzeige = Rechner
+kontext = Server, Host
+schreibweise = egal
+muster = app##
+muster = sql##
+```
+
+**Grenzen, die Sie kennen sollten.** Die eingebauten Regeln sind bewusst vorsichtig, damit keine Dateinamen,
+Versionsnummern oder Fachbegriffe ersetzt werden. In den folgenden Fällen bleibt ein Name deshalb **im Klartext
+stehen**. Prüfen Sie solche Stellen in der Fundtabelle und markieren Sie den Namen bei Bedarf von Hand.
+
+*Was das Profil kann und was nicht.* Ein Profil-Eintrag (`wort`, `praefix`, `muster`) besteht nur aus Wortzeichen
+(Buchstaben, Ziffern, `_`, `-`). **Ein Punkt ist in keinem Eintrag erlaubt**; ein Eintrag mit Punkt (zum Beispiel
+`wort = srv01.local`) lehnt die ganze Datei ab und sperrt den Scan (Fehlerart „ungültiger Eintrag“). Das Profil kann
+deshalb nie einen ganzen Namen mit Punkt fassen, sondern nur die Teile dazwischen. Bei `srv01.local` ersetzt
+`wort = srv01` nur `srv01`, der Rest `.local` bleibt sichtbar. Alle Ratschläge unten gelten in diesem Sinn („soweit das
+Profil den Namen fassen kann“).
+
+- **G-2, Namen mit nur zwei Teilen** (`srv01.local`, `fileserver.lan`) im freien Text werden nicht erkannt, weil
+  Dateinamen wie `appsettings.local` zu häufig sind. *Rat:* den ersten Teil als `wort` eintragen (`wort = srv01`); dann
+  wird `srv01` ersetzt, `.local` bleibt stehen. In einer erkannten Verbindungszeichenfolge ist dagegen auch ein Host
+  mit zwei Teilen oder ohne Suffix ein Fund (`Server=srv01.local;Database=Demo`).
+- **G-3, weitere Endungen:** Die Liste der internen Suffixe ist fest im Programm und im Profil **nicht erweiterbar**.
+  Namen mit anderer Endung (`srv01.kvbsp.de`, `srv01.kvbsp.home`) werden nicht erkannt. *Rat:* Kurznamen mit Präfix im
+  Profil erfassen; dabei wird nur der Teil bis zum ersten Punkt ersetzt, der Rest bleibt sichtbar.
+- **G-4, nur ein Paar in der Zeile:** `Server=db01` allein (ohne zweites `Name=Wert`, etwa
+  `Setzen Sie Server=db01 in der Verbindungszeichenfolge`) und ein Servername ohne Suffix im Text
+  (`Server: SRV-APP07`) sind kein Fund. *Rat:* `wort = db01` oder ein Präfix im Profil.
+- **G-6, Oracle-Ziel ohne Port:** `jdbc:oracle:thin:@dbsrv-ora01` und TNS-Aliasse (`@ORCL`) werden nicht erkannt, weil
+  ein Alias nicht von einem Host zu unterscheiden ist. *Rat:* Präfix oder `wort` im Profil.
+- **G-7, andere Schlüssel und Formate:** Erkannt werden nur die Schlüssel `Server`, `Data Source`, `Host` (Host) und
+  `Database`, `Initial Catalog` (Dienst). Bei `Address=dbx02;Database=Abrx;User Id=u` wird nur `Abrx` ersetzt, der Host
+  hinter `Address=` bleibt stehen; ebenso bei `Network Address=`, `SID=ABRX`, `Service Name=ABRX` und `Dbq=ABRX`. Die
+  PostgreSQL-Schlüsselform `host=dbx02 port=5432 dbname=abrx` bleibt ganz stehen. Instanzname und Port
+  (`db01\SQLEXPRESS`, `,1433`) bleiben gewollt stehen. *Rat:* die Namen als `wort` ins Profil aufnehmen (für
+  Dienstnamen mit `schreibweise = egal`, wenn die Schreibweise wechselt).
+- **G-13, derselbe Name an zweiter Stelle (wichtig):** Ersetzt werden nur die Vorkommen **in der Verbindung**. Der Name
+  wird **nicht mitgezogen**: In `Server=dbx02;Database=Abrx; Danach wurde dbx02 neu gestartet und Abrx geprueft.`
+  stehen `dbx02` und `Abrx` im Satz danach weiter im Klartext, auch bei Oracle-Zielen. *Rat:* **Nehmen Sie jeden Namen,
+  der in einer Verbindung gefunden wird, zusätzlich als `wort` ins Profil auf**, und prüfen Sie die Fundtabelle auf
+  weitere Vorkommen; markieren Sie übrig gebliebene von Hand.
+- **G-12, Umlaute:** Host- und Dienstnamen mit Umlauten oder anderen Nicht-ASCII-Zeichen werden nicht erkannt (kein
+  Fund, auch kein Teilfund). Prüfen Sie solche Stellen in der Fundtabelle und markieren Sie sie von Hand.
+- **G-14 und G-16, Platzhalter und Klammern:** Standardnamen (`master`, `ORCL`), `localhost`, `<host>`, `${DB_HOST}` und
+  ein Wert in geschweiften Klammern (`Server={db;01}`, das `;` darin trennt den Wert) sind kein Fund. Prüfen Sie
+  Verbindungen mit solchen Werten von Hand.
+- **G-9, IPv6-Schreibweisen:** Zone (`%eth0`), eingebettete IPv4 (`::ffff:192.0.2.1`), Windows-Literale
+  (`2001-db8--1.ipv6-literal.net`) und `ip6.arpa`-Namen sind nicht erfasst. Von einer Adresse mit Zone wird nur die
+  reine Adresse ersetzt, die Zone bleibt sichtbar. Eine eingebettete IPv4 bleibt Fund des IPv4-Erkenners. Das Profil
+  kann IPv6 nicht erfassen.
+- **G-13a, Bindestrich hinter dem Suffix:** `app01.kvbsp.local-Dienst` und `app01.kvbsp.local-` sind kein Fund, weil
+  der Name mit dem Bindestrich weitergeht. *Rat:* Präfix oder `wort = app01` im Profil; dann wird nur `app01`
+  ersetzt, `.kvbsp.local-Dienst` bleibt sichtbar.
+- **G-16a, Anführungszeichen:** In ODBC-Zeichenfolgen sind Host oder Dienst kein Fund, wenn sie das letzte Paar
+  der Zeile vor einem `"` sind (`cs: "Database=Demo;Server=db01"`), wenn der Wert selbst in Anführungszeichen steht
+  (`Server="db01"`, `Database='Demo'`) oder wenn vor dem Port ein Leerzeichen steht
+  (`Server = tcp:db01 , 1433`). *Rat:* Host und Dienst als `wort` im Profil.
+- **G-16b, Kurzform ohne Port:** `Data Source=db01/ABRPROD;User Id=u` liefert weder Host noch Dienst. *Rat:* beide als
+  `wort` im Profil.
+- **G-17, TNS-Deskriptor:** In `@(DESCRIPTION=(ADDRESS=(HOST=db01)(PORT=1521)))` bleiben Host und Dienst stehen.
+  *Rat:* `wort` oder Präfix im Profil (ein Name mit Suffix im freien Text ist ein Fund, siehe oben).
+- **G-18, Passwort in Anführungszeichen mit `@` oder `/`:** In `sqlplus scott/"a@b"@db01:1521/ABRPROD` bleiben Host
+  und Dienst stehen; das Passwort wird trotzdem als Passwort ersetzt. *Rat:* Host und Dienst als `wort` im Profil.
+- **G-1, URLs, UNC-Pfade, E-Mail-Adressen:** Server darin gehen im jeweiligen Fund (`[[URL_n]]`, `[[PFAD_n]]`,
+  `[[EMAIL_n]]`) auf und haben keinen eigenen Platzhalter; geschützt sind sie trotzdem. Ein Kurzname und derselbe Name
+  mit Domäne erhalten verschiedene Platzhalter (G-5).
+
+Beispielprofil für die Ratschläge oben (erfundene Namen). Die Beispiele wurden mit den Texten der Grenzen getestet
+(`ServerAnleitungRatTest`):
+
+```profil
+# Beispielprofil für die Grenzen mit erfundenen Namen
+profil-version = 1
+profil-name = Beispiel-Hosts-Grenzen
+
+[HOST]
+anzeige = Server
+schreibweise = egal
+praefix = dbsrv-
+wort = srv01
+wort = db01
+wort = app01
+wort = dbx02
+
+[DBDIENST]
+anzeige = Datenbankdienst
+schreibweise = egal
+wort = Abrx
+wort = ABRPROD
+wort = Demo
+```
+
+Die vollständige Liste der Grenzen steht im Javadoc des Pakets `de.skillshield.core.recognizer.server`.

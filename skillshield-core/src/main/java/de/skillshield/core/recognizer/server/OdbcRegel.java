@@ -68,6 +68,14 @@ import java.util.List;
  * ({@code Pwd={x;Server=db01;y}} liefert einen Host), ein Klammerwert hinter einem Schluessel ist ein Platzhalter
  * ({@code Server={db;01}}: kein Host). Ein Wert am Zeilenende mit Anfuehrungszeichen oder Satzzeichen
  * ({@code Database=Demo"}, {@code Database=Demo,}) hat ein Zeichen ausserhalb der Menge und ist kein Fund.</li>
+ * <li>G-16a: Dasselbe gilt fuer den Host, wenn er das letzte Paar der Zeile ist ({@code cs: "Database=Demo;
+ * Server=db01"}: nur der Dienst ist Fund), fuer Werte in Anfuehrungszeichen ({@code Server="db01"},
+ * {@code Server='db01';Database='Demo'}) und fuer ein Leerzeichen vor dem Port ({@code Server = tcp:db01 , 1433}).
+ * Mit abschliessendem {@code ;} ({@code ...;Database=Demo;"}) ist der Dienst Fund. Ein moeglicher Ausbau (abschliessende
+ * Zeichen vor dem Wert-Test abziehen) nur auf Wunsch des Nutzers.</li>
+ * <li>G-16b: Die Kurzform {@code host/dienst} ohne Port im ODBC-Wert ({@code Data Source=db01/ABRPROD;User Id=u})
+ * liefert weder Host noch Dienst: {@code host:port/dienst} wird nur mit Port gelesen, und der einfache Host darf kein
+ * {@code /} enthalten.</li>
  * </ul>
  */
 final class OdbcRegel {

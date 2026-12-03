@@ -690,6 +690,19 @@ Zeichen, kein Klartext in Meldungen, Umstellungen nur nach 6.4 bis 6.6, eingefro
 | G-16 (neu) ODBC-Wert in `{…}` mit `;` darin wird am `;` geteilt | `OdbcGrenzenTest` | T-6 |
 | G-17 (neu) Oracle-TNS-Deskriptor `@(DESCRIPTION=…)` nicht erfasst | `OracleGrenzenTest` | T-5 |
 
+**Endstand (T-7):** Die Tabelle ist vollständig; jede Grenze hat mindestens einen Test `bekannteGrenze_gN_…`.
+Ergänzungen und Präzisierungen gegenüber der Tabelle oben (Zuordnung nach dem tatsächlichen Stand; der Test
+`ServerGesamtTest.grenzeZuTest_jedeGrenzeG1BisG18HatEinenTestBekannteGrenze` prüft das mechanisch):
+
+| Grenze | Test (`bekannteGrenze…`) | Task |
+|--------|--------------------------|------|
+| G-3 weitere Suffixe, `srv-app07.kvbsp.de` mit Profil B | `FqdnGrenzenTest`, `ServerProfilTest` | T-4 |
+| G-13a Bindestrich direkt hinter dem Suffix, `…local...x` | `FqdnGrenzenTest` | T-4, T-7 |
+| G-14 Standardnamen, Platzhalter | `ServerWerttestTest`, `OdbcGrenzenTest`, `OracleGrenzenTest` | T-5, T-6 |
+| G-16a Dienst/Host am Zeilenende vor `"` oder `,`, Werte in Anführungszeichen, Leerzeichen vor dem Port | `OdbcGrenzenTest` | T-6, T-7 |
+| G-16b `Data Source=host/dienst` ohne Port | `OdbcGrenzenTest` | T-6, T-7 |
+| G-18 Passwort in Anführungszeichen mit `@` oder `/` | `OracleGrenzenTest` | T-5 |
+
 ## 11. Antworten auf die offenen Punkte
 
 ### An den architect
@@ -924,3 +937,24 @@ das Oracle-Ziel ohne Passwort (P-4) und `wiki.kvbsp.de` als einzige `.de`-Domän
    neuen Host-/Anführungszeichen-Fälle und `bekannteGrenze_g16b_…` in `OdbcGrenzenTest` ergänzen. Anmerkungen reviewer
    (bei Gelegenheit): doppelte Host:Port/Dienst-Leselogik und `MAX_PORT` in Oracle- und ODBC-Regel; „254 Zeichen“ im
    Javadoc von `OdbcRegel` aus `ServerWerttest.MAX_HOST` ableiten.
+
+## Nachtrag der Hauptsitzung zu T-7 (03.12.2026)
+
+1. **Stand:** reviewer und security PASS im 3. Durchlauf (Durchläufe 1 und 2 FAIL nur wegen der Anleitung, kein
+   Mangel am Produktcode). qa steht aus: Der vollständige Build des engineers scheiterte an genau einem Bestandstest,
+   `PathRecognizerUnixTest.ak49DreizehnAnfuehrungszeichenArtenMitUnixKoepfen` (2-s-Grenze), bei starker Rechnerlast
+   (Spiel AION2 mit rund 30 % aller Kerne). Gemessen: Der Scanner vor dem Feature braucht für den Text 1,7 bis 2,3 s,
+   die neuen Erkenner kosten dort 0,1 bis 0,15 s. qa läuft erst auf entlastetem Rechner.
+2. **Anleitung:** Die Zusage „jeder Host in einer Verbindungszeichenfolge ist ein Fund“ ist entfallen; alle Grenzen
+   stehen mit Beispiel und Rat im Abschnitt 13, jeder Rat ist durch `ServerAnleitungRatTest` belegt. Erkenntnis:
+   Keine Profil-Art (`wort`, `praefix`, `muster`) kann einen Namen mit Punkt fassen; ein solcher Eintrag lehnt das
+   ganze Profil ab.
+3. **Offen (security, niedrig, nach der Abnahme bei Gelegenheit):** In der Anleitung fehlt der Hinweis, dass
+   Benutzerkennungen in Verbindungen (`User Id=`, `Uid=`, `scott/`) stehen bleiben (gehört zu Feature 4,
+   `konten-rollen-gruppen`); G-8 (kurze IPv6-Formen wie `::1`) fehlt in der Grenzen-Liste. reviewer: Grenzen-Liste
+   nach Nummer oder Thema ordnen.
+4. **Wichtigste Restlücke laut security:** derselbe Name an einer weiteren Stelle des Textes wird nicht mitgezogen
+   (G-13). Abhilfe heute nur über das Profil; vorgesehen als Feature 8 (`mitziehen-gleicher-werte`, nicht beauftragt).
+5. **Abgenommen (03.12.2026):** qa PASS auf entlastetem Rechner; vollständiger Build grün (core 6982, io 51,
+   vault 5, ui 625, app 101; 4 übersprungen wie zuvor), kein Zeittest gefallen. Damit ist das Feature
+   `server-hosts-erkennung` abgeschlossen (T-1 bis T-7).

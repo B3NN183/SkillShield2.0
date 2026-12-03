@@ -140,5 +140,13 @@ class OracleGrenzenTest {
     void bekannteGrenze_g18_passwortInAnfuehrungszeichenMitAtDarin_keinOracleFund() {
         String text = "sqlplus scott/\"a" + AT + "b\"" + AT + "db01:1521/" + DIENST;
         assertTrue(ohneJdbcFund(text));
+        // Das Passwort ist ein PASSWORT-Fund der Geheimnis-Erkennung und deckt die ganze Passwortstelle ab.
+        int von = text.indexOf("a" + AT + "b");
+        List<Finding> passwoerter = TextScanner.standard().scan(text).stream()
+                .filter(f -> f.type().equals(new FindingType("PASSWORT"))).toList();
+        assertEquals(1, passwoerter.size(), "ein PASSWORT-Fund");
+        assertTrue(passwoerter.get(0).start() <= von && von + 3 <= passwoerter.get(0).end(),
+                "Passwortstelle abgedeckt, Bereich " + passwoerter.get(0).start() + "-" + passwoerter.get(0).end());
+        assertTrue(passwoerter.get(0).source().startsWith("passwort"), "Quelle der Geheimnis-Erkennung");
     }
 }

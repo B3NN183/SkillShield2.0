@@ -114,6 +114,11 @@ class FqdnGrenzenTest {
             assertEquals(List.of(), ServerPruefstand.serverFunde(STANDARD.apply(text)));
         }
         assertEquals(List.of("app01.kvbsp.local"), werte("der Rechner app01.kvbsp.local... laeuft"));
+        // Auslassung direkt vor einem Buchstaben: die Kette hat leere Labels, kein Fund (Nachtrag T-4 Punkt 6)
+        for (String text : List.of("der Rechner app01.kvbsp.local...x laeuft", "app01.kvbsp.local...x")) {
+            assertEquals(List.of(), werte(text));
+            assertEquals(List.of(), ServerPruefstand.serverFunde(STANDARD.apply(text)));
+        }
     }
 
     /**

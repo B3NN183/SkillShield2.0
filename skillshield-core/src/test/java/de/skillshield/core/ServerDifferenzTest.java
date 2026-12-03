@@ -39,7 +39,8 @@ import org.junit.jupiter.api.Test;
  * (Schutzgarantie und nichts darueber hinaus);</li>
  * <li>kein weiterer Fund hat die Quelle {@code zusammengelegt}.</li>
  * </ol>
- * Stand T-6 (IPv6, FQDN, Oracle-Ziel und ODBC/ADO): Die Kandidaten der neuen Erkenner liefert der Parameter
+ * Endstand T-7: Die Generatoren laufen vollstaendig (je 100 000 Texte, {@link #GENERATOR_TEXTE}); die Zahlen in
+ * {@code SERVER_*} sind die Endzahlen. Stand T-6 (IPv6, FQDN, Oracle-Ziel und ODBC/ADO): Die Kandidaten der neuen Erkenner liefert der Parameter
  * {@code kandidaten} von {@code vergleiche} ({@code KANDIDATEN}: {@code Ipv6Recognizer} und {@code ServerRecognizer}
  * mit FQDN-, Oracle- und ODBC-Regel; sonst schlaegt die Abdeckungspruefung an). Die
  * Tabellen {@link #ZUSAETZLICH_OHNE}, {@link #ZUSAETZLICH_A} und {@link #ZUSAETZLICH_B} halten die Zahl der Funde
@@ -274,8 +275,11 @@ class ServerDifferenzTest {
 
     // ------------------------------------------------------------------ Die Pruefstaende des Features (Plan 7.2, T-3)
 
-    /** Zahl der Texte je Generator im Differenztest (Plan 7.2: die ersten 20 000; T-7 vollstaendig). */
-    static final int GENERATOR_TEXTE = 20_000;
+    /**
+     * Zahl der Texte je Generator im Differenztest. Umgestellt durch server-hosts-erkennung T-7: alte Erwartung
+     * (Plan 7.2, T-3 bis T-6): die ersten 20 000 Texte je Generator; neue Erwartung: alle 100 000 Texte je Generator.
+     */
+    static final int GENERATOR_TEXTE = 100_000;
 
     /** Funde dieses Features je Pruefstand-Menge ohne Profil (Istwerte, Stand T-6: IPv6, FQDN, Oracle, ODBC). */
     static final Map<String, Integer> SERVER_ZUSAETZLICH_OHNE = new LinkedHashMap<>();
@@ -317,9 +321,13 @@ class ServerDifferenzTest {
         eintragen(SERVER_POSITIVKORPUS, 181, 181, 181, 0, 49);
         eintragen(SERVER_GRENZFAELLE, 0, 0, 0, 0, 0);
         eintragen(SERVER_GEN_NEGATIV, 0, 0, 0, 0, 0);
-        eintragen(SERVER_GEN_FQDN, 24423, 24423, 24423, 0, 0);
-        eintragen(SERVER_GEN_VERBINDUNG, 35706, 35706, 35706, 0, 1);
-        eintragen(SERVER_GEN_IPV6, 24565, 24565, 24565, 0, 0);
+        // Istwerte T-7 (Generatoren vollstaendig, je 100 000 Texte): FQDN-Generator 122 203 Funde; mit Profil B
+        // entfallen 3 Profil-Funde (GRUPPE, profil-praefix) ganz im FQDN-Fund: Text 25704 [6,22), Text 42643 [1,18),
+        // Text 51246 [35,48). Verbindungs-Generator 179 054 Funde (Oracle und ODBC).
+        eintragen(SERVER_GEN_FQDN, 122203, 122203, 122203, 0, 3);
+        eintragen(SERVER_GEN_VERBINDUNG, 179054, 179054, 179054, 0, 1);
+        // IPv6-Generator (T-7, 100 000 Texte): 123 279 Funde, keine entfallenen Profil-Funde.
+        eintragen(SERVER_GEN_IPV6, 123279, 123279, 123279, 0, 0);
         eintragen(SERVER_GEN_VERLETZEND, 0, 0, 0, 0, 0);
     }
 
@@ -331,8 +339,10 @@ class ServerDifferenzTest {
         SERVER_ENTFALLEN_B.put(name, entfallenB);
     }
 
+    /** Alle Texte des Generators (T-7: vollstaendig, nicht mehr nur die ersten 20 000). */
     private static List<String> erste(List<String> texte) {
-        return texte.subList(0, Math.min(GENERATOR_TEXTE, texte.size()));
+        assertEquals(GENERATOR_TEXTE, texte.size(), "Generator vollstaendig");
+        return texte;
     }
 
     private static List<String> textwerte(List<ServerPositivGenerator.Text> texte) {
