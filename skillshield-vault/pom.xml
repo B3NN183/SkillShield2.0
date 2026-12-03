@@ -26,6 +26,19 @@
 
   <build>
     <plugins>
+      <!-- Test-JAR mit den zentralen Testdaten des Tresors (TresorTestdaten, Speicher-Ablage) fuer ui und app -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>test-jar</id>
+            <goals>
+              <goal>test-jar</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-enforcer-plugin</artifactId>

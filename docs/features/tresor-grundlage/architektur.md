@@ -1074,3 +1074,62 @@ keine Messung). Symbolische Links: nicht geprüft (ohne Sonderrecht nicht anlegb
     io 70 mit 4 übersprungen, vault 14, ui 639 mit 2 übersprungen, app 107). Nicht geprüft: zwei Symlink-Fälle zu
     `CREATE_NEW` (ohne Sonderrecht nicht anlegbar); fremder Prozess mit offenem Handle. Im echten Benutzerordner und
     im Temp-Ordner haben die Tests nichts hinterlassen (qa hat nachgesehen).
+
+## Nachtrag der Hauptsitzung zu T-2 (03.12.2026) – gilt vorrangig vor Kap. 7.3
+
+reviewer und security haben T-2 im 1. Durchlauf mit FAIL zurückgegeben (security: mittel). Die Testvektoren stimmen
+(von security mit OpenSSL unabhängig vom JDK nachgerechnet, auch beide Formatvektoren). Die Lücken liegen im Zuschnitt
+des Prüfstands nach Kap. 7.3; die Hauptsitzung legt fest:
+
+1. **Schreibseite in den eingefrorenen Prüfstand (security, mittel).** `Pruefling` bekommt eine Schreibmethode,
+   z. B. `byte[] verschluesseln(char[] passwort, SortedMap<String, byte[]> eintraege)` (Iterationen nach
+   Produktstandard 1 000 000). Eingefroren geprüft wird an Dateien, die der Prüfling selbst geschrieben hat:
+   (a) die Referenz entschlüsselt jede zu genau dem Inhalt; (b) Kopffelder: Kennung, Version 1, Verfahren 1,
+   Iterationszahl 1 000 000, L = Größe − 47; (c) bei mindestens 1 000 Schreibvorgängen mit gleichem Passwort und
+   gleichem Inhalt sind alle Nonces verschieden und alle Salts wie vom Plan verlangt; (d) ein geändertes Kopfbyte
+   einer Prüfling-Datei lässt die Referenz scheitern (AAD wirklich gebunden); (e) Gegenproben-Attrappen „feste
+   Nonce“, „ohne AAD verschlüsselt“ und „AES/CTR statt GCM“ fallen auf. Salt-Wechsel beim Passwortwechsel und Lesen
+   vor Schreiben bleiben in T-4 (brauchen den Zustand des Tresors).
+2. **Zwei Schalter statt einem (reviewer).** Der Prüfstand wird in zwei Teilen gegen das Produkt geschaltet:
+   Teil „Format“ (Struktur, Entschlüsseln, Verschlüsseln nach Punkt 1) mit T-3, Teil „Entsperren“ (Passwortlänge vor
+   der Ableitung, NFC, Zustandsregeln) mit T-4; je ein Produkttest. Als erlaubte Änderungen nach dem Einfrieren gelten
+   **nur**: die beiden Schalter, die Verdrahtung des Produkts (`produkt()`-Methoden) und das Eintragen von Ist-Zahlen;
+   das Klassen-Javadoc nennt das wörtlich.
+3. **Ableitungszähler (beide Prüfer).** Der Nachweis „keine Ableitung vor bestandener Struktur“ stützt sich auf den
+   Zähler des Prüflings. Für T-3 verbindlich: Das Produkt zählt in seiner einzigen Ableitungsstelle
+   (`Schluesselableitung`), und ein Wächter belegt, dass es keine zweite Stelle mit `PBKDF2`/`SecretKeyFactory` gibt.
+4. **Abhängigkeitsprüfung:** security konnte `dependency-check` nicht ausführen (vom Berechtigungssystem abgelehnt).
+   Das gilt als „nicht ausgeführt“ und wird dem Nutzer gemeldet. Die pom-Änderung in T-2 fügt keine Abhängigkeit
+   hinzu (nur die Ausführung `test-jar` des schon verwalteten `maven-jar-plugin`).
+5. **Nonce-Zufälligkeit im eingefrorenen Prüfstand (security, Durchlauf 2, mittel).** „Alle Nonces verschieden“
+   genügt nicht: Ein Zähler, ein Zufallsanfang plus Zähler oder eine Zeit-Nonce besteht das, wäre aber wegen G-11
+   (gleicher Schlüssel über Programmstarts) gefährlich. Zusätzlich eingefroren, über alle Nonces der Schreibprüfung
+   (N ≥ 1 003): (i) Bitbalance – je Bitposition (96) liegt die Zahl der Einsen in N/2 ± N/10; (ii) die ersten 8 Byte
+   aller Nonces sind paarweise verschieden, ebenso die letzten 8 Byte; (iii) Gegenproben-Attrappen „Zähler-Nonce“,
+   „Zufallsanfang plus Zähler“ und „Zeit-Nonce“ schlagen mit eigener Verstoß-Art an.
+   **Für T-3 verbindlich (Wächter):** In der einzigen Verschlüsselungsstelle des Produkts kommt die Nonce je Aufruf
+   frisch aus `SecureRandom.nextBytes(new byte[12])`; verboten sind dort `java.util.Random`, `System.nanoTime`,
+   `System.currentTimeMillis`, Zählerfelder und eine als Feld gehaltene Nonce; je Verschlüsselung eine neue
+   `Cipher`-Instanz.
+6. **Bedingungen für T-3 aus dem Zuschnitt des Prüfstands (reviewer, Durchlauf 2):** (a) `TresorFormat` nimmt zum
+   Verschlüsseln einen schon abgeleiteten Schlüssel samt Salt und Iterationszahl entgegen (das Produkt braucht das
+   ohnehin für „Eintrag schreiben“ mit gemerktem Schlüssel, G-11); die Prüfstand-Hülle nutzt nur diese üblichen
+   Einstiege. (b) T-3 ändert am Prüfstand nur `AKTIV_FORMAT` und die Verdrahtung `produktFormat()`; die Hülle steht
+   in einer neuen Testdatei. (c) Der Ableitungszähler in `Schluesselableitung` ist ein bewusst vorgesehener
+   Produkt-Haken (paketintern, nur lesbar), ebenso der Einstieg mit vorgegebenem Salt und vorgegebener Nonce für den
+   Formatvektor; beide sind per Wächter vor Aufruf aus dem Produktivcode geschützt.
+7. **Ergänzung der Wächter-Vorgabe für T-3 (security, Durchlauf 3, niedrig):** Ein Zufallsgenerator mit festem Seed
+   besteht jede Prüfung von außen, wiederholt aber seine Nonces in jeder Sitzung. Deshalb gilt in der
+   Verschlüsselungsstelle des Produkts zusätzlich zu Punkt 5: Erlaubt ist nur `new SecureRandom()` ohne Argumente,
+   als einziges Feld oder lokal erzeugt. Verboten sind `setSeed`, `SecureRandom.getInstance`, `new SecureRandom(`
+   mit Argument sowie `MessageDigest` und `Mac` in `TresorFormat`. Die Zufallsquelle ist nicht von außen
+   austauschbar. Der Einstieg mit vorgegebener Nonce für den Formatvektor (Punkt 6c) bleibt die einzige Ausnahme
+   und ist per Wächter vor Aufrufen aus dem Produktivcode geschützt.
+8. **Stand:** reviewer und security PASS im 3. Durchlauf. Die statistische Nonce-Prüfung belegt Zufälligkeit nur von
+   außen; die Bauart sichert allein der Wächter nach Punkt 5 und 7.
+9. **Abgenommen im 3. Durchlauf** (reviewer, security, qa PASS; 04.12.2026). Vollständiger Build grün (core 6982,
+   io 70, vault 99 mit 2 bewusst übersprungenen Produkttests, ui 639, app 107). `TresorPruefstandTest` lief zusätzlich
+   fünfmal einzeln fehlerfrei (je etwa 78 s). Das Test-JAR des vault-Moduls entsteht; weder das normale vault-JAR
+   noch die startbare JAR enthalten Testklassen. **Der Prüfstand ist ab jetzt eingefroren**; erlaubt bleiben nur die
+   beiden Schalter, die `produkt…()`-Verdrahtung und Ist-Zahlen. Nicht ausgeführt: die Abhängigkeitsprüfung
+   (`dependency-check`, vom Berechtigungssystem abgelehnt; keine neue Abhängigkeit in T-2).
