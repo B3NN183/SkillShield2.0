@@ -31,6 +31,7 @@ import de.skillshield.core.recognizer.kv.KvnrBsnrHilfen.Abweichungen;
 import de.skillshield.core.recognizer.kv.KvnrRecognizer;
 import de.skillshield.core.recognizer.kv.KvnrSynthetischWaechter;
 import de.skillshield.core.recognizer.kv.LanrRecognizer;
+import de.skillshield.core.recognizer.server.Ipv6Recognizer;
 import de.skillshield.core.reidentify.ReidentificationResult;
 import de.skillshield.core.reidentify.Reidentifier;
 import java.util.List;
@@ -102,15 +103,18 @@ class TextScannerKvnrTest {
         // Nachtrag zu T-14: Zahl der Standard-Erkenner 8 (alter Wert: 7)
         // Umgestellt durch geheimnisse-erkennung T-4: Zahl der Standard-Erkenner 9 (alter Wert: 8)
         // Umgestellt durch geheimnisse-erkennung T-6: Zahl der Standard-Erkenner 10 (alter Wert: 9)
-        assertEquals(10, klassen.size(), "Zahl der Standard-Erkenner");
+        // Umgestellt durch server-hosts-erkennung T-3: Zahl der Standard-Erkenner 11 (alter Wert: 10)
+        assertEquals(11, klassen.size(), "Zahl der Standard-Erkenner");
         // Nachtrag zu T-14: Liste um BsnrRecognizer ergaenzt (alt: endete mit KvnrRecognizer.class)
         // Umgestellt durch geheimnisse-erkennung T-4: Liste um PasswortRecognizer ergaenzt (alt: endete mit
         // BsnrRecognizer.class); die ersten acht bleiben in unveraenderter Reihenfolge
         // Umgestellt durch geheimnisse-erkennung T-6: Liste um TokenRecognizer ergaenzt (alt: endete mit
         // PasswortRecognizer.class); die ersten neun bleiben in unveraenderter Reihenfolge
+        // Umgestellt durch server-hosts-erkennung T-3: Liste um Ipv6Recognizer ergaenzt (alt: endete mit
+        // TokenRecognizer.class); die ersten zehn bleiben in unveraenderter Reihenfolge
         assertTrue(List.of(EmailRecognizer.class, Ipv4Recognizer.class, UrlRecognizer.class, PathRecognizer.class,
                 LanrRecognizer.class, IkRecognizer.class, KvnrRecognizer.class, BsnrRecognizer.class,
-                PasswortRecognizer.class, TokenRecognizer.class).equals(klassen),
+                PasswortRecognizer.class, TokenRecognizer.class, Ipv6Recognizer.class).equals(klassen),
                 "Reihenfolge der Standard-Erkenner");
         assertEquals(KvnrRecognizer.class, klassen.get(6), "Index 6");
         // Nachtrag zu T-14: neuer Eintrag, BsnrRecognizer an Index 7

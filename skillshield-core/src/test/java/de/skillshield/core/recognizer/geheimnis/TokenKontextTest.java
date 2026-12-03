@@ -404,7 +404,9 @@ class TokenKontextTest {
     @Test
     void ak43_standardEnthaeltPasswortUndTokenHinterDenAchtBisherigen_aufIndexAchtUndNeun() {
         List<Recognizer> liste = STANDARD.recognizers();
-        assertEquals(10, liste.size(), "Zahl der Erkenner");
+        // Umgestellt durch server-hosts-erkennung T-3: Zahl der Erkenner 11 (alter Wert: 10); Index 8 und 9
+        // bleiben Passwort- und Token-Erkenner, dahinter folgt der Ipv6Recognizer
+        assertEquals(11, liste.size(), "Zahl der Erkenner");
         assertEquals(PasswortRecognizer.class, liste.get(8).getClass(), "Index 8");
         assertEquals(TokenRecognizer.class, liste.get(9).getClass(), "Index 9");
         List<Class<?>> bisherige = TextScannerStandGeheimnis.ALT.recognizers().stream()

@@ -28,8 +28,10 @@ import org.junit.jupiter.api.io.TempDir;
  * und {@code de/skillshield/core/recognizer/ProfilScanner.java}, nach Umwandlung von CR LF in LF (damit gilt das
  * Siegel auf Rechnern mit und ohne Zeilenumwandlung der Versionsverwaltung). Jede Aenderung, jedes Loeschen und jede
  * neue Datei ausserhalb der beiden Ausnahmen schlaegt an; das belegt, dass ConflictResolver, TextScanner und alle
- * Erkenner unveraendert sind. Ab Abnahme von T-1 ist dieser Test eingefroren (Plan, Kapitel 6.2): Das Siegel wird
- * nie angepasst.
+ * Erkenner unveraendert sind. Siegel-Nachtrag server-hosts-erkennung T-3 (Plan Kapitel 6.5): Eine dritte Ausnahme ist
+ * das Paket {@code de/skillshield/core/recognizer/server/}, und {@code TextScanner.java} hat einen neuen Wert; kein
+ * anderer Siegelwert ist veraendert. Ab Abnahme von T-1 ist dieser Test eingefroren (Plan, Kapitel 6.2): Das
+ * Siegel wird nie angepasst (ausser durch genau diesen dokumentierten Nachtrag).
  *
  * <p>Die Siegel stehen in Gruppen zu acht Hexzeichen, die {@link #hex(String...)} zusammensetzt: Der Waechter
  * {@code TestdatenSynthetischTest} meldet jede Ziffernfolge ab neun Stellen im Quelltext, und ein Hash enthaelt
@@ -44,6 +46,8 @@ class KernQuellenSiegelTest {
     private static final Path QUELLE = Path.of("src", "main", "java");
     private static final String PROFIL_ORDNER = "de/skillshield/core/profil/";
     private static final String PROFIL_SCANNER = "de/skillshield/core/recognizer/ProfilScanner.java";
+    /** Siegel-Nachtrag server-hosts-erkennung T-3: das neue Paket der Server-Erkenner (wie {@code profil/}). */
+    private static final String SERVER_ORDNER = "de/skillshield/core/recognizer/server/";
 
     /** Setzt die Gruppen zu einem Hexwert zusammen. */
     private static String hex(String... gruppen) {
@@ -74,8 +78,11 @@ class KernQuellenSiegelTest {
             hex("df373b81", "952c434a", "0927b09e", "bc4c4f97", "6282ccda", "f3e371a8", "7600f9d0", "07bb9a6d")),
         Map.entry("de/skillshield/core/recognizer/Recognizer.java",
             hex("3ce661c7", "c0e0b9dc", "d14171f7", "dfcb6fa6", "7c5fa871", "f5f39dc9", "7259ec06", "232a9c24")),
+        // Siegel-Nachtrag server-hosts-erkennung T-3: TextScanner - zwei weitere Lueckenstufen (IPv6, Server) und
+        // der Ipv6Recognizer an Index 10 von standard() (Plan Kapitel 1.1 und 6.5). Der alte Wert steht in der
+        // Versionsverwaltung (Tag sh-t2-pruefstand).
         Map.entry("de/skillshield/core/recognizer/TextScanner.java",
-            hex("7e973ffe", "439cf092", "fdd0565d", "e2c2e2be", "bf618321", "46008203", "21fd09d5", "c84e08be")),
+            hex("aa2bf898", "5bd1484a", "7422cd41", "1358dc46", "7859dbfa", "d239d0bd", "5bdb3f2d", "d9dddb9c")),
         Map.entry("de/skillshield/core/recognizer/geheimnis/Art.java",
             hex("c543c255", "daaf5d41", "ec078e7a", "95496180", "9f719a65", "c58b0c86", "dd4297d7", "d160ebb9")),
         Map.entry("de/skillshield/core/recognizer/geheimnis/GeheimnisTypen.java",
@@ -150,7 +157,8 @@ class KernQuellenSiegelTest {
     // ------------------------------------------------------------------ Berechnung
 
     private static boolean istAusnahme(String relativ) {
-        return relativ.startsWith(PROFIL_ORDNER) || relativ.equals(PROFIL_SCANNER);
+        return relativ.startsWith(PROFIL_ORDNER) || relativ.equals(PROFIL_SCANNER)
+                || relativ.startsWith(SERVER_ORDNER);
     }
 
     /** Wandelt jedes CR LF in LF; ein einzelnes CR bleibt. */
@@ -286,17 +294,24 @@ class KernQuellenSiegelTest {
     }
 
     @Test
-    void selbsttest_nurDieBeidenAusnahmenWerdenUebergangen(@TempDir Path ordner) throws IOException {
+    void selbsttest_nurDieDreiAusnahmenWerdenUebergangen(@TempDir Path ordner) throws IOException {
         schreibe(ordner, "de/skillshield/core/model/Finding.java", "class Finding {\n}\n");
         Map<String, String> soll = siegel(ordner);
         schreibe(ordner, PROFIL_ORDNER + "ProfilLeser.java", "class ProfilLeser {\n}\n");
         schreibe(ordner, PROFIL_ORDNER + "tief/Neu.java", "class Neu {\n}\n");
         schreibe(ordner, PROFIL_SCANNER, "class ProfilScanner {\n}\n");
+        // Siegel-Nachtrag server-hosts-erkennung T-3: auch das Paket der Server-Erkenner wird uebergangen
+        schreibe(ordner, SERVER_ORDNER + "Ipv6Recognizer.java", "class Ipv6Recognizer {\n}\n");
+        schreibe(ordner, SERVER_ORDNER + "tief/Neu.java", "class Neu {\n}\n");
         assertEquals(List.of(), abweichungen(soll, siegel(ordner)));
         schreibe(ordner, "de/skillshield/core/recognizer/ProfilScannerX.java", "class ProfilScannerX {\n}\n");
         schreibe(ordner, "de/skillshield/core/profilx/Fremd.java", "class Fremd {\n}\n");
+        schreibe(ordner, "de/skillshield/core/recognizer/serverx/Fremd.java", "class Fremd {\n}\n");
+        schreibe(ordner, "de/skillshield/core/recognizer/ServerRecognizer.java", "class ServerRecognizer {\n}\n");
         assertEquals(List.of("neu: de/skillshield/core/profilx/Fremd.java",
-                "neu: de/skillshield/core/recognizer/ProfilScannerX.java"), abweichungen(soll, siegel(ordner)));
+                "neu: de/skillshield/core/recognizer/ProfilScannerX.java",
+                "neu: de/skillshield/core/recognizer/ServerRecognizer.java",
+                "neu: de/skillshield/core/recognizer/serverx/Fremd.java"), abweichungen(soll, siegel(ordner)));
     }
 
     @Test

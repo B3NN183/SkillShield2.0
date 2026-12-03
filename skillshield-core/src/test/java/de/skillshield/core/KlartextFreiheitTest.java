@@ -33,6 +33,8 @@ import de.skillshield.core.recognizer.geheimnis.PasswortRecognizer;
 import de.skillshield.core.recognizer.geheimnis.TokenRecognizer;
 import de.skillshield.core.recognizer.kv.IkRecognizer;
 import de.skillshield.core.recognizer.kv.LanrRecognizer;
+import de.skillshield.core.recognizer.server.Ipv6Recognizer;
+import de.skillshield.core.recognizer.server.ServerTypen;
 import de.skillshield.core.reidentify.ReidentificationResult;
 import de.skillshield.core.reidentify.Reidentifier;
 import de.skillshield.core.reidentify.UnresolvedPlaceholder;
@@ -1205,5 +1207,59 @@ class KlartextFreiheitTest {
         for (Throwable t : ausnahmen) {
             assertKlartextfrei("Profil-Ausnahme", t);
         }
+    }
+
+    // ------------------------------------------------------------------ Server-Erkenner (server-hosts-erkennung T-3)
+
+    private static final String IPV6_MARKER = "2001:db8:ab12::7f";
+
+    private static boolean enthaeltAdresse(String text) {
+        return text != null && text.toLowerCase(Locale.ROOT).contains("db8:ab12");
+    }
+
+    @Test
+    void ipv6Erkenner_keinMarkerInFundenAusnahmenUndAusgabe() {
+        String text = "Gateway " + IPV6_MARKER + " und [" + IPV6_MARKER + "]:8443 sowie fe80::1%eth0";
+        Ausgabe ausgabe = erfasse(() -> {
+            List<Finding> kandidaten = new Ipv6Recognizer().detect(text);
+            assertEquals(3, kandidaten.size(), "Zahl der IPv6-Funde");
+            for (Finding f : kandidaten) {
+                assertFalse(enthaeltAdresse(f.toString()), "Finding.toString enthaelt die Adresse");
+                assertFalse(enthaeltAdresse(f.source()) || enthaeltAdresse(f.type().toString()), "Quelle oder Typ");
+                assertTrue(ServerTypen.istIpv6Fund(f), "Typ IP und Quelle ipv6");
+            }
+            assertFalse(enthaeltAdresse(String.valueOf(kandidaten)), "toString der Liste");
+            List<Finding> funde = TextScanner.standard().scan(text);
+            assertFalse(enthaeltAdresse(String.valueOf(funde)), "toString der Fundliste");
+            PseudonymizationResult pseudo = PSEUDONYMIZER.pseudonymize(text, funde);
+            assertFalse(enthaeltAdresse(pseudo.text()), "Adresse im pseudonymisierten Text");
+            assertFalse(enthaeltAdresse(String.valueOf(pseudo)), "toString des Ergebnisses");
+            assertFalse(enthaeltAdresse(String.valueOf(pseudo.mapping())), "toString der Zuordnung");
+            ReidentificationResult zurueck = REIDENTIFIER.restore(pseudo.text(), pseudo.mapping());
+            assertTrue(text.equals(zurueck.text()), "Roundtrip");
+            NullPointerException npe = assertThrows(NullPointerException.class,
+                    () -> new Ipv6Recognizer().detect(null));
+            assertEquals("text", npe.getMessage());
+            NullPointerException npeTyp = assertThrows(NullPointerException.class,
+                    () -> ServerTypen.istServertyp(null));
+            assertEquals("type", npeTyp.getMessage());
+            NullPointerException npeFund = assertThrows(NullPointerException.class,
+                    () -> ServerTypen.istIpv6Fund(null));
+            assertEquals("finding", npeFund.getMessage());
+            Recognizer kaputt = t -> {
+                throw new IllegalArgumentException(t);
+            };
+            IllegalStateException ise = assertThrows(IllegalStateException.class,
+                    () -> new TextScanner(List.of(kaputt)).scan(text));
+            assertFalse(alleTexte(ise).stream().anyMatch(KlartextFreiheitTest::enthaeltAdresse),
+                    "Ausnahme des Scanners enthaelt die Adresse");
+        });
+        assertTrue(ausgabe.out().isEmpty() && ausgabe.err().isEmpty(), "Ausgabe auf Standardausgabe oder -fehler");
+    }
+
+    @Test
+    void ipv6Erkenner_selbsttest_adressensucheFindetDieAdresse() {
+        assertTrue(enthaeltAdresse("x " + IPV6_MARKER.toUpperCase(Locale.ROOT)));
+        assertFalse(enthaeltAdresse("nichts"));
     }
 }

@@ -814,3 +814,35 @@ das Oracle-Ziel ohne Passwort (P-4) und `wiki.kvbsp.de` als einzige `.de`-Domän
    angenommen und dem Nutzer gemeldet.
 6. **Regelverstoß:** Der engineer hat in Durchlauf 2 einmal `sed -i` auf zwei Testdateien benutzt (selbst gemeldet).
    reviewer und security haben beide Dateien vollständig gelesen und keine unbeabsichtigte Ersetzung gefunden.
+
+## Nachtrag der Hauptsitzung zu T-3 (03.12.2026)
+
+1. **Präzisierung von D-9 Nr. 3 und Kap. 1.7 (IPv6 und einzelner Doppelpunkt).** security meldete in T-3 (mittel),
+   dass eine IPv6 mit einem einzelnen `:` direkt dahinter oder davor nicht erkannt wird, z. B. in Ping-Ausgaben
+   (`Antwort von 2001:db8::1: Zeit<1ms`, `64 bytes from 2001:db8::1: icmp_seq=1`) und in `Schlüssel:Wert`-Zeilen
+   (`IPv6:fe80::1`, `Adresse:2001:db8::1`). Entscheidung der Hauptsitzung (Leitlinie „möglichst viel schützen“, solange
+   die Fehlalarm-Bedingungen von D-9 unverändert bleiben):
+   - (a) Endet ein Hex/Doppelpunkt-Lauf auf genau ein `:` (nicht `::`) und folgt danach Leerraum, ein Satzzeichen
+     oder das Textende, wird dieses eine `:` abgeschnitten und der Rest nach D-9 geprüft. Der Fund endet vor dem `:`.
+   - (b) Beginnt ein Lauf im Wort, weil davor ein Wort steht, das unmittelbar mit einem einzelnen `:` endet
+     (`IPv6:fe80::1`, `Adresse:2001:db8::1`), wird der Teil hinter diesem `:` als eigener Lauf nach D-9 geprüft.
+     Der Fund beginnt hinter dem `:`; das Wort davor bleibt stehen.
+   - Unverändert gelten: `::` oder acht Gruppen, Mindestzahl Hexziffern, Pflicht-Dezimalziffer in der Kurzform, keine
+     Ziffer/kein Buchstabe direkt an der Fundgrenze außer dem abgeschnittenen `:`. `:2001:db8::1` ohne Wort davor
+     (AK-25) bleibt beim bisherigen Ergebnis, sofern (a)/(b) es nicht ausdrücklich erfassen; der engineer weist das
+     Ergebnis im Test aus.
+   - Nachweis: neue Positivfälle für beide Formen in eigenen Tests (eingefrorener Positivkorpus bleibt unverändert);
+     Negativkorpus und Negativ-Generator weiter 0 Funde (u. a. `Port:8080`, `12:30:45`, `std::string`, MAC-Adressen,
+     Uhrzeiten), Differenztest weiter 0 entfallene Funde. Anforderung G-8 wird entsprechend nachgezogen.
+2. **Plan 8.1 ergänzt:** Außer den genannten Tests stellen auch `BsnrScannerKollisionenTest.ak33_…`,
+   `TokenKontextTest.ak43_…`, `KvStandDatumTest.altDatum_aufbauWieStandard`, `ProfilScannerTest` (drei Tests) und
+   `TextScannerLueckenTest` (künstlicher Bestandstyp `HOST` → `HOSTX`) bei jeder Änderung der Erkennerliste um.
+   In T-4 (ServerRecognizer an Index 11) sind sie ebenso nachzuziehen.
+3. **Ergänzung zu Punkt 1 (b) nach Durchlauf 2:** Regel (b) greift nur, wenn mindestens zwei Wortzeichen direkt vor
+   dem `:` stehen (`MIN_WORTZEICHEN = 2`). Sonst würden eingefrorene Nicht-Fund-Fälle des verletzend-Generators
+   (`x2001:db8…`, `g1:db8::1`) zum Fund. Folge: `v6:fe80::1` und `x:2001:db8::1` bleiben kein Fund (G-8, von der
+   Hauptsitzung angenommen; security: niedrig, in Tickets selten). Möglicher späterer Ausbau: (b) auch bei genau
+   einem Buchstaben vor einem echten `:`, ohne `x2001:db8::1` zum Fund zu machen – nur auf Wunsch des Nutzers.
+4. **Abgenommen im 2. Durchlauf** (reviewer, security, qa PASS; 03.12.2026). Offen für T-4 (reviewer, niedrig): Javadoc
+   von `Ipv6Recognizer` Z. 37 („liest nie zurück“ → „liest höchstens zwei Zeichen vor den Lauf zurück“) und fehlendes
+   `<p>` in Z. 39 bei Gelegenheit nachziehen.

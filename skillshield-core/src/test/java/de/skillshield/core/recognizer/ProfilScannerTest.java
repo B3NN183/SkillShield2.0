@@ -157,7 +157,9 @@ class ProfilScannerTest {
         }
         assertTrue(liste.get(liste.size() - 1) == profil, "Profil-Erkenner zuletzt");
         assertThrows(UnsupportedOperationException.class, () -> liste.add(profil));
-        assertEquals(10, basis.recognizers().size(), "Standard hat zehn Erkenner wie heute");
+        // Umgestellt durch server-hosts-erkennung T-3: alte Erwartung: Standard hat zehn Erkenner; neue Erwartung:
+        // elf (dahinter der Ipv6Recognizer)
+        assertEquals(11, basis.recognizers().size(), "Standard hat elf Erkenner");
     }
 
     // ------------------------------------------------------------------ ohne Profil
@@ -181,7 +183,9 @@ class ProfilScannerTest {
             throw new IllegalArgumentException(MARKE + " " + text);
         });
         IllegalStateException e = assertThrows(IllegalStateException.class, () -> s.scan("Text " + MARKE));
-        assertEquals("Erkenner an Index 10 fehlgeschlagen: java.lang.IllegalArgumentException", e.getMessage());
+        // Umgestellt durch server-hosts-erkennung T-3: alter Index 10, neu 11 (der Profil-Erkenner steht hinter den
+        // jetzt elf Standard-Erkennern)
+        assertEquals("Erkenner an Index 11 fehlgeschlagen: java.lang.IllegalArgumentException", e.getMessage());
         assertEquals(null, e.getCause(), "keine Ursache");
         assertEquals(0, e.getSuppressed().length, "keine unterdrueckten Ausnahmen");
         assertFalse(e.toString().contains(MARKE), "Marke in toString");
@@ -231,7 +235,8 @@ class ProfilScannerTest {
         assertEquals(1, funde.size(), "Fund");
         assertFalse(s.toString().contains(MARKE), "ProfilScanner.toString");
         assertFalse(funde.get(0).toString().contains(MARKE), "Finding.toString");
-        assertEquals("ProfilScanner[erkenner=11]", s.toString());
+        // Umgestellt durch server-hosts-erkennung T-3: alter Wert 11, neu 12 (elf Standard-Erkenner plus Profil)
+        assertEquals("ProfilScanner[erkenner=12]", s.toString());
         PseudonymizationResult p = new Pseudonymizer().pseudonymize(text, funde);
         assertFalse(p.text().contains(MARKE), "pseudonymisierter Text");
     }

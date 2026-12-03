@@ -14,6 +14,8 @@ import de.skillshield.core.recognizer.kv.BsnrRecognizer;
 import de.skillshield.core.recognizer.kv.IkRecognizer;
 import de.skillshield.core.recognizer.kv.KvnrRecognizer;
 import de.skillshield.core.recognizer.kv.LanrRecognizer;
+import de.skillshield.core.recognizer.server.Ipv6Recognizer;
+import de.skillshield.core.recognizer.server.ServerTypen;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -89,6 +91,26 @@ import java.util.TreeMap;
  * viele einander ueberlappende Kandidaten, waechst s mit der Ausgabe (jedes Reststueck ist ein Fund der Eingabe der
  * zweiten Aufloesung). Es gibt keinen regulaeren Ausdruck.
  *
+ * <p>Zwei weitere Lueckenstufen (Plan server-hosts-erkennung, Kapitel 1.1; D-11): Kandidaten vom Typ IP mit der Quelle
+ * {@code ipv6} ({@code ServerTypen#istIpv6Fund}) und vom Typ HOST oder DBDIENST ({@code ServerTypen#istServertyp})
+ * werden beim Einsammeln beiseite gelegt, allein nach Typ und Quelle (die Pruefreihenfolge ist: Geheimnis, IPv6,
+ * Server, nachrangig). Sei {@code e1} das Ergebnis der Geheimnisstufe; dann ist {@code e2 = luecken(text, ipv6, e1)}
+ * und das Ergebnis {@code luecken(text, server, e2)}. Ohne IPv6- und Server-Kandidaten liefert {@code luecken} die
+ * uebergebene Liste selbst: der Scan ist dann Schritt fuer Schritt und objektgleich der bisherige. Die Eigenschaften
+ * (a) bis (d) gelten je Stufe, weil jede Stufe als {@code alt} eine ueberlappungsfreie, aufgeloeste Liste bekommt:
+ * <ul>
+ * <li>(a) Jeder Fund von {@code alt} und jeder Geheimnis-Fund steht feldgleich im Ergebnis.</li>
+ * <li>(b) Jeder weitere Fund hat den Typ IP mit der Quelle {@code ipv6} oder den Typ HOST oder DBDIENST.</li>
+ * <li>(c) Die Abdeckung ist die Abdeckung von {@code e1} vereinigt mit den IPv6- und den Server-Kandidaten
+ * (Schutzgarantie; Reststuecke bleiben ungekuerzt).</li>
+ * <li>(d) Das Ergebnis ist unabhaengig von der Reihenfolge der Erkenner.</li>
+ * <li>(e) Kein Fund dieser Stufen hat die Quelle {@code zusammengelegt}: Die Erkenner liefern je Art
+ * ueberlappungsfreie Kandidaten, Reststuecke ueberlappungsfreier Kandidaten sind wieder ueberlappungsfrei, und IPv6
+ * und Server liegen in getrennten Stufen.</li>
+ * </ul>
+ * IPv6 steht vor Server, damit ein ueberlappender Server-Kandidat am IPv6-Fund zugeschnitten wird (G-15), statt dass
+ * der Aufloeser beide zusammenlegt. Aufwand je Stufe: eine binaere Suche je Kandidat und eine Aufloesung.
+ *
  * <p>Bekannte Grenze G-K14 (Test {@code bekannteGrenze...} in {@code KvnrGrenzenTest} und {@code TextScannerKvnrTest}):
  * Der Teil einer Nummer, der im Bestandsfund liegt, traegt dessen Typ; ein einzelner Buchstabe oder ein Rest mit
  * weniger als drei Ziffern ausserhalb bleibt stehen. Das gilt auch fuer den hinteren Teil einer gruppierten Nummer, den
@@ -141,9 +163,10 @@ public final class TextScanner {
 
     /**
      * Scanner mit den Standard-Erkennern in dieser Reihenfolge: E-Mail, IPv4, URL, Pfad, LANR, IK, KVNR, BSNR,
-     * Passwort, Token. Die Liste ist ueber {@link #recognizers()} lesbar. Die acht bisherigen Erkenner stehen
+     * Passwort, Token, IPv6. Die Liste ist ueber {@link #recognizers()} lesbar. Die acht bisherigen Erkenner stehen
      * unveraendert an den Indizes 0 bis 7, der {@link PasswortRecognizer} (Plan geheimnisse-erkennung, T-4) an
-     * Index 8, der {@link TokenRecognizer} (T-6) an Index 9. Bei Konflikten entscheidet allein der
+     * Index 8, der {@link TokenRecognizer} (T-6) an Index 9, der {@link Ipv6Recognizer} (Plan
+     * server-hosts-erkennung, T-3) an Index 10. Bei Konflikten entscheidet allein der
      * {@link ConflictResolver} (nicht die Reihenfolge). Typen mit gleichem Bereich: hoehere Konfidenz gewinnt, bei
      * Gleichstand der Typname (BSNR vor IK vor KVNR vor LANR); Plan kvnr-bsnr-erkennung, Kapitel 2. Kandidaten der
      * Geheimnistypen ordnet die Lueckenregel ein (Klassenbeschreibung): sie veraendern keinen Fund der uebrigen
@@ -152,7 +175,8 @@ public final class TextScanner {
     public static TextScanner standard() {
         return new TextScanner(List.of(new EmailRecognizer(), new Ipv4Recognizer(), new UrlRecognizer(),
                 new PathRecognizer(), new LanrRecognizer(), new IkRecognizer(),
-                new KvnrRecognizer(), new BsnrRecognizer(), new PasswortRecognizer(), new TokenRecognizer()));
+                new KvnrRecognizer(), new BsnrRecognizer(), new PasswortRecognizer(), new TokenRecognizer(),
+                new Ipv6Recognizer()));
     }
 
     /**
@@ -184,6 +208,8 @@ public final class TextScanner {
         Objects.requireNonNull(text, "text");
         List<Finding> candidates = new ArrayList<>();
         List<Finding> geheimnisse = new ArrayList<>();
+        List<Finding> ipv6 = new ArrayList<>();
+        List<Finding> server = new ArrayList<>();
         Map<Integer, List<Finding>> nachrangig = new TreeMap<>();
         for (int i = 0; i < recognizers.size(); i++) {
             List<Finding> found = Objects.requireNonNull(detect(recognizers.get(i), i, text),
@@ -195,6 +221,10 @@ public final class TextScanner {
                 }
                 if (GeheimnisTypen.istGeheimnistyp(f.type())) {
                     geheimnisse.add(f);
+                } else if (ServerTypen.istIpv6Fund(f)) {
+                    ipv6.add(f);
+                } else if (ServerTypen.istServertyp(f.type())) {
+                    server.add(f);
                 } else if (recognizers.get(i).nachrangig()) {
                     nachrangig.computeIfAbsent(i, k -> new ArrayList<>()).add(f);
                 } else {
@@ -209,10 +239,9 @@ public final class TextScanner {
             }
         }
         List<Finding> alt = ConflictResolver.resolve(text, candidates);
-        if (geheimnisse.isEmpty()) {
-            return alt;
-        }
-        return luecken(text, geheimnisse, alt);
+        List<Finding> e1 = luecken(text, geheimnisse, alt);
+        List<Finding> e2 = luecken(text, ipv6, e1);
+        return luecken(text, server, e2);
     }
 
     /**

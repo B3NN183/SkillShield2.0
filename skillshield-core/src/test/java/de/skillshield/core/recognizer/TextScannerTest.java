@@ -19,6 +19,7 @@ import de.skillshield.core.recognizer.kv.BsnrRecognizer;
 import de.skillshield.core.recognizer.kv.IkRecognizer;
 import de.skillshield.core.recognizer.kv.KvnrRecognizer;
 import de.skillshield.core.recognizer.kv.LanrRecognizer;
+import de.skillshield.core.recognizer.server.Ipv6Recognizer;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -363,9 +364,11 @@ class TextScannerTest {
         // Passwort-Erkenner hinter den bisherigen acht (Plan Kapitel 8.1); deren Reihenfolge bleibt unveraendert.
         // Umgestellt durch geheimnisse-erkennung T-6: alte Erwartung: die Liste endete mit PasswortRecognizer
         // (Index 8); neue Erwartung: dahinter TokenRecognizer (Index 9, Plan Kapitel 8.1).
+        // Umgestellt durch server-hosts-erkennung T-3: alte Erwartung: die Liste endete mit TokenRecognizer
+        // (Index 9); neue Erwartung: dahinter Ipv6Recognizer (Index 10, Plan Kapitel 8.1).
         assertEquals(List.of(EmailRecognizer.class, Ipv4Recognizer.class, UrlRecognizer.class, PathRecognizer.class,
                 LanrRecognizer.class, IkRecognizer.class, KvnrRecognizer.class, BsnrRecognizer.class,
-                PasswortRecognizer.class, TokenRecognizer.class), klassen);
+                PasswortRecognizer.class, TokenRecognizer.class, Ipv6Recognizer.class), klassen);
     }
 
     @Test

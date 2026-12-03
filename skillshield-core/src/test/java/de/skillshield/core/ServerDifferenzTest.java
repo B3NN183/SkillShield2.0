@@ -13,6 +13,7 @@ import de.skillshield.core.recognizer.Recognizer;
 import de.skillshield.core.recognizer.ServerStand;
 import de.skillshield.core.recognizer.TextScanner;
 import de.skillshield.core.recognizer.TextScannerStandServer;
+import de.skillshield.core.recognizer.server.Ipv6Recognizer;
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.LinkedHashMap;
@@ -218,16 +219,162 @@ class ServerDifferenzTest {
     /** Misst eine Menge ohne Profil und prueft Zahlen und Siegel von alt. */
     private static Messung messeOhneProfil(String name) {
         Messung m = vergleiche(name, texteDerMenge(name), TextScannerStandServer.ALT::scan,
-                TextScanner.standard()::scan, text -> List.of());
+                TextScanner.standard()::scan, KANDIDATEN);
         pruefeZahlenGegenSiegel(name, m);
         return m;
     }
+
+    /**
+     * Die Kandidaten der neuen Erkenner dieses Features (Stand T-3: IPv6; T-4 bis T-6 ergaenzen den
+     * {@code ServerRecognizer}). Die Abdeckungspruefung verlangt: Abdeckung neu = Abdeckung alt vereinigt mit diesen
+     * Kandidaten.
+     */
+    private static final Function<String, List<Finding>> KANDIDATEN = new Ipv6Recognizer()::detect;
 
     /** Misst eine Menge mit einem Profil: {@code ProfilScanner(standard(), P)} gegen "alt mit Profil". */
     private static Messung messeMitProfil(String name, String profilDatei) {
         Recognizer profil = erkenner(profilDatei);
         ProfilScanner neu = new ProfilScanner(TextScanner.standard(), profil);
-        return vergleiche(name, texteDerMenge(name), ServerStand.altMitProfil(profil), neu::scan, text -> List.of());
+        return vergleiche(name, texteDerMenge(name), ServerStand.altMitProfil(profil), neu::scan, KANDIDATEN);
+    }
+
+    // ------------------------------------------------------------------ Die Pruefstaende des Features (Plan 7.2, T-3)
+
+    /** Zahl der Texte je Generator im Differenztest (Plan 7.2: die ersten 20 000; T-7 vollstaendig). */
+    static final int GENERATOR_TEXTE = 20_000;
+
+    /** Funde dieses Features je Pruefstand-Menge ohne Profil (Istwerte, Stand T-3: nur IPv6). */
+    static final Map<String, Integer> SERVER_ZUSAETZLICH_OHNE = new LinkedHashMap<>();
+    /** Funde dieses Features je Pruefstand-Menge mit Profil A (Istwerte). */
+    static final Map<String, Integer> SERVER_ZUSAETZLICH_A = new LinkedHashMap<>();
+    /** Funde dieses Features je Pruefstand-Menge mit Profil B (Istwerte). */
+    static final Map<String, Integer> SERVER_ZUSAETZLICH_B = new LinkedHashMap<>();
+    /** Entfallene Profil-Funde je Pruefstand-Menge mit Profil A (Istwerte). */
+    static final Map<String, Integer> SERVER_ENTFALLEN_A = new LinkedHashMap<>();
+    /** Entfallene Profil-Funde je Pruefstand-Menge mit Profil B (Istwerte). */
+    static final Map<String, Integer> SERVER_ENTFALLEN_B = new LinkedHashMap<>();
+
+    static final String SERVER_NEGATIVKORPUS = "server-negativkorpus";
+    static final String SERVER_POSITIVKORPUS = "server-positivkorpus";
+    static final String SERVER_GRENZFAELLE = "server-grenzfaelle";
+    static final String SERVER_GEN_NEGATIV = "server-gen-negativ";
+    static final String SERVER_GEN_FQDN = "server-gen-fqdn";
+    static final String SERVER_GEN_VERBINDUNG = "server-gen-verbindung";
+    static final String SERVER_GEN_IPV6 = "server-gen-ipv6";
+    static final String SERVER_GEN_VERLETZEND = "server-gen-verletzend";
+
+    static {
+        // Istwerte T-3: Zahl der IPv6-Funde (ohne Profil, Profil A, Profil B) und entfallene Profil-Funde (A, B)
+        eintragen(SERVER_NEGATIVKORPUS, 0, 0, 0, 0, 0);
+        eintragen(SERVER_POSITIVKORPUS, 28, 28, 28, 0, 0);
+        eintragen(SERVER_GRENZFAELLE, 0, 0, 0, 0, 0);
+        eintragen(SERVER_GEN_NEGATIV, 0, 0, 0, 0, 0);
+        eintragen(SERVER_GEN_FQDN, 0, 0, 0, 0, 0);
+        eintragen(SERVER_GEN_VERBINDUNG, 0, 0, 0, 0, 0);
+        eintragen(SERVER_GEN_IPV6, 24565, 24565, 24565, 0, 0);
+        eintragen(SERVER_GEN_VERLETZEND, 0, 0, 0, 0, 0);
+    }
+
+    private static void eintragen(String name, int ohne, int a, int b, int entfallenA, int entfallenB) {
+        SERVER_ZUSAETZLICH_OHNE.put(name, ohne);
+        SERVER_ZUSAETZLICH_A.put(name, a);
+        SERVER_ZUSAETZLICH_B.put(name, b);
+        SERVER_ENTFALLEN_A.put(name, entfallenA);
+        SERVER_ENTFALLEN_B.put(name, entfallenB);
+    }
+
+    private static List<String> erste(List<String> texte) {
+        return texte.subList(0, Math.min(GENERATOR_TEXTE, texte.size()));
+    }
+
+    private static List<String> textwerte(List<ServerPositivGenerator.Text> texte) {
+        List<String> liste = new ArrayList<>(texte.size());
+        for (ServerPositivGenerator.Text t : texte) {
+            liste.add(t.text());
+        }
+        return liste;
+    }
+
+    /** Die Texte einer Pruefstand-Menge (Korpora, Grenzfaelle, die ersten 20 000 Texte jedes Generators). */
+    private static List<String> pruefstandTexte(String name) {
+        switch (name) {
+            case SERVER_NEGATIVKORPUS:
+                return ServerPruefstand.negativSaetze();
+            case SERVER_POSITIVKORPUS:
+                return ServerPositivKorpus.faelle().stream().map(ServerPositivKorpus.Fall::text).toList();
+            case SERVER_GRENZFAELLE:
+                return ServerPruefstand.grenzfaelle();
+            case SERVER_GEN_NEGATIV:
+                return erste(ServerNegativGenerator.lauf().texte());
+            case SERVER_GEN_FQDN:
+                return erste(textwerte(ServerPositivGenerator.fqdn().texte()));
+            case SERVER_GEN_VERBINDUNG:
+                return erste(textwerte(ServerPositivGenerator.oracleOdbc().texte()));
+            case SERVER_GEN_IPV6:
+                return erste(textwerte(ServerPositivGenerator.ipv6().texte()));
+            case SERVER_GEN_VERLETZEND:
+                return erste(textwerte(ServerPositivGenerator.verletzend().texte()));
+            default:
+                throw new IllegalArgumentException("unbekannte Menge");
+        }
+    }
+
+    private static void pruefePruefstand(Recognizer profil, Map<String, Integer> zusaetzlich,
+            Map<String, Integer> entfallen) {
+        for (String name : SERVER_ZUSAETZLICH_OHNE.keySet()) {
+            List<String> texte = pruefstandTexte(name);
+            Messung m;
+            if (profil == null) {
+                m = vergleiche(name, texte, TextScannerStandServer.ALT::scan, TextScanner.standard()::scan,
+                        KANDIDATEN);
+            } else {
+                m = vergleiche(name, texte, ServerStand.altMitProfil(profil),
+                        new ProfilScanner(TextScanner.standard(), profil)::scan, KANDIDATEN);
+            }
+            pruefe(m, zusaetzlich, entfallen);
+        }
+    }
+
+    @Test
+    void pruefstand_ohneProfil_korporaGrenzfaelleUndGeneratoren_keinVerstoss_zahlenExakt() {
+        pruefePruefstand(null, SERVER_ZUSAETZLICH_OHNE, null);
+    }
+
+    @Test
+    void pruefstand_mitProfilA_korporaGrenzfaelleUndGeneratoren_keinVerstoss_zahlenExakt() {
+        pruefePruefstand(erkenner(PROFIL_A), SERVER_ZUSAETZLICH_A, SERVER_ENTFALLEN_A);
+    }
+
+    @Test
+    void pruefstand_mitProfilB_korporaGrenzfaelleUndGeneratoren_keinVerstoss_zahlenExakt() {
+        pruefePruefstand(erkenner(PROFIL_B), SERVER_ZUSAETZLICH_B, SERVER_ENTFALLEN_B);
+    }
+
+    @Test
+    void pruefstand_alleMengenSindErfasst_achtMengen() {
+        for (Map<String, Integer> tabelle : List.of(SERVER_ZUSAETZLICH_OHNE, SERVER_ZUSAETZLICH_A,
+                SERVER_ZUSAETZLICH_B, SERVER_ENTFALLEN_A, SERVER_ENTFALLEN_B)) {
+            assertEquals(8, tabelle.size());
+        }
+        assertEquals(8, List.of(SERVER_NEGATIVKORPUS, SERVER_POSITIVKORPUS, SERVER_GRENZFAELLE, SERVER_GEN_NEGATIV,
+                SERVER_GEN_FQDN, SERVER_GEN_VERBINDUNG, SERVER_GEN_IPV6, SERVER_GEN_VERLETZEND).stream()
+                .filter(SERVER_ZUSAETZLICH_OHNE::containsKey).count());
+        assertEquals(GENERATOR_TEXTE, pruefstandTexte(SERVER_GEN_IPV6).size());
+    }
+
+    @Test
+    void pruefstand_gegenprobe_einFalscherIstwertSchlaegtAn() {
+        List<String> texte = List.of("Adresse " + SynthetischeServer.IPV6_KURZ);
+        Messung m = vergleiche("Probe", texte, TextScannerStandServer.ALT::scan, TextScanner.standard()::scan,
+                KANDIDATEN);
+        assertEquals(1, m.zusaetzlich());
+        assertEquals(List.of(), m.verstoesse());
+        pruefe(m, Map.of("Probe", 1), null);
+        assertThrows(AssertionError.class, () -> pruefe(m, Map.of("Probe", 0), null), "zu niedrig");
+        Messung ohneKandidat = vergleiche("Probe", texte, TextScannerStandServer.ALT::scan,
+                TextScanner.standard()::scan, text -> List.of());
+        assertTrue(ohneKandidat.verstoesse().stream().anyMatch(s -> s.contains("Abdeckung")),
+                "ein Fund ohne Kandidat verletzt die Abdeckungspruefung");
     }
 
     private static void pruefeZahlenGegenSiegel(String name, Messung m) {
@@ -361,13 +508,17 @@ class ServerDifferenzTest {
     }
 
     @Test
-    void alt_hatDieErkennerlisteVonStandard_ZehnErkenner() {
+    void alt_hatDieErkennerlisteVonStandardOhneDieNeuenErkenner_ZehnErkenner() {
         List<String> altKlassen = TextScannerStandServer.ALT.recognizers().stream()
                 .map(r -> r.getClass().getName()).toList();
         List<String> standardKlassen = TextScanner.standard().recognizers().stream()
                 .map(r -> r.getClass().getName()).toList();
         assertEquals(10, altKlassen.size());
-        assertEquals(standardKlassen, altKlassen, "T-1: standard() hat noch keinen neuen Erkenner");
+        // Umgestellt durch server-hosts-erkennung T-3: alte Erwartung: standard() = ALT (T-1, noch kein neuer
+        // Erkenner); neue Erwartung: standard() = ALT plus Ipv6Recognizer an Index 10 (T-4: plus ServerRecognizer).
+        assertEquals(altKlassen, standardKlassen.subList(0, 10), "die ersten zehn Erkenner sind die von ALT");
+        assertEquals(List.of("de.skillshield.core.recognizer.server.Ipv6Recognizer"),
+                standardKlassen.subList(10, standardKlassen.size()), "T-3: dahinter der IPv6-Erkenner");
     }
 
     // ------------------------------------------------------------------ ServerStand

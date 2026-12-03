@@ -1,0 +1,74 @@
+package de.skillshield.core;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import de.skillshield.core.ServerGrenzlastEingaben.Eingabe;
+import de.skillshield.core.model.Finding;
+import de.skillshield.core.pseudonymize.PseudonymizationResult;
+import de.skillshield.core.pseudonymize.Pseudonymizer;
+import de.skillshield.core.recognizer.TextScanner;
+import de.skillshield.core.reidentify.ReidentificationResult;
+import de.skillshield.core.reidentify.Reidentifier;
+import java.time.Duration;
+import java.util.List;
+import java.util.function.Supplier;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+
+/**
+ * Grenzlast der Server-Erkenner (Plan server-hosts-erkennung, Kapitel 7.3; Anforderung AK-49), Stand T-3: die fuenf
+ * IPv6-Eingaben aus {@link ServerGrenzlastEingaben} (G06 bis G10) mit mindestens einer Million Zeichen. Scan
+ * ({@code standard()}), Pseudonymisierung und Rueckuebersetzung brauchen je weniger als 2 Sekunden (je Schritt
+ * einzeln mit {@code assertTimeoutPreemptively}); die Zahl der Funde dieses Features stimmt exakt mit der Formel der
+ * Eingabe ueberein, der Roundtrip ist zeichengleich, die Funde sind ueberlappungsfrei und decken genau die Positionen
+ * der Funde ab. Spaetere Tasks nehmen ihre Kategorien hinzu. Meldungen nennen nur Namen und Zahlen.
+ */
+class ServerGrenzlastTest {
+
+    private static final Duration GRENZE = Duration.ofSeconds(2);
+    private static final Pseudonymizer PSEUDONYMIZER = new Pseudonymizer();
+    private static final Reidentifier REIDENTIFIER = new Reidentifier();
+
+    /** Die freigeschalteten Kategorien dieses Tests (Stand T-3). */
+    private static final List<String> KATEGORIEN = List.of("IPV6");
+
+    private static <T> T zeitbegrenzt(Supplier<T> schritt) {
+        return assertTimeoutPreemptively(GRENZE, schritt::get);
+    }
+
+    static Stream<Eingabe> eingaben() {
+        return ServerGrenzlastEingaben.alle().stream().filter(e -> KATEGORIEN.contains(e.kategorie()));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("eingaben")
+    void scanPseudonymisierungUndRueckuebersetzung_jeUnterZweiSekunden_exakteFundzahl_roundtrip(Eingabe e) {
+        String text = e.text();
+        assertTrue(text.length() >= ServerGrenzlastEingaben.MIN_ZEICHEN, e.name() + ": Text zu kurz");
+        TextScanner scanner = TextScanner.standard();
+        List<Finding> funde = zeitbegrenzt(() -> scanner.scan(text));
+        PseudonymizationResult pseudo = zeitbegrenzt(() -> PSEUDONYMIZER.pseudonymize(text, funde));
+        ReidentificationResult zurueck = zeitbegrenzt(() -> REIDENTIFIER.restore(pseudo.text(), pseudo.mapping()));
+        assertEquals(e.erwartet(), ServerPruefstand.serverFunde(funde).size(), e.name() + ": Zahl der Funde");
+        assertTrue(text.equals(zurueck.text()), e.name() + ": Roundtrip nicht zeichengleich");
+        assertTrue(zurueck.unresolved().isEmpty(), e.name() + ": unaufgeloeste Platzhalter");
+        for (int i = 1; i < funde.size(); i++) {
+            assertTrue(funde.get(i - 1).end() <= funde.get(i).start(), e.name() + ": Ueberlappung bei " + i);
+        }
+        for (Finding f : ServerPruefstand.serverFunde(funde)) {
+            assertFalse(Finding.SOURCE_MERGED.equals(f.source()), e.name() + ": zusammengelegter Fund");
+        }
+    }
+
+    @Test
+    void eingaben_stand_fuenfIpv6EingabenG06BisG10() {
+        List<String> namen = eingaben().map(Eingabe::name).toList();
+        assertEquals(5, namen.size());
+        assertTrue(namen.get(0).startsWith("G06") && namen.get(4).startsWith("G10"));
+    }
+}

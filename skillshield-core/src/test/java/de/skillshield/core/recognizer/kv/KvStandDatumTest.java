@@ -210,9 +210,12 @@ class KvStandDatumTest {
         // Umgestellt durch geheimnisse-erkennung T-6: alte Erwartung: ein Erkenner mehr (9), der letzte der
         // PasswortRecognizer; neue Erwartung: zwei Erkenner mehr (10), die letzten PasswortRecognizer und
         // TokenRecognizer; die ersten acht bleiben unveraendert (Siegel unberuehrt).
-        assertEquals(alt.size() + 2, neu.size(), "Zahl der Erkenner");
-        assertTrue(neu.get(neu.size() - 2) instanceof PasswortRecognizer, "vorletzter Erkenner von standard()");
-        assertTrue(neu.get(neu.size() - 1) instanceof TokenRecognizer, "letzter Erkenner von standard()");
+        // Umgestellt durch server-hosts-erkennung T-3: alte Erwartung: zwei Erkenner mehr (10), die letzten
+        // PasswortRecognizer und TokenRecognizer; neue Erwartung: drei mehr (11), dahinter der Ipv6Recognizer; die
+        // ersten acht bleiben unveraendert.
+        assertEquals(alt.size() + 3, neu.size(), "Zahl der Erkenner");
+        assertTrue(neu.get(neu.size() - 3) instanceof PasswortRecognizer, "drittletzter Erkenner von standard()");
+        assertTrue(neu.get(neu.size() - 2) instanceof TokenRecognizer, "vorletzter Erkenner von standard()");
         for (int i = 0; i < 4; i++) {
             assertEquals(neu.get(i).getClass(), alt.get(i).getClass(), "allgemeiner Erkenner " + i);
         }

@@ -358,8 +358,13 @@ class TextScannerLueckenTest {
 
     // ------------------------------------------------------------------ Eigenschaftstest (fester Seed)
 
+    // Umgestellt durch server-hosts-erkennung T-3: alte Erwartung: HOST ist ein beliebiger kuenstlicher Bestandstyp.
+    // Neu: HOST ordnet der TextScanner der Server-Stufe zu (Plan 1.1, nach Typ); der kuenstliche Bestandstyp heisst
+    // jetzt HOSTX. Der Name steht in der Typordnung an derselben Stelle (hinter HOST, vor IK), die Tie-Break-Reihenfolge
+    // des Aufloesers und damit der Eigenschaftstest bleiben gleich.
+    private static final FindingType BESTAND_HOST = new FindingType("HOSTX");
     private static final List<FindingType> BESTAND_TYPEN = List.of(FindingType.EMAIL, FindingType.IP,
-            FindingType.URL, FindingType.PFAD, FindingType.LANR, FindingType.IK, FindingType.BSNR, HOST);
+            FindingType.URL, FindingType.PFAD, FindingType.LANR, FindingType.IK, FindingType.BSNR, BESTAND_HOST);
     private static final double[] KONFIDENZEN = {0.40, 0.60, 0.80, 0.90, 0.95, 1.0};
 
     private static List<Finding> zufall(Random r, String text, int max, List<FindingType> typen, String quelle) {
