@@ -6,6 +6,8 @@ import de.skillshield.core.model.ConfidenceLevel;
 import de.skillshield.core.model.Finding;
 import de.skillshield.core.model.FindingType;
 import de.skillshield.core.recognizer.geheimnis.GeheimnisTypen;
+import de.skillshield.core.recognizer.server.ServerTypen;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -32,6 +34,31 @@ class BeschriftungenTest {
         assertEquals("Passwort", Beschriftungen.typ(new Finding(GeheimnisTypen.PASSWORT, "x", 0, 1, 0.95, "test")));
         assertEquals("Token oder Schl" + (char) 0xFC + "ssel",
                 Beschriftungen.typ(new Finding(GeheimnisTypen.TOKEN, "x", 0, 1, 0.95, "test")));
+    }
+
+    /** server-hosts-erkennung T-4 (D-14, AK-47): HOST heisst Server, DBDIENST heisst Datenbankdienst. */
+    @Test
+    void serverTypenHabenDeutscheBeschriftungen() {
+        assertEquals("Server", Beschriftungen.typ(fund("HOST")));
+        assertEquals("Datenbankdienst", Beschriftungen.typ(fund("DBDIENST")));
+        assertEquals("Server", Beschriftungen.typ(new Finding(ServerTypen.HOST, "x", 0, 1, 0.9, "fqdn")));
+        assertEquals("Datenbankdienst",
+                Beschriftungen.typ(new Finding(ServerTypen.DBDIENST, "x", 0, 1, 0.95, "jdbc-dienst")));
+        assertEquals("Server", Beschriftungen.typ(fund("HOST"), Map.of()));
+        assertEquals("Datenbankdienst", Beschriftungen.typ(fund("DBDIENST"), Map.of()));
+    }
+
+    /**
+     * Bekannte Grenze G-11 (D-14): Die eingebaute Beschriftung gilt zuerst; ein Anzeigename fuer {@code HOST} oder
+     * {@code DBDIENST} aus einem Profil hat keine Wirkung. Ein Profil-Typ ohne eingebaute Beschriftung zeigt
+     * weiter seinen Anzeigenamen.
+     */
+    @Test
+    void bekannteGrenze_g11_anzeigenameAusDemProfilFuerHostHatKeineWirkung() {
+        Map<String, String> profilNamen = Map.of("HOST", "Rechner", "DBDIENST", "Datenbank", "PROGRAMM", "Programm");
+        assertEquals("Server", Beschriftungen.typ(fund("HOST"), profilNamen));
+        assertEquals("Datenbankdienst", Beschriftungen.typ(fund("DBDIENST"), profilNamen));
+        assertEquals("Programm", Beschriftungen.typ(fund("PROGRAMM"), profilNamen));
     }
 
     @Test

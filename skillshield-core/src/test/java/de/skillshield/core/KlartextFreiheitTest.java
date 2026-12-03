@@ -34,6 +34,7 @@ import de.skillshield.core.recognizer.geheimnis.TokenRecognizer;
 import de.skillshield.core.recognizer.kv.IkRecognizer;
 import de.skillshield.core.recognizer.kv.LanrRecognizer;
 import de.skillshield.core.recognizer.server.Ipv6Recognizer;
+import de.skillshield.core.recognizer.server.ServerRecognizer;
 import de.skillshield.core.recognizer.server.ServerTypen;
 import de.skillshield.core.reidentify.ReidentificationResult;
 import de.skillshield.core.reidentify.Reidentifier;
@@ -1261,5 +1262,53 @@ class KlartextFreiheitTest {
     void ipv6Erkenner_selbsttest_adressensucheFindetDieAdresse() {
         assertTrue(enthaeltAdresse("x " + IPV6_MARKER.toUpperCase(Locale.ROOT)));
         assertFalse(enthaeltAdresse("nichts"));
+    }
+
+    // ------------------------------------------------------------------ ServerRecognizer (server-hosts-erkennung T-4)
+
+    private static final String HOST_MARKER = "geheim7x.kvbsp.local";
+
+    private static boolean enthaeltHostnamen(String text) {
+        return text != null && text.toLowerCase(Locale.ROOT).contains("geheim7x");
+    }
+
+    @Test
+    void serverErkenner_keinHostnameInFundenAusnahmenUndAusgabe() {
+        String text = "Dienst auf " + HOST_MARKER + " und (" + HOST_MARKER.toUpperCase(Locale.ROOT) + "):1521";
+        Ausgabe ausgabe = erfasse(() -> {
+            List<Finding> kandidaten = new ServerRecognizer().detect(text);
+            assertEquals(2, kandidaten.size(), "Zahl der FQDN-Funde");
+            for (Finding f : kandidaten) {
+                assertFalse(enthaeltHostnamen(f.toString()), "Finding.toString enthaelt den Namen");
+                assertFalse(enthaeltHostnamen(f.source()) || enthaeltHostnamen(f.type().toString()), "Quelle oder Typ");
+                assertTrue(ServerTypen.istServertyp(f.type()), "Typ HOST");
+            }
+            assertFalse(enthaeltHostnamen(String.valueOf(kandidaten)), "toString der Liste");
+            List<Finding> funde = TextScanner.standard().scan(text);
+            assertFalse(enthaeltHostnamen(String.valueOf(funde)), "toString der Fundliste");
+            PseudonymizationResult pseudo = PSEUDONYMIZER.pseudonymize(text, funde);
+            assertFalse(enthaeltHostnamen(pseudo.text()), "Name im pseudonymisierten Text");
+            assertFalse(enthaeltHostnamen(String.valueOf(pseudo)), "toString des Ergebnisses");
+            assertFalse(enthaeltHostnamen(String.valueOf(pseudo.mapping())), "toString der Zuordnung");
+            ReidentificationResult zurueck = REIDENTIFIER.restore(pseudo.text(), pseudo.mapping());
+            assertTrue(text.equals(zurueck.text()), "Roundtrip");
+            NullPointerException npe = assertThrows(NullPointerException.class,
+                    () -> new ServerRecognizer().detect(null));
+            assertEquals("text", npe.getMessage());
+            Recognizer kaputt = t -> {
+                throw new IllegalArgumentException(t);
+            };
+            IllegalStateException ise = assertThrows(IllegalStateException.class,
+                    () -> new TextScanner(List.of(new ServerRecognizer(), kaputt)).scan(text));
+            assertFalse(alleTexte(ise).stream().anyMatch(KlartextFreiheitTest::enthaeltHostnamen),
+                    "Ausnahme des Scanners enthaelt den Namen");
+        });
+        assertTrue(ausgabe.out().isEmpty() && ausgabe.err().isEmpty(), "Ausgabe auf Standardausgabe oder -fehler");
+    }
+
+    @Test
+    void serverErkenner_selbsttest_namensucheFindetDenNamen() {
+        assertTrue(enthaeltHostnamen("x " + HOST_MARKER.toUpperCase(Locale.ROOT)));
+        assertFalse(enthaeltHostnamen("nichts"));
     }
 }

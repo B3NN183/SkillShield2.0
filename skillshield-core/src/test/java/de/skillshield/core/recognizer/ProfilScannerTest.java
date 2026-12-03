@@ -159,7 +159,9 @@ class ProfilScannerTest {
         assertThrows(UnsupportedOperationException.class, () -> liste.add(profil));
         // Umgestellt durch server-hosts-erkennung T-3: alte Erwartung: Standard hat zehn Erkenner; neue Erwartung:
         // elf (dahinter der Ipv6Recognizer)
-        assertEquals(11, basis.recognizers().size(), "Standard hat elf Erkenner");
+        // Umgestellt durch server-hosts-erkennung T-4: alte Erwartung: Standard hat elf Erkenner; neue Erwartung:
+        // zwoelf (dahinter der ServerRecognizer)
+        assertEquals(12, basis.recognizers().size(), "Standard hat zwoelf Erkenner");
     }
 
     // ------------------------------------------------------------------ ohne Profil
@@ -185,7 +187,9 @@ class ProfilScannerTest {
         IllegalStateException e = assertThrows(IllegalStateException.class, () -> s.scan("Text " + MARKE));
         // Umgestellt durch server-hosts-erkennung T-3: alter Index 10, neu 11 (der Profil-Erkenner steht hinter den
         // jetzt elf Standard-Erkennern)
-        assertEquals("Erkenner an Index 11 fehlgeschlagen: java.lang.IllegalArgumentException", e.getMessage());
+        // Umgestellt durch server-hosts-erkennung T-4: alter Index 11, neu 12 (der Profil-Erkenner steht hinter den
+        // jetzt zwoelf Standard-Erkennern)
+        assertEquals("Erkenner an Index 12 fehlgeschlagen: java.lang.IllegalArgumentException", e.getMessage());
         assertEquals(null, e.getCause(), "keine Ursache");
         assertEquals(0, e.getSuppressed().length, "keine unterdrueckten Ausnahmen");
         assertFalse(e.toString().contains(MARKE), "Marke in toString");
@@ -236,7 +240,8 @@ class ProfilScannerTest {
         assertFalse(s.toString().contains(MARKE), "ProfilScanner.toString");
         assertFalse(funde.get(0).toString().contains(MARKE), "Finding.toString");
         // Umgestellt durch server-hosts-erkennung T-3: alter Wert 11, neu 12 (elf Standard-Erkenner plus Profil)
-        assertEquals("ProfilScanner[erkenner=12]", s.toString());
+        // Umgestellt durch server-hosts-erkennung T-4: alter Wert 12, neu 13 (zwoelf Standard-Erkenner plus Profil)
+        assertEquals("ProfilScanner[erkenner=13]", s.toString());
         PseudonymizationResult p = new Pseudonymizer().pseudonymize(text, funde);
         assertFalse(p.text().contains(MARKE), "pseudonymisierter Text");
     }

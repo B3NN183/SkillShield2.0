@@ -22,6 +22,7 @@ import de.skillshield.core.recognizer.geheimnis.TokenRecognizer;
 import de.skillshield.core.recognizer.general.EmailRecognizer;
 import de.skillshield.core.recognizer.kv.BsnrRecognizer;
 import de.skillshield.core.recognizer.server.Ipv6Recognizer;
+import de.skillshield.core.recognizer.server.ServerRecognizer;
 import de.skillshield.core.recognizer.kv.BsnrSynthetischWaechter;
 import de.skillshield.core.reidentify.ReidentificationResult;
 import de.skillshield.core.reidentify.Reidentifier;
@@ -389,13 +390,18 @@ class BsnrScannerKollisionenTest {
         // Umgestellt durch server-hosts-erkennung T-3: alte Erwartung: Token, Passwort, BSNR an den letzten drei
         // Stellen; neue Erwartung: dahinter der Ipv6Recognizer (Index 10), BSNR steht an viertletzter Stelle
         // (Index 7), davor und dahinter unveraendert.
-        assertTrue(liste.get(liste.size() - 1) instanceof Ipv6Recognizer, "letzter Erkenner ist der IPv6-Erkenner");
-        assertTrue(liste.get(liste.size() - 2) instanceof TokenRecognizer,
-                "vorletzter Erkenner ist der Token-Erkenner");
-        assertTrue(liste.get(liste.size() - 3) instanceof PasswortRecognizer,
-                "drittletzter Erkenner ist der Passwort-Erkenner");
-        Recognizer letzter = liste.get(liste.size() - 4);
-        assertTrue(letzter instanceof BsnrRecognizer, "viertletzter Erkenner ist der BSNR-Erkenner");
+        // Umgestellt durch server-hosts-erkennung T-4: alte Erwartung: IPv6, Token, Passwort, BSNR an den letzten
+        // vier Stellen; neue Erwartung: dahinter der ServerRecognizer (Index 11), BSNR steht an fuenftletzter Stelle
+        // (Index 7), die Erkenner davor und dahinter sind unveraendert.
+        assertTrue(liste.get(liste.size() - 1) instanceof ServerRecognizer, "letzter Erkenner ist der Server-Erkenner");
+        assertTrue(liste.get(liste.size() - 2) instanceof Ipv6Recognizer,
+                "vorletzter Erkenner ist der IPv6-Erkenner");
+        assertTrue(liste.get(liste.size() - 3) instanceof TokenRecognizer,
+                "drittletzter Erkenner ist der Token-Erkenner");
+        assertTrue(liste.get(liste.size() - 4) instanceof PasswortRecognizer,
+                "viertletzter Erkenner ist der Passwort-Erkenner");
+        Recognizer letzter = liste.get(liste.size() - 5);
+        assertTrue(letzter instanceof BsnrRecognizer, "fuenftletzter Erkenner ist der BSNR-Erkenner");
         assertTrue(letzter.nachrangig(), "nachrangig");
         assertTrue("bsnr-rest".equals(letzter.restQuelle()), "Restquelle");
         assertEquals(1, liste.stream().filter(r -> r instanceof BsnrRecognizer).count(), "genau ein BSNR-Erkenner");

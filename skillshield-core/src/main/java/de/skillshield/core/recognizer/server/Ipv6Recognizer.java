@@ -34,9 +34,9 @@ import java.util.Objects;
  * {@code v6:fe80::1}), wird der Teil hinter dem ersten
  * {@code :} des Laufs als eigener Lauf nach D-9 geprueft (nur wenn dieses {@code :} einzeln steht); der Fund beginnt
  * hinter dem {@code :}, das Wort davor bleibt stehen. Alle uebrigen Bedingungen von D-9 bleiben unveraendert.
- * Beide Schritte lesen nie ueber den Lauf hinaus und nie zurueck.
+ * Beide Schritte lesen nie ueber den Lauf hinaus und hoechstens zwei Zeichen vor den Lauf zurueck.
  *
- * Nicht zum Fund gehoeren Klammern, Port, {@code /Praefixlaenge} und eine Zone ({@code %eth0}).
+ * <p>Nicht zum Fund gehoeren Klammern, Port, {@code /Praefixlaenge} und eine Zone ({@code %eth0}).
  *
  * <p>Folgen: {@code ::1}, {@code ::}, {@code 1::}, {@code a::b}, {@code dead::beef}, {@code Add::Bad},
  * {@code std::string}, {@code 12:30:45}, {@code 00:1A:2B:3C:4D:5E} sind kein Fund; {@code [2001:db8::1]:8443} liefert

@@ -34,8 +34,8 @@ class ServerGrenzlastTest {
     private static final Pseudonymizer PSEUDONYMIZER = new Pseudonymizer();
     private static final Reidentifier REIDENTIFIER = new Reidentifier();
 
-    /** Die freigeschalteten Kategorien dieses Tests (Stand T-3). */
-    private static final List<String> KATEGORIEN = List.of("IPV6");
+    /** Die freigeschalteten Kategorien dieses Tests (Stand T-4: IPv6 und FQDN). */
+    private static final List<String> KATEGORIEN = List.of("IPV6", "FQDN");
 
     private static <T> T zeitbegrenzt(Supplier<T> schritt) {
         return assertTimeoutPreemptively(GRENZE, schritt::get);
@@ -66,9 +66,12 @@ class ServerGrenzlastTest {
     }
 
     @Test
-    void eingaben_stand_fuenfIpv6EingabenG06BisG10() {
+    void eingaben_stand_fuenfFqdnEingabenG01BisG05_undFuenfIpv6EingabenG06BisG10() {
+        // Umgestellt durch server-hosts-erkennung T-4: alte Erwartung: fuenf Eingaben (IPv6, G06 bis G10); neue
+        // Erwartung: zehn Eingaben, davor die fuenf FQDN-Eingaben G01 bis G05 (die Formeln bleiben unveraendert).
         List<String> namen = eingaben().map(Eingabe::name).toList();
-        assertEquals(5, namen.size());
-        assertTrue(namen.get(0).startsWith("G06") && namen.get(4).startsWith("G10"));
+        assertEquals(10, namen.size());
+        assertTrue(namen.get(0).startsWith("G01") && namen.get(4).startsWith("G05"));
+        assertTrue(namen.get(5).startsWith("G06") && namen.get(9).startsWith("G10"));
     }
 }

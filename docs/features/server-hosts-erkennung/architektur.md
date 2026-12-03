@@ -846,3 +846,32 @@ das Oracle-Ziel ohne Passwort (P-4) und `wiki.kvbsp.de` als einzige `.de`-Domän
 4. **Abgenommen im 2. Durchlauf** (reviewer, security, qa PASS; 03.12.2026). Offen für T-4 (reviewer, niedrig): Javadoc
    von `Ipv6Recognizer` Z. 37 („liest nie zurück“ → „liest höchstens zwei Zeichen vor den Lauf zurück“) und fehlendes
    `<p>` in Z. 39 bei Gelegenheit nachziehen.
+
+## Nachtrag der Hauptsitzung zu T-4 (03.12.2026)
+
+1. **Präzisierung von Kap. 1.3 Schritt 2 (Punkte und Bindestriche am Laufende).** security meldete in T-4 (mittel),
+   dass ein gültiger FQDN ganz verworfen wird, wenn direkt dahinter mehr als ein Punkt oder ein Bindestrich steht
+   (`Ping auf app01.kvbsp.local... keine Antwort`, `app01.kvbsp.local.. weiter`, `app01.kvbsp.local-`). D-4 verlangt
+   dort einen Fund. Entscheidung: Am Ende eines Laufs werden **alle** abschließenden `.` und `-` abgezogen (nicht nur
+   ein einzelner Punkt); der Fund endet vor dem ersten abgezogenen Zeichen. Danach gelten Kettenprüfung und Grenze
+   dahinter unverändert (das Zeichen hinter dem abgezogenen Rest darf kein Buchstabe, keine Ziffer, kein `_` sein).
+   Alle übrigen Bedingungen von D-4 (≥ 3 Labels, internes Suffix, Buchstabe im ersten Label, Grenze davor) bleiben.
+2. **Referenz anpassen:** Die unabhängige Referenz `ServerPruefstand.referenzFqdn` folgt derselben Präzisierung
+   (ausdrücklich erlaubte Änderung an der eingefrorenen Prüflogik, nur diese Methode). Korpora, Generatoren, Seeds
+   und Siegelwerte bleiben unverändert; ändern sich dadurch Istzahlen, werden sie im Bericht genannt.
+3. **Neue bekannte Grenze G-13a (Bindestrich-Wort):** `der app01.kvbsp.local-Dienst` ist kein Fund, weil das letzte
+   Label dann `local-Dienst` ist und kein internes Suffix. Bewusst so (fehlalarmarm, kleiner Schritt); dokumentiert
+   im Javadoc von `FqdnRegel`, in der Anforderung (G-Liste) und als Test `bekannteGrenze_…`.
+4. Nachweis: die drei Beispiele aus Punkt 1 als Fund mit exaktem Bereich; Negativkorpus, Grenzfälle,
+   Negativ-Generator weiter 0; Differenztest weiter 0 entfallen; Tests `FqdnRegelTest` Z. 134 und 147–149 umkehren.
+5. **Korrektur zu Punkt 1 (03.12.2026, nach Meldung des engineers):** Das Abziehen von `-` am Laufende trifft den
+   eingefrorenen Negativsatz `Der Name a.kvbsp.local- endet mit einem Bindestrich.` (FAST_TREFFER). Nach Kap. 6.3
+   ändert ein Treffer im Negativkorpus die Regel, nie den Korpus. Entscheidung: Am Laufende werden **nur
+   abschließende Punkte** abgezogen (beliebig viele), **kein** `-`. Damit sind `Ping auf app01.kvbsp.local... keine
+   Antwort` und `app01.kvbsp.local.. weiter` Funde; `app01.kvbsp.local-` bleibt kein Fund und gehört zur Grenze
+   G-13a (Bindestrich direkt hinter dem Suffix, auch `…local-Dienst`). Negativkorpus, Siegel und Tabellen bleiben
+   unverändert (Negativkorpus 0).
+6. **Abgenommen im 2. Durchlauf** (reviewer, security, qa PASS; 03.12.2026). Offen (niedrig, bei Gelegenheit):
+   Klassen-Javadoc von `FqdnGrenzenTest` um G-13a ergänzen; G-13a um `app01.kvbsp.local...x` (Auslassung direkt vor
+   Buchstabe, kein Fund) erweitern. Möglicher späterer Ausbau nur auf Wunsch des Nutzers: `…local-Wort` mit
+   abgetrenntem Suffix als Fund (mit dem eingefrorenen Negativsatz verträglich, Fehlalarmquote vorher messen).

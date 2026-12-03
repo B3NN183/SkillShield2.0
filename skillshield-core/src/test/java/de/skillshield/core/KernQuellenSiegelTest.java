@@ -30,8 +30,9 @@ import org.junit.jupiter.api.io.TempDir;
  * neue Datei ausserhalb der beiden Ausnahmen schlaegt an; das belegt, dass ConflictResolver, TextScanner und alle
  * Erkenner unveraendert sind. Siegel-Nachtrag server-hosts-erkennung T-3 (Plan Kapitel 6.5): Eine dritte Ausnahme ist
  * das Paket {@code de/skillshield/core/recognizer/server/}, und {@code TextScanner.java} hat einen neuen Wert; kein
- * anderer Siegelwert ist veraendert. Ab Abnahme von T-1 ist dieser Test eingefroren (Plan, Kapitel 6.2): Das
- * Siegel wird nie angepasst (ausser durch genau diesen dokumentierten Nachtrag).
+ * anderer Siegelwert ist veraendert. Siegel-Nachtrag server-hosts-erkennung T-4: {@code TextScanner.java} hat erneut
+ * einen neuen Wert (zweiter Eintrag in {@code standard()}). Ab Abnahme von T-1 ist dieser Test eingefroren (Plan,
+ * Kapitel 6.2): Das Siegel wird nie angepasst (ausser durch genau diese dokumentierten Nachtraege).
  *
  * <p>Die Siegel stehen in Gruppen zu acht Hexzeichen, die {@link #hex(String...)} zusammensetzt: Der Waechter
  * {@code TestdatenSynthetischTest} meldet jede Ziffernfolge ab neun Stellen im Quelltext, und ein Hash enthaelt
@@ -81,8 +82,10 @@ class KernQuellenSiegelTest {
         // Siegel-Nachtrag server-hosts-erkennung T-3: TextScanner - zwei weitere Lueckenstufen (IPv6, Server) und
         // der Ipv6Recognizer an Index 10 von standard() (Plan Kapitel 1.1 und 6.5). Der alte Wert steht in der
         // Versionsverwaltung (Tag sh-t2-pruefstand).
+        // Siegel-Nachtrag server-hosts-erkennung T-4: TextScanner - der ServerRecognizer an Index 11 von standard()
+        // und das Javadoc dazu (Plan Kapitel 6.5). Der Wert von T-3 steht in der Versionsverwaltung (Tag sh-t3-ipv6).
         Map.entry("de/skillshield/core/recognizer/TextScanner.java",
-            hex("aa2bf898", "5bd1484a", "7422cd41", "1358dc46", "7859dbfa", "d239d0bd", "5bdb3f2d", "d9dddb9c")),
+            hex("19123230", "5d7af2e6", "6c727e9a", "0fff73e6", "225990d6", "618d2594", "458a7670", "350c7323")),
         Map.entry("de/skillshield/core/recognizer/geheimnis/Art.java",
             hex("c543c255", "daaf5d41", "ec078e7a", "95496180", "9f719a65", "c58b0c86", "dd4297d7", "d160ebb9")),
         Map.entry("de/skillshield/core/recognizer/geheimnis/GeheimnisTypen.java",

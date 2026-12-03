@@ -46,9 +46,9 @@ final class ServerPruefstand {
 
     /**
      * Die freigeschalteten Kategorien (Plan T-3 bis T-6). Eine Kategorie darf hier erst stehen, wenn der Task
-     * abgenommen ist, der ihren Erkenner liefert. Stand T-3: IPV6.
+     * abgenommen ist, der ihren Erkenner liefert. Stand T-4: IPV6, FQDN.
      */
-    static final Set<String> AKTIVE_KATEGORIEN = Set.of("IPV6");
+    static final Set<String> AKTIVE_KATEGORIEN = Set.of("IPV6", "FQDN");
 
     /** Die neun Kategorien (a) bis (i) des Negativkorpus (Anforderung AK-38). */
     static final List<String> NEGATIV_KATEGORIEN = List.of("DATEINAMEN", "BEZEICHNER", "VERSION_DATUM", "NUMMERN",
@@ -216,7 +216,11 @@ final class ServerPruefstand {
                     continue;
                 }
             }
-            int kettenEnde = text.charAt(ende - 1) == '.' ? ende - 1 : ende;
+            // Nachtrag zu T-4: alle abschliessenden Punkte werden abgezogen, kein Bindestrich (alt: ein Punkt)
+            int kettenEnde = ende;
+            while (kettenEnde > start && text.charAt(kettenEnde - 1) == '.') {
+                kettenEnde--;
+            }
             if (istFqdnKette(text.substring(start, kettenEnde))) {
                 bereiche.add(new int[] {start, kettenEnde});
             }

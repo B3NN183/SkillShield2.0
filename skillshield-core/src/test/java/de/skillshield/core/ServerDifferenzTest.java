@@ -14,6 +14,7 @@ import de.skillshield.core.recognizer.ServerStand;
 import de.skillshield.core.recognizer.TextScanner;
 import de.skillshield.core.recognizer.TextScannerStandServer;
 import de.skillshield.core.recognizer.server.Ipv6Recognizer;
+import de.skillshield.core.recognizer.server.ServerRecognizer;
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.LinkedHashMap;
@@ -225,11 +226,16 @@ class ServerDifferenzTest {
     }
 
     /**
-     * Die Kandidaten der neuen Erkenner dieses Features (Stand T-3: IPv6; T-4 bis T-6 ergaenzen den
-     * {@code ServerRecognizer}). Die Abdeckungspruefung verlangt: Abdeckung neu = Abdeckung alt vereinigt mit diesen
-     * Kandidaten.
+     * Die Kandidaten der neuen Erkenner dieses Features (Stand T-4: IPv6 und der {@code ServerRecognizer} mit der
+     * FQDN-Regel; T-5 und T-6 erweitern den {@code ServerRecognizer}). Die Abdeckungspruefung verlangt: Abdeckung
+     * neu = Abdeckung alt vereinigt mit diesen Kandidaten. Die Listen beider Erkenner werden aneinandergehaengt (die
+     * Abdeckung ist eine Vereinigung, Ueberlappungen zwischen den Erkennern sind dafuer ohne Belang).
      */
-    private static final Function<String, List<Finding>> KANDIDATEN = new Ipv6Recognizer()::detect;
+    private static final Function<String, List<Finding>> KANDIDATEN = text -> {
+        List<Finding> kandidaten = new ArrayList<>(new Ipv6Recognizer().detect(text));
+        kandidaten.addAll(new ServerRecognizer().detect(text));
+        return kandidaten;
+    };
 
     /** Misst eine Menge mit einem Profil: {@code ProfilScanner(standard(), P)} gegen "alt mit Profil". */
     private static Messung messeMitProfil(String name, String profilDatei) {
@@ -265,11 +271,15 @@ class ServerDifferenzTest {
 
     static {
         // Istwerte T-3: Zahl der IPv6-Funde (ohne Profil, Profil A, Profil B) und entfallene Profil-Funde (A, B)
+        // Istwerte T-4: dazu die FQDN-Funde. Positivkorpus: 28 IPv6 + 48 FQDN der Kategorie FQDN + 2 FQDN-Funde in
+        // den Faellen ORACLE-07 (Dienst ABRPROD mit Suffix) und ODBC-03 (Host mit Suffix), die T-5 und T-6 durch
+        // den Vorrang Oracle/ODBC vor FQDN (Plan 1.8) ersetzen; mit Profil B entfallen 21 Profil-Funde
+        // (dbsrv-ora01 u. a., ganz im FQDN-Fund); FQDN-Generator: 24 423 Funde in 20 000 Texten.
         eintragen(SERVER_NEGATIVKORPUS, 0, 0, 0, 0, 0);
-        eintragen(SERVER_POSITIVKORPUS, 28, 28, 28, 0, 0);
+        eintragen(SERVER_POSITIVKORPUS, 78, 78, 78, 0, 21);
         eintragen(SERVER_GRENZFAELLE, 0, 0, 0, 0, 0);
         eintragen(SERVER_GEN_NEGATIV, 0, 0, 0, 0, 0);
-        eintragen(SERVER_GEN_FQDN, 0, 0, 0, 0, 0);
+        eintragen(SERVER_GEN_FQDN, 24423, 24423, 24423, 0, 0);
         eintragen(SERVER_GEN_VERBINDUNG, 0, 0, 0, 0, 0);
         eintragen(SERVER_GEN_IPV6, 24565, 24565, 24565, 0, 0);
         eintragen(SERVER_GEN_VERLETZEND, 0, 0, 0, 0, 0);
@@ -517,8 +527,11 @@ class ServerDifferenzTest {
         // Umgestellt durch server-hosts-erkennung T-3: alte Erwartung: standard() = ALT (T-1, noch kein neuer
         // Erkenner); neue Erwartung: standard() = ALT plus Ipv6Recognizer an Index 10 (T-4: plus ServerRecognizer).
         assertEquals(altKlassen, standardKlassen.subList(0, 10), "die ersten zehn Erkenner sind die von ALT");
-        assertEquals(List.of("de.skillshield.core.recognizer.server.Ipv6Recognizer"),
-                standardKlassen.subList(10, standardKlassen.size()), "T-3: dahinter der IPv6-Erkenner");
+        // Umgestellt durch server-hosts-erkennung T-4: alte Erwartung: dahinter nur der Ipv6Recognizer (Index 10);
+        // neue Erwartung: dahinter Ipv6Recognizer (10) und ServerRecognizer (11).
+        assertEquals(List.of("de.skillshield.core.recognizer.server.Ipv6Recognizer",
+                "de.skillshield.core.recognizer.server.ServerRecognizer"),
+                standardKlassen.subList(10, standardKlassen.size()), "T-4: dahinter IPv6- und Server-Erkenner");
     }
 
     // ------------------------------------------------------------------ ServerStand

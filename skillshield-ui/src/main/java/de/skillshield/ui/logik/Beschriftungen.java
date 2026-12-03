@@ -4,6 +4,7 @@ import de.skillshield.core.model.ConfidenceLevel;
 import de.skillshield.core.model.Finding;
 import de.skillshield.core.model.FindingType;
 import de.skillshield.core.recognizer.geheimnis.GeheimnisTypen;
+import de.skillshield.core.recognizer.server.ServerTypen;
 import java.util.Map;
 
 /** Deutsche Klartext-Beschriftung von Typ und Stufe (D-13); nie nur über Farbe. */
@@ -20,7 +21,9 @@ public final class Beschriftungen {
             Map.entry(FindingType.BSNR.name(), "BSNR"),
             Map.entry(FindingType.TEXT.name(), "Manuell"),
             Map.entry(GeheimnisTypen.PASSWORT.name(), "Passwort"),
-            Map.entry(GeheimnisTypen.TOKEN.name(), "Token oder Schl" + (char) 0xFC + "ssel"));
+            Map.entry(GeheimnisTypen.TOKEN.name(), "Token oder Schl" + (char) 0xFC + "ssel"),
+            Map.entry(ServerTypen.HOST.name(), "Server"),
+            Map.entry(ServerTypen.DBDIENST.name(), "Datenbankdienst"));
 
     private Beschriftungen() {
     }

@@ -15,6 +15,7 @@ import de.skillshield.core.recognizer.kv.IkRecognizer;
 import de.skillshield.core.recognizer.kv.KvnrRecognizer;
 import de.skillshield.core.recognizer.kv.LanrRecognizer;
 import de.skillshield.core.recognizer.server.Ipv6Recognizer;
+import de.skillshield.core.recognizer.server.ServerRecognizer;
 import de.skillshield.core.recognizer.server.ServerTypen;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -163,10 +164,11 @@ public final class TextScanner {
 
     /**
      * Scanner mit den Standard-Erkennern in dieser Reihenfolge: E-Mail, IPv4, URL, Pfad, LANR, IK, KVNR, BSNR,
-     * Passwort, Token, IPv6. Die Liste ist ueber {@link #recognizers()} lesbar. Die acht bisherigen Erkenner stehen
-     * unveraendert an den Indizes 0 bis 7, der {@link PasswortRecognizer} (Plan geheimnisse-erkennung, T-4) an
+     * Passwort, Token, IPv6, Server. Die Liste ist ueber {@link #recognizers()} lesbar. Die acht bisherigen Erkenner
+     * stehen unveraendert an den Indizes 0 bis 7, der {@link PasswortRecognizer} (Plan geheimnisse-erkennung, T-4) an
      * Index 8, der {@link TokenRecognizer} (T-6) an Index 9, der {@link Ipv6Recognizer} (Plan
-     * server-hosts-erkennung, T-3) an Index 10. Bei Konflikten entscheidet allein der
+     * server-hosts-erkennung, T-3) an Index 10, der {@link ServerRecognizer} (T-4) an Index 11. Bei Konflikten
+     * entscheidet allein der
      * {@link ConflictResolver} (nicht die Reihenfolge). Typen mit gleichem Bereich: hoehere Konfidenz gewinnt, bei
      * Gleichstand der Typname (BSNR vor IK vor KVNR vor LANR); Plan kvnr-bsnr-erkennung, Kapitel 2. Kandidaten der
      * Geheimnistypen ordnet die Lueckenregel ein (Klassenbeschreibung): sie veraendern keinen Fund der uebrigen
@@ -176,7 +178,7 @@ public final class TextScanner {
         return new TextScanner(List.of(new EmailRecognizer(), new Ipv4Recognizer(), new UrlRecognizer(),
                 new PathRecognizer(), new LanrRecognizer(), new IkRecognizer(),
                 new KvnrRecognizer(), new BsnrRecognizer(), new PasswortRecognizer(), new TokenRecognizer(),
-                new Ipv6Recognizer()));
+                new Ipv6Recognizer(), new ServerRecognizer()));
     }
 
     /**
