@@ -875,3 +875,37 @@ das Oracle-Ziel ohne Passwort (P-4) und `wiki.kvbsp.de` als einzige `.de`-Domän
    Klassen-Javadoc von `FqdnGrenzenTest` um G-13a ergänzen; G-13a um `app01.kvbsp.local...x` (Auslassung direkt vor
    Buchstabe, kein Fund) erweitern. Möglicher späterer Ausbau nur auf Wunsch des Nutzers: `…local-Wort` mit
    abgetrenntem Suffix als Fund (mit dem eingefrorenen Negativsatz verträglich, Fehlalarmquote vorher messen).
+
+## Nachtrag der Hauptsitzung zu T-5 (04.12.2026)
+
+1. **[Überholt durch Punkt 6 – gilt nur noch für die IPv6-Klammerform]** **Host nicht lesbar, Dienst trotzdem
+   lesen (Plan 1.4 bestätigt):** Ist der Host ein Platzhalter (`<host>`,
+   `${DB_HOST}`, `%DB_HOST%` o. ä.) oder eine IPv6 in eckigen Klammern (`[2001:db8::12]`), wird nur der Host verworfen;
+   der Dienst hinter `:Port/` bzw. `:Port:` wird weiter nach D-8 gelesen. Der eckige Klammerausdruck wird mit fester
+   Höchstlänge (≤ 47 Zeichen bis `]`) übersprungen; die IPv6 darin bleibt Sache des `Ipv6Recognizer`. Ein Platzhalter
+   wird als „kein Hostzeichen bis zum `:` des Ports“ übersprungen, ebenfalls mit fester Höchstlänge (≤ 64 Zeichen).
+   AK-16 bleibt: Sind Host **und** Dienst Platzhalter, gibt es keinen Fund. Die bisherige Grenze in G-14 (Platzhalter
+   als Host verhindert den Dienst-Fund) entfällt; Test entsprechend umkehren.
+2. **Neue bekannte Grenze G-18 (Passwort in Anführungszeichen mit `@` oder `/`):** `scott/"a@b"@host:1521/x` – die
+   Oracle-Regel liest das Ziel nicht; Host und Dienst bleiben im Klartext, das Passwort schützt die Geheimnis-
+   Erkennung. Dokumentiert in Anforderung (G-Liste), Javadoc `OracleRegel` und als `bekannteGrenze_g18_…`.
+3. **Abschließende Punkte hinter dem Dienst:** Wie bei FQDN (Nachtrag zu T-4) werden alle abschließenden Punkte
+   abgezogen, nicht nur einer. Angenommen.
+4. **AK-51 Punkt 3:** `export.log`/`batch.log` stehen im Referenz-Ticket nur innerhalb von Pfaden (Bestandsfund
+   PFAD). Der Test weist das aus; der Wortlaut von AK-51 Punkt 3 gilt damit als erfüllt durch „liegt im Bestandsfund“.
+5. **Bestehende Lücke aus `geheimnisse-erkennung` (kein Teil dieses Features, von security gemeldet):** Das
+   Oracle-Passwort bleibt im Klartext bei `sqlplus` mit drei oder mehr Optionen und bei einer ganz in Anführungszeichen
+   gesetzten Verbindungsangabe (`expdp -x "system/<pw>@…"`). Gleich im alten und neuen Stand. Wird dem Nutzer gemeldet;
+   Behebung nur auf seinen Wunsch.
+6. **Korrektur zu Punkt 1 (04.12.2026, nach Meldung des engineers):** Das Lesen des Dienstes hinter einem
+   Platzhalter-Host trifft den eingefrorenen Negativsatz `Die Vorlage jdbc:oracle:thin:@%DB_HOST%:1521/x ist ein
+   Platzhalter.` (VERBINDUNG, AK-16) und würde bei `${DB_SERVICE}` Fehlalarme erzeugen. Nach Kap. 6.3 ändert sich die
+   Regel, nicht der Korpus. Entscheidung (kleiner, fehlalarmärmer): **Platzhalter-Host bleibt wie bisher** – kein
+   Fund für Host und Dienst (G-14 unverändert; Vorlagen enthalten meist keine echten Daten). **Nur die IPv6 in eckigen
+   Klammern** (`@[2001:db8::12]:1521/DIENST`, auch nach `Benutzer/Passwort@`) wird als Host-Form übersprungen
+   (≤ 47 Zeichen bis `]`), und der Dienst wird nach D-8 gelesen. Die IPv6 selbst bleibt Fund des `Ipv6Recognizer`.
+7. **Abgenommen im 2. Durchlauf** (reviewer, security, qa PASS; 04.12.2026). Referenz-Ticket ohne Profil: 9 Funde,
+   Zeile `jdbc:oracle:thin:@[[HOST_6]]:1521/[[DBDIENST_7]]`. Für T-6 mitzuerledigen (security, niedrig): Assertions,
+   die ganze Fundlisten vergleichen und bei Fehlschlag Passwortwerte zeigen würden – `OracleGrenzenTest.java:90`,
+   `OracleRegelTest.java:302, 472, 481` – auf Typ/Bereich/Quelle umstellen. Javadoc `OracleRegel` (Z. 67–68, 92, 272):
+   „höchstens 46 Zeichen zwischen den Klammern“ statt „47 Zeichen bis `]`“.

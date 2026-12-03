@@ -7,6 +7,7 @@ import de.skillshield.core.model.Finding;
 import de.skillshield.core.model.FindingType;
 import de.skillshield.core.pseudonymize.PseudonymizationResult;
 import de.skillshield.core.pseudonymize.Pseudonymizer;
+import de.skillshield.core.recognizer.ServerStand;
 import de.skillshield.core.recognizer.TextScanner;
 import java.util.ArrayList;
 import java.util.List;
@@ -274,13 +275,18 @@ class ProfilVorabMessungTest {
         String erwartet = "EMAIL[77,106)0.95:email PFAD[291,334)0.95:pfad-unc IP[419,429)0.85:ipv4 "
                 + "PFAD[443,475)0.95:pfad-laufwerk PFAD[480,504)0.9:pfad-unix "
                 + "PASSWORT[673,684)0.95:passwort-kontext URL[691,744)0.95:url";
-        assertEquals(erwartet, beschreibe(TextScanner.standard().scan(ticket())));
+        // Umgestellt durch server-hosts-erkennung T-5: alt: Funde von standard(); neu: ohne die Funde der sechs
+        // Quellen des Features (HOST und DBDIENST der Verbindungszeile), Erwartung unveraendert (Plan 6.4).
+        assertEquals(erwartet, beschreibe(ServerStand.ohneServerFunde(TextScanner.standard().scan(ticket()))));
     }
 
     @Test
     void messung_referenzTicket_lageDerProfilWoerter() {
         String ticket = ticket();
-        List<Finding> funde = TextScanner.standard().scan(ticket);
+        // Umgestellt durch server-hosts-erkennung T-5: alt: Funde von standard(); neu: ohne die Funde der sechs
+        // Quellen des Features; sonst stuende dbsrv-ora01#1[553,564) als VOLL (liegt im Fund jdbc-host). Die
+        // Erwartung (Stand "heute") bleibt unveraendert (Plan 6.4).
+        List<Finding> funde = ServerStand.ohneServerFunde(TextScanner.standard().scan(ticket));
         List<String> stellen = new ArrayList<>();
         String[][] woerter = {
             {"ArvisPro", "0"}, {"ArvisPro", "1"}, {"ABR_Sachbearbeitung_RW", "0"}, {"GG-ABR-Export-Lesen", "0"},

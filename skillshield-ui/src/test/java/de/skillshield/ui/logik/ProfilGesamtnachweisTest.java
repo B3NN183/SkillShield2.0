@@ -33,16 +33,25 @@ import org.junit.jupiter.api.io.TempDir;
  */
 class ProfilGesamtnachweisTest {
 
-    /** Die sieben Funde von heute im Referenz-Ticket (Siegel in {@code ProfilStandSiegelTest}). */
+    /**
+     * Die Funde ohne Profil im Referenz-Ticket (Siegel der sieben Bestandsfunde in {@code ProfilStandSiegelTest}).
+     * Umgestellt durch server-hosts-erkennung T-5: alt: sieben Funde (ohne HOST[553,576) und DBDIENST[582,589)); neu:
+     * neun Funde, dazu HOST und DBDIENST der Verbindungszeile (Quellen jdbc-host und jdbc-dienst, AK-51); die sieben
+     * Bestandsfunde sind unveraendert.
+     */
     private static final List<String> HEUTE = List.of("EMAIL[77,106)0.95:email", "PFAD[291,334)0.95:pfad-unc",
             "IP[419,429)0.85:ipv4", "PFAD[443,475)0.95:pfad-laufwerk", "PFAD[480,504)0.9:pfad-unix",
+            "HOST[553,576)0.95:jdbc-host", "DBDIENST[582,589)0.95:jdbc-dienst",
             "PASSWORT[673,684)0.95:passwort-kontext", "URL[691,744)0.95:url");
 
-    /** Die elf Profil-Funde mit Profil B (AK-58 Punkt 3). */
+    /**
+     * Die zehn Profil-Funde mit Profil B (AK-58 Punkt 3). Umgestellt durch server-hosts-erkennung T-5: alt: elf,
+     * darunter HOST[553,564); neu: zehn, dieser Fund entfaellt (liegt ganz im Fund jdbc-host, AK-32).
+     */
     private static final List<String> PROFIL_FUNDE_B = List.of("ROLLE[170,192)0.8:profil-muster",
             "GRUPPE[204,223)0.95:profil-praefix", "PROGRAMM[261,269)0.95:profil-wort",
             "KONTO[389,403)0.95:profil-praefix", "HOST[408,417)0.8:profil-praefix",
-            "HOST[509,520)0.8:profil-praefix", "HOST[553,564)0.8:profil-praefix", "SCHEMA[598,607)0.8:profil-wort",
+            "HOST[509,520)0.8:profil-praefix", "SCHEMA[598,607)0.8:profil-wort",
             "TABELLE[617,631)0.8:profil-muster", "KONTO[657,671)0.95:profil-praefix",
             "GRUPPE[761,784)0.95:profil-praefix");
 
@@ -125,8 +134,10 @@ class ProfilGesamtnachweisTest {
 
         List<String> funde = scan(s, ticket());
 
-        assertEquals(8, funde.size(), "sieben Funde von heute plus einer");
-        assertTrue(funde.containsAll(HEUTE), "alle sieben Funde von heute unveraendert");
+        // Umgestellt durch server-hosts-erkennung T-5: alt: 8 Funde (sieben plus PROGRAMM); neu: 10 (neun ohne Profil
+        // plus PROGRAMM).
+        assertEquals(10, funde.size(), "neun Funde ohne Profil plus einer");
+        assertTrue(funde.containsAll(HEUTE), "alle neun Funde ohne Profil unveraendert");
         assertEquals(List.of("PROGRAMM[261,269)0.95:profil-wort"), profilFunde(funde));
         assertTrue(s.textFuerKi().contains("von [[PROGRAMM_2]] kann"), "Platzhalter im Ticket");
         assertFalse(s.textFuerKi().contains("ArvisPro"), "kein Klartext des Programmnamens");
@@ -155,9 +166,11 @@ class ProfilGesamtnachweisTest {
 
         List<String> funde = scan(s, ticket());
 
-        assertEquals(18, funde.size(), "achtzehn Funde");
-        assertTrue(funde.containsAll(HEUTE), "alle sieben Funde von heute unveraendert");
-        assertEquals(PROFIL_FUNDE_B, profilFunde(funde), "genau die elf Profil-Funde");
+        // Umgestellt durch server-hosts-erkennung T-5: alt: 18 Funde (sieben plus elf Profil-Funde); neu: 19 (neun
+        // ohne Profil plus zehn Profil-Funde).
+        assertEquals(19, funde.size(), "neunzehn Funde");
+        assertTrue(funde.containsAll(HEUTE), "alle neun Funde ohne Profil unveraendert");
+        assertEquals(PROFIL_FUNDE_B, profilFunde(funde), "genau die zehn Profil-Funde");
         assertTrue(roundtripGleich(s, ticket()), "Roundtrip mit Profil B");
     }
 
@@ -216,7 +229,8 @@ class ProfilGesamtnachweisTest {
         Sitzung s = sitzung(profil);
         Files.delete(ordner.resolve(ProfilDatei.DATEINAME));
 
-        assertEquals(8, scan(s, ticket()).size(), "die Sitzung behaelt das beim Start geladene Profil");
+        // Umgestellt durch server-hosts-erkennung T-5: alt: 8 Funde; neu: 10 (dazu HOST und DBDIENST).
+        assertEquals(10, scan(s, ticket()).size(), "die Sitzung behaelt das beim Start geladene Profil");
         assertEquals(ProfilZustand.Art.KEIN_PROFIL, ProfilDatei.laden(ordner).art(), "ein Neustart sieht es");
     }
 

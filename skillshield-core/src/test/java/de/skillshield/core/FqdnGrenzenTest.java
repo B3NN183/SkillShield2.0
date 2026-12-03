@@ -14,7 +14,10 @@ import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 
 /**
- * Bekannte Grenzen der FQDN-Regel (Plan server-hosts-erkennung, T-4; Anforderung G-1 bis G-4, G-12; Plan Kapitel 10):
+ * Bekannte Grenzen der FQDN-Regel (Plan server-hosts-erkennung, T-4; Anforderung G-1 bis G-4, G-12, G-13a; Plan
+ * Kapitel 10; G-13a: Bindestrich direkt hinter dem Suffix, {@code app01.kvbsp.local-} und
+ * {@code app01.kvbsp.local-Dienst} sind kein Fund, abschliessende Punkte werden abgezogen, steht danach direkt ein
+ * Buchstabe ({@code app01.kvbsp.local...x}), ist es kein Fund):
  * je Grenze ein Test {@code bekannteGrenze...}. Die Tests halten das heutige Verhalten fest, damit eine spaetere
  * Aenderung auffaellt; sie sind keine Zusage, dass die Grenze bestehen bleibt. G-5 steht in {@code ServerProfilTest}
  * (Profil-Fund und FQDN), G-3 mit Profil B ebenfalls dort, G-11 in {@code BeschriftungenTest} (ui). Alle Namen sind

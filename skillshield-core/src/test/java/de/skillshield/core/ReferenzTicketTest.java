@@ -10,6 +10,7 @@ import de.skillshield.core.model.Finding;
 import de.skillshield.core.model.FindingType;
 import de.skillshield.core.pseudonymize.PseudonymizationResult;
 import de.skillshield.core.pseudonymize.Pseudonymizer;
+import de.skillshield.core.recognizer.ServerStand;
 import de.skillshield.core.recognizer.TextScanner;
 import de.skillshield.core.recognizer.TextScannerStandGeheimnis;
 import de.skillshield.core.recognizer.geheimnis.GeheimnisTypen;
@@ -243,7 +244,11 @@ class ReferenzTicketTest {
     @Test
     void neu_genauEinNeuerFundUeberDasPasswort_dieSechsFundeHeuteSindFeldgleich() {
         String text = ticket();
-        List<Finding> neu = TextScanner.standard().scan(text);
+        // Umgestellt durch server-hosts-erkennung T-5: alt: standard() liefert sieben Funde (sechs von heute und das
+        // Passwort); neu: standard() liefert neun Funde, dazu HOST und DBDIENST der Verbindungszeile (Quellen
+        // jdbc-host und jdbc-dienst). Der Test prueft weiter exakt den alten Teil (ohne die Funde dieses Features);
+        // die zwei neuen Funde prueft ServerReferenzTicketTest.
+        List<Finding> neu = ServerStand.ohneServerFunde(TextScanner.standard().scan(text));
         assertEquals(7, neu.size(), "sechs Funde heute und ein neuer");
         assertEquals(neuErwartet(text), neu);
         for (Finding f : TextScannerStandGeheimnis.ALT.scan(text)) {
@@ -270,7 +275,10 @@ class ReferenzTicketTest {
     @Test
     void neu_pseudonymisiertOhnePasswort_stichwoerterStehen_roundtripZeichengleich() {
         String text = ticket();
-        List<Finding> funde = TextScanner.standard().scan(text);
+        // Umgestellt durch server-hosts-erkennung T-5: alt: Funde von standard() (sieben); neu: dieselben Funde ohne
+        // die zwei neuen der Verbindungszeile (sonst waeren die Platzhalternummern 6 und 7 nicht mehr die des
+        // Passworts und der URL); die Platzhalter der neuen Funde prueft ServerReferenzTicketTest.
+        List<Finding> funde = ServerStand.ohneServerFunde(TextScanner.standard().scan(text));
         PseudonymizationResult p = new Pseudonymizer().pseudonymize(text, funde);
         String ersetzt = p.text();
         assertFalse(ersetzt.contains(P1), "Passwort steht im Klartext");
@@ -293,7 +301,10 @@ class ReferenzTicketTest {
     @Test
     void neu_alleFundeDesAltStandsBleibenUnveraendert_dieNichtFundeStehenWeiterFrei() {
         String text = ticket();
-        List<Finding> funde = TextScanner.standard().scan(text);
+        // Umgestellt durch server-hosts-erkennung T-5: alt: Funde von standard(); neu: dieselben Funde ohne HOST und
+        // DBDIENST der Verbindungszeile; die Zeile "jdbc:oracle:thin:@..." gilt in diesem Test weiter als Nicht-Fund
+        // des alten Stands (die neuen Funde dort prueft ServerReferenzTicketTest).
+        List<Finding> funde = ServerStand.ohneServerFunde(TextScanner.standard().scan(text));
         List<String> abgedeckt = new ArrayList<>();
         List<String> woerter = List.of("Ticket #48213", "Thomas Kr" + (char) 0xFC + "ger", "KVBSP\\tkrueger",
                 "ABR_Sachbearbeitung_RW", "GG-ABR-Export-Lesen", "GG-ABR-Export-Schreiben", "Version 4.2",

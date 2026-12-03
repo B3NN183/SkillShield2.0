@@ -421,7 +421,10 @@ class ProfilFehlalarmTest {
                 frei++;
             }
         }
-        assertEquals(11, frei, "Zahl der Profil-Funde ausserhalb eingebauter Funde");
+        // Umgestellt durch server-hosts-erkennung T-5: alt: 11; neu: 10. dbsrv-ora01[553,564) in der
+        // Verbindungszeile liegt jetzt ganz im eingebauten Fund HOST[553,576) (jdbc-host, Vorrang vor dem Profil,
+        // AK-32); die uebrigen zehn Profil-Funde sind unveraendert.
+        assertEquals(10, frei, "Zahl der Profil-Funde ausserhalb eingebauter Funde");
     }
 
     // ------------------------------------------------------------------ Grenzlast-Eingaben (AK-55)

@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import de.skillshield.core.model.Finding;
 import de.skillshield.core.model.FindingType;
 import de.skillshield.core.recognizer.Recognizer;
+import de.skillshield.core.recognizer.ServerStand;
 import de.skillshield.core.recognizer.TextScanner;
 import de.skillshield.core.recognizer.TextScannerStandGeheimnis;
 import de.skillshield.core.recognizer.geheimnis.GeheimnisTypen;
@@ -139,7 +140,11 @@ class GeheimnisDifferenzTest {
         List<Recognizer> zusatzErkenner = zusatzErkenner(alt, neu);
         for (int i = 0; i < texte.size(); i++) {
             List<Finding> a = alt.scan(texte.get(i));
-            List<Finding> n = neu.scan(texte.get(i));
+            // Umgestellt durch server-hosts-erkennung T-5: alt: neu = alle Funde von standard(); neu: neu = die Funde
+            // von standard() ohne die der sechs Quellen des Features server-hosts-erkennung (Plan 6.4, 6.6); Regel 2
+            // ("jeder weitere Fund ist PASSWORT oder TOKEN") und Regel 3 gelten unveraendert fuer den Rest. Die Funde
+            // des Features prueft ServerDifferenzTest.
+            List<Finding> n = ServerStand.ohneServerFunde(neu.scan(texte.get(i)));
             funde += a.size();
             List<Finding> weitere = new ArrayList<>();
             for (Finding f : a) {

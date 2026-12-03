@@ -9,6 +9,7 @@ import de.skillshield.core.model.FindingType;
 import de.skillshield.core.profil.ProfilLeser;
 import de.skillshield.core.recognizer.ProfilScanner;
 import de.skillshield.core.recognizer.Recognizer;
+import de.skillshield.core.recognizer.ServerStand;
 import de.skillshield.core.recognizer.TextScanner;
 import java.util.ArrayList;
 import java.util.BitSet;
@@ -78,13 +79,17 @@ class ProfilDifferenzTest {
         // Die Geheimnis-Mengen enthalten Konten mit dem Praefix svc_ und Hosts mit srv-/dbsrv-: Profil B ersetzt sie
         // (KONTO und HOST, Quelle profil-praefix); in den 15 Bestandsmengen gibt es keinen zusaetzlichen Fund.
         m.put(ProfilStandSiegelTest.NEGATIVKORPUS, 10);
-        m.put(ProfilStandSiegelTest.POSITIVKORPUS, 13);
+        // Umgestellt durch server-hosts-erkennung T-5: alt 13; neu 12, der Profil-Fund HOST (dbsrv-ora01) im
+        // Oracle-Ziel des Eintrags 172 entfaellt, weil er ganz im Fund jdbc-host liegt (AK-32).
+        m.put(ProfilStandSiegelTest.POSITIVKORPUS, 12);
         m.put(ProfilStandSiegelTest.NEGATIV_GENERATOR, 29235);
         m.put(ProfilStandSiegelTest.POSITIV_GENERATOR, 20070);
         m.put(ProfilStandSiegelTest.VERLETZEND_GENERATOR, 19819);
         m.put(ProfilStandSiegelTest.MISCHMENGE, 4480);
-        // Referenz-Ticket: genau die elf Profil-Funde aus AK-58 Punkt 3
-        m.put(ProfilStandSiegelTest.REFERENZ_TICKET, 11);
+        // Referenz-Ticket: genau die elf Profil-Funde aus AK-58 Punkt 3.
+        // Umgestellt durch server-hosts-erkennung T-5: alt 11; neu 10, der Profil-Fund dbsrv-ora01 in der
+        // Verbindungszeile (HOST[553,564)) entfaellt zugunsten des Funds jdbc-host ueber den ganzen FQDN (AK-32).
+        m.put(ProfilStandSiegelTest.REFERENZ_TICKET, 10);
         m.put(PROFIL_NEGATIVKORPUS, 0);
         // Die Faelle des Profil-Positivkorpus enthalten die Woerter der Profile absichtlich (69 Stellen mit Profil B)
         m.put(PROFIL_POSITIVKORPUS, 69);
@@ -197,8 +202,11 @@ class ProfilDifferenzTest {
         Messung m = vergleiche(name, texteDerMenge(name), TextScanner.standard()::scan, neu::scan, erkenner::detect);
         String siegel = ProfilStandSiegelTest.SIEGEL.get(name);
         if (siegel != null) {
-            String ohneSiegel = siegel.substring(0, siegel.indexOf("|siegel="));
-            assertEquals(ohneSiegel, "texte=" + m.texte() + "|funde=" + m.funde(), name + ": Zahlen gegen das Siegel");
+            // Umgestellt durch server-hosts-erkennung T-5: alt: Texte und Funde von standard() gegen das Siegel;
+            // neu: standard() ohne die Funde der sechs Quellen des Features gegen dasselbe, unveraenderte Siegel
+            // (Plan 6.6). Der Vergleich alt gegen neu (m) bleibt mit standard() einschliesslich dieser Funde.
+            assertEquals(List.of(), ProfilStandSiegelTest.abweichungen(List.of(name),
+                    ServerStand.ohneServerFunde(TextScanner.standard()::scan)), name + ": Siegel");
         }
         return m;
     }
@@ -294,13 +302,17 @@ class ProfilDifferenzTest {
 
     @Test
     void ohneProfil_standardLiefertAlle22Siegel() {
-        assertEquals(List.of(), ProfilStandSiegelTest.abweichungen(TextScanner.standard()::scan));
+        // Umgestellt durch server-hosts-erkennung T-5: Scanfunktion ohne die Funde der sechs Quellen (Plan 6.6),
+        // Siegelwerte unveraendert.
+        assertEquals(List.of(), ProfilStandSiegelTest.abweichungen(
+                ServerStand.ohneServerFunde(TextScanner.standard()::scan)));
     }
 
     @Test
     void ohneProfil_profilScannerOhneKandidatenLiefertAlle22Siegel() {
         ProfilScanner leer = new ProfilScanner(TextScanner.standard(), text -> List.of());
-        assertEquals(List.of(), ProfilStandSiegelTest.abweichungen(leer::scan));
+        // Umgestellt durch server-hosts-erkennung T-5: wie oben, Scanfunktion ohne die Funde der sechs Quellen.
+        assertEquals(List.of(), ProfilStandSiegelTest.abweichungen(ServerStand.ohneServerFunde(leer::scan)));
     }
 
     // ------------------------------------------------------------------ Gegenproben

@@ -468,8 +468,16 @@ class FqdnRegelTest {
             List<Finding> funde = ERKENNER.detect(text);
             for (int i = 0; i < funde.size(); i++) {
                 Finding f = funde.get(i);
-                assertEquals("fqdn", f.source());
-                assertEquals(ServerTypen.HOST, f.type());
+                // Umgestellt durch server-hosts-erkennung T-5: alt: jeder Fund des ServerRecognizer hat die Quelle fqdn
+                // und den Typ HOST; neu: der Erkenner liefert auch die Oracle-Funde (jdbc-host: HOST, jdbc-dienst:
+                // DBDIENST); die Sortierung und Ueberlappungsfreiheit unten gelten fuer alle, die FQDN-Quelle bleibt
+                // exakt wie bisher.
+                if ("jdbc-dienst".equals(f.source())) {
+                    assertEquals(ServerTypen.DBDIENST, f.type());
+                } else {
+                    assertTrue("fqdn".equals(f.source()) || "jdbc-host".equals(f.source()), "Quelle");
+                    assertEquals(ServerTypen.HOST, f.type());
+                }
                 assertTrue(text.substring(f.start(), f.end()).equals(f.originalValue()), "Teilstring-Invariante");
                 if (i > 0) {
                     assertTrue(funde.get(i - 1).end() <= f.start(), "Ueberlappung oder Reihenfolge");

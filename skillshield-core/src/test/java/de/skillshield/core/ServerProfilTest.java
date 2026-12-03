@@ -179,6 +179,53 @@ class ServerProfilTest {
         assertTrue(("Der Rechner [[HOST_1]] heisst kurz " + KURZ + ".").equals(ohne.text()), "ohne Profil");
     }
 
+    // ------------------------------------------------------------------ T-5: Oracle-Ziel (AK-31, AK-32, AK-33)
+
+    private static final String THIN = "jdbc:oracle:thin:" + SynthetischeServer.AT;
+    private static final String DIENST = SynthetischeServer.DIENST;
+
+    @Test
+    void ak31_gleicheZeichenfolgeImFreienSatzUndImOracleZiel_gleicherPlatzhalter() {
+        String name = "srv-app07.kvbsp.local";
+        String text = "Auf " + name + " laeuft " + THIN + name + ":1521/" + DIENST + ".";
+        List<Finding> funde = mitProfilB(text);
+        assertEquals(List.of("HOST:" + name.length() + ":fqdn", "HOST:" + name.length() + ":jdbc-host",
+                "DBDIENST:" + DIENST.length() + ":jdbc-dienst"), quellen(funde));
+        PseudonymizationResult p = new Pseudonymizer().pseudonymize(text, funde);
+        assertTrue(("Auf [[HOST_1]] laeuft jdbc:oracle:thin:@[[HOST_1]]:1521/[[DBDIENST_2]].").equals(p.text()),
+                "gleicher Wert und Typ, gleicher Platzhalter, gleich welcher Quelle");
+    }
+
+    @Test
+    void ak32_vorrangVorProfil_oracleZielMitProfilB_genauDieFundeAusAk11_keinProfilFundMitRest() {
+        String text = THIN + FQDN + ":1521/" + DIENST;
+        List<Finding> funde = mitProfilB(text);
+        assertEquals(List.of("HOST:" + FQDN.length() + ":jdbc-host", "DBDIENST:" + DIENST.length() + ":jdbc-dienst"),
+                quellen(funde));
+        assertEquals(ohneProfil(text), funde, "dieselben Funde wie ohne Profil");
+        PseudonymizationResult p = new Pseudonymizer().pseudonymize(text, funde);
+        assertTrue("jdbc:oracle:thin:@[[HOST_1]]:1521/[[DBDIENST_2]]".equals(p.text()), "kein Rest .kvbsp.local");
+    }
+
+    @Test
+    void ak32_profilFundOhneUeberlappungBleibtUnveraendert_dbservKurznameImOracleZielOhneSuffixIstEinOracleFund() {
+        // ohne Suffix steht der Kurzname ganz im Fund jdbc-host (gleicher Bereich): der Profil-Fund entfaellt
+        String text = THIN + KURZ + ":1521/" + DIENST + " und " + KURZ + ".";
+        List<Finding> funde = mitProfilB(text);
+        assertEquals(List.of("HOST:" + KURZ.length() + ":jdbc-host", "DBDIENST:" + DIENST.length() + ":jdbc-dienst",
+                "HOST:" + KURZ.length() + ":profil-praefix"), quellen(funde));
+    }
+
+    @Test
+    void ak33_mitUndOhneProfilB_derOracleFundIstDerselbe_einAusserEintragAendertNichts() {
+        String text = "Verbindung: " + THIN + FQDN + ":1521/" + DIENST + ", Schema X.";
+        assertEquals(ohneProfil(text), mitProfilB(text), "Typ, Bereich, Konfidenz, Quelle gleich");
+        ProfilZustand mitAusser = profil("[HOST]", "stufe = sicher", "praefix = dbsrv-", "ausser = " + KURZ);
+        assertEquals(ohneProfil(text), mitProfil(mitAusser, text), "ausser aendert keinen Fund des Features");
+        ProfilZustand dienstProfil = profil("[DBDIENST]", "stufe = sicher", "wort = " + DIENST);
+        assertEquals(ohneProfil(text), mitProfil(dienstProfil, text), "ein Profil-Wort ueber den Dienst: Vorrang");
+    }
+
     @Test
     void vorrangVorProfil_profilFundGanzImFqdn_entfaelltOhneRestImKlartext() {
         List<Finding> funde = mitProfilB("Auf " + FQDN + " laeuft der Dienst.");

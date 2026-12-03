@@ -10,6 +10,7 @@ import de.skillshield.core.GeheimnisPositivKorpus.Fall;
 import de.skillshield.core.model.ConfidenceLevel;
 import de.skillshield.core.model.Finding;
 import de.skillshield.core.model.FindingType;
+import de.skillshield.core.recognizer.ServerStand;
 import de.skillshield.core.recognizer.TextScanner;
 import de.skillshield.core.recognizer.TextScannerStandGeheimnis;
 import java.util.ArrayList;
@@ -339,7 +340,11 @@ class GeheimnisPositivKorpusTest {
                 aktiv.add(f);
             }
         }
-        assertEquals(List.of(), abweichungen(STANDARD::scan, aktiv), "Abweichungen in aktiven Kategorien");
+        // Umgestellt durch server-hosts-erkennung T-5: alt: Scanfunktion STANDARD::scan; neu: dieselbe Funktion ohne
+        // die Funde der sechs Quellen des Features (Plan 6.4); betroffen sind ORACLE-01, -05 und -07 (HOST und
+        // DBDIENST im Oracle-Ziel), die erwarteten PASSWORT-Funde sind unveraendert.
+        assertEquals(List.of(), abweichungen(ServerStand.ohneServerFunde(STANDARD::scan), aktiv),
+                "Abweichungen in aktiven Kategorien");
     }
 
     // ------------------------------------------------------------------ Gegenproben des Positivkorpus

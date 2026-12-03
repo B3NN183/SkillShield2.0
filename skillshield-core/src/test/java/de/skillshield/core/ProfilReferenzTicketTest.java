@@ -9,6 +9,7 @@ import de.skillshield.core.profil.ProfilLeser;
 import de.skillshield.core.pseudonymize.PseudonymizationResult;
 import de.skillshield.core.pseudonymize.Pseudonymizer;
 import de.skillshield.core.recognizer.ProfilScanner;
+import de.skillshield.core.recognizer.ServerStand;
 import de.skillshield.core.recognizer.TextScanner;
 import de.skillshield.core.reidentify.Reidentifier;
 import java.util.ArrayList;
@@ -64,9 +65,13 @@ class ProfilReferenzTicketTest {
 
     @Test
     void ohneProfil_fundlisteIstDieVersiegelte_arvisProImSatzBleibtKlartext() {
+        // Umgestellt durch server-hosts-erkennung T-5: alt: Siegel und Fundliste von TextScanner.standard() (sieben
+        // Funde von heute); neu: dieselbe Funktion ohne die Funde der sechs Quellen des Features (Plan 6.6), Siegel
+        // und Erwartung HEUTE unveraendert. standard() liefert im Ticket jetzt neun Funde (dazu HOST und DBDIENST
+        // der Verbindungszeile, Abnahme in ServerReferenzTicketTest).
         assertEquals(List.of(), ProfilStandSiegelTest.abweichungen(List.of(ProfilStandSiegelTest.REFERENZ_TICKET),
-                TextScanner.standard()::scan));
-        List<Finding> funde = TextScanner.standard().scan(ticket());
+                ServerStand.ohneServerFunde(TextScanner.standard()::scan)));
+        List<Finding> funde = ServerStand.ohneServerFunde(TextScanner.standard().scan(ticket()));
         assertEquals(HEUTE, beschreibe(funde), "sieben Funde von heute");
         assertTrue(frei(261, 269, funde), "ArvisPro im Satz bleibt Klartext");
         assertTrue("ArvisPro".equals(ticket().substring(261, 269)), "Wortlaut an der Stelle des Satzes");
@@ -79,7 +84,10 @@ class ProfilReferenzTicketTest {
         String text = ticket();
         List<Finding> alt = TextScanner.standard().scan(text);
         List<Finding> neu = scannerA().scan(text);
-        assertEquals(8, neu.size(), "acht Funde");
+        // Umgestellt durch server-hosts-erkennung T-5: alt: acht Funde (sieben von heute und PROGRAMM); neu: zehn
+        // Funde (dazu HOST und DBDIENST der Verbindungszeile aus standard()); alt = standard() enthaelt sie schon,
+        // der einzige zusaetzliche Fund des Profils bleibt PROGRAMM.
+        assertEquals(10, neu.size(), "zehn Funde");
         for (Finding f : alt) {
             assertTrue(neu.contains(f), "Fund von heute feldgleich: " + beschreibe(f));
         }
@@ -162,11 +170,16 @@ class ProfilReferenzTicketTest {
                 "ab".repeat(32)).erkenner());
     }
 
-    /** Die elf Profil-Funde mit Typ, Bereich, Konfidenz und Quelle (gemessen, AK-58 Punkt 3). */
+    /**
+     * Die zehn Profil-Funde mit Typ, Bereich, Konfidenz und Quelle (gemessen, AK-58 Punkt 3). Umgestellt durch
+     * server-hosts-erkennung T-5: alt: elf Profil-Funde, darunter {@code HOST[553,564)} ({@code dbsrv-ora01} in der
+     * Verbindungszeichenfolge); neu: zehn, dieser Fund entfaellt, weil er ganz im Fund {@code HOST[553,576)} des
+     * Oracle-Ziels (Quelle {@code jdbc-host}) liegt (Vorrang vor dem Profil, AK-32).
+     */
     private static final List<String> PROFIL_FUNDE_B = List.of("ROLLE[170,192)0.8:profil-muster",
             "GRUPPE[204,223)0.95:profil-praefix", "PROGRAMM[261,269)0.95:profil-wort",
             "KONTO[389,403)0.95:profil-praefix", "HOST[408,417)0.8:profil-praefix",
-            "HOST[509,520)0.8:profil-praefix", "HOST[553,564)0.8:profil-praefix", "SCHEMA[598,607)0.8:profil-wort",
+            "HOST[509,520)0.8:profil-praefix", "SCHEMA[598,607)0.8:profil-wort",
             "TABELLE[617,631)0.8:profil-muster", "KONTO[657,671)0.95:profil-praefix",
             "GRUPPE[761,784)0.95:profil-praefix");
 
@@ -175,15 +188,19 @@ class ProfilReferenzTicketTest {
     }
 
     @Test
-    void mitProfilB_siebenFundeFeldgleichPlusGenauElfProfilFunde() {
+    void mitProfilB_standardFundeFeldgleichPlusGenauZehnProfilFunde() {
         String text = ticket();
         List<Finding> alt = TextScanner.standard().scan(text);
         List<Finding> neu = scannerB().scan(text);
-        assertEquals(18, neu.size(), "achtzehn Funde");
+        // Umgestellt durch server-hosts-erkennung T-5: alt: achtzehn Funde (sieben von heute und elf Profil-Funde);
+        // neu: neunzehn Funde (neun aus standard(), darunter HOST und DBDIENST der Verbindungszeile, und zehn
+        // Profil-Funde; der Profil-Fund dbsrv-ora01 in der Verbindungszeile entfaellt, AK-32, AK-51).
+        assertEquals(19, neu.size(), "neunzehn Funde");
+        assertEquals(9, alt.size(), "neun Funde aus standard()");
         for (Finding f : alt) {
-            assertTrue(neu.contains(f), "Fund von heute feldgleich: " + beschreibe(f));
+            assertTrue(neu.contains(f), "Fund von standard() feldgleich: " + beschreibe(f));
         }
-        assertEquals(PROFIL_FUNDE_B, beschreibe(profilFunde(neu)), "genau die elf Profil-Funde");
+        assertEquals(PROFIL_FUNDE_B, beschreibe(profilFunde(neu)), "genau die zehn Profil-Funde");
         List<Finding> rest = new ArrayList<>(neu);
         rest.removeAll(profilFunde(neu));
         assertEquals(alt, rest, "ohne die Profil-Funde die Liste von heute");
@@ -200,10 +217,14 @@ class ProfilReferenzTicketTest {
                 "kein Profil-Fund im UNC-Pfad");
         assertTrue(profilFunde(neu).stream().noneMatch(f -> f.start() >= 443 && f.end() <= 475),
                 "kein Profil-Fund im Laufwerkspfad");
-        // Alle Woerter des Tickets einzeln: ausserhalb der elf Stellen und der eingebauten Funde bleibt jedes frei
-        String[] frei = {"Thomas Kr" + (char) 0xFC + "ger", "0391 123-4567", "KVBSP\\tkrueger", "ABRPROD", "1521",
+        // Alle Woerter des Tickets einzeln: ausserhalb der zehn Stellen und der eingebauten Funde bleibt jedes frei
+        // Umgestellt durch server-hosts-erkennung T-5: alt: auch "ABRPROD" steht in dieser Liste (frei); neu: der
+        // Dienstname ist jetzt ein Fund DBDIENST[582,589) mit der Quelle jdbc-dienst (AK-51) und steht unten.
+        String[] frei = {"Thomas Kr" + (char) 0xFC + "ger", "0391 123-4567", "KVBSP\\tkrueger", "1521",
             "Ticket #48213", "Version 4.2", "CHG0012345", "Abrechnungsexport", "Dienst neu gestartet",
             "Berechtigungsfehler", "Benutzer", "Rolle", "AD-Gruppe", "Verbindung", "Doku", "Update"};
+        assertTrue(beschreibe(neu).contains("DBDIENST[582,589)0.95:jdbc-dienst"), "ABRPROD ist der Dienst-Fund");
+        assertTrue(beschreibe(neu).contains("HOST[553,576)0.95:jdbc-host"), "FQDN ist der Host-Fund");
         for (int i = 0; i < frei.length; i++) {
             int von = text.indexOf(frei[i]);
             assertTrue(von >= 0, "Wort " + i + " fehlt im Ticket");
@@ -230,13 +251,21 @@ class ProfilReferenzTicketTest {
         assertEquals(konto.get(0), konto.get(1), "svc_abr_export: derselbe Platzhalter");
         List<String> host = platzhalter(p.text(), "HOST");
         assertEquals(3, host.size(), "drei Host-Stellen");
-        assertEquals(host.get(1), host.get(2), "dbsrv-ora01: derselbe Platzhalter");
+        // Umgestellt durch server-hosts-erkennung T-5: alt: die dritte Host-Stelle ist der Profil-Fund dbsrv-ora01 in
+        // der Verbindungszeile und hat denselben Platzhalter wie die zweite (gleiche Zeichenfolge); neu: die dritte
+        // Stelle ist der Fund jdbc-host ueber den ganzen FQDN (Vorrang vor dem Profil); FQDN und Kurzname sind
+        // verschiedene Zeichenfolgen und haben verschiedene Platzhalter (Grenze G-5).
+        assertFalse(host.get(1).equals(host.get(2)), "dbsrv-ora01 und der FQDN: verschiedene Platzhalter (G-5)");
         assertFalse(host.get(0).equals(host.get(1)), "SRV-APP07 hat einen eigenen Platzhalter");
+        assertFalse(host.get(0).equals(host.get(2)), "der FQDN hat einen eigenen Platzhalter");
         List<String> gruppe = platzhalter(p.text(), "GRUPPE");
         assertEquals(2, gruppe.size(), "zwei Gruppen");
         assertFalse(gruppe.get(0).equals(gruppe.get(1)), "Lesen und Schreiben sind verschiedene Gruppen");
-        // G-4: hinter dbsrv-ora01 steht der Rest .kvbsp.local unveraendert
-        assertTrue(p.text().contains("]].kvbsp.local:1521/ABRPROD"), "Rest hinter dbsrv-ora01 (G-4)");
+        // Umgestellt durch server-hosts-erkennung T-5: alt (G-4): hinter dbsrv-ora01 steht der Rest .kvbsp.local
+        // unveraendert; neu: der ganze FQDN und der Dienstname sind ersetzt, Schema und Port bleiben (AK-51).
+        assertTrue(p.text().contains("jdbc:oracle:thin:@[[HOST_"), "Schema der Verbindung bleibt");
+        assertTrue(p.text().contains("]]:1521/[[DBDIENST_"), "Port bleibt, Dienst ersetzt");
+        assertFalse(p.text().contains(".kvbsp.local:1521/ABRPROD"), "kein Rest des FQDN und kein Dienstname");
         assertTrue(p.text().contains("Schema [[SCHEMA_"), "Kontextwort Schema bleibt");
         assertTrue(p.text().contains("Tabelle [[TABELLE_"), "Kontextwort Tabelle bleibt");
         assertFalse(p.text().contains("svc_abr_export"), "kein Klartext des Kontos");

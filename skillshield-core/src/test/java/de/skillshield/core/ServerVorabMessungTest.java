@@ -632,8 +632,16 @@ class ServerVorabMessungTest {
         assertEquals(KURZNAME, ticket.substring(553, 564));
         assertEquals("HOST[553,564)0.8:profil-praefix", beschreibe(findeAn(b, 553)));
         List<Finding> scanner = new ProfilScanner(TextScanner.standard(), profil("profil-b.txt")).scan(ticket);
-        assertEquals(beschreibeListe(b), beschreibeListe(scanner),
-                "T-1: ProfilScanner mit standard() ist gleich alt mit Profil");
+        // Umgestellt durch server-hosts-erkennung T-5: alt: ProfilScanner mit standard() ist gleich "alt mit Profil";
+        // neu: gleich, nachdem (a) die Funde der sechs Quellen des Features entfernt sind und (b) der Profil-Fund
+        // HOST[553,564) fehlt, weil er ganz im Fund jdbc-host HOST[553,576) liegt (Vorrang vor dem Profil, AK-32);
+        // die zwei Funde des Features sind exakt HOST[553,576) und DBDIENST[582,589).
+        List<String> erwartetOhne = new ArrayList<>(beschreibeListe(b));
+        assertTrue(erwartetOhne.remove("HOST[553,564)0.8:profil-praefix"), "entfallener Profil-Fund");
+        assertEquals(erwartetOhne, beschreibeListe(ServerStand.ohneServerFunde(scanner)),
+                "T-5: ProfilScanner mit standard() ohne Server-Funde gleich alt mit Profil ohne den entfallenen Fund");
+        assertEquals(List.of("HOST[553,576)0.95:jdbc-host", "DBDIENST[582,589)0.95:jdbc-dienst"),
+                beschreibeListe(scanner.stream().filter(ServerStand::istServerFund).toList()));
     }
 
     private static Finding findeAn(List<Finding> funde, int start) {

@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import de.skillshield.core.model.Finding;
 import de.skillshield.core.model.FindingType;
 import de.skillshield.core.recognizer.Recognizer;
+import de.skillshield.core.recognizer.ServerStand;
 import de.skillshield.core.recognizer.TextScanner;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -240,8 +241,12 @@ class ProfilStandSiegelTest {
 
     @Test
     void pruefstandMengen_standardLiefertDasSiegel() {
+        // Umgestellt durch server-hosts-erkennung T-5: alt: Scanfunktion TextScanner.standard()::scan; neu: dieselbe
+        // Funktion ohne die Funde der sechs Quellen des Features (Plan 6.6); die Siegelwerte bleiben unveraendert.
+        // Betroffen sind zwei Mengen: Positivkorpus (4 neue Funde in den Eintraegen 172, 176 und 178, Oracle-Ziele)
+        // und Referenz-Ticket (HOST und DBDIENST der Verbindungszeile).
         assertEquals(List.of(), abweichungen(List.of(NEGATIVKORPUS, POSITIVKORPUS, REFERENZ_TICKET),
-                TextScanner.standard()::scan));
+                ServerStand.ohneServerFunde(TextScanner.standard()::scan)));
     }
 
     @Test

@@ -177,7 +177,8 @@ Je Beispiel Ja/Nein. "Genau ein Fund" heißt: Typ, Originalwert, Bereich (`text.
 - **G-12 Nur ASCII-Namen:** Hostnamen und Dienstnamen mit Umlauten oder anderen Nicht-ASCII-Zeichen sind kein Fund.
 - **G-13 Ein Wert an einer zweiten Stelle ohne Kontext** bleibt dort stehen (`Server` genannt im Fließtext nach einer erkannten Verbindung); das Mitziehen gleicher Werte ist Feature 8 (Vorschlag).
 - **G-13a Bindestrich direkt hinter dem Suffix:** `app01.kvbsp.local-` und `der app01.kvbsp.local-Dienst` sind kein Fund, weil das letzte Label dann `local-` bzw. `local-Dienst` ist und kein internes Suffix (bewusst fehlalarmarm; Nachtrag zu T-4). Abschließende Punkte am Ende einer Kette (`app01.kvbsp.local...`) werden dagegen abgezogen.
-- **G-14 Standardnamen und Platzhalter:** `Database=master`, `XE`, `localhost`, `<host>` bleiben stehen, auch wenn sie in einer Organisation ein echter Name wären (D-8). Ein Dienstname, der einem Standardnamen gleicht (`ORCL`), ist kein Fund.
+- **G-14 Standardnamen und Platzhalter:** `Database=master`, `XE`, `localhost`, `<host>` bleiben stehen, auch wenn sie in einer Organisation ein echter Name wären (D-8). Ein Dienstname, der einem Standardnamen gleicht (`ORCL`), ist kein Fund. Nicht darunter fällt der Host als IPv6 in eckigen Klammern (`@[2001:db8::12]:1521/ABRPROD`): Die Adresse bleibt Fund des IPv6-Erkenners, der Dienst wird gelesen.
+- **G-18 Passwort in Anführungszeichen mit `@` oder `/`:** In `scott/"a@b"@host:1521/x` liest die Oracle-Regel das Ziel nicht; Host und Dienst bleiben im Klartext, das Passwort schützt die Geheimnis-Erkennung (Nachtrag zu T-5, Test `bekannteGrenze_g18_…`).
 
 ## Abgrenzung
 

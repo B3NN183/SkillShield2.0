@@ -598,7 +598,11 @@ class PasswortGrenzenTest {
             "sqlplus scott/" + P3 + AT + "orcl.kvbsp.local",
             "sqlplus scott/" + P3 + AT + "dbsrv-ora01.kvbsp.local:1521/ABRPROD"};
         for (int i = 0; i < texte.length; i++) {
-            List<Finding> funde = STANDARD.scan(texte[i]);
+            // Umgestellt durch server-hosts-erkennung T-5: alt: Funde von STANDARD; neu: ohne die Funde der sechs
+            // Quellen des Features (Plan 6.4): in zwei Texten kommt DBDIENST ueber ABRPROD hinzu (Dienst hinter dem
+            // EMAIL-Fund, Lueckenregel); die Zahl und Art der Bestandsfunde bleibt.
+            List<Finding> funde = de.skillshield.core.recognizer.ServerStand.ohneServerFunde(
+                    STANDARD.scan(texte[i]));
             assertEquals(TextScannerStandGeheimnis.ALT.scan(texte[i]), funde, "G-6 wie vor dem Feature " + i);
             assertEquals(1, funde.size(), "G-6 Zahl " + i);
             assertEquals("EMAIL", funde.get(0).type().name(), "G-6 Typ " + i);
