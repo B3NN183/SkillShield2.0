@@ -939,3 +939,138 @@ POM-Einträge, kein neues Plugin, keine Fremdbibliothek), „Tresor zurücksetze
 Bordmittel des JDK (AES-256-GCM, PBKDF2), Master-Passwort bei jedem Start. Zusätzlich entschieden: Ohne entsperrten
 Tresor läuft der Scan weiter, mit dauerhaftem Hinweis (umgesetzt im Feature `eigene-begriffe`).
 Start des ersten Tasks erst nach Abnahme von `server-hosts-erkennung` T-7.
+
+## Nachtrag der Hauptsitzung zu T-1 (03.12.2026) – ERSETZT, nicht anwenden
+
+> **Dieser Abschnitt ist überholt.** Es gilt allein die „berichtigte Fassung“ direkt darunter. Er bleibt nur zur
+> Nachvollziehbarkeit stehen; seine Aussagen zu Iterationszahl (600 000), Wiederholversuch und Ursachen gelten nicht.
+
+Die Messung (Windows 11, Temurin 21.0.13, NTFS, ohne Adminrechte) bestätigt V-1, V-2, V-4 bis V-7 und V-9/V-10.
+Zwei Punkte präzisieren den Plan; beide sind von der Hauptsitzung entschieden:
+
+1. **Zu Kap. 1.7 Schritt 6 und G-9 (für T-5):** `ATOMIC_MOVE` ersetzt eine vorhandene Datei, scheitert aber mit
+   `AccessDeniedException`, solange ein anderer Strom das Ziel zum Lesen offen hat (zweites SkillShield,
+   Virenscanner) oder das Ziel schreibgeschützt ist. Das Ziel bleibt dann unverändert. Festlegung: Die Lesestelle
+   schließt ihren Strom vor jedem Ersetzen (try-with-resources); der Fall „Ziel gerade geöffnet“ ergibt
+   `NICHT_GESPEICHERT`, die alte Datei bleibt gültig, es gibt keinen Wiederholversuch im Hintergrund und kein
+   Ausweichen auf nicht-atomares Schreiben. T-5 testet den Fall (Ziel mit offenem Lesestrom → `NICHT_GESPEICHERT`,
+   Zieldatei byte-gleich). G-9 wird um diesen Windows-Fall ergänzt.
+2. **Zu Kap. 1.7 (Ordnerregel, für T-5):** Ein Verbindungspunkt (Junction) meldet mit `NOFOLLOW_LINKS`
+   `isDirectory() == true` **und** `isOther() == true`. Ein „normaler Ordner“ ist daher nur
+   `isDirectory() && !isOther() && !isSymbolicLink()`.
+3. **Zu Kap. 1.5 (für T-6):** Die Client-Eigenschaft `JPasswordField.showRevealButton` gibt es in FlatLaf 3.6.1
+   nicht. Der Anzeigeknopf wird ausdrücklich über `putClientProperty("FlatLaf.style", "showRevealButton: false")`
+   abgeschaltet (gemessen). Kopieren/Ausschneiden sind ohne `JPasswordField.cutCopyAllowed` bereits gesperrt; die
+   Eigenschaft wird nicht gesetzt.
+4. **Messwerte Schlüsselableitung:** PBKDF2-HMAC-SHA-256 braucht auf diesem Rechner etwa 25 ms (100 000),
+   110–123 ms (600 000) und 190–207 ms (1 000 000 Iterationen). Entsperren dauert also etwa 0,12 s statt etwa 1 s.
+   Der Standard bleibt bei 600 000 (OWASP-Richtwert); die Iterationszahl steht in der Datei und kann später erhöht
+   werden. `destroy()` wird von den Schlüsselobjekten des JDK nicht unterstützt (G-2 gilt unverändert).
+5. **Nicht geprüft:** symbolische Links (ohne Sonderrecht unter Windows nicht anlegbar); Junctions sind geprüft.
+6. **Zusätzliche Testdatei:** `TresorPasswortFeldMessungTest` liegt im Modul `app`, weil FlatLaf nur dort auf dem
+   Klassenpfad ist.
+
+## Nachtrag der Hauptsitzung zu T-1, berichtigte Fassung (03.12.2026) – gilt vorrangig
+
+Diese Fassung ersetzt den Nachtrag direkt darüber und geht dem **gesamten** Plantext und der Anforderung vor, wo sie
+abweicht – nicht nur in Kap. 1.5, 1.6 und 1.7 (siehe besonders Punkt 4 zur Iterationszahl, die an vielen Stellen
+steht). Messung: Windows 11, Temurin 21.0.13, NTFS, ohne Adminrechte, ein Rechner.
+
+**Ergebnis je Vermutung:** V-1, V-2, V-4, V-5, V-6, V-7, V-9 bestätigt; V-3 und V-8 mit Abweichung bestätigt
+(Punkte 1 und 3); V-10 ist die Liste der betroffenen Bestandstests im Bericht des engineers (durch Lesen ermittelt,
+keine Messung). Symbolische Links: nicht geprüft (ohne Sonderrecht nicht anlegbar); Junctions geprüft.
+
+1. **V-3, zu Kap. 1.7 Schritt 6 und G-9 (für T-5):** Gemessen ist: `ATOMIC_MOVE` ersetzt eine vorhandene Datei;
+   es scheitert mit `AccessDeniedException`, solange ein Lesestrom **desselben Prozesses** das Ziel offen hat oder
+   das Ziel schreibgeschützt ist; das Ziel bleibt dann unverändert. Nicht gemessen, aber als Ursache anzunehmen: ein
+   zweites SkillShield oder ein Virenscanner mit offenem Handle. Festlegung:
+   - Die Lesestelle schließt ihren Strom vor jedem Ersetzen (try-with-resources).
+   - Wiederholregel, genau: Wiederholt wird **nur** bei `AccessDeniedException` (dem gemessenen Fall) und nur
+     **derselbe** `ATOMIC_MOVE` mit denselben Pfaden. Ablauf: Versuch 1; bei `AccessDeniedException` 100 ms warten,
+     Versuch 2; bei `AccessDeniedException` 100 ms warten, Versuch 3; danach kein weiterer Versuch. Also höchstens
+     3 Versuche und höchstens 200 ms Wartezeit, synchron im aufrufenden Faden. Jede andere Ausnahme – ausdrücklich
+     auch `AtomicMoveNotSupportedException` (AK-26) und jede sonstige `IOException` – beendet das Speichern sofort
+     ohne Wiederholung. Kein Ausweichen auf nicht-atomares Schreiben, kein Hintergrund-Wiederholen.
+   - Die Wartezeit läuft über einen ersetzbaren Haken der Schreibstelle (paketintern, im Produkt `Thread.sleep(100)`,
+     nur im Test ersetzbar; per Wächter wie die übrigen Testeinstiege geschützt). Tests hängen damit nicht von der
+     Uhr ab: Der Haken zählt die Aufrufe und löst im Test die Störung auf.
+   - Danach `NICHT_GESPEICHERT`; die alte Datei bleibt byte-gleich; die Zwischendatei wird entfernt.
+   - Scheitert ein Passwortwechsel so, bleibt der Zustand im Speicher beim alten Schlüssel und Salt; die Oberfläche
+     sagt eindeutig, dass das Passwort **nicht** geändert wurde (für T-4/T-6).
+   - T-5 testet ohne Zeitabhängigkeit: (i) Ziel mit dauerhaft offenem Lesestrom → genau 3 Versuche, 2 Aufrufe des
+     Warte-Hakens, `NICHT_GESPEICHERT`, Zieldatei byte-gleich, keine Zwischendatei übrig; (ii) der Warte-Haken
+     schließt beim ersten Aufruf den störenden Lesestrom → Versuch 2 gelingt, Ergebnis `OK`, neuer Inhalt lesbar;
+     (iii) eine nachgestellte `AtomicMoveNotSupportedException` → genau 1 Versuch, kein Aufruf des Warte-Hakens,
+     `NICHT_GESPEICHERT`.
+2. **V-5, zu Kap. 1.7 (Ordnerregel, für T-5):** Ein Verbindungspunkt meldet mit `NOFOLLOW_LINKS`
+   `isDirectory() == true` und `isOther() == true`. „Normaler Ordner“ heißt `isDirectory() && !isOther() &&
+   !isSymbolicLink()`. Folge für die Anleitung: Ist `AppData\Local` in einer verwalteten Umgebung selbst ein
+   Verbindungspunkt, ist der Tresor dort nicht benutzbar (sichere Richtung).
+3. **V-8, zu Kap. 1.5 (für T-6):** Die Client-Eigenschaft `JPasswordField.showRevealButton` gibt es in FlatLaf 3.6.1
+   nicht. Der Anzeigeknopf wird über `putClientProperty("FlatLaf.style", "showRevealButton: false")` abgeschaltet.
+   Der Schlüssel lässt sich im Modul `ui` als Zeichenkette setzen (dort gibt es kein FlatLaf); die **Wirkung** wird
+   im Modul `app` geprüft, wie in der Messung. `JPasswordField.cutCopyAllowed` wird nie gesetzt; gelesen wird nur
+   über `getPassword()`. Gemessen ist `getSourceActions() == NONE`; T-6 prüft zusätzlich, dass `copy()` und `cut()`
+   (Strg+C, Strg+X) die Zwischenablage nicht füllen.
+4. **V-6, Iterationszahl – Änderung von D-2 der Anforderung (betrifft auch AK-16, G-1, OF-F3):** Überall, wo in
+   Anforderung oder Plan „600 000“ als Standard steht, gilt ab jetzt **1 000 000**. Das sind im Plan: Kap. 0
+   (Zusammenfassung), Kap. 1.2 (Feld 11, Standard beim Anlegen), Kap. 2.2 (`STANDARD_ITERATIONEN = 1_000_000` und
+   der Kommentar bei `oeffnen`), die Tabelle der Vermutungen (V-6 bleibt als Messung dreier Stufen bestehen), T-4
+   `TresorDauerTest` (Entsperren mit **1 000 000** Iterationen ≤ 3,5 s, die Grenze aus V-6; Zahl im Bericht), Kap. 10
+   (G-1-Test hält Verfahren und **1 000 000** fest), die Stelle zum Produktstart über `oeffnen`, und Kap. 14 (Text
+   für den Plan.md-Nachtrag: PBKDF2-HMAC-SHA-256 mit 1 000 000 Iterationen). In der Anforderung: D-2, AK-16, G-1,
+   OF-F3. T-2 (Referenz, Formatvektor), T-3 und T-4 bauen mit 1 000 000. Begründung: PBKDF2-HMAC-SHA-256 braucht auf diesem Rechner etwa
+   25 ms (100 000), 110–123 ms (600 000) und 190–207 ms (1 000 000). Auf Empfehlung von security wird der
+   **Standard auf 1 000 000 Iterationen** gesetzt (bisher 600 000): etwa 0,2 s Entsperrzeit hier, rund 1 s auf einem
+   fünfmal langsameren Rechner, Angriffsaufwand ×1,67. Die Lesegrenzen 100 000 bis 1 000 000 bleiben. Richtigstellung:
+   Die Zahl einer **bestehenden** Datei ändert sich nur beim Passwortwechsel oder Zurücksetzen (G-11); eine spätere
+   Erhöhung über 1 000 000 bräuchte eine neue Formatversion. qa misst die Dauer im Abnahmebericht.
+5. **V-7, zu G-2:** `destroy()` wird von `PBKDF2KeyImpl` und `SecretKeySpec` nicht unterstützt. Zusätzlich hält das
+   Ergebnis von `generateSecret` intern eine Kopie des Passworts und einen mit dem Passwort geschlüsselten Mac (laut
+   Klassenstruktur des JDK, von security mit `javap` gelesen – nicht durch einen Test gemessen); beides
+   wird erst durch die Speicherbereinigung freigegeben und ist nicht von außen löschbar. G-2 nennt das ausdrücklich.
+   Für T-4: das Schlüsselobjekt der Ableitung nur lokal halten und sofort verwerfen; `clearPassword()`, eigenes
+   `char[]` und eigenes `byte[]` überschreiben.
+6. **V-2, zu Kap. 1.6 und G-13:** `user.home` kommt unter Windows aus dem Benutzerprofil; `USERPROFILE`, `HOMEDRIVE`
+   und `HOMEPATH` lenken nicht um. Umlenkbar ist es über `-Duser.home`, `JAVA_TOOL_OPTIONS`, `JDK_JAVA_OPTIONS` und
+   (von security nachgemessen) `_JAVA_OPTIONS`, bei einem Installationspaket auch über dessen Java-Optionen. Alle
+   Wege setzen voraus, dass jemand bereits als dieser Benutzer handelt. Ein Benutzerordner auf einem Netzlaufwerk
+   (UNC) bleibt erlaubt: Dort liegt nur das Chiffrat, und ein Verbot würde den Tresor in Umgebungen mit umgeleiteten
+   Profilen unbenutzbar machen; die Anleitung nennt es.
+7. **Zusätzliche Testdatei:** `TresorPasswortFeldMessungTest` liegt im Modul `app`, weil FlatLaf nur dort auf dem
+   Klassenpfad ist.
+8. **Hinweise von security für T-2 bis T-7 (verbindlich):** Testvektoren nur wörtlich aus der Quelle (RFC 7914
+   Kap. 11; GCM-Testfall), Passwörter der Vektoren als Hex oder aus Teilen; Nonce bei jedem Verschlüsseln 12 frische
+   Byte aus `SecureRandom` und neue `Cipher`-Instanz, nie aus einem Zähler; ganzer 47-Byte-Kopf als AAD; erst
+   Struktur prüfen, dann ableiten; Iterationszahl vorzeichenlos lesen; bei `AEADBadTagException` keinen Teilklartext
+   verwenden; Reihenfolge `force(true)`, schließen, `ATOMIC_MOVE`; nur das eigene Namensmuster aufräumen (NOFOLLOW,
+   nur normale Dateien, höchstens 16); Meldungen und `toString()` mit festen Texten ohne Pfad, Iterationszahl, Salt,
+   Nonce und ohne weitergereichte Ursache; Anleitung nennt Volumenschattenkopien; `SpurenfreiheitIT` lenkt in der
+   zweiten JVM `user.home` und `LOCALAPPDATA` um und entfernt alle drei Optionsvariablen.
+9. **Ergänzungen nach Durchlauf 2 (security, verbindlich):** (a) Jeder Wiederholversuch nach Punkt 1 verwendet
+   dieselbe, vollständig geschriebene und mit `force(true)` gesicherte Zwischendatei; es wird nichts neu geschrieben
+   und keine neue Nonce erzeugt. (b) T-5 hat einen eigenen Testfall: Nach einem erfolgreichen Passwortwechsel liegen
+   keine Zwischendateien mit dem eigenen Namensmuster mehr im Ordner (G-15). (c) Die Anleitung sagt ehrlich: Liegt
+   das Benutzerprofil auf einem Netzlaufwerk, können Server-Administratoren und Datensicherungen die verschlüsselte
+   Tresordatei lesen und Passwörter ohne Zeitgrenze durchprobieren (G-6); dort kommt es besonders auf ein starkes
+   Passwort an. Dasselbe gilt für Sicherungen und Volumenschattenkopien.
+10. **Klarstellungen nach Durchlauf 3 (reviewer und security PASS):**
+    - **AK-20 (Dauer):** Mit dem Standard 1 000 000 gilt für das Entsperren die Grenze **3,5 s** (statt 2 s); gemessen
+      sind hier etwa 0,2 s. Die Erläuterungen „≈ 1 s“ (Kap. 1.x) und „etwa 2 Sekunden“ (S-2) sind durch die Messung
+      überholt. „Kap. 0“ in Punkt 4 enthält keine Zahl und ist gegenstandslos.
+    - **Warte-Haken (für T-5), Bedingungen von security:** (1) kein veränderbares statisches Feld – der Haken kommt
+      über einen paketinternen Konstruktor oder eine Fabrikmethode in ein `final`-Feld; der öffentliche Weg setzt fest
+      `Thread.sleep(100)`; ein Wächter prüft, dass kein Produktivcode den Testeinstieg aufruft. (2) Der Haken bekommt
+      weder Pfad noch Inhalt, nur die Nummer des Versuchs. (3) Bei `InterruptedException` wird das Unterbrechungs-Flag
+      wiederhergestellt und das Speichern sofort beendet (`NICHT_GESPEICHERT`, kein weiterer Versuch); wirft der Haken,
+      löscht das `finally` trotzdem die eigene Zwischendatei; je ein Testfall. Die Positivliste der erlaubten APIs für
+      `TresorSchreibstelle` (Kap. 7.4, `LeseStellenTest`) wird um genau `Thread.sleep` an dieser einen Stelle erweitert.
+    - **Erwartung zur Wiederholregel:** Hält ein fremdes Programm das Ziel ohne Lösch-Freigabe offen, meldet das JDK
+      möglicherweise eine allgemeine `FileSystemException` statt `AccessDeniedException`; dann wird nicht wiederholt
+      und sofort `NICHT_GESPEICHERT` gemeldet (sichere Richtung). Die Regel bleibt; der Bericht zu T-5 nennt das.
+    - **Für T-2 (security):** Der eingefrorene Formatvektor darf aus Zeitgründen mit 100 000 Iterationen gebaut sein;
+      zusätzlich wird ein Fall mit 1 000 000 im Kopf geprüft, damit Standard und Obergrenze im Prüfstand liegen.
+11. **Abgenommen im 3. Durchlauf** (reviewer, security, qa PASS; 03.12.2026). Vollständiger Build grün (core 6982,
+    io 70 mit 4 übersprungen, vault 14, ui 639 mit 2 übersprungen, app 107). Nicht geprüft: zwei Symlink-Fälle zu
+    `CREATE_NEW` (ohne Sonderrecht nicht anlegbar); fremder Prozess mit offenem Handle. Im echten Benutzerordner und
+    im Temp-Ordner haben die Tests nichts hinterlassen (qa hat nachgesehen).
