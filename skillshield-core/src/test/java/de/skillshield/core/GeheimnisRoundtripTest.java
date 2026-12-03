@@ -60,7 +60,11 @@ class GeheimnisRoundtripTest {
     private static final String EMOJI = new String(Character.toChars(0x1F600));
 
     private static PseudonymizationResult pseudo(String text) {
-        return PSEUDONYMIZER.pseudonymize(text, SCANNER.scan(text));
+        // Umgestellt durch server-hosts-erkennung T-6: alt: pseudonymisiert wurden alle Funde von standard(); neu: die
+        // Funde ohne die sechs Quellen des Features (Plan 6.4); Beispiele mit Server=a;...;Database=b liefern jetzt
+        // zusaetzlich HOST- und DBDIENST-Funde, die Erwartungen bleiben unveraendert.
+        return PSEUDONYMIZER.pseudonymize(text, de.skillshield.core.recognizer.ServerStand.ohneServerFunde(
+                SCANNER.scan(text)));
     }
 
     /**
@@ -358,7 +362,10 @@ class GeheimnisRoundtripTest {
         Map<String, int[]> klassen = new TreeMap<>();
         for (int i = 0; i < texte.size(); i++) {
             String text = texte.get(i);
-            List<Finding> liste = SCANNER.scan(text);
+            // Umgestellt durch server-hosts-erkennung T-6: alt: alle Funde von standard(); neu: ohne die sechs
+            // Quellen des Features (Plan 6.4); die Zahlen und Klassen unten bleiben unveraendert. Die 11 929 ODBC-
+            // Funde der Mischmenge stehen einzeln in ServerDifferenzTest#mischmenge_odbcFunde_einzelnFestgeschrieben.
+            List<Finding> liste = de.skillshield.core.recognizer.ServerStand.ohneServerFunde(SCANNER.scan(text));
             PseudonymizationResult p = PSEUDONYMIZER.pseudonymize(text, liste);
             StringBuilder erwartet = new StringBuilder();
             int pos = 0;

@@ -472,10 +472,14 @@ class FqdnRegelTest {
                 // und den Typ HOST; neu: der Erkenner liefert auch die Oracle-Funde (jdbc-host: HOST, jdbc-dienst:
                 // DBDIENST); die Sortierung und Ueberlappungsfreiheit unten gelten fuer alle, die FQDN-Quelle bleibt
                 // exakt wie bisher.
-                if ("jdbc-dienst".equals(f.source())) {
+                // Umgestellt durch server-hosts-erkennung T-6: alt: Quellen fqdn, jdbc-host (HOST) und jdbc-dienst
+                // (DBDIENST); neu: dazu die ODBC-Funde odbc-host (HOST) und odbc-dienst (DBDIENST); die FQDN-Quelle
+                // bleibt exakt wie bisher, Sortierung und Ueberlappungsfreiheit gelten fuer alle.
+                if ("jdbc-dienst".equals(f.source()) || "odbc-dienst".equals(f.source())) {
                     assertEquals(ServerTypen.DBDIENST, f.type());
                 } else {
-                    assertTrue("fqdn".equals(f.source()) || "jdbc-host".equals(f.source()), "Quelle");
+                    assertTrue("fqdn".equals(f.source()) || "jdbc-host".equals(f.source())
+                            || "odbc-host".equals(f.source()), "Quelle");
                     assertEquals(ServerTypen.HOST, f.type());
                 }
                 assertTrue(text.substring(f.start(), f.end()).equals(f.originalValue()), "Teilstring-Invariante");

@@ -77,7 +77,11 @@ class VerbindungTest {
     }
 
     private static String pseudo(String text) {
-        PseudonymizationResult p = PSEUDONYMIZER.pseudonymize(text, STANDARD.scan(text));
+        // Umgestellt durch server-hosts-erkennung T-6: alt: pseudonymisiert wurden alle Funde von standard(); neu: nur
+        // die Funde ohne die sechs Quellen des Features (Plan 6.4): Die ODBC-Zeichenfolgen dieses Tests (Server=...;
+        // Database=...) liefern jetzt zusaetzlich HOST- und DBDIENST-Funde; die Erwartungen bleiben unveraendert.
+        PseudonymizationResult p = PSEUDONYMIZER.pseudonymize(text,
+                de.skillshield.core.recognizer.ServerStand.ohneServerFunde(STANDARD.scan(text)));
         assertTrue(text.equals(REIDENTIFIER.restore(p.text(), p.mapping()).text()), "Roundtrip");
         return p.text();
     }

@@ -257,7 +257,12 @@ class ProfilStandSiegelTest {
 
     @Test
     void mischmenge_standardLiefertDasSiegel() {
-        assertEquals(List.of(), abweichungen(List.of(MISCHMENGE), TextScanner.standard()::scan));
+        // Umgestellt durch server-hosts-erkennung T-6: alt: Scanfunktion TextScanner.standard()::scan; neu: dieselbe
+        // Funktion ohne die Funde der sechs Quellen des Features (Plan 6.6); das Siegel bleibt unveraendert. Die
+        // Mischmenge enthaelt Zeichenfolgen Server=a;...;Database=b: 11 929 neue ODBC-Funde (9 109 HOST, 2 820
+        // DBDIENST), einzeln festgeschrieben in ServerDifferenzTest#mischmenge_odbcFunde_einzelnFestgeschrieben.
+        assertEquals(List.of(), abweichungen(List.of(MISCHMENGE), ServerStand.ohneServerFunde(
+                TextScanner.standard()::scan)));
     }
 
     @Test

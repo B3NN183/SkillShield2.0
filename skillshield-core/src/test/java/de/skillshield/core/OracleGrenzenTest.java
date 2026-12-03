@@ -37,6 +37,15 @@ class OracleGrenzenTest {
         return liste;
     }
 
+    /** Fundliste ohne Werte: {@code Typ[start,ende)|Konfidenz|Quelle} je Fund. */
+    private static List<String> form(List<Finding> funde) {
+        List<String> liste = new ArrayList<>();
+        for (Finding f : funde) {
+            liste.add(f.type().name() + "[" + f.start() + "," + f.end() + ")|" + f.confidence() + "|" + f.source());
+        }
+        return liste;
+    }
+
     private static boolean ohneJdbcFund(String text) {
         return ERKENNER.detect(text).stream().noneMatch(f -> f.source().startsWith("jdbc-"));
     }
@@ -87,7 +96,9 @@ class OracleGrenzenTest {
         assertFalse(p.text().contains(DIENST), "der Dienst steht nicht im Klartext");
         // ohne Port: der ganze Text ist der EMAIL-Fund, nichts kommt hinzu
         String ohnePort = "sqlplus scott/" + P3 + AT + "orcl.kvbsp.local";
-        assertEquals(TextScannerStandServer.ALT.scan(ohnePort), TextScanner.standard().scan(ohnePort));
+        // Umgestellt durch server-hosts-erkennung T-6 (Nachtrag zu T-5, Punkt 7): Vergleich ueber Typ, Bereich,
+        // Konfidenz und Quelle statt ueber die Fundlisten mit Passwortwerten
+        assertEquals(form(TextScannerStandServer.ALT.scan(ohnePort)), form(TextScanner.standard().scan(ohnePort)));
     }
 
     /** G-12: Nur ASCII; ein Name mit Umlaut ist kein Fund und kein Teilfund. */

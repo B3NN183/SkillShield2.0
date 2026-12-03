@@ -46,9 +46,9 @@ final class ServerPruefstand {
 
     /**
      * Die freigeschalteten Kategorien (Plan T-3 bis T-6). Eine Kategorie darf hier erst stehen, wenn der Task
-     * abgenommen ist, der ihren Erkenner liefert. Stand T-5: IPV6, FQDN, ORACLE.
+     * abgenommen ist, der ihren Erkenner liefert. Stand T-6: IPV6, FQDN, ORACLE, ODBC.
      */
-    static final Set<String> AKTIVE_KATEGORIEN = Set.of("IPV6", "FQDN", "ORACLE");
+    static final Set<String> AKTIVE_KATEGORIEN = Set.of("IPV6", "FQDN", "ORACLE", "ODBC");
 
     /** Die neun Kategorien (a) bis (i) des Negativkorpus (Anforderung AK-38). */
     static final List<String> NEGATIV_KATEGORIEN = List.of("DATEINAMEN", "BEZEICHNER", "VERSION_DATUM", "NUMMERN",

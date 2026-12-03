@@ -909,3 +909,18 @@ das Oracle-Ziel ohne Passwort (P-4) und `wiki.kvbsp.de` als einzige `.de`-Domän
    die ganze Fundlisten vergleichen und bei Fehlschlag Passwortwerte zeigen würden – `OracleGrenzenTest.java:90`,
    `OracleRegelTest.java:302, 472, 481` – auf Typ/Bereich/Quelle umstellen. Javadoc `OracleRegel` (Z. 67–68, 92, 272):
    „höchstens 46 Zeichen zwischen den Klammern“ statt „47 Zeichen bis `]`“.
+
+## Nachtrag der Hauptsitzung zu T-6 (04.12.2026)
+
+1. **Mischmenge (11 929 neue ODBC-Funde):** Einzelnachweis über `mischmenge_odbcFunde_einzelnFestgeschrieben` (jeder
+   Fund einzeln auf Typ, Wert, Kontext, Quelle, Konfidenz geprüft, dazu Zähler und Siegel `a1b65e1c`) gilt als
+   ausreichend; keine Einzelliste als Ressource.
+2. **G-16a (neu, in der Anforderung eingetragen):** Dienstwert am Zeilenende mit `"` oder `,` dahinter ist kein Fund
+   (Plan 1.5 wörtlich). Dem Nutzer gemeldet; Ausbau nur auf Wunsch.
+3. **G-15, G-16, G-17** standen bisher nur im Plan; in die G-Liste der Anforderung nachgetragen.
+4. **Abgenommen bis zur qa-Prüfung** (reviewer, security PASS im 1. Durchlauf). security (niedrig): G-16a in der
+   Anforderung um Host als letztes Paar, Werte in Anführungszeichen und Leerzeichen vor dem Port erweitert; neue
+   Grenze G-16b (EZConnect `Data Source=host/dienst` ohne Port). **Für T-7:** Tests `bekannteGrenze_g16a_…` für die
+   neuen Host-/Anführungszeichen-Fälle und `bekannteGrenze_g16b_…` in `OdbcGrenzenTest` ergänzen. Anmerkungen reviewer
+   (bei Gelegenheit): doppelte Host:Port/Dienst-Leselogik und `MAX_PORT` in Oracle- und ODBC-Regel; „254 Zeichen“ im
+   Javadoc von `OdbcRegel` aus `ServerWerttest.MAX_HOST` ableiten.

@@ -64,8 +64,8 @@ import java.util.List;
  * <li>G-12: Nur ASCII-Namen; ein Name mit Umlaut ist kein Fund und kein Teilfund.</li>
  * <li>G-14: Standardnamen ({@code ORCL}, {@code XE}) und Platzhalter ({@code <host>}, {@code ${DB_HOST}}) bleiben
  * stehen; ein Platzhalter als Host verhindert das Lesen des Ziels, also auch den Dienst dahinter. Nicht darunter
- * faellt der Host als IPv6 in eckigen Klammern ({@code @[2001:db8::12]:1521/ABRPROD}): Er wird mit hoechstens 47
- * Zeichen bis {@code ]} uebersprungen, es entsteht kein Host-Kandidat (die Adresse bleibt Fund des
+ * faellt der Host als IPv6 in eckigen Klammern ({@code @[2001:db8::12]:1521/ABRPROD}): Er wird mit hoechstens 46
+ * Zeichen zwischen den Klammern uebersprungen, es entsteht kein Host-Kandidat (die Adresse bleibt Fund des
  * {@code Ipv6Recognizer}), und der Dienst wird nach D-8 gelesen.</li>
  * <li>G-17: Ein TNS-Deskriptor ({@code @(DESCRIPTION=...)}) wird nicht erfasst.</li>
  * <li>G-18: Ein Passwort in Anfuehrungszeichen mit {@code @} oder {@code /} darin ({@code scott/"a@b"@host:1521/x})
@@ -88,7 +88,10 @@ final class OracleRegel {
     private static final int MAX_BENUTZER = 30;
     private static final int MAX_PASSWORT = 128;
     private static final int MAX_PORT = 5;
-    /** Hoechstzahl der Zeichen von {@code [} bis {@code ]} bei einem IPv6-Host (Nachtrag zu T-5, Punkt 6). */
+    /**
+     * Abstand vom {@code [} bis zum {@code ]} bei einem IPv6-Host (Nachtrag zu T-5, Punkt 6): hoechstens 46 Zeichen
+     * zwischen den Klammern.
+     */
     private static final int MAX_KLAMMER = 47;
 
     private OracleRegel() {
@@ -269,7 +272,7 @@ final class OracleRegel {
         boolean klammer = p < n && text.charAt(p) == '[';
         int hostEnde;
         if (klammer) {
-            // IPv6 in eckigen Klammern: hoechstens 47 Zeichen bis ], nur Hexziffern und Doppelpunkte darin; die
+            // IPv6 in eckigen Klammern: hoechstens 46 Zeichen zwischen den Klammern, nur Hexziffern und : darin; die
             // Adresse bleibt Sache des Ipv6Recognizer, es entsteht kein Host-Kandidat, der Dienst wird gelesen
             int j = p + 1;
             while (j < n && j - p < MAX_KLAMMER && (ServerZeichen.istHexziffer(text.charAt(j))

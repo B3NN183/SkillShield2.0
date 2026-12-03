@@ -2237,7 +2237,10 @@ class RoundtripKorpusTest {
         };
         for (String[] fall : faelle) {
             String name = fall[0];
-            List<Finding> funde = SCANNER.scan(fall[1]);
+            // Umgestellt durch server-hosts-erkennung T-6: alt: pseudonymisiert wurden alle Funde von standard(); neu:
+            // die Funde ohne die sechs Quellen des Features (Plan 6.4); der Fall ge-ip-odbc (Server=a;...;Database=b)
+            // liefert jetzt zusaetzlich HOST- und DBDIENST-Funde, die Erwartung des Falls bleibt unveraendert.
+            List<Finding> funde = de.skillshield.core.recognizer.ServerStand.ohneServerFunde(SCANNER.scan(fall[1]));
             PseudonymizationResult pseudo = PSEUDONYMIZER.pseudonymize(fall[1], funde);
             assertTrue(fall[2].equals(pseudo.text()), name + ": Ausgabetext");
             assertFalse(pseudo.text().contains(p1) || pseudo.text().contains(p2) || pseudo.text().contains(t),

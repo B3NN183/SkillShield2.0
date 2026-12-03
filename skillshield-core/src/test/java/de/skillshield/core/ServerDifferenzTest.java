@@ -39,14 +39,17 @@ import org.junit.jupiter.api.Test;
  * (Schutzgarantie und nichts darueber hinaus);</li>
  * <li>kein weiterer Fund hat die Quelle {@code zusammengelegt}.</li>
  * </ol>
- * Stand T-5 (IPv6, FQDN und Oracle-Ziel): Die Kandidaten der neuen Erkenner liefert der Parameter
+ * Stand T-6 (IPv6, FQDN, Oracle-Ziel und ODBC/ADO): Die Kandidaten der neuen Erkenner liefert der Parameter
  * {@code kandidaten} von {@code vergleiche} ({@code KANDIDATEN}: {@code Ipv6Recognizer} und {@code ServerRecognizer}
- * mit FQDN- und Oracle-Regel; T-6 ergaenzt ODBC, sonst schlaegt die Abdeckungspruefung an). Die
+ * mit FQDN-, Oracle- und ODBC-Regel; sonst schlaegt die Abdeckungspruefung an). Die
  * Tabellen {@link #ZUSAETZLICH_OHNE}, {@link #ZUSAETZLICH_A} und {@link #ZUSAETZLICH_B} halten die Zahl der Funde
  * dieses Features je Menge exakt fest, {@link #ENTFALLEN_A} und {@link #ENTFALLEN_B} die der entfallenen Profil-Funde.
- * In den 22 Mengen gibt es zusaetzliche Funde nur im Positivkorpus des Geheimnis-Prueffstands (4, Eintraege 172, 176
- * und 178, Oracle-Ziele; der Test {@code positivkorpus_oracleFunde_einzelnFestgeschrieben} schreibt sie einzeln fest)
- * und im Referenz-Ticket (2); mit Profil B entfaellt je ein Profil-Fund. Spaetere Tasks tragen ihre gemessenen Zahlen
+ * In den 22 Mengen gibt es zusaetzliche Funde nur im Positivkorpus des Geheimnis-Prueffstands (13: Eintraege 172, 176
+ * und 178, Oracle-Ziele, und 165 bis 171, ODBC-Zeichenfolgen; der Test
+ * {@code positivkorpus_serverFunde_einzelnFestgeschrieben} schreibt sie einzeln fest), im Referenz-Ticket (2) und in
+ * der Mischmenge (11 929 ODBC-Funde in Zeichenfolgen {@code Server=a;...;Database=b}; der Test
+ * {@code mischmenge_odbcFunde_einzelnFestgeschrieben} schreibt jeden einzeln fest); mit Profil B entfaellt je ein
+ * Profil-Fund im Positivkorpus und im Referenz-Ticket. Spaetere Tasks tragen ihre gemessenen Zahlen
  * ein (jeder Fund in einer Bestandsmenge steht im Bericht einzeln).
  * Ausserdem liefert {@code ALT} alle 22 Siegel von {@link ProfilStandSiegelTest}: Das belegt, dass die Kopie genau
  * der Scanner von heute ist. Meldungen nennen nur Menge, Textindex, Bereich, Typ und Quelle, nie Text oder Wert.
@@ -65,15 +68,18 @@ class ServerDifferenzTest {
     static final String PROFIL_A = "profil-a.txt";
     static final String PROFIL_B = "profil-b.txt";
 
-    /** Funde dieses Features je Menge ohne Profil; Stand T-5: Positivkorpus 4, Referenz-Ticket 2, sonst 0. */
+    /**
+     * Funde dieses Features je Menge ohne Profil; Stand T-6: Positivkorpus 13, Referenz-Ticket 2, Mischmenge 11 929,
+     * sonst 0.
+     */
     static final Map<String, Integer> ZUSAETZLICH_OHNE = nullen();
-    /** Funde dieses Features je Menge mit Profil A; Stand T-5: wie ohne Profil. */
+    /** Funde dieses Features je Menge mit Profil A; Stand T-6: wie ohne Profil. */
     static final Map<String, Integer> ZUSAETZLICH_A = nullen();
-    /** Funde dieses Features je Menge mit Profil B; Stand T-5: wie ohne Profil. */
+    /** Funde dieses Features je Menge mit Profil B; Stand T-6: wie ohne Profil. */
     static final Map<String, Integer> ZUSAETZLICH_B = nullen();
-    /** Entfallene Profil-Funde je Menge mit Profil A; Stand T-5: keine. */
+    /** Entfallene Profil-Funde je Menge mit Profil A; Stand T-6: keine. */
     static final Map<String, Integer> ENTFALLEN_A = nullen();
-    /** Entfallene Profil-Funde je Menge mit Profil B; Stand T-5: Positivkorpus 1, Referenz-Ticket 1, sonst 0. */
+    /** Entfallene Profil-Funde je Menge mit Profil B; Stand T-6: Positivkorpus 1, Referenz-Ticket 1, sonst 0. */
     static final Map<String, Integer> ENTFALLEN_B = nullen();
 
     private static Map<String, Integer> nullen() {
@@ -89,9 +95,15 @@ class ServerDifferenzTest {
         // HOST und DBDIENST; 176 und 178: je ein DBDIENST, der Host liegt im EMAIL-Fund), mit Profil B entfaellt
         // der Profil-Fund dbsrv-ora01 in Eintrag 172. Referenz-Ticket: HOST und DBDIENST der Verbindungszeile; mit
         // Profil B entfaellt der Profil-Fund HOST[553,564). Alle anderen Mengen: 0 (wie T-4).
+        // Istwerte T-6 (ODBC/ADO): Positivkorpus 4 -> 13 (neun ODBC-Funde in den Eintraegen 165 bis 171, einzeln im
+        // Test positivkorpus_serverFunde_einzelnFestgeschrieben); Mischmenge 0 -> 11 929 (9 109 Hosts und 2 820
+        // Dienste in Zeichenfolgen Server=a;...;Database=b, einzeln im Test
+        // mischmenge_odbcFunde_einzelnFestgeschrieben);
+        // Referenz-Ticket und alle anderen Mengen unveraendert; entfallene Profil-Funde unveraendert.
         for (Map<String, Integer> m : List.of(ZUSAETZLICH_OHNE, ZUSAETZLICH_A, ZUSAETZLICH_B)) {
-            m.put(ProfilStandSiegelTest.POSITIVKORPUS, 4);
+            m.put(ProfilStandSiegelTest.POSITIVKORPUS, 13);
             m.put(ProfilStandSiegelTest.REFERENZ_TICKET, 2);
+            m.put(ProfilStandSiegelTest.MISCHMENGE, 11929);
         }
         ENTFALLEN_B.put(ProfilStandSiegelTest.POSITIVKORPUS, 1);
         ENTFALLEN_B.put(ProfilStandSiegelTest.REFERENZ_TICKET, 1);
@@ -265,7 +277,7 @@ class ServerDifferenzTest {
     /** Zahl der Texte je Generator im Differenztest (Plan 7.2: die ersten 20 000; T-7 vollstaendig). */
     static final int GENERATOR_TEXTE = 20_000;
 
-    /** Funde dieses Features je Pruefstand-Menge ohne Profil (Istwerte, Stand T-5: IPv6, FQDN und Oracle-Ziel). */
+    /** Funde dieses Features je Pruefstand-Menge ohne Profil (Istwerte, Stand T-6: IPv6, FQDN, Oracle, ODBC). */
     static final Map<String, Integer> SERVER_ZUSAETZLICH_OHNE = new LinkedHashMap<>();
     /** Funde dieses Features je Pruefstand-Menge mit Profil A (Istwerte). */
     static final Map<String, Integer> SERVER_ZUSAETZLICH_A = new LinkedHashMap<>();
@@ -296,12 +308,17 @@ class ServerDifferenzTest {
         // Oracle vor FQDN, Plan 1.8); mit Profil B entfallen 48 Profil-Funde (T-4: 21, dazu 27 im Oracle-Ziel).
         // Verbindungs-Generator: 21 343 Oracle-Funde in 20 000 Texten (ODBC-Texte folgen in T-6), 1 entfallener
         // Profil-Fund mit Profil B.
+        // Istwerte T-6 (ODBC/ADO): Positivkorpus 181 Funde = 28 IPv6 + 48 FQDN + 61 Oracle + 44 ODBC (der Interim-
+        // FQDN-Fund im Fall ODBC-03 ist durch den ODBC-Host ersetzt, Vorrang ODBC vor FQDN, Plan 1.8): jeder erwartete
+        // Fund des Positivkorpus, nicht mehr und nicht weniger; mit Profil B entfallen 49 Profil-Funde (T-5: 48, dazu
+        // einer im ODBC-Fall mit dbsrv-ora01, Eintrag 80, HOST[12,23)). Verbindungs-Generator: 35 706 Funde in
+        // 20 000 Texten (Oracle und ODBC), 1 entfallener Profil-Fund mit Profil B (unveraendert).
         eintragen(SERVER_NEGATIVKORPUS, 0, 0, 0, 0, 0);
-        eintragen(SERVER_POSITIVKORPUS, 138, 138, 138, 0, 48);
+        eintragen(SERVER_POSITIVKORPUS, 181, 181, 181, 0, 49);
         eintragen(SERVER_GRENZFAELLE, 0, 0, 0, 0, 0);
         eintragen(SERVER_GEN_NEGATIV, 0, 0, 0, 0, 0);
         eintragen(SERVER_GEN_FQDN, 24423, 24423, 24423, 0, 0);
-        eintragen(SERVER_GEN_VERBINDUNG, 21343, 21343, 21343, 0, 1);
+        eintragen(SERVER_GEN_VERBINDUNG, 35706, 35706, 35706, 0, 1);
         eintragen(SERVER_GEN_IPV6, 24565, 24565, 24565, 0, 0);
         eintragen(SERVER_GEN_VERLETZEND, 0, 0, 0, 0, 0);
     }
@@ -510,18 +527,30 @@ class ServerDifferenzTest {
     }
 
     /**
-     * Die vier zusaetzlichen Funde im Positivkorpus des Geheimnis-Prueffstands, einzeln mit Eintrag, Typ, Bereich,
-     * Konfidenz und Quelle (Oracle-Ziele, T-5): Eintrag 172 HOST und DBDIENST; 176 und 178 je ein DBDIENST, der Host
-     * liegt dort im bestehenden EMAIL-Fund (G-10). In allen anderen Eintraegen gibt es keinen Fund dieses Features.
+     * Die 13 zusaetzlichen Funde im Positivkorpus des Geheimnis-Prueffstands, einzeln mit Eintrag, Typ, Bereich,
+     * Konfidenz und Quelle. Oracle-Ziele (T-5): Eintrag 172 HOST und DBDIENST; 176 und 178 je ein DBDIENST, der Host
+     * liegt dort im bestehenden EMAIL-Fund (G-10). ODBC/ADO (T-6): Eintrag 165 HOST und DBDIENST, 166 HOST und
+     * DBDIENST, 167 bis 171 je ein HOST (die Passwoerter {@code Pwd=}, {@code Password=}, {@code Passwd=} daneben
+     * bleiben PASSWORT-Funde wie vor dem Feature). In allen anderen Eintraegen gibt es keinen Fund dieses Features.
      * Meldungen nennen nur Eintrag, Bereich, Typ und Quelle.
+     *
+     * <p>Umgestellt durch server-hosts-erkennung T-6: alte Erwartung (Test {@code positivkorpus_oracleFunde_...}):
+     * vier Funde in drei Eintraegen (172, 176, 178); neue Erwartung: 13 Funde in zehn Eintraegen, dazu die neun
+     * ODBC-Funde der Eintraege 165 bis 171 (Server=Beispiel;..., ein zweites Paar steht in der Zeile).
      */
     @Test
-    void positivkorpus_oracleFunde_einzelnFestgeschrieben() {
+    void positivkorpus_serverFunde_einzelnFestgeschrieben() {
         List<String> texte = ProfilStandSiegelTest.texte(ProfilStandSiegelTest.POSITIVKORPUS);
-        Map<Integer, List<String>> erwartet = Map.of(
-                172, List.of("HOST[37,48)0.95:jdbc-host", "DBDIENST[54,60)0.95:jdbc-dienst"),
-                176, List.of("DBDIENST[66,73)0.95:jdbc-dienst"),
-                178, List.of("DBDIENST[57,64)0.95:jdbc-dienst"));
+        Map<Integer, List<String>> erwartet = new LinkedHashMap<>();
+        erwartet.put(165, List.of("HOST[18,26)0.9:odbc-host", "DBDIENST[36,40)0.9:odbc-dienst"));
+        erwartet.put(166, List.of("HOST[7,15)0.9:odbc-host", "DBDIENST[48,52)0.9:odbc-dienst"));
+        for (int i = 167; i <= 171; i++) {
+            erwartet.put(i, List.of("HOST[7,15)0.9:odbc-host"));
+        }
+        erwartet.put(172, List.of("HOST[37,48)0.95:jdbc-host", "DBDIENST[54,60)0.95:jdbc-dienst"));
+        erwartet.put(176, List.of("DBDIENST[66,73)0.95:jdbc-dienst"));
+        erwartet.put(178, List.of("DBDIENST[57,64)0.95:jdbc-dienst"));
+        assertEquals(13, erwartet.values().stream().mapToInt(List::size).sum());
         for (int i = 0; i < texte.size(); i++) {
             List<Finding> funde = TextScanner.standard().scan(texte.get(i));
             List<String> ist = new ArrayList<>();
@@ -543,6 +572,58 @@ class ServerDifferenzTest {
                     FindingType.EMAIL) && f.start() <= von && bis <= f.end());
             assertTrue(imEmail, "Host im EMAIL-Fund, Eintrag " + i);
         }
+    }
+
+    /**
+     * Die 11 929 zusaetzlichen Funde der Mischmenge (Bestandsmenge des Geheimnis-Prueffstands, 100 000 Texte), jeden
+     * einzeln festgeschrieben (T-6): Die Zeichenfolgen {@code Server=a;...;Database=b} der Mischmenge sind ODBC/ADO
+     * (zweites Paar in der Zeile). Jeder Fund wird einzeln geprueft: ein HOST ist genau {@code a}, steht hinter
+     * {@code Server=} und vor {@code ;}; ein DBDIENST beginnt mit {@code b} und steht hinter {@code Database=}
+     * (sechs davon sind {@code b} mit einem unmittelbar angehaengten Token-Wert aus dem Generator, den der Bestand
+     * dort nicht erkennt; der Wert gehoert zum Dienstnamen, die Position ist damit zusaetzlich geschuetzt).
+     * Dazu das Siegel ueber die Liste aller Funde in der Form {@code Textindex:Typbuchstabe Anfang-Ende,}: Jede
+     * Aenderung an einem einzelnen Fund schlaegt an. Meldungen nennen nur Zahlen und Typen, nie einen Text.
+     */
+    @Test
+    void mischmenge_odbcFunde_einzelnFestgeschrieben() {
+        List<String> texte = ProfilStandSiegelTest.texte(ProfilStandSiegelTest.MISCHMENGE);
+        TextScanner scanner = TextScanner.standard();
+        StringBuilder liste = new StringBuilder();
+        int hosts = 0;
+        int dienste = 0;
+        int hostFalsch = 0;
+        int dienstFalsch = 0;
+        int fremd = 0;
+        for (int i = 0; i < texte.size(); i++) {
+            String text = texte.get(i);
+            for (Finding f : scanner.scan(text)) {
+                if (!ServerStand.istServerFund(f)) {
+                    continue;
+                }
+                liste.append(i).append(':').append(f.type().name().charAt(0)).append(f.start()).append('-')
+                        .append(f.end()).append(',');
+                if (f.source().equals("odbc-host")) {
+                    hosts++;
+                    boolean ok = f.type().equals(HOST) && f.originalValue().equals("a") && f.start() >= 7
+                            && text.startsWith("Server=", f.start() - 7) && f.end() < text.length()
+                            && text.charAt(f.end()) == ';' && f.confidence() == 0.90;
+                    hostFalsch += ok ? 0 : 1;
+                } else if (f.source().equals("odbc-dienst")) {
+                    dienste++;
+                    boolean ok = f.type().equals(DBDIENST) && f.originalValue().startsWith("b") && f.start() >= 9
+                            && text.startsWith("Database=", f.start() - 9) && f.confidence() == 0.90;
+                    dienstFalsch += ok ? 0 : 1;
+                } else {
+                    fremd++;
+                }
+            }
+        }
+        assertEquals(9109, hosts, "Hosts");
+        assertEquals(2820, dienste, "Dienste");
+        assertEquals(0, hostFalsch, "Hosts, die nicht Server=a; sind");
+        assertEquals(0, dienstFalsch, "Dienste, die nicht Database=b... sind");
+        assertEquals(0, fremd, "Funde mit anderer Quelle");
+        assertEquals("a1b65e1c", ServerPruefstand.siegel(liste.toString()), "Siegel ueber alle 11929 Funde");
     }
 
     @Test

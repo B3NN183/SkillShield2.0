@@ -49,6 +49,19 @@ class OracleRegelTest {
         return liste;
     }
 
+    /**
+     * Fundliste ohne Werte: {@code Typ[start,ende)|Konfidenz|Quelle} je Fund. Umgestellt durch
+     * server-hosts-erkennung T-6 (Nachtrag zu T-5, Punkt 7, security niedrig): Vergleiche von Fundlisten mit
+     * Passwortfunden zeigen bei einem Fehlschlag nur Typ, Bereich, Konfidenz und Quelle, nie einen Wert.
+     */
+    private static List<String> form(List<Finding> funde) {
+        List<String> liste = new ArrayList<>();
+        for (Finding f : funde) {
+            liste.add(f.type().name() + "[" + f.start() + "," + f.end() + ")|" + f.confidence() + "|" + f.source());
+        }
+        return liste;
+    }
+
     private static List<String> hostUndDienst(String host, String dienst) {
         List<String> liste = new ArrayList<>();
         if (host != null) {
@@ -299,7 +312,7 @@ class OracleRegelTest {
         List<Finding> funde = TextScanner.standard().scan(text);
         assertEquals(1, funde.size());
         assertEquals("PASSWORT", funde.get(0).type().name());
-        assertEquals(TextScannerStandServer.ALT.scan(text), funde);
+        assertEquals(form(TextScannerStandServer.ALT.scan(text)), form(funde));
     }
 
     @Test
@@ -469,8 +482,8 @@ class OracleRegelTest {
         String text = "Verbindung: " + THIN + FQDN + ":1521/" + DIENST + ", Ticket #48213, 192.0.2.10 und "
                 + "sqlplus scott/" + P3 + AT + "dbsrv-ora01:1521/" + DIENST;
         List<Finding> neu = TextScanner.standard().scan(text);
-        assertEquals(TextScannerStandServer.ALT.scan(text),
-                neu.stream().filter(f -> !ServerPruefstand.istServerFund(f)).toList());
+        assertEquals(form(TextScannerStandServer.ALT.scan(text)),
+                form(neu.stream().filter(f -> !ServerPruefstand.istServerFund(f)).toList()));
         assertEquals(4, ServerPruefstand.serverFunde(neu).size());
     }
 
@@ -478,8 +491,8 @@ class OracleRegelTest {
     void passwortMitPasswortKontextwortUndOracleZielInDerselbenZeile_beideFundartenBleiben() {
         String text = "Passwort: " + SynthetischeServer.P1 + " und " + THIN + "db01:1521/" + DIENST;
         List<Finding> neu = TextScanner.standard().scan(text);
-        assertEquals(TextScannerStandServer.ALT.scan(text),
-                neu.stream().filter(f -> !ServerPruefstand.istServerFund(f)).toList());
+        assertEquals(form(TextScannerStandServer.ALT.scan(text)),
+                form(neu.stream().filter(f -> !ServerPruefstand.istServerFund(f)).toList()));
         assertEquals(2, ServerPruefstand.serverFunde(neu).size());
     }
 

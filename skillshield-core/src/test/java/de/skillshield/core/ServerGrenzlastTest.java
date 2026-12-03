@@ -21,8 +21,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
 /**
- * Grenzlast der Server-Erkenner (Plan server-hosts-erkennung, Kapitel 7.3; Anforderung AK-49), Stand T-3: die fuenf
- * IPv6-Eingaben aus {@link ServerGrenzlastEingaben} (G06 bis G10) mit mindestens einer Million Zeichen. Scan
+ * Grenzlast der Server-Erkenner (Plan server-hosts-erkennung, Kapitel 7.3; Anforderung AK-49), Stand T-6: alle 15
+ * Eingaben aus {@link ServerGrenzlastEingaben} (FQDN, IPv6, ODBC, Oracle) mit mindestens einer Million Zeichen. Scan
  * ({@code standard()}), Pseudonymisierung und Rueckuebersetzung brauchen je weniger als 2 Sekunden (je Schritt
  * einzeln mit {@code assertTimeoutPreemptively}); die Zahl der Funde dieses Features stimmt exakt mit der Formel der
  * Eingabe ueberein, der Roundtrip ist zeichengleich, die Funde sind ueberlappungsfrei und decken genau die Positionen
@@ -34,8 +34,8 @@ class ServerGrenzlastTest {
     private static final Pseudonymizer PSEUDONYMIZER = new Pseudonymizer();
     private static final Reidentifier REIDENTIFIER = new Reidentifier();
 
-    /** Die freigeschalteten Kategorien dieses Tests (Stand T-5: IPv6, FQDN und Oracle). */
-    private static final List<String> KATEGORIEN = List.of("IPV6", "FQDN", "ORACLE");
+    /** Die freigeschalteten Kategorien dieses Tests (Stand T-6: IPv6, FQDN, Oracle und ODBC). */
+    private static final List<String> KATEGORIEN = List.of("IPV6", "FQDN", "ORACLE", "ODBC");
 
     private static <T> T zeitbegrenzt(Supplier<T> schritt) {
         return assertTimeoutPreemptively(GRENZE, schritt::get);
@@ -66,16 +66,19 @@ class ServerGrenzlastTest {
     }
 
     @Test
-    void eingaben_stand_fqdnG01BisG05_ipv6G06BisG10_oracleG13BisG15() {
+    void eingaben_stand_alleFuenfzehn_fqdnG01BisG05_ipv6G06BisG10_odbcG11G12_oracleG13BisG15() {
         // Umgestellt durch server-hosts-erkennung T-4: alte Erwartung: fuenf Eingaben (IPv6, G06 bis G10); neue
         // Erwartung: zehn Eingaben, davor die fuenf FQDN-Eingaben G01 bis G05 (die Formeln bleiben unveraendert).
         // Umgestellt durch server-hosts-erkennung T-5: alte Erwartung: zehn Eingaben; neue Erwartung: dreizehn,
         // dahinter die drei Oracle-Eingaben G13 bis G15 (die Formeln bleiben unveraendert, G14 = 2n - 1).
+        // Umgestellt durch server-hosts-erkennung T-6: alte Erwartung: dreizehn Eingaben (ohne G11 und G12); neue
+        // Erwartung: alle fuenfzehn, G11 und G12 (ODBC) stehen vor den Oracle-Eingaben (Formeln unveraendert).
         List<String> namen = eingaben().map(Eingabe::name).toList();
-        assertEquals(13, namen.size());
+        assertEquals(15, namen.size());
         assertTrue(namen.get(0).startsWith("G01") && namen.get(4).startsWith("G05"));
         assertTrue(namen.get(5).startsWith("G06") && namen.get(9).startsWith("G10"));
-        assertTrue(namen.get(10).startsWith("G13") && namen.get(11).startsWith("G14")
-                && namen.get(12).startsWith("G15"));
+        assertTrue(namen.get(10).startsWith("G11") && namen.get(11).startsWith("G12"));
+        assertTrue(namen.get(12).startsWith("G13") && namen.get(13).startsWith("G14")
+                && namen.get(14).startsWith("G15"));
     }
 }
