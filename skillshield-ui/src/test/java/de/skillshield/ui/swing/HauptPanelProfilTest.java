@@ -95,8 +95,12 @@ class HauptPanelProfilTest {
         edt(() -> {
             Component leiste = a.panel.komponente("statusleiste");
             List<Component> kinder = List.of(((java.awt.Container) leiste).getComponents());
-            assertEquals(List.of("statusProfil", "statusMeldung", "statusZuordnung"),
+            // Umgestellt durch tresor-grundlage T-6: statusProfil, statusMeldung, statusZuordnung ->
+            // statusLinks, statusMeldung, statusZuordnung; statusProfil liegt in statusLinks (Plan 8.1)
+            assertEquals(List.of("statusLinks", "statusMeldung", "statusZuordnung"),
                     kinder.stream().map(c -> c.getName()).toList());
+            java.awt.Container links = (java.awt.Container) kinder.get(0);
+            assertEquals("statusProfil", links.getComponent(0).getName());
         });
     }
 
@@ -171,12 +175,14 @@ class HauptPanelProfilTest {
         List<String> alt = reihenfolge(ohne).stream().map(HauptPanelProfilTest::name).toList();
         List<String> neu = reihenfolge(mit).stream().map(HauptPanelProfilTest::name).toList();
 
-        assertEquals(14, alt.size());
+        // Umgestellt durch tresor-grundlage T-6: Tab-Zahlen 14/15 -> 15/16 (Knopf "tresor" am Ende, Plan 8.1)
+        assertEquals(15, alt.size());
         assertFalse(alt.contains("profilfehler"));
-        assertEquals(15, neu.size());
+        assertEquals(16, neu.size());
         int i = neu.indexOf("profilfehler");
         assertEquals("zuruecksetzen", neu.get(i + 1));
         assertEquals("beenden", neu.get(i + 2));
+        assertEquals("tresor", neu.get(i + 3));
         List<String> ohneKnopf = new java.util.ArrayList<>(neu);
         ohneKnopf.remove("profilfehler");
         assertEquals(alt, ohneKnopf);

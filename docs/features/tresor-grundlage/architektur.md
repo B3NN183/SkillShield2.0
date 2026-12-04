@@ -1326,3 +1326,30 @@ Die Probe für `SpurenfreiheitIT` (T-7) und `AblageProbe` vergleichen deshalb zu
 `<erwartetes Heim>\AppData\Local` mit dem von `<echtes Heim>\AppData\Local` (`toRealPath`/`Files.isSameFile`) und
 brechen bei Gleichheit ab. Weiter nicht geprüft: symbolische Links (ohne Sonderrecht nicht anlegbar), Netzlaufwerke,
 POSIX-Rechte, Abhängigkeitsprüfung (`dependency-check` nicht freigegeben).
+
+## Nachtrag der Hauptsitzung zu T-6 (04.12.2026)
+
+Der Eintrag in `skillshield-ui/pom.xml` (Test-Abhängigkeit auf das Test-JAR von `skillshield-vault`, `scope test`) wurde
+dem engineer vom Berechtigungssystem verweigert. Der Nutzer hat ihn am 04.12.2026 ausdrücklich freigegeben; die
+Hauptsitzung hat ihn eingetragen. Keine neue Bibliothek, kein neues Plugin. Weitere pom-Änderungen bleiben gesperrt.
+
+## Nachtrag der Hauptsitzung zu T-6, Durchlauf 1 (04.12.2026) – gilt vorrangig
+
+reviewer FAIL (drei Testlücken), security PASS (vier Hinweise „niedrig“). Festlegungen für Durchlauf 2:
+
+1. **Meldung, wenn die Tresordatei inzwischen fehlt (Ergänzung zu AK-36).** Liefert eine Handlung `VERAENDERT` oder
+   `GESPERRT` und ist `zustand()` danach `KEIN_TRESOR`, zeigt die Oberfläche die zusätzliche feste Meldung
+   „Tresordatei nicht mehr vorhanden. Bitte den Dialog schließen und den Tresor neu einrichten.“ statt „bitte neu
+   entsperren“. AK-36 in der Anforderung wird um genau diese eine Meldung ergänzt. Sonst bleibt AK-36 unverändert.
+2. **Angenommene Abweichungen:** `Tresorbedienung.startart()` liefert `Optional<Startart>`; Zusatzsatz bei
+   `NICHT_GESPEICHERT` im Passwortwechsel; die Sitzung aktualisiert die Anzeige nach jedem Dialog;
+   `beendenAnfordern` gibt `false` zurück, solange eine Handlung läuft; `antwortFuer` paketintern; Umstellungen über
+   Plan 8.2 hinaus in `ZugaenglichkeitTest`, `TastaturTest`, `HauptPanelAufbauTest`, `SitzungLebenszyklusTest` (nur
+   Zähler/Listen erweitert); benannte Ausnahme `ERLAUBTE_TRESOR_TYPEN` (genau fünf vault-Typen) in
+   `LogikArchitekturTest`.
+3. **Tests vergleichen Passwörter nie mit `assertArrayEquals`/`assertEquals`** (Plan Kap. 6), sondern mit
+   `assertTrue(Arrays.equals(…), "<Fall>")`; kein `String` aus Testpasswörtern.
+4. **HTML-Härtung:** `Bausteine.knopf` und der Tresor-Menüeintrag legen das Element leer an, schalten HTML ab und
+   setzen erst dann den Text (wie `Bausteine.etikett`).
+5. **Für T-7 (app, mit FlatLaf):** Wirkung der Kopiersperre und von `showRevealButton: false` unter FlatLaf messen
+   (Aktionen für Strg+C/Strg+X gegen ein Feld mit eigener `Clipboard`, `copy()` ohne Wirkung).

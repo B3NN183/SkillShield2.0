@@ -158,7 +158,8 @@ class HauptPanelAufbauTest {
         }
         assertEquals(List.of(Texte.SCANNEN, Texte.ALLE_ANWAEHLEN, Texte.MARKIERUNG_HINZUFUEGEN,
                 Texte.FUER_KI_KOPIEREN, Texte.ZURUECKUEBERSETZEN, Texte.ERGEBNIS_KOPIEREN_SCHALTFLAECHE,
-                Texte.ZURUECKSETZEN, Texte.BEENDEN), texte);
+                // Umgestellt durch tresor-grundlage T-6: zusaetzlich der Knopf "Tresor ..." am Ende (Plan 8.2)
+                Texte.ZURUECKSETZEN, Texte.BEENDEN, Texte.TRESOR_KNOPF), texte);
         for (String text : texte) {
             assertFalse(text.toLowerCase(Locale.ROOT).contains("abw"), text);
         }

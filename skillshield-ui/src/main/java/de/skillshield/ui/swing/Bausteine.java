@@ -10,6 +10,7 @@ import javax.swing.DefaultListCellRenderer;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
+import javax.swing.JMenuItem;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JToolTip;
@@ -46,8 +47,10 @@ final class Bausteine {
         return etikett;
     }
 
+    /** Schaltfläche; wie {@link #etikett}: leer anlegen, HTML abschalten, erst dann den Text setzen. */
     static JButton knopf(String text, String name, Runnable aktion) {
-        JButton knopf = htmlAus(new Knopf(text));
+        JButton knopf = htmlAus(new Knopf());
+        knopf.setText(text);
         knopf.setName(name);
         knopf.addActionListener(e -> aktion.run());
         return knopf;
@@ -65,10 +68,6 @@ final class Bausteine {
 
     /** Schaltfläche, deren Tooltip nie als HTML gedeutet wird (die Property liegt am {@code JToolTip}). */
     private static final class Knopf extends JButton {
-        Knopf(String text) {
-            super(text);
-        }
-
         @Override
         public JToolTip createToolTip() {
             return htmlAus(super.createToolTip());
@@ -81,6 +80,13 @@ final class Bausteine {
         public JToolTip createToolTip() {
             return htmlAus(super.createToolTip());
         }
+    }
+
+    /** Menüeintrag, dessen Text nie als HTML gedeutet wird (leer anlegen, HTML abschalten, dann den Text setzen). */
+    static JMenuItem menueeintrag(String text) {
+        JMenuItem eintrag = htmlAus(new JMenuItem());
+        eintrag.setText(text);
+        return eintrag;
     }
 
     static JScrollPane scroll(Component inhalt, String name) {

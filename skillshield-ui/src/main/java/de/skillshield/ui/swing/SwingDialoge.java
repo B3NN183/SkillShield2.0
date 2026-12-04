@@ -3,9 +3,14 @@ package de.skillshield.ui.swing;
 import de.skillshield.ui.logik.Dialoge;
 import de.skillshield.ui.logik.Rueckfrage;
 import de.skillshield.ui.logik.Texte;
+import de.skillshield.ui.logik.Tresorbedienung;
+import de.skillshield.ui.logik.Tresorbedienung.Startart;
+import de.skillshield.ui.swing.TresorFormular.Art;
+import de.skillshield.vault.TresorHandlung;
 import java.awt.Component;
 import java.awt.EventQueue;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.function.Supplier;
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
@@ -33,8 +38,18 @@ public final class SwingDialoge implements Dialoge {
         int zeige(Component eltern, String text, String titel, int meldungsart, Object[] optionen, Object standard);
     }
 
+    /**
+     * Zeigt das modale Formular des Tresors und liefert, ob die Handlung gelungen ist ({@code false}: Gegenwahl).
+     * Das Produkt zeigt einen {@code JDialog} ({@link TresorDialog#zeige}); im Test steuerbar.
+     */
+    @FunctionalInterface
+    interface FormularAnzeige {
+        boolean zeige(Component eltern, Art art, Tresorbedienung bedienung, boolean startdialog);
+    }
+
     private final Supplier<Component> eltern;
     private final Anzeige anzeige;
+    private final FormularAnzeige formularAnzeige;
 
     /** @param eltern liefert das Elternfenster der Dialoge; darf {@code null} liefern */
     public SwingDialoge(Supplier<Component> eltern) {
@@ -42,8 +57,13 @@ public final class SwingDialoge implements Dialoge {
     }
 
     SwingDialoge(Supplier<Component> eltern, Anzeige anzeige) {
+        this(eltern, anzeige, TresorDialog::zeige);
+    }
+
+    SwingDialoge(Supplier<Component> eltern, Anzeige anzeige, FormularAnzeige formularAnzeige) {
         this.eltern = Objects.requireNonNull(eltern, "eltern");
         this.anzeige = Objects.requireNonNull(anzeige, "anzeige");
+        this.formularAnzeige = Objects.requireNonNull(formularAnzeige, "formularAnzeige");
     }
 
     private static int mitJOptionPane(Component eltern, String text, String titel, int meldungsart,
@@ -159,6 +179,109 @@ public final class SwingDialoge implements Dialoge {
         Objects.requireNonNull(fehlerliste, "fehlerliste");
         return fortfahrenNach(anzeige.zeige(eltern.get(), zeilenUmbrechen(fehlerliste, UMBRUCH),
                 Texte.TITEL_PROFILFEHLER, JOptionPane.WARNING_MESSAGE, profilOptionen(), profilStandardOption()));
+    }
+
+    // ------------------------------------------------------------------ Tresor (tresor-grundlage T-6)
+
+    /** Optionen der Meldung "nicht lesbar" beim Start: "Ohne Tresor fortfahren" (Vorgabe) und "Tresor zurücksetzen". */
+    static Object[] tresorNichtLesbarOptionen() {
+        return new Object[] {Texte.OHNE_TRESOR_FORTFAHREN, Texte.TRESOR_ZURUECKSETZEN};
+    }
+
+    /** Standardoption der Meldung "nicht lesbar": "Ohne Tresor fortfahren". */
+    static Object tresorNichtLesbarStandard() {
+        return tresorNichtLesbarOptionen()[0];
+    }
+
+    /** {@code true} nur bei "Tresor zurücksetzen" (Index 1); Fortfahren, Schließen und Esc ergeben {@code false}. */
+    static boolean zuruecksetzenGewaehltNach(int rueckgabe) {
+        return rueckgabe == 1;
+    }
+
+    /** Optionen der Bestätigung vor dem Zurücksetzen: "Tresor zurücksetzen" und "Abbrechen". */
+    static Object[] tresorZuruecksetzenOptionen() {
+        return new Object[] {Texte.TRESOR_ZURUECKSETZEN, Texte.ABBRECHEN};
+    }
+
+    /** Standardoption der Bestätigung vor dem Zurücksetzen: "Abbrechen". */
+    static Object tresorZuruecksetzenStandard() {
+        return tresorZuruecksetzenOptionen()[1];
+    }
+
+    /** {@code true} nur bei "Tresor zurücksetzen" (Index 0); Abbrechen, Schließen und Esc ergeben {@code false}. */
+    static boolean zuruecksetzenBestaetigtNach(int rueckgabe) {
+        return rueckgabe == 0;
+    }
+
+    /**
+     * Der Startdialog (D-8): einrichten oder entsperren mit dem Formular, bei nicht lesbarer Datei die Wahl "Ohne
+     * Tresor fortfahren" (Vorgabe) oder "Tresor zurücksetzen". Esc und Schließen gelten als "Ohne Tresor fortfahren".
+     * Ist kein Startdialog nötig (entsperrt, ohne Tresor fortgefahren), geschieht nichts. Ausnahmen beim Anzeigen
+     * (etwa ohne Bildschirm) werden weitergegeben und nie als "fortfahren" gedeutet.
+     */
+    @Override
+    public void tresorStart(Tresorbedienung bedienung) {
+        Objects.requireNonNull(bedienung, "bedienung");
+        Optional<Startart> art = bedienung.startart();
+        if (art.isEmpty()) {
+            return;
+        }
+        switch (art.get()) {
+            case EINRICHTEN -> formularAnzeige.zeige(eltern.get(), Art.EINRICHTEN, bedienung, true);
+            case ENTSPERREN -> formularAnzeige.zeige(eltern.get(), Art.ENTSPERREN, bedienung, true);
+            case NICHT_LESBAR -> nichtLesbarStart(bedienung);
+        }
+    }
+
+    /** Wahl bei nicht lesbarer Datei; nach einem abgebrochenen Zurücksetzen erscheint die Wahl erneut. */
+    private void nichtLesbarStart(Tresorbedienung bedienung) {
+        while (true) {
+            int wahl = anzeige.zeige(eltern.get(), umbrechen(Texte.TRESOR_NICHT_LESBAR, UMBRUCH), Texte.TRESOR_TITEL,
+                    JOptionPane.WARNING_MESSAGE, tresorNichtLesbarOptionen(), tresorNichtLesbarStandard());
+            if (!zuruecksetzenGewaehltNach(wahl)) {
+                bedienung.ohneTresorFortfahren();
+                return;
+            }
+            if (zuruecksetzenAblauf(bedienung)) {
+                return;
+            }
+            if (bedienung.startart().orElse(null) != Startart.NICHT_LESBAR) {
+                tresorStart(bedienung);
+                return;
+            }
+        }
+    }
+
+    /** Die Handlung aus der Statuszeile; "Zurücksetzen" fragt vorher (Vorgabe "Abbrechen"). */
+    @Override
+    public void tresorDialog(Tresorbedienung bedienung, TresorHandlung handlung) {
+        Objects.requireNonNull(bedienung, "bedienung");
+        Objects.requireNonNull(handlung, "handlung");
+        switch (handlung) {
+            case EINRICHTEN -> formularAnzeige.zeige(eltern.get(), Art.EINRICHTEN, bedienung, false);
+            case ENTSPERREN -> formularAnzeige.zeige(eltern.get(), Art.ENTSPERREN, bedienung, false);
+            case PASSWORT_AENDERN -> formularAnzeige.zeige(eltern.get(), Art.AENDERN, bedienung, false);
+            case ZURUECKSETZEN -> zuruecksetzenAblauf(bedienung);
+        }
+    }
+
+    /**
+     * Zurücksetzen: erst die Datei erneut prüfen (Nachtrag zu T-4, Punkt 7), dann fragen, dann das Formular. Liefert
+     * {@code true} nur, wenn zurückgesetzt wurde.
+     */
+    private boolean zuruecksetzenAblauf(Tresorbedienung bedienung) {
+        if (!bedienung.zuruecksetzenVorbereiten() || !tresorZuruecksetzenBestaetigt()) {
+            return false;
+        }
+        return formularAnzeige.zeige(eltern.get(), Art.ZURUECKSETZEN, bedienung, false);
+    }
+
+    /** Fragt mit "Tresor zurücksetzen" und "Abbrechen" (Vorgabe); der Text nennt den unwiederbringlichen Verlust. */
+    @Override
+    public boolean tresorZuruecksetzenBestaetigt() {
+        return zuruecksetzenBestaetigtNach(anzeige.zeige(eltern.get(),
+                umbrechen(Texte.TRESOR_ZURUECKSETZEN_FRAGE, UMBRUCH), Texte.TRESOR_ZURUECKSETZEN,
+                JOptionPane.WARNING_MESSAGE, tresorZuruecksetzenOptionen(), tresorZuruecksetzenStandard()));
     }
 
     /** Zeigt den Fehlertext mit "OK"; von einem anderen Thread aus wird der Dialog auf dem Ereignis-Thread gezeigt. */

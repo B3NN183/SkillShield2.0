@@ -95,7 +95,8 @@ class TastaturTest {
     void jedesKuerzelIstInAllenFokussierbarenKomponentenUndImFensterGebunden() {
         Aufbau a = new Aufbau();
         edt(() -> {
-            assertEquals(14, bedienbare(a).size());
+            // Umgestellt durch tresor-grundlage T-6: 14 -> 15 fokussierbare Komponenten (Knopf "tresor", Plan 8.2)
+            assertEquals(15, bedienbare(a).size());
             for (Tastatur.Kuerzel kuerzel : Tastatur.Kuerzel.values()) {
                 assertEquals(kuerzel.aktionsname,
                         a.panel.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).get(kuerzel.taste));
@@ -743,7 +744,8 @@ class TastaturTest {
                     knoepfe.add(knopf);
                 }
             }
-            assertEquals(8, knoepfe.size(), "alle Schaltflächen");
+            // Umgestellt durch tresor-grundlage T-6: 8 -> 9 Schaltflaechen (Knopf "Tresor ...", Alt+O, Plan 8.2)
+            assertEquals(9, knoepfe.size(), "alle Schaltflächen");
             Set<Integer> codes = new HashSet<>();
             for (AbstractButton knopf : knoepfe) {
                 int code = knopf.getMnemonic();
@@ -762,7 +764,8 @@ class TastaturTest {
                 assertEquals(0, etikett.getDisplayedMnemonicIndex());
                 assertEquals((char) ('0' + i), etikett.getText().charAt(0));
             }
-            assertEquals(12, codes.size());
+            // Umgestellt durch tresor-grundlage T-6: 12 -> 13 Mnemonics (neu Alt+O, Plan 8.2)
+            assertEquals(13, codes.size());
         });
     }
 
@@ -778,6 +781,7 @@ class TastaturTest {
             assertEquals(KeyEvent.VK_T, a.panel.antwortBereich().ergebnisKopieren().getMnemonic());
             assertEquals(KeyEvent.VK_Z, a.panel.zuruecksetzenKnopf().getMnemonic());
             assertEquals(KeyEvent.VK_E, a.panel.beendenKnopf().getMnemonic());
+            assertEquals(KeyEvent.VK_O, a.panel.tresorKnopf().getMnemonic(), "tresor-grundlage T-6: Alt+O");
             String ergebnis = a.panel.antwortBereich().ergebnisKopieren().getText();
             assertEquals("Text", ergebnis.substring(a.panel.antwortBereich().ergebnisKopieren()
                     .getDisplayedMnemonicIndex(), a.panel.antwortBereich().ergebnisKopieren()

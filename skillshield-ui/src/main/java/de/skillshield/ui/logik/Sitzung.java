@@ -11,6 +11,8 @@ import de.skillshield.core.recognizer.ProfilScanner;
 import de.skillshield.core.recognizer.TextScanner;
 import de.skillshield.core.reidentify.ReidentificationResult;
 import de.skillshield.core.reidentify.Reidentifier;
+import de.skillshield.vault.Tresor;
+import de.skillshield.vault.TresorHandlung;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumMap;
@@ -47,6 +49,11 @@ import java.util.function.Function;
  * bis zum Programmende, auch nach "Zurücksetzen". Die Statuszeile zeigt nur Zustand, Name, Zahl und Prüfsumme
  * ({@link #profilanzeige()}), nie Einträge oder Zeilen der Datei.
  *
+ * <p>Tresor (tresor-grundlage T-6): Die Sitzung trägt die {@link Tresorbedienung} ihres Tresors
+ * ({@link #mitProfilUndTresor}; die übrigen Fabriken nehmen {@code Tresor.ohneDatei()}). Der Scan liest den Tresor
+ * nie; Beenden sperrt ihn und gibt {@code false} zurück, solange eine Handlung läuft. Startdialog und Handlungen
+ * laufen über {@link Dialoge}, danach werden die Beobachter benachrichtigt.
+ *
  * <p>Invariante von {@code zuletztKopierteZuordnung}: Sie überlebt einen neuen Scan und wird nur für den Hinweis
  * "Platzhalter geändert" verglichen, nie zur Rückübersetzung benutzt; Zurücksetzen und Beenden verwerfen sie.
  */
@@ -82,6 +89,8 @@ public final class Sitzung {
     private final Map<String, String> profilNamen;
     /** {@code true}, wenn der Anwender bei fehlerhaftem Profil "Ohne Profil fortfahren" gewählt hat (AK-8). */
     private boolean ohneProfilFortgefahren;
+    /** Bedienung des Tresors dieser Sitzung (tresor-grundlage T-6); der Scan liest den Tresor nie. */
+    private final Tresorbedienung tresorbedienung;
 
     private ScanZustand zustand = ScanZustand.KEIN_SCAN;
     private ScanZustand vorherigerZustand = ScanZustand.KEIN_SCAN;
@@ -120,11 +129,13 @@ public final class Sitzung {
     /** Wie der öffentliche Konstruktor, mit austauschbarer Rückübersetzung (für Tests des Fehlerzweigs). */
     Sitzung(Function<String, List<Finding>> scanner, Zwischenablage zwischenablage, Dialoge dialoge,
             BiFunction<String, PlaceholderMapping, ReidentificationResult> restore) {
-        this(scanner, zwischenablage, dialoge, restore, ProfilZustand.keinProfil());
+        this(scanner, zwischenablage, dialoge, restore, ProfilZustand.keinProfil(), Tresor.ohneDatei());
     }
 
     private Sitzung(Function<String, List<Finding>> scanner, Zwischenablage zwischenablage, Dialoge dialoge,
-            BiFunction<String, PlaceholderMapping, ReidentificationResult> restore, ProfilZustand profil) {
+            BiFunction<String, PlaceholderMapping, ReidentificationResult> restore, ProfilZustand profil,
+            Tresor tresor) {
+        this.tresorbedienung = new Tresorbedienung(Objects.requireNonNull(tresor, "tresor"));
         this.scanner = Objects.requireNonNull(scanner, "scanner");
         this.zwischenablage = new ZwischenablageRegel(Objects.requireNonNull(zwischenablage, "zwischenablage"));
         this.dialoge = Objects.requireNonNull(dialoge, "dialoge");
@@ -148,11 +159,24 @@ public final class Sitzung {
      * @throws NullPointerException wenn ein Argument {@code null} ist
      */
     public static Sitzung mitProfil(ProfilZustand profil, Zwischenablage zwischenablage, Dialoge dialoge) {
+        return mitProfilUndTresor(profil, Tresor.ohneDatei(), zwischenablage, dialoge);
+    }
+
+    /**
+     * Sitzung mit Profilzustand und Tresor (tresor-grundlage T-6). Der Tresor ist in diesem Feature nicht mit dem Scan
+     * verbunden: Der Scan liest ihn nie, die Fundlisten sind in jedem Tresorzustand dieselben wie ohne Tresor (AK-14).
+     * Die Sitzung gibt den Tresor nur ueber {@link #tresorbedienung()} heraus und sperrt ihn beim Beenden
+     * ({@link #beendenAnfordern()}); ein Sperren waehrend der Sitzung gibt es nicht (G-10).
+     *
+     * @throws NullPointerException wenn ein Argument {@code null} ist
+     */
+    public static Sitzung mitProfilUndTresor(ProfilZustand profil, Tresor tresor, Zwischenablage zwischenablage,
+                                             Dialoge dialoge) {
         Objects.requireNonNull(profil, "profil");
         Function<String, List<Finding>> scanner = profil.art() == ProfilZustand.Art.GELADEN
                 ? new ProfilScanner(TextScanner.standard(), profil.erkenner())::scan
                 : TextScanner.standard()::scan;
-        return new Sitzung(scanner, zwischenablage, dialoge, new Reidentifier()::restore, profil);
+        return new Sitzung(scanner, zwischenablage, dialoge, new Reidentifier()::restore, profil, tresor);
     }
 
     /** Meldet einen Beobachter an, der nach jeder Zustandsänderung aufgerufen wird. */
@@ -548,6 +572,9 @@ public final class Sitzung {
      * @return {@code true}, wenn das Programm beendet werden darf
      */
     public boolean beendenAnfordern() {
+        if (tresorbedienung.handlungLaeuft()) {
+            return false;
+        }
         if (hatZuordnungMitPlatzhalter() && !dialoge.bestaetigt(Rueckfrage.BEENDEN)) {
             return false;
         }
@@ -558,6 +585,7 @@ public final class Sitzung {
             }
         }
         verwerfeAlles();
+        tresorbedienung.sperren();
         informieren();
         return true;
     }
@@ -699,6 +727,46 @@ public final class Sitzung {
             meldung = Texte.BEREIT;
             informieren();
         }
+    }
+
+    /**
+     * Die Bedienung des Tresors dieser Sitzung (tresor-grundlage T-6): Texte, Handlungen, Startart. Über
+     * {@link Tresorbedienung#tresor()} greift {@code eigene-begriffe} auf den Tresor zu; der Scan liest ihn in diesem
+     * Feature nie.
+     */
+    public Tresorbedienung tresorbedienung() {
+        return tresorbedienung;
+    }
+
+    /**
+     * Meldet den Beobachtern, dass sich der Zustand des Tresors geändert haben kann (Statuszeile, später
+     * {@code eigene-begriffe}). Ruft sonst nichts.
+     */
+    public void tresorGeaendert() {
+        informieren();
+    }
+
+    /**
+     * Der Startdialog des Tresors (D-8): einrichten, entsperren oder "nicht lesbar", je nach Zustand; ohne Bildschirm
+     * (Vorgabe der {@link Dialoge}) wird ohne Tresor fortgefahren. Danach werden die Beobachter benachrichtigt.
+     */
+    public void tresorStart() {
+        dialoge.tresorStart(tresorbedienung);
+        informieren();
+    }
+
+    /**
+     * Eine Handlung aus der Statuszeile (D-8): prüft die Datei erneut (nur die Struktur, ohne Ableitung; nie, solange
+     * eine Handlung läuft) und öffnet den Dialog nur, wenn die Handlung noch angeboten wird. Danach werden die
+     * Beobachter benachrichtigt (Zustand und Menü stimmen wieder).
+     */
+    public void tresorHandlungAnfordern(TresorHandlung handlung) {
+        Objects.requireNonNull(handlung, "handlung");
+        tresorbedienung.aktualisieren();
+        if (tresorbedienung.handlungen().contains(handlung)) {
+            dialoge.tresorDialog(tresorbedienung, handlung);
+        }
+        informieren();
     }
 
     /**

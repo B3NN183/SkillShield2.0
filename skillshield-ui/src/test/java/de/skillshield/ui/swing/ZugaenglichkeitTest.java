@@ -107,7 +107,8 @@ class ZugaenglichkeitTest {
                     bedien.add(k);
                 }
             }
-            assertEquals(14 + 4 + 4 + 1 + 5, bedien.size());
+            // Umgestellt durch tresor-grundlage T-6: 14 -> 15 Bedienelemente (Knopf "tresor", Plan 8.2)
+            assertEquals(15 + 4 + 4 + 1 + 5, bedien.size());
             for (Component k : bedien) {
                 assertNotNull(k, "Bedienelement fehlt");
                 String name = ((Accessible) k).getAccessibleContext().getAccessibleName();
@@ -393,7 +394,8 @@ class ZugaenglichkeitTest {
         edt(() -> {
             List<Component> bedien = new ArrayList<>(((Fokusreihenfolge) a.panel.getFocusTraversalPolicy())
                     .reihenfolge());
-            assertEquals(14 + 1, bedien.size(), "14 Bedienelemente und der Knopf Profilfehler");
+            // Umgestellt durch tresor-grundlage T-6: 14 -> 15 Bedienelemente (Knopf "tresor", Plan 8.2)
+            assertEquals(15 + 1, bedien.size(), "15 Bedienelemente und der Knopf Profilfehler");
             bedien.add(a.panel.komponente("statusProfil"));
             for (Component k : bedien) {
                 String name = ((Accessible) k).getAccessibleContext().getAccessibleName();
@@ -435,5 +437,44 @@ class ZugaenglichkeitTest {
                 assertFalse(summe.contains(inhalt), "Profilinhalt in der Kurzinfo");
             }
         });
+    }
+
+    // ---- tresor-grundlage T-6: Statuszeile, Knopf, Menue und Formular des Tresors
+
+    @Test
+    void tresorEtikettKnopfMenueUndFormularHabenFesteZugaenglicheNamenOhneInhalt() {
+        Aufbau a = new Aufbau();
+        edt(() -> {
+            assertEquals(Texte.NAME_TRESORSTATUS,
+                    a.panel.tresorStatusEtikett().getAccessibleContext().getAccessibleName());
+            assertEquals(Texte.NAME_TRESOR_KNOPF, a.panel.tresorKnopf().getAccessibleContext().getAccessibleName());
+            assertNull(a.panel.tresorKnopf().getToolTipText());
+            for (Component c : a.panel.tresorMenue().getComponents()) {
+                String name = ((JComponent) c).getAccessibleContext().getAccessibleName();
+                assertNotNull(name);
+                assertFalse(name.isBlank());
+                assertTrue(FESTE.contains(name), name);
+            }
+        });
+        for (TresorFormular.Art art : TresorFormular.Art.values()) {
+            TresorFormular formular = edt(() -> new TresorFormular(art,
+                    new de.skillshield.ui.logik.Tresorbedienung(de.skillshield.vault.Tresor.ohneDatei()),
+                    Texte.ABBRECHEN, TresorFormular.imHintergrund(), () -> { }, () -> { }));
+            edt(() -> {
+                for (Component c : alleKomponenten(formular)) {
+                    if (c instanceof JComponent komponente) {
+                        AccessibleContext kontext = komponente.getAccessibleContext();
+                        if (komponente instanceof javax.swing.JPasswordField feld) {
+                            assertTrue(FESTE.contains(kontext.getAccessibleName()), kontext.getAccessibleName());
+                            assertNull(komponente.getToolTipText());
+                            assertNull(kontext.getAccessibleDescription());
+                            assertFalse(feld.getAccessibleContext().getAccessibleName().isBlank());
+                        } else if (komponente instanceof JButton knopf) {
+                            assertTrue(FESTE.contains(knopf.getAccessibleContext().getAccessibleName()));
+                        }
+                    }
+                }
+            });
+        }
     }
 }

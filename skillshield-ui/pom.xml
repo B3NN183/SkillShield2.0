@@ -40,6 +40,14 @@
       <type>test-jar</type>
       <scope>test</scope>
     </dependency>
+    <!-- Testpasswoerter, Marke und Speicher-Ablage des Tresors (TresorTestdaten), tresor-grundlage T-6 -->
+    <dependency>
+      <groupId>de.skillshield</groupId>
+      <artifactId>skillshield-vault</artifactId>
+      <version>${project.version}</version>
+      <type>test-jar</type>
+      <scope>test</scope>
+    </dependency>
   </dependencies>
 
   <build>

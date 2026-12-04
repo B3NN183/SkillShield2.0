@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.skillshield.ui.logik.Rueckfrage;
+import de.skillshield.ui.logik.Texte;
 import de.skillshield.ui.swing.SwingAttrappen.Aufbau;
 import java.awt.Component;
 import java.awt.Container;
@@ -174,6 +175,71 @@ class HtmlAbschaltungTest {
             keineHtmlView(a.panel.profilfehlerKnopf());
             assertNull(a.panel.profilfehlerKnopf().createToolTip().getClientProperty(BasicHTML.propertyKey));
             assertEquals(Boolean.TRUE, a.panel.profilfehlerKnopf().createToolTip().getClientProperty("html.disable"));
+        });
+    }
+
+    // ---- tresor-grundlage T-6: Tresor-Etikett, -Knopf, -Menue und -Formular ohne HTML
+
+    @Test
+    void tresorEtikettKnopfMenueUndFormularHabenHtmlAbgeschaltet() {
+        Aufbau a = new Aufbau();
+        edt(() -> {
+            keineHtmlView((JComponent) a.panel.komponente("statusTresor"));
+            keineHtmlView(a.panel.tresorKnopf());
+            for (Component eintrag : a.panel.tresorMenue().getComponents()) {
+                keineHtmlView((JComponent) eintrag);
+            }
+        });
+        for (TresorFormular.Art art : TresorFormular.Art.values()) {
+            TresorFormular formular = edt(() -> new TresorFormular(art,
+                    new de.skillshield.ui.logik.Tresorbedienung(de.skillshield.vault.Tresor.ohneDatei()),
+                    Texte.ABBRECHEN, TresorFormular.imHintergrund(), () -> { }, () -> { }));
+            List<JComponent> alle = new ArrayList<>();
+            edt(() -> sammeln(formular, alle));
+            int geprueft = 0;
+            for (JComponent c : alle) {
+                assertFalse(c instanceof JEditorPane, c.getName());
+                if (c instanceof JLabel || c instanceof JButton) {
+                    keineHtmlView(c);
+                    geprueft++;
+                }
+            }
+            assertTrue(geprueft >= 3, "zu wenige Komponenten geprueft: " + geprueft);
+        }
+    }
+
+    /** Ein Text mit {@code <html>} am Anfang bekommt bei Knopf und Menueeintrag keine HTML-Ansicht (Haertung T-6). */
+    @Test
+    void knopfUndMenueeintragMitHtmlTextBekommenKeineHtmlAnsicht() {
+        edt(() -> {
+            JButton knopf = Bausteine.knopf(HTML + "</html>", "probe", () -> { });
+            keineHtmlView(knopf);
+            assertEquals(HTML + "</html>", knopf.getText(), "der Text bleibt Text");
+            assertEquals("probe", knopf.getName());
+
+            javax.swing.JMenuItem eintrag = Bausteine.menueeintrag(HTML + "</html>");
+            keineHtmlView(eintrag);
+            assertEquals(HTML + "</html>", eintrag.getText(), "der Text bleibt Text");
+
+            JButton fest = Bausteine.knopf("Tresor …", "fest", () -> { });
+            assertEquals("Tresor …", fest.getText());
+            fest.setMnemonic('O');
+            assertEquals('O', fest.getMnemonic());
+            assertNull(knopf.createToolTip().getClientProperty(BasicHTML.propertyKey));
+            assertEquals(Boolean.TRUE, knopf.createToolTip().getClientProperty("html.disable"));
+        });
+    }
+
+    @Test
+    void tresorFormularZeigtMeldungenNurAlsText() {
+        edt(() -> {
+            TresorFormular formular = new TresorFormular(TresorFormular.Art.ENTSPERREN,
+                    new de.skillshield.ui.logik.Tresorbedienung(de.skillshield.vault.Tresor.ohneDatei()),
+                    Texte.ABBRECHEN, TresorFormular.imHintergrund(), () -> { }, () -> { });
+            keineHtmlView(formular.gegenKnopf());
+            keineHtmlView(formular.wartenEtikett());
+            assertNull(formular.meldungFlaeche().getClientProperty(BasicHTML.propertyKey));
+            assertNull(formular.hinweisFlaeche().getClientProperty(BasicHTML.propertyKey));
         });
     }
 }

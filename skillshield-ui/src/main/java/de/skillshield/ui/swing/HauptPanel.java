@@ -8,7 +8,9 @@ import de.skillshield.ui.logik.ScanAuftrag;
 import de.skillshield.ui.logik.Sitzung;
 import de.skillshield.ui.logik.Statusleiste;
 import de.skillshield.ui.logik.Texte;
+import de.skillshield.ui.logik.Tresorbedienung;
 import de.skillshield.ui.logik.Zwischenablage;
+import de.skillshield.vault.TresorHandlung;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Container;
@@ -25,11 +27,14 @@ import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
+import javax.swing.JMenuItem;
 import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
 
 /**
  * Hauptpanel der Oberfläche: die vier Bereiche (1 Eingabe, 2 Funde, 3 Text für die KI, 4 Rückübersetzung), die
- * Fußleiste mit "Zurücksetzen" und "Beenden" und die Statusleiste (links Meldung, rechts Zuordnung). Das Panel ist
+ * Fußleiste mit "Zurücksetzen" und "Beenden" und die Statusleiste (links Profil, Tresorstatus und der Knopf
+ * "Tresor …" mit seinem Menü, Mitte Meldung, rechts Zuordnung; tresor-grundlage T-6). Das Panel ist
  * eine dünne Ansicht: Jedes Ereignis geht an die {@link Sitzung}, und nach jeder Benachrichtigung der Sitzung
  * zeichnet {@link #aktualisieren()} den Zustand neu. Es erzeugt kein Fenster; ein {@code JFrame} und die
  * System-Zwischenablage kommen erst mit dem Startprogramm (T-8) und werden von außen hereingereicht.
@@ -55,6 +60,9 @@ public final class HauptPanel extends JPanel {
     private final JLabel statusMeldung = Bausteine.etikett(Texte.BEREIT, "statusMeldung");
     private final JLabel statusZuordnung = Bausteine.etikett(Texte.KEINE_ZUORDNUNG, "statusZuordnung");
     private final JLabel statusProfil = Bausteine.etikett(Texte.PROFIL_KEIN, "statusProfil");
+    private final JLabel statusTresor = Bausteine.etikett(Texte.TRESOR_KEIN, "statusTresor");
+    /** "Tresor …": öffnet das Menü der Handlungen (Alt+O); in jedem Zustand bedienbar (tresor-grundlage T-6). */
+    private final JButton tresorKnopf;
     /** "Profilfehler …": nur vorhanden, wenn das Profil beim Start fehlerhaft ist; sonst {@code null} (AK-8). */
     private final JButton profilfehler;
     /** Der Text, der zuletzt zum Scan angenommen wurde; nur gegen diesen Text passen die Fundpositionen. */
@@ -92,6 +100,7 @@ public final class HauptPanel extends JPanel {
         beendenKnopf = Bausteine.knopf(Texte.BEENDEN, "beenden", this::beenden);
         profilfehler = sitzung.profilFehlerhaft()
                 ? Bausteine.knopf(Texte.PROFILFEHLER, "profilfehler", this::profilfehlerZeigen) : null;
+        tresorKnopf = Bausteine.knopf(Texte.TRESOR_KNOPF, "tresor", this::tresorMenueOeffnen);
 
         JPanel raster = new JPanel(new GridLayout(2, 2, 8, 8));
         raster.setName("bereiche");
@@ -109,7 +118,12 @@ public final class HauptPanel extends JPanel {
         JPanel status = new JPanel(new BorderLayout(8, 0));
         status.setName("statusleiste");
         status.setBorder(BorderFactory.createEmptyBorder(2, 4, 2, 4));
-        status.add(statusProfil, BorderLayout.WEST);
+        JPanel statusLinks = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        statusLinks.setName("statusLinks");
+        statusLinks.add(statusProfil);
+        statusLinks.add(statusTresor);
+        statusLinks.add(tresorKnopf);
+        status.add(statusLinks, BorderLayout.WEST);
         status.add(statusMeldung, BorderLayout.CENTER);
         status.add(statusZuordnung, BorderLayout.EAST);
         JPanel unten = new JPanel(new BorderLayout(0, 2));
@@ -119,6 +133,7 @@ public final class HauptPanel extends JPanel {
         add(raster, BorderLayout.CENTER);
         add(unten, BorderLayout.SOUTH);
         namenSetzen(fussleiste, status);
+        statusLinks.getAccessibleContext().setAccessibleName(Texte.NAME_STATUS_LINKS);
         tastaturEinrichten();
 
         sitzung.beobachten(this::aktualisieren);
@@ -136,6 +151,8 @@ public final class HauptPanel extends JPanel {
         statusMeldung.getAccessibleContext().setAccessibleName(Texte.NAME_STATUSMELDUNG);
         statusZuordnung.getAccessibleContext().setAccessibleName(Texte.NAME_ZUORDNUNGSANZEIGE);
         statusProfil.getAccessibleContext().setAccessibleName(Texte.NAME_PROFILSTATUS);
+        statusTresor.getAccessibleContext().setAccessibleName(Texte.NAME_TRESORSTATUS);
+        tresorKnopf.getAccessibleContext().setAccessibleName(Texte.NAME_TRESOR_KNOPF);
         if (profilfehler != null) {
             profilfehler.getAccessibleContext().setAccessibleName(Texte.NAME_PROFILFEHLER);
         }
@@ -155,6 +172,7 @@ public final class HauptPanel extends JPanel {
         }
         reihenfolge.add(zuruecksetzen);
         reihenfolge.add(beendenKnopf);
+        reihenfolge.add(tresorKnopf);
         Map<Tastatur.Kuerzel, Runnable> aktionen = new EnumMap<>(Tastatur.Kuerzel.class);
         aktionen.put(Tastatur.Kuerzel.SCANNEN, this::scannen);
         aktionen.put(Tastatur.Kuerzel.FUER_KI_KOPIEREN, this::fuerKiKopieren);
@@ -179,6 +197,7 @@ public final class HauptPanel extends JPanel {
         }
         Tastatur.alt(zuruecksetzen, 'Z', "Z");
         Tastatur.alt(beendenKnopf, 'E', "e");
+        Tastatur.alt(tresorKnopf, 'O', "o");
         for (int i = 1; i <= 4; i++) {
             Tastatur.alt((JLabel) komponente("ueberschrift" + i), (char) ('0' + i));
         }
@@ -294,6 +313,64 @@ public final class HauptPanel extends JPanel {
         kontext.sicher(beenden);
     }
 
+    // ------------------------------------------------------------------ Tresor (tresor-grundlage T-6)
+
+    /**
+     * Startdialog des Tresors (D-8): einrichten, entsperren oder "nicht lesbar", modal über dem Fenster. Das
+     * Startprogramm (T-7) ruft das über {@code invokeLater}, nachdem das Fenster angezeigt ist. Danach liegt der Fokus
+     * wieder im Eingabefeld.
+     */
+    public void tresorStart() {
+        kontext.sicher(() -> {
+            sitzung.tresorStart();
+            anfangsfokus();
+        });
+    }
+
+    /**
+     * "Tresor …" (Knopf, Alt+O): prüft die Datei erneut (nur die Struktur, nie während einer Handlung) und zeigt das
+     * Menü der erlaubten Handlungen über dem Knopf.
+     */
+    void tresorMenueOeffnen() {
+        kontext.sicher(() -> {
+            JPopupMenu menue = tresorMenueAktualisiert();
+            menue.show(tresorKnopf, 0, -menue.getPreferredSize().height);
+        });
+    }
+
+    /**
+     * Der testbare Teil von {@link #tresorMenueOeffnen()} (ohne Anzeige): prüft die Datei erneut (nur die Struktur;
+     * läuft eine Handlung, geschieht nichts), meldet die Änderung den Beobachtern und liefert das Menü der jetzt
+     * erlaubten Handlungen (Plan 1.4, AK-8).
+     */
+    JPopupMenu tresorMenueAktualisiert() {
+        sitzung.tresorbedienung().aktualisieren();
+        sitzung.tresorGeaendert();
+        return tresorMenue();
+    }
+
+    /**
+     * Das Menü der Handlungen, die der Zustand der Tresordatei jetzt erlaubt, in fester Reihenfolge (Einrichten,
+     * Entsperren, Passwort ändern, Zurücksetzen). Ein Eintrag ruft die Handlung über die Sitzung (Dialog) und gibt
+     * den Fokus danach an den Knopf zurück. Es wird nichts angezeigt; die Anzeige braucht einen Bildschirm.
+     */
+    JPopupMenu tresorMenue() {
+        JPopupMenu menue = new JPopupMenu();
+        menue.setName("tresorMenue");
+        menue.getAccessibleContext().setAccessibleName(Texte.NAME_TRESOR_MENUE);
+        for (TresorHandlung handlung : sitzung.tresorbedienung().handlungen()) {
+            JMenuItem eintrag = Bausteine.menueeintrag(Tresorbedienung.menuetext(handlung));
+            eintrag.setName("tresorHandlung" + handlung.name());
+            eintrag.getAccessibleContext().setAccessibleName(Tresorbedienung.menuetext(handlung));
+            eintrag.addActionListener(e -> kontext.sicher(() -> {
+                sitzung.tresorHandlungAnfordern(handlung);
+                tresorKnopf.requestFocusInWindow();
+            }));
+            menue.add(eintrag);
+        }
+        return menue;
+    }
+
     // ------------------------------------------------------------------ Anzeige
 
     /** Zeichnet den Zustand der Sitzung neu; wird nach jeder Zustandsänderung der Sitzung gerufen. */
@@ -312,6 +389,7 @@ public final class HauptPanel extends JPanel {
         statusZuordnung.setText(leiste.zuordnung());
         Profilanzeige profil = sitzung.profilanzeige();
         String kurzinfo = profil.kurzinfo().isEmpty() ? null : profil.kurzinfo();
+        statusTresor.setText(sitzung.tresorbedienung().statustext());
         statusProfil.setText(profil.text());
         statusProfil.setToolTipText(kurzinfo);
         statusProfil.getAccessibleContext().setAccessibleDescription(kurzinfo);
@@ -353,6 +431,15 @@ public final class HauptPanel extends JPanel {
 
     JButton beendenKnopf() {
         return beendenKnopf;
+    }
+
+    /** Der Knopf "Tresor …" in der Statuszeile. */
+    JButton tresorKnopf() {
+        return tresorKnopf;
+    }
+
+    JLabel tresorStatusEtikett() {
+        return statusTresor;
     }
 
     /** Sucht eine Komponente anhand ihres Namens im ganzen Baum; {@code null}, wenn es keine gibt. */

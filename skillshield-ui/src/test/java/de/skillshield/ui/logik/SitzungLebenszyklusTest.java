@@ -83,7 +83,10 @@ class SitzungLebenszyklusTest {
             Map.entry("restore", "Konstruktorargument, kein Zustand"),
             Map.entry("beobachter", "angemeldete Ansicht, Verdrahtung statt Zustand und ohne Klartext"),
             Map.entry("generation", "Zaehler, der absichtlich weiterlaeuft, damit alte Rueckrufe ungueltig bleiben"),
-            Map.entry("meldung", "ohne Klartext, Wert je nach Zwischenablage; eigens geprueft"));
+            Map.entry("meldung", "ohne Klartext, Wert je nach Zwischenablage; eigens geprueft"),
+            // Umgestellt durch tresor-grundlage T-6: neue Ausnahme (Plan 8.2). Die Bedienung haelt den Tresor als
+            // Konstruktorargument, keinen Klartext der Sitzung; das Sperren beim Beenden prueft SitzungTresorTest.
+            Map.entry("tresorbedienung", "Konstruktorargument (Tresor), kein Klartext der Sitzung; eigens geprueft"));
 
     private static Object normalisiert(Object wert) {
         return wert instanceof boolean[] bits ? Arrays.toString(bits) : wert;

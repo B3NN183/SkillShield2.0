@@ -426,4 +426,68 @@ class KlartextFreiheitOberflaecheTest {
             assertFalse(alle.toString().contains(marker));
         }
     }
+
+    // ---- tresor-grundlage T-6 (AK-30, AK-36): kein Passwort, kein Eintragsinhalt, kein Pfad
+
+    @Test
+    void keinTresorinhaltKeinPasswortInAnzeigeMeldungenToStringUndKonsole() {
+        StringBuilder tresorGesehen = new StringBuilder();
+        String konsole = ausgabeVon(() -> {
+            de.skillshield.vault.Tresor tresor = de.skillshield.ui.TresorTestAufbau.entsperrtMitEintrag();
+            Sitzung s = Sitzung.mitProfilUndTresor(de.skillshield.core.profil.ProfilZustand.keinProfil(), tresor,
+                    zwischenablage, dialoge);
+            Tresorbedienung b = s.tresorbedienung();
+            sammeln(s);
+            tresorGesehen.append(s).append(b).append(b.statustext()).append(b.handlungen()).append(b.startart());
+            // Falsches Passwort, zu kurz, abweichende Wiederholung, Speichern scheitert: nur feste Texte
+            tresorGesehen.append(b.entsperren(de.skillshield.ui.TresorTestAufbau.passwortB()));
+            tresorGesehen.append(b.einrichten(de.skillshield.ui.TresorTestAufbau.passwortZuKurz(),
+                    de.skillshield.ui.TresorTestAufbau.passwortZuKurz()));
+            Tresorbedienung.Antwort falsch = b.passwortAendern(de.skillshield.ui.TresorTestAufbau.passwortC(),
+                    de.skillshield.ui.TresorTestAufbau.passwortB(), de.skillshield.ui.TresorTestAufbau.passwortA());
+            tresorGesehen.append(falsch).append(falsch.meldung());
+            tresorGesehen.append(b.regelhinweis(de.skillshield.ui.TresorTestAufbau.passwortA(),
+                    de.skillshield.ui.TresorTestAufbau.passwortB()));
+            for (de.skillshield.vault.TresorErgebnis e : de.skillshield.vault.TresorErgebnis.values()) {
+                tresorGesehen.append(b.antwortFuer(e, true).meldung()).append(b.antwortFuer(e, false));
+            }
+            Tresorbedienung ohneDatei = new Tresorbedienung(de.skillshield.ui.TresorTestAufbau.keinTresor());
+            for (de.skillshield.vault.TresorErgebnis e : de.skillshield.vault.TresorErgebnis.values()) {
+                tresorGesehen.append(ohneDatei.antwortFuer(e, true).meldung());
+            }
+            ausnahmeSammeln(() -> b.tresor().eintragLesen(de.skillshield.ui.TresorTestAufbau.EINTRAG));
+            b.sperren();
+            tresorGesehen.append(b.statustext());
+            s.beendenAnfordern();
+        });
+        String alles = tresorGesehen + gesehen.toString();
+        assertFalse(alles.isBlank());
+        for (String geheim : List.of(de.skillshield.ui.TresorTestAufbau.marke(), "AppData", "LOCALAPPDATA")) {
+            assertFalse(alles.contains(geheim), "Geheimnis oder Pfad in Meldungen oder toString: " + geheim);
+            assertFalse(konsole.contains(geheim), "Geheimnis oder Pfad auf der Konsole: " + geheim);
+        }
+        // Passwoerter werden ohne String verglichen (nie ein String aus einem Testpasswort)
+        List<char[]> passwoerter = List.of(de.skillshield.ui.TresorTestAufbau.passwortA(),
+                de.skillshield.ui.TresorTestAufbau.passwortB(), de.skillshield.ui.TresorTestAufbau.passwortC(),
+                de.skillshield.ui.TresorTestAufbau.passwortUmlaute());
+        for (int i = 0; i < passwoerter.size(); i++) {
+            assertFalse(de.skillshield.ui.TresorTestAufbau.enthaelt(alles, passwoerter.get(i)), "Passwort " + i);
+            assertFalse(de.skillshield.ui.TresorTestAufbau.enthaelt(konsole, passwoerter.get(i)), "Konsole " + i);
+        }
+        assertEquals("", konsole, "die Standardstroeme bleiben leer");
+    }
+
+    @Test
+    void dieFestenTresortexteEnthaltenKeinGeheimnis() {
+        List<String> texte = List.of(Texte.TRESOR_KEIN, Texte.TRESOR_GESPERRT, Texte.TRESOR_ENTSPERRT,
+                Texte.TRESOR_NICHT_LESBAR_STATUS, Texte.TRESOR_OHNE_FORTGEFAHREN, Texte.PASSWORT_ZU_KURZ,
+                Texte.PASSWORT_ZU_LANG, Texte.PASSWORT_LEER, Texte.WIEDERHOLUNG_ABWEICHEND, Texte.PASSWORT_FALSCH,
+                Texte.TRESOR_NICHT_LESBAR, Texte.TRESOR_VERAENDERT, Texte.TRESOR_NICHT_MEHR_VORHANDEN,
+                Texte.TRESOR_NICHT_GESPEICHERT,
+                Texte.PASSWORT_NICHT_GEAENDERT, Texte.TRESOR_ZURUECKSETZEN_FRAGE);
+        for (String text : texte) {
+            assertFalse(text.contains(de.skillshield.ui.TresorTestAufbau.marke()), text);
+            assertFalse(text.contains("\\") || text.contains(":/"), "kein Pfad: " + text);
+        }
+    }
 }

@@ -24,6 +24,14 @@ class LogikArchitekturTest {
     private static final Path LOGIK = Path.of("src", "main", "java", "de", "skillshield", "ui", "logik");
     private static final List<String> VERBOTENE_PRAEFIXE = List.of("javax.", "java.awt", "java.net", "java.beans");
     private static final List<String> ERLAUBTE_PRAEFIXE = List.of("java.", "de.skillshield.core.");
+    /**
+     * Umgestellt durch tresor-grundlage T-6: Importe nur aus dem Kern → Importe aus dem Kern und genau diese fuenf
+     * Typen des Tresors (Plan 2.1: {@code Tresorbedienung}, {@code Sitzung} und {@code Dialoge} liegen in der
+     * Fachlogik und kennen den Tresor). Kein Stern-Import, kein weiterer Typ, kein anderes Modul ({@code io}).
+     */
+    static final List<String> ERLAUBTE_TRESOR_TYPEN = List.of("de.skillshield.vault.Tresor",
+            "de.skillshield.vault.TresorZustand", "de.skillshield.vault.TresorHandlung",
+            "de.skillshield.vault.TresorErgebnis", "de.skillshield.vault.Passwortregel");
 
     static List<String> verstoesse(String datei, String quelltext) {
         List<String> liste = new ArrayList<>();
@@ -31,8 +39,9 @@ class LogikArchitekturTest {
             String bereinigt = zeile.strip();
             if (bereinigt.startsWith("import ")) {
                 String ziel = bereinigt.substring("import ".length()).replaceFirst("^static\\s+", "");
-                boolean erlaubt = ERLAUBTE_PRAEFIXE.stream().anyMatch(ziel::startsWith)
-                        && VERBOTENE_PRAEFIXE.stream().noneMatch(ziel::startsWith);
+                boolean erlaubt = (ERLAUBTE_PRAEFIXE.stream().anyMatch(ziel::startsWith)
+                        && VERBOTENE_PRAEFIXE.stream().noneMatch(ziel::startsWith))
+                        || ERLAUBTE_TRESOR_TYPEN.contains(ziel.replaceFirst(";\\s*$", "").strip());
                 if (!erlaubt) {
                     liste.add(datei + ": Import " + ziel);
                 }
@@ -73,6 +82,21 @@ class LogikArchitekturTest {
         assertFalse(verstoesse("A.java", "import de.skillshield.io.Etwas;").isEmpty());
         assertFalse(verstoesse("A.java", "import org.junit.Assert;").isEmpty());
         assertFalse(verstoesse("A.java", "class A { javax.swing.JLabel l; }").isEmpty());
+    }
+
+    @Test
+    void selbsttest_vomTresorSindNurDieFuenfBenanntenTypenErlaubt() {
+        for (String typ : ERLAUBTE_TRESOR_TYPEN) {
+            assertTrue(verstoesse("A.java", "import " + typ + ";\nclass A { }").isEmpty(), typ);
+        }
+        assertEquals(5, ERLAUBTE_TRESOR_TYPEN.size());
+        for (String verboten : List.of("de.skillshield.vault.*", "de.skillshield.vault.Lesung",
+                "de.skillshield.vault.Namensliste", "de.skillshield.vault.TresorFormat",
+                "de.skillshield.vault.Tresor.Leser", "de.skillshield.vault.TresorX", "de.skillshield.vault.crypto.X",
+                "de.skillshield.io.TresorAblage")) {
+            assertFalse(verstoesse("A.java", "import " + verboten + ";\nclass A { }").isEmpty(), verboten);
+        }
+        assertFalse(verstoesse("A.java", "import static de.skillshield.vault.Tresor.ohneDatei;").isEmpty());
     }
 
     @Test

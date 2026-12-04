@@ -190,6 +190,96 @@ public final class Texte {
     /** Zugänglicher Name der Schaltfläche "Profilfehler …" (AK-52). */
     public static final String NAME_PROFILFEHLER = "Profilfehler anzeigen";
 
+    // ---- Tresor (tresor-grundlage T-6, Plan 1.8, AK-34 bis AK-36); feste Texte, nie Pfad, Name, Zahl oder Inhalt
+
+    /** Statuszeile, Zustand "kein Tresor eingerichtet" (AK-34). */
+    public static final String TRESOR_KEIN = "Kein Tresor eingerichtet";
+    /** Statuszeile, Zustand "gesperrt" (AK-34). */
+    public static final String TRESOR_GESPERRT = "Tresor gesperrt";
+    /** Statuszeile, Zustand "entsperrt" (AK-34). */
+    public static final String TRESOR_ENTSPERRT = "Tresor entsperrt";
+    /** Statuszeile, Zustand "nicht lesbar" (AK-34). */
+    public static final String TRESOR_NICHT_LESBAR_STATUS = "Tresordatei nicht lesbar";
+    /** Statuszeile, Zustand "ohne Tresor fortgefahren" (AK-34). */
+    public static final String TRESOR_OHNE_FORTGEFAHREN = "Ohne Tresor fortgefahren";
+    /** Beschriftung des Knopfes in der Statuszeile (Alt+O). */
+    public static final String TRESOR_KNOPF = "Tresor …";
+    /** Zugänglicher Name des Knopfes "Tresor …". */
+    public static final String NAME_TRESOR_KNOPF = "Tresor-Handlungen";
+    /** Zugänglicher Name der Tresor-Statuszeile. */
+    public static final String NAME_TRESORSTATUS = "Tresorstatus";
+    /** Zugänglicher Name des linken Teils der Statusleiste (Profil, Tresor, Knopf). */
+    public static final String NAME_STATUS_LINKS = "Profil und Tresor";
+    /** Menüeintrag der Handlung "Einrichten". */
+    public static final String MENUE_EINRICHTEN = "Tresor einrichten …";
+    /** Menüeintrag der Handlung "Entsperren". */
+    public static final String MENUE_ENTSPERREN = "Tresor entsperren …";
+    /** Menüeintrag der Handlung "Passwort ändern". */
+    public static final String MENUE_PASSWORT_AENDERN = "Passwort ändern …";
+    /** Menüeintrag der Handlung "Zurücksetzen". */
+    public static final String MENUE_ZURUECKSETZEN = "Tresor zurücksetzen …";
+    /** Zugänglicher Name des Handlungsmenüs. */
+    public static final String NAME_TRESOR_MENUE = "Tresor-Menü";
+
+    /** Titel und Hauptknopf des Formulars "Einrichten". */
+    public static final String TRESOR_EINRICHTEN = "Tresor einrichten";
+    /** Titel des Formulars "Entsperren". */
+    public static final String TRESOR_ENTSPERREN_TITEL = "Tresor entsperren";
+    /** Hauptknopf des Formulars "Entsperren". */
+    public static final String TRESOR_ENTSPERREN_KNOPF = "Entsperren";
+    /** Titel und Hauptknopf des Formulars "Passwort ändern". */
+    public static final String TRESOR_PASSWORT_AENDERN = "Passwort ändern";
+    /** Titel, Hauptknopf des Formulars "Zurücksetzen" und Antwort der Bestätigung. */
+    public static final String TRESOR_ZURUECKSETZEN = "Tresor zurücksetzen";
+    /** Gegenknopf des Startdialogs; Esc und Schließen des Startdialogs gelten ebenso (D-8). */
+    public static final String OHNE_TRESOR_FORTFAHREN = "Ohne Tresor fortfahren";
+    /** Titel des Dialogs bei nicht lesbarer Tresordatei beim Start. */
+    public static final String TRESOR_TITEL = "Tresor";
+    /** Beschriftung des Feldes (Einrichten, Entsperren). */
+    public static final String FELD_PASSWORT = "Passwort";
+    /** Beschriftung der Wiederholung. */
+    public static final String FELD_WIEDERHOLUNG = "Passwort wiederholen";
+    /** Beschriftung des bisherigen Passworts (Passwort ändern). */
+    public static final String FELD_BISHERIGES = "Bisheriges Passwort";
+    /** Beschriftung des neuen Passworts (Passwort ändern, Zurücksetzen). */
+    public static final String FELD_NEUES = "Neues Passwort";
+    /** Beschriftung der Wiederholung des neuen Passworts. */
+    public static final String FELD_NEUES_WIEDERHOLUNG = "Neues Passwort wiederholen";
+    /** Wartehinweis während der Ableitung (AK-20). */
+    public static final String BITTE_WARTEN = "Bitte warten …";
+    /** Zugänglicher Name des Wartehinweises. */
+    public static final String NAME_BITTE_WARTEN = "Wartehinweis";
+    /** Zugänglicher Name des Regelhinweises im Formular. */
+    public static final String NAME_REGELHINWEIS = "Hinweis zum Passwort";
+    /** Zugänglicher Name der Meldung im Formular. */
+    public static final String NAME_TRESORMELDUNG = "Meldung zum Tresor";
+
+    /** Regelverstoß: Passwort zu kurz (D-5, AK-36). */
+    public static final String PASSWORT_ZU_KURZ = "Das Passwort ist zu kurz (mindestens 12 Zeichen).";
+    /** Regelverstoß: Passwort zu lang (D-5, AK-36). */
+    public static final String PASSWORT_ZU_LANG = "Das Passwort ist zu lang (höchstens 128 Zeichen).";
+    /** Regelverstoß: Passwort leer oder nur Leerraum (D-5, AK-36). */
+    public static final String PASSWORT_LEER = "Bitte ein Passwort eingeben (nicht nur Leerzeichen).";
+    /** Regelverstoß: Wiederholung weicht ab (D-5, AK-36). */
+    public static final String WIEDERHOLUNG_ABWEICHEND = "Die Wiederholung stimmt nicht mit dem Passwort überein.";
+    /** Falsches Passwort oder veränderte Datei (D-4, AK-6, AK-36). */
+    public static final String PASSWORT_FALSCH = "Passwort falsch oder Tresordatei verändert.";
+    /** Datei nicht lesbar (D-4, AK-36). */
+    public static final String TRESOR_NICHT_LESBAR = "Tresordatei nicht lesbar.";
+    /** Datei verändert, neu entsperren (D-10, AK-29, AK-36). */
+    public static final String TRESOR_VERAENDERT = "Tresor wurde verändert, bitte neu entsperren.";
+    /** Datei inzwischen fehlt, Zustand KEIN_TRESOR nach "veraendert" (AK-36, Ergaenzt T-6). */
+    public static final String TRESOR_NICHT_MEHR_VORHANDEN =
+            "Tresordatei nicht mehr vorhanden. Bitte den Dialog schließen und den Tresor neu einrichten.";
+    /** Schreiben gescheitert; nennt nur den festen Dateinamen (AK-28, AK-36). */
+    public static final String TRESOR_NICHT_GESPEICHERT = "Tresor nicht gespeichert (skillshield-tresor.bin).";
+    /** Zusatz bei "Passwort ändern": das bisherige Passwort gilt weiter (Nachtrag zu T-1, Punkt 1). */
+    public static final String PASSWORT_NICHT_GEAENDERT =
+            " Das Passwort wurde nicht geändert, das bisherige gilt weiter.";
+    /** Frage vor dem Zurücksetzen (D-12, AK-11, AK-36). */
+    public static final String TRESOR_ZURUECKSETZEN_FRAGE = "Tresor zurücksetzen? Der gesamte bisherige Inhalt des "
+            + "Tresors geht unwiederbringlich verloren. Es gibt keine Wiederherstellung.";
+
     /** Höchstzahl der angezeigten Zeilen der Liste "Nicht zurückübersetzt"; der Rest wird nur gezählt. */
     public static final int MAX_LISTENZEILEN = 500;
 

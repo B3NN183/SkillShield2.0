@@ -8,8 +8,13 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.skillshield.ui.TresorTestAufbau;
 import de.skillshield.ui.logik.Rueckfrage;
 import de.skillshield.ui.logik.Texte;
+import de.skillshield.ui.logik.Tresorbedienung;
+import de.skillshield.ui.swing.TresorFormular.Art;
+import de.skillshield.vault.TresorHandlung;
+import de.skillshield.vault.TresorZustand;
 import java.awt.Component;
 import java.awt.GraphicsEnvironment;
 import java.awt.HeadlessException;
@@ -295,5 +300,167 @@ class SwingDialogeTest {
         };
 
         assertFalse(ohneUeberschreibung.ohneProfilFortfahren("Text"));
+    }
+
+    // ------------------------------------------------------------------ Tresor (tresor-grundlage T-6)
+
+    /** Aufruf des Formulars, wie ihn die Attrappe der Formularanzeige sieht. */
+    private record FormularAufruf(Art art, boolean startdialog) { }
+
+    private final List<FormularAufruf> formulare = new ArrayList<>();
+
+    /** Dialoge mit festen Antworten der Reihe nach (leer: Schliessen) und einer Formularanzeige mit fester Antwort. */
+    private SwingDialoge tresorDialoge(boolean formularGelungen, Integer... antworten) {
+        java.util.ArrayDeque<Integer> reihe = new java.util.ArrayDeque<>(List.of(antworten));
+        return new SwingDialoge(() -> null, (eltern, text, titel, art, optionen, standard) -> {
+            aufrufe.add(new Aufruf(text, titel, art, optionen, standard, SwingUtilities.isEventDispatchThread()));
+            Integer antwort = reihe.poll();
+            return antwort == null ? JOptionPane.CLOSED_OPTION : antwort;
+        }, (eltern, art, bedienung, startdialog) -> {
+            formulare.add(new FormularAufruf(art, startdialog));
+            return formularGelungen;
+        });
+    }
+
+    @Test
+    void zuruecksetzenBestaetigungHatVorgabeAbbrechenUndNenntDenVerlust() {
+        SwingDialoge dialoge = tresorDialoge(false, 0);
+        assertTrue(dialoge.tresorZuruecksetzenBestaetigt());
+        Aufruf aufruf = aufrufe.get(0);
+        assertArrayEquals(new Object[] {"Tresor zurücksetzen", "Abbrechen"}, aufruf.optionen());
+        assertEquals("Abbrechen", aufruf.standard());
+        assertEquals(JOptionPane.WARNING_MESSAGE, aufruf.art());
+        assertEquals(Texte.TRESOR_ZURUECKSETZEN, aufruf.titel());
+        assertEquals(Texte.TRESOR_ZURUECKSETZEN_FRAGE, aufruf.text().replace('\n', ' '));
+        assertFalse(tresorDialoge(false, 1).tresorZuruecksetzenBestaetigt());
+        assertFalse(tresorDialoge(false, JOptionPane.CLOSED_OPTION).tresorZuruecksetzenBestaetigt());
+        assertFalse(tresorDialoge(false).tresorZuruecksetzenBestaetigt(), "Esc und Schliessen bestaetigen nie");
+    }
+
+    @Test
+    void zuruecksetzenOptionenZuordnung() {
+        assertTrue(SwingDialoge.zuruecksetzenBestaetigtNach(0));
+        assertFalse(SwingDialoge.zuruecksetzenBestaetigtNach(1));
+        assertFalse(SwingDialoge.zuruecksetzenBestaetigtNach(JOptionPane.CLOSED_OPTION));
+        assertTrue(SwingDialoge.zuruecksetzenGewaehltNach(1));
+        assertFalse(SwingDialoge.zuruecksetzenGewaehltNach(0));
+        assertFalse(SwingDialoge.zuruecksetzenGewaehltNach(JOptionPane.CLOSED_OPTION));
+    }
+
+    @Test
+    void nichtLesbarBeimStartHatVorgabeOhneTresorFortfahren() {
+        for (int wahl : new int[] {0, JOptionPane.CLOSED_OPTION}) {
+            aufrufe.clear();
+            Tresorbedienung bedienung = new Tresorbedienung(TresorTestAufbau.nichtLesbar());
+            tresorDialoge(false, wahl).tresorStart(bedienung);
+            Aufruf aufruf = aufrufe.get(0);
+            assertArrayEquals(new Object[] {"Ohne Tresor fortfahren", "Tresor zurücksetzen"}, aufruf.optionen());
+            assertEquals("Ohne Tresor fortfahren", aufruf.standard());
+            assertEquals(JOptionPane.WARNING_MESSAGE, aufruf.art());
+            assertEquals(Texte.TRESOR_NICHT_LESBAR, aufruf.text().replace('\n', ' '));
+            assertEquals(TresorZustand.OHNE_TRESOR_FORTGEFAHREN, bedienung.tresor().zustand(), "Wahl " + wahl);
+            assertEquals(List.of(), formulare);
+        }
+    }
+
+    @Test
+    void nichtLesbarBeimStart_abgebrochenesZuruecksetzenFragtErneut() {
+        Tresorbedienung bedienung = new Tresorbedienung(TresorTestAufbau.nichtLesbar());
+        // Zuruecksetzen waehlen, Bestaetigung abbrechen, dann "Ohne Tresor fortfahren".
+        tresorDialoge(false, 1, 1, 0).tresorStart(bedienung);
+        assertEquals(3, aufrufe.size());
+        assertEquals(List.of(), formulare);
+        assertEquals(TresorZustand.OHNE_TRESOR_FORTGEFAHREN, bedienung.tresor().zustand());
+    }
+
+    @Test
+    void nichtLesbarBeimStart_zuruecksetzenBestaetigtOeffnetDasFormularDerArtZuruecksetzen() {
+        Tresorbedienung bedienung = new Tresorbedienung(TresorTestAufbau.nichtLesbar());
+        tresorDialoge(true, 1, 0).tresorStart(bedienung);
+        assertEquals(List.of(new FormularAufruf(Art.ZURUECKSETZEN, false)), formulare);
+        assertEquals(2, aufrufe.size());
+    }
+
+    @Test
+    void startdialogZeigtDasFormularJeZustand_undNichtsWennKeinStartNoetigIst() {
+        tresorDialoge(false).tresorStart(new Tresorbedienung(TresorTestAufbau.keinTresor()));
+        tresorDialoge(false).tresorStart(new Tresorbedienung(TresorTestAufbau.gesperrt()));
+        assertEquals(List.of(new FormularAufruf(Art.EINRICHTEN, true), new FormularAufruf(Art.ENTSPERREN, true)),
+                formulare);
+        formulare.clear();
+        tresorDialoge(false).tresorStart(new Tresorbedienung(TresorTestAufbau.entsperrtLeer()));
+        tresorDialoge(false).tresorStart(new Tresorbedienung(TresorTestAufbau.ohneTresorFortgefahren()));
+        assertEquals(List.of(), formulare);
+        assertEquals(List.of(), aufrufe);
+    }
+
+    @Test
+    void handlungenAusDerStatuszeileOeffnenDasFormularDerPassendenArt() {
+        SwingDialoge dialoge = tresorDialoge(false);
+        dialoge.tresorDialog(new Tresorbedienung(TresorTestAufbau.keinTresor()), TresorHandlung.EINRICHTEN);
+        dialoge.tresorDialog(new Tresorbedienung(TresorTestAufbau.gesperrt()), TresorHandlung.ENTSPERREN);
+        dialoge.tresorDialog(new Tresorbedienung(TresorTestAufbau.entsperrtLeer()), TresorHandlung.PASSWORT_AENDERN);
+        assertEquals(List.of(new FormularAufruf(Art.EINRICHTEN, false), new FormularAufruf(Art.ENTSPERREN, false),
+                new FormularAufruf(Art.AENDERN, false)), formulare);
+        assertEquals(List.of(), aufrufe, "keine Rueckfrage ausser vor dem Zuruecksetzen");
+    }
+
+    @Test
+    void zuruecksetzenAusDerStatuszeileFragtVorherUndBrichtBeiAbbrechenAb() {
+        Tresorbedienung bedienung = new Tresorbedienung(TresorTestAufbau.gesperrt());
+        tresorDialoge(true, 1).tresorDialog(bedienung, TresorHandlung.ZURUECKSETZEN);
+        assertEquals(1, aufrufe.size());
+        assertEquals(List.of(), formulare, "Abbrechen: kein Formular, nichts geaendert");
+        assertEquals(TresorZustand.GESPERRT, bedienung.tresor().zustand());
+
+        aufrufe.clear();
+        tresorDialoge(true, 0).tresorDialog(bedienung, TresorHandlung.ZURUECKSETZEN);
+        assertEquals(1, aufrufe.size());
+        assertEquals(List.of(new FormularAufruf(Art.ZURUECKSETZEN, false)), formulare);
+    }
+
+    @Test
+    void zuruecksetzenFragtNicht_wennDieDateiInzwischenFehlt() {
+        Tresorbedienung bedienung = new Tresorbedienung(TresorTestAufbau.keinTresor());
+        tresorDialoge(true, 0).tresorDialog(bedienung, TresorHandlung.ZURUECKSETZEN);
+        assertEquals(List.of(), aufrufe);
+        assertEquals(List.of(), formulare);
+    }
+
+    @Test
+    void eineAusnahmeBeimAnzeigenDesFormularsWirdWeitergegeben() {
+        SwingDialoge dialoge = new SwingDialoge(() -> null,
+                (eltern, text, titel, art, optionen, standard) -> 0,
+                (eltern, art, bedienung, startdialog) -> {
+                    throw new HeadlessException();
+                });
+        Tresorbedienung bedienung = new Tresorbedienung(TresorTestAufbau.keinTresor());
+        assertThrows(HeadlessException.class, () -> dialoge.tresorStart(bedienung));
+        assertEquals(TresorZustand.KEIN_TRESOR, bedienung.tresor().zustand(), "nie still als Fortfahren gedeutet");
+    }
+
+    @Test
+    void dieStandardMethodenDerSchnittstelleFahrenOhneTresorFortUndBestaetigenNie() {
+        de.skillshield.ui.logik.Dialoge ohneUeberschreibung = new de.skillshield.ui.logik.Dialoge() {
+            @Override
+            public boolean bestaetigt(Rueckfrage frage) {
+                return true;
+            }
+
+            @Override
+            public boolean erneutVersuchen(Rueckfrage frage) {
+                return true;
+            }
+
+            @Override
+            public void fehler(String text) {
+                // nicht gebraucht
+            }
+        };
+        Tresorbedienung bedienung = new Tresorbedienung(TresorTestAufbau.gesperrt());
+        ohneUeberschreibung.tresorStart(bedienung);
+        assertEquals(TresorZustand.OHNE_TRESOR_FORTGEFAHREN, bedienung.tresor().zustand());
+        ohneUeberschreibung.tresorDialog(bedienung, TresorHandlung.ZURUECKSETZEN);
+        assertFalse(ohneUeberschreibung.tresorZuruecksetzenBestaetigt());
     }
 }

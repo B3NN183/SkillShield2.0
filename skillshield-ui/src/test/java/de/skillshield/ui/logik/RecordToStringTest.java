@@ -161,6 +161,15 @@ class RecordToStringTest {
                 "Vorbedingung: Der Marker ist im Text fuer die KI ersetzt");
     }
 
+    /** tresor-grundlage T-6: Die Antwort der Tresorbedienung traegt eine Meldung, gibt aber nur den Erfolg aus. */
+    @Test
+    void tresorAntwortWirdGeprueftUndGibtKeinenTextAus() throws Exception {
+        List<String> namen = records().stream().map(Class::getSimpleName).toList();
+        assertTrue(namen.contains("Antwort"), namen.toString());
+        assertFalse(ausgabe(Tresorbedienung.Antwort.class).contains(MARKER));
+        assertEquals("Antwort[erfolg=false]", new Tresorbedienung.Antwort(false, MARKER).toString());
+    }
+
     @Test
     void dieAusnahmenGeltenNurFuerRecordsOhneNutzertext() {
         assertEquals(Set.of("Statusleiste", "Bedienzustand"), NUR_FESTE_TEXTE);

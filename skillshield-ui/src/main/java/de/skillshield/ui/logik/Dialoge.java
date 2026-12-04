@@ -1,5 +1,7 @@
 package de.skillshield.ui.logik;
 
+import de.skillshield.vault.TresorHandlung;
+
 /** Dialoge der Oberfläche; im Test durch eine Attrappe ersetzbar. */
 public interface Dialoge {
 
@@ -26,6 +28,30 @@ public interface Dialoge {
      *         Esc ergeben {@code false}. Vorgabe: {@code false} (bestehende Attrappen brauchen keine Änderung).
      */
     default boolean ohneProfilFortfahren(String fehlerliste) {
+        return false;
+    }
+
+    /**
+     * Startdialog des Tresors (tresor-grundlage, D-8): einrichten, entsperren oder Meldung "nicht lesbar", je nach
+     * {@link Tresorbedienung#startart()}. Esc und Schließen gelten als "Ohne Tresor fortfahren". Vorgabe ohne
+     * Bildschirm: fortfahren (bestehende Attrappen brauchen keine Änderung).
+     */
+    default void tresorStart(Tresorbedienung bedienung) {
+        bedienung.ohneTresorFortfahren();
+    }
+
+    /** Dialog einer Handlung aus der Statuszeile (Einrichten, Entsperren, Passwort ändern, Zurücksetzen). */
+    default void tresorDialog(Tresorbedienung bedienung, TresorHandlung handlung) {
+    }
+
+    /**
+     * Fragt vor dem Zurücksetzen des Tresors mit "Tresor zurücksetzen" und "Abbrechen" (Standard); der Text weist auf
+     * den unwiederbringlichen Verlust hin ({@link Texte#TRESOR_ZURUECKSETZEN_FRAGE}).
+     *
+     * @return {@code true} nur bei der ausdrücklichen Antwort "Tresor zurücksetzen"; Abbrechen, Schließen und Esc
+     *         ergeben {@code false}. Vorgabe: {@code false}.
+     */
+    default boolean tresorZuruecksetzenBestaetigt() {
         return false;
     }
 

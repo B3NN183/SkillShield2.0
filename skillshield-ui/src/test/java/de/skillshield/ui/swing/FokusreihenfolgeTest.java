@@ -33,7 +33,9 @@ class FokusreihenfolgeTest {
 
     private static final List<String> VOLLSTAENDIG = List.of("eingabe", "scannen", "funde", "alleAnwaehlen",
             "markieren", "textFuerKi", "fuerKiKopieren", "antwort", "zurueckuebersetzen", "ergebnis",
-            "ergebnisKopieren", "nichtZurueckuebersetzt", "zuruecksetzen", "beenden");
+            "ergebnisKopieren", "nichtZurueckuebersetzt", "zuruecksetzen", "beenden",
+            // Umgestellt durch tresor-grundlage T-6: 14 -> 15 Elemente, "tresor" am Ende (Plan 8.1)
+            "tresor");
 
     private static Fokusreihenfolge politik(Aufbau a) {
         return (Fokusreihenfolge) a.panel.getFocusTraversalPolicy();
@@ -117,6 +119,9 @@ class FokusreihenfolgeTest {
             assertSame(a.panel.antwortBereich().liste(), liste.get(11));
             assertSame(a.panel.zuruecksetzenKnopf(), liste.get(12));
             assertSame(a.panel.beendenKnopf(), liste.get(13));
+            // Umgestellt durch tresor-grundlage T-6: Indexpruefung um Position 14 ergaenzt (Plan 8.1)
+            assertSame(a.panel.tresorKnopf(), liste.get(14));
+            assertEquals(15, liste.size());
         });
     }
 
@@ -124,7 +129,7 @@ class FokusreihenfolgeTest {
     void imStartzustandWerdenGesperrteUndAusgeblendeteUebersprungen() {
         Aufbau a = new Aufbau();
         pruefeBeideRichtungen(a, List.of("eingabe", "scannen", "antwort", "nichtZurueckuebersetzt", "zuruecksetzen",
-                "beenden"));
+                "beenden", "tresor"));
     }
 
     @Test
@@ -132,11 +137,11 @@ class FokusreihenfolgeTest {
         Aufbau a = new Aufbau();
         a.scannen(DREI_FUNDE);
         pruefeBeideRichtungen(a, List.of("eingabe", "scannen", "funde", "alleAnwaehlen", "markieren", "textFuerKi",
-                "fuerKiKopieren", "antwort", "nichtZurueckuebersetzt", "zuruecksetzen", "beenden"));
+                "fuerKiKopieren", "antwort", "nichtZurueckuebersetzt", "zuruecksetzen", "beenden", "tresor"));
     }
 
     @Test
-    void nachRueckuebersetzenSindAlleVierzehnBedienbar() {
+    void nachRueckuebersetzenSindAlleFuenfzehnBedienbar() {
         Aufbau a = new Aufbau();
         a.scannen(DREI_FUNDE);
         edt(() -> {
@@ -154,7 +159,7 @@ class FokusreihenfolgeTest {
             a.panel.eingabeBereich().eingabe().setText(DREI_FUNDE);
             a.panel.scannen();
         });
-        pruefeBeideRichtungen(a, List.of("eingabe", "antwort", "nichtZurueckuebersetzt", "beenden"));
+        pruefeBeideRichtungen(a, List.of("eingabe", "antwort", "nichtZurueckuebersetzt", "beenden", "tresor"));
     }
 
     @Test
@@ -166,7 +171,7 @@ class FokusreihenfolgeTest {
             a.panel.zuruecksetzen();
         });
         pruefeBeideRichtungen(a, List.of("eingabe", "scannen", "antwort", "nichtZurueckuebersetzt", "zuruecksetzen",
-                "beenden"));
+                "beenden", "tresor"));
     }
 
     @Test
