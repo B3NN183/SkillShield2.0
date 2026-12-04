@@ -113,6 +113,7 @@ Je Beispiel Ja/Nein. „Byte-gleich“ heißt: Inhalt und Änderungszeit der Dat
 - **G-10 Kein automatisches oder manuelles Sperren während der Sitzung:** Der Tresor bleibt bis zum Beenden entsperrt (Sperre nach Zeit ist ausdrücklich nicht Teil des Features).
 - **G-11 Iterationszahl wird nicht automatisch erhöht:** Sie steht in der Datei und kann später per Format-kompatibler Änderung erhöht werden; heute gilt der feste Wert beim Einrichten und Passwortändern.
 - **G-12 Je Benutzer und je Rechner, Passwort bei jedem Start:** Der Tresor wird nicht mit anderen geteilt oder synchronisiert; das Passwort ist bei jedem Start einzugeben (sonst gilt „ohne Tresor fortgefahren“).
+- **G-14 Angleichen an NFC (Präzisierung von D-11 und AK-30, Wortlaut nach Nachtrag zu T-3, Punkt 1):** Enthält das Passwort mindestens ein Zeichen ab U+0300 (kombinierende Zeichen, aber auch z. B. `€`, griechische oder kyrillische Buchstaben, Emoji), entstehen beim Angleichen bis zu zwei nicht löschbare `String`-Kopien des Passworts, die bis zur Speicherbereinigung im Speicher bleiben. Passwörter nur aus Zeichen unter U+0300 (ASCII, deutsche Umlaute und `ß` als Einzelzeichen, übliche westeuropäische Buchstaben) sind nicht betroffen.
 
 ## Abgrenzung
 

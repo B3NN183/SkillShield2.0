@@ -1133,3 +1133,77 @@ des Prüfstands nach Kap. 7.3; die Hauptsitzung legt fest:
    noch die startbare JAR enthalten Testklassen. **Der Prüfstand ist ab jetzt eingefroren**; erlaubt bleiben nur die
    beiden Schalter, die `produkt…()`-Verdrahtung und Ist-Zahlen. Nicht ausgeführt: die Abhängigkeitsprüfung
    (`dependency-check`, vom Berechtigungssystem abgelehnt; keine neue Abhängigkeit in T-2).
+
+## Nachtrag der Hauptsitzung zu T-3 (04.12.2026) – gilt vorrangig
+
+reviewer und security haben T-3 im 1. Durchlauf mit FAIL zurückgegeben (security: mittel). Die Kryptografie ist
+korrekt (von security mit OpenSSL nachgerechnet; Katalog, 231 Byte-Änderungen, 10 000 Mutationen und 20 009
+authentifizierte bösartige Klartexte ohne Befund). Der Prüfstand ist nachweislich nur an Schalter und Verdrahtung
+geändert. Festlegungen:
+
+1. **Passwort und NFC (security, mittel) – Berichtigung von Kap. 1.x (Plan Z. 158), D-11, AK-30 und G-14.**
+   Gemessen am Bytecode des JDK: `Normalizer.isNormalized` und `Normalizer.normalize` rufen beide zuerst
+   `toString()` auf. `CharBuffer.wrap(passwort)` erzeugt also bei jedem Aufruf einen nicht löschbaren `String` mit dem
+   ganzen Passwort, auch wenn es schon in NFC vorliegt. Regel ab jetzt:
+   - Vorprüfung ohne Normalizer: Sind alle Zeichen des Passworts kleiner als U+0300, liegt es sicher in NFC vor;
+     dann wird nur das Feld kopiert (`Arrays.copyOf`), es entsteht kein `String`.
+   - Nur sonst wird der Normalizer benutzt. `Normalizer.isNormalized(` ist im Produkt verboten (Wächter).
+   - **G-14, berichtigter Wortlaut:** Enthält das Passwort mindestens ein Zeichen ab U+0300 (kombinierende Zeichen,
+     aber auch z. B. `€`, griechische oder kyrillische Buchstaben, Emoji), entstehen beim Angleichen bis zu zwei
+     nicht löschbare `String`-Kopien des Passworts, die bis zur Speicherbereinigung im Speicher bleiben. Passwörter
+     nur aus Zeichen unter U+0300 (ASCII, deutsche Umlaute und `ß` als Einzelzeichen, übliche westeuropäische
+     Buchstaben) sind nicht betroffen. Das ist weiter als die bei der Freigabe genannte Fassung („in seltenen
+     Fällen“) und wird dem Nutzer gemeldet; die Anleitung nennt es.
+2. **Wächter für Nonce und Einstiege härten (beide Prüfer, mittel).** Der `VaultQuellenWaechterTest` wird so gefasst,
+   dass die von security gemessenen Umgehungen (a)–(g) und die vom reviewer genannten anschlagen:
+   - Zählung über Token statt über `name(`: `verschluesselnMitVorgaben` genau 1 Vorkommen im Produkt (die
+     Definition; auch keine Methodenreferenz); `verschluesselnMitNonce` genau 3 (Definition plus je ein Aufruf in
+     `verschluesseln` und `verschluesselnMitVorgaben`); `ableitungen` außerhalb von `Schluesselableitung` 0.
+   - In der Verschlüsselungsstelle steht wörtlich `new GCMParameterSpec(TAG_BYTES * 8, nonce)`.
+   - Die Rümpfe von `verschluesseln` und `neuerSalt` sind auf ihren leerzeichen-geglätteten Text festgelegt; zwischen
+     `nextBytes` und dem Aufruf steht keine weitere Anweisung.
+   - FELD als Positivliste und für **alle** Klassen des Moduls: nur `static final`-Konstanten einfacher Typen mit
+     Initialisierer, `KENNUNG` und das eine Zufallsfeld; kein `byte[]`-, Feld- oder Pufferfeld, kein nicht-finales
+     statisches Feld (Ausnahme: der Ableitungszähler in `Schluesselableitung`, ausdrücklich benannt).
+   - Quellen rekursiv lesen (`Files.walk` über `src/main/java`); jedes `java.`/`javax.`-Vorkommen außerhalb von
+     Importzeilen gegen die Positivliste aus Kap. 4 prüfen; Leerraum glätten, bevor nach `throw` gesucht wird;
+     `throw` nur mit `new` und Literal oder ohne Argument (kein `throw e;`, keine Fabrikmethode mit Ursache).
+   - Je Umgehung ein Selbsttest, der genau diese Umgehung nachstellt.
+3. **Hülle des Prüfstands (reviewer):** `TresorProduktPruefling` reicht die Einträge des Produkts unverändert durch,
+   auch bei Ausgang ungleich OK, damit die Teilklartext-Prüfung des Prüfstands das Produkt wirklich trifft.
+4. **Tests zu G-1 und G-5 (reviewer):** `bekannteGrenze_g1_…` und `bekannteGrenze_g5_…` in `TresorFormatTest`, wie in
+   Kap. 10 vorgesehen; Javadoc verweist darauf (nicht auf T-4).
+5. **Zerleger räumt auf (security, niedrig):** Lehnt `Eintraege.zerlegen` einen authentifizierten Klartext ab, werden
+   die schon kopierten Datenfelder überschrieben.
+6. **Für T-4 vorgemerkt:** `TresorFormat.verschluesseln` prüft nicht, dass Salt und Iterationszahl zum übergebenen
+   Schlüssel gehören; der `Tresor` stellt das beim gemerkten Schlüssel sicher und testet es. Kein `module-info`
+   (Reflexion im selben Prozess liegt außerhalb des Bedrohungsmodells; als Grenze genannt).
+7. **Stand nach Durchlauf 2:** security PASS (niedrig), reviewer FAIL wegen zweier weiterer Lücken im
+   `VaultQuellenWaechterTest`. Für Durchlauf 3 festgelegt: (a) im Produktivcode des Moduls ist jedes `\u`
+   (Unicode-Escape in jeder Schreibweise, auch mit mehreren `u`) und jedes einzelne `\r` ein Verstoß; (b) der Rumpf
+   von `verschluesselnMitNonce` ist wie die anderen Rümpfe auf seinen geglätteten Text festgelegt; (c) Records des
+   Moduls stehen auf einer Positivliste (`Kopf`, `Entschluesselt`), Typdeklarationen innerhalb von Methodenrümpfen und
+   Enum-Konstanten mit Rumpf sind verboten, statische Initialisierer ebenso; (d) voll qualifizierte Namen mit `sun.`,
+   `jdk.` oder `com.` sind verboten; (e) Fehlermeldungen des Wächters nennen Regel, Datei und den betroffenen
+   Quelltextausschnitt (kein Geheimnis), bei festgelegten Rümpfen den geglätteten Ist-Text.
+8. **Für T-4 festgelegt (reviewer):** Die FELD-Positivliste erlaubt bisher nur statische Konstanten. `Tresor` braucht
+   nach Kap. 1.5 Instanzfelder (Schlüssel, Salt, Iterationszahl, Zustand, Leser/Schreiber, Sperre). T-4 erweitert die
+   Positivliste um eine **benannte Ausnahme für `Tresor.java`** mit genau aufgezählten Feldern (Name und Typ), so wie
+   der Zähler in `Schluesselableitung` benannt ist; keine pauschale Freigabe. Ein gehaltenes Nonce-Feld bleibt auch
+   dort verboten.
+9. **Stand nach Durchlauf 3:** reviewer und security PASS. Der Wächter erkennt alle 17 in drei Durchläufen
+   gefundenen Umgehungen; die Absicherung der Nonce-Bauart (Prüfstand von außen, Wächter am Quelltext, Review je
+   Änderung) gilt als angemessen. Der Produktcode ist seit Durchlauf 2 byte-gleich.
+10. **Für T-4 mitzuerledigen (Anmerkungen, kein Mangel):** (a) Regel „kein Textblock (`"""`) im Produktivcode von
+    vault“ mit Selbsttest (security: ein Textblock mit einzelnem Anführungszeichen kann Code vor dem Wächter
+    verbergen – nur mit Täuschungsabsicht). (b) `scan` erkennt anonyme Klassen und lokale Typen grob (jede
+    Kopfzeile mit `new … )` bzw. mit dem Token `class`); schlägt das in T-4/T-5 bei legitimem Code an
+    (`try (… = new …()) {`, `Foo.class`), wird die Erkennung verfeinert, nicht der Code verbogen – im Bericht nennen.
+    (c) `geaendert` vereinheitlicht die Zeilenenden vor dem Suchen (Selbsttest (e) hängt sonst an LF). (d) Der
+    Schreibweg des `Tresor` läuft ausschließlich über `TresorFormat.verschluesseln`; die benannte FELD-Ausnahme für
+    `Tresor.java` schließt ein Nonce-Feld und Nonce-Aliase aus.
+11. **Abgenommen im 3. Durchlauf** (reviewer, security, qa PASS; 04.12.2026). Vollständiger Build grün (core 6982,
+    io 70, vault 207 mit 1 bewusst übersprungenem Produkttest „Entsperren“, ui 639, app 107). Prüfstand-Teil „Format“
+    läuft gegen das Produkt; sein Diff gegen `tg-t2-pruefstand` zeigt nur Schalter und Verdrahtung.
+    `TresorPruefstandTest` und `TresorFormatTest` liefen zusätzlich dreimal einzeln fehlerfrei. Die startbare JAR
+    enthält die neuen vault-Produktklassen (noch ungenutzt) und keine Testklassen.

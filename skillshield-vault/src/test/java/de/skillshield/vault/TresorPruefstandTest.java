@@ -61,7 +61,7 @@ import org.junit.jupiter.api.Test;
 class TresorPruefstandTest {
 
     /** Schaltet Teil "Format" gegen das Produkt frei; in T-3 zusammen mit {@link #produktFormat()} eintragen. */
-    static final boolean AKTIV_FORMAT = false;
+    static final boolean AKTIV_FORMAT = true;
     /** Schaltet Teil "Entsperren" gegen das Produkt frei; in T-4 zusammen mit {@link #produktEntsperren()}. */
     static final boolean AKTIV_ENTSPERREN = false;
 
@@ -579,9 +579,9 @@ class TresorPruefstandTest {
         return TresorMutationen.zufaellig(TresorTestdaten.formatvektor100k());
     }
 
-    /** Das Produkt als Pruefling fuer Teil "Format"; in T-2 nicht verdrahtet, ab T-3 eintragen. */
+    /** Das Produkt als Pruefling fuer Teil "Format"; seit T-3 verdrahtet ueber {@link TresorProduktPruefling}. */
     static Pruefling produktFormat() {
-        throw new IllegalStateException("Produkt ist ab T-3 verdrahtet");
+        return new TresorProduktPruefling();
     }
 
     /** Das Produkt als Pruefling fuer Teil "Entsperren"; in T-2 nicht verdrahtet, ab T-4 eintragen. */
