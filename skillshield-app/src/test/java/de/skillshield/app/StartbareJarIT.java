@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.skillshield.io.TresorAblage;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -79,7 +80,8 @@ class StartbareJarIT {
             boolean test = eigene && (name.endsWith("Test.class") || name.endsWith("IT.class")
                     || name.contains("Test$")) || name.startsWith("org/junit/") || name.startsWith("org/opentest4j/")
                     || name.startsWith("org/apiguardian/") || name.contains("SynthetischeKvNummern")
-                    || name.contains("SitzungsProbe") || name.contains("ZweiteJvm");
+                    || name.contains("SitzungsProbe") || name.contains("ZweiteJvm") || name.contains("TresorProbe")
+                    || name.contains("TresorTestdaten");
             boolean signatur = name.startsWith("META-INF/")
                     && (name.endsWith(".SF") || name.endsWith(".RSA") || name.endsWith(".DSA"));
             boolean modul = name.equals("module-info.class") || name.endsWith("/module-info.class");
@@ -89,6 +91,30 @@ class StartbareJarIT {
             }
         }
         assertEquals(List.of(), verboten);
+    }
+
+    /** Name der Tresordatei oder einer Zwischendatei nach dem Muster {@code skillshield-tresor.bin.<hex>.neu}. */
+    private static boolean istTresorDatei(String name) {
+        String dateiname = name.substring(name.lastIndexOf('/') + 1);
+        return dateiname.startsWith(TresorAblage.DATEINAME);
+    }
+
+    @Test
+    void jarEnthaeltKeineTresordateiUndKeineZwischendatei() throws IOException {
+        List<String> funde = eintraege().stream().filter(StartbareJarIT::istTresorDatei).toList();
+
+        assertEquals(List.of(), funde);
+    }
+
+    @Test
+    void auslieferungsordnerEnthaeltKeineTresordateiUndKeineZwischendatei() throws IOException {
+        Path ordner = pfad("skillshield.jar").getParent();
+        List<String> funde = new ArrayList<>();
+        try (java.util.stream.Stream<Path> s = Files.walk(ordner)) {
+            s.filter(p -> istTresorDatei(p.getFileName().toString())).forEach(p -> funde.add(p.toString()));
+        }
+
+        assertEquals(List.of(), funde);
     }
 
     @Test

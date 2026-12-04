@@ -359,6 +359,91 @@ class TresorAblageOrtTest {
                 "echtes Heim als \\\\localhost-Pfad: Abbruch");
     }
 
+    /**
+     * Legt unter Windows einen Verbindungspunkt {@code link} auf {@code ziel} an ({@code mklink /J}); beide Pfade
+     * liegen in {@code @TempDir}, das Ziel ist ein Stellvertreter, nie ein echter Ordner des Benutzers.
+     *
+     * @return {@code true}, wenn der Verbindungspunkt besteht
+     */
+    private static boolean verbindungspunkt(Path link, Path ziel) throws Exception {
+        Process prozess = new ProcessBuilder("cmd.exe", "/c", "mklink", "/J", link.toString(), ziel.toString())
+                .redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
+        if (!prozess.waitFor(30, TimeUnit.SECONDS)) {
+            prozess.destroyForcibly();
+            prozess.waitFor(10, TimeUnit.SECONDS);
+            return false;
+        }
+        return prozess.exitValue() == 0 && Files.isDirectory(link);
+    }
+
+    /** Entfernt den Verbindungspunkt selbst (nie sein Ziel); ein Verbindungspunkt laesst sich mit {@code delete} loeschen. */
+    private static void verbindungspunktEntfernen(Path link) throws IOException {
+        if (Files.exists(link, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+            Files.delete(link);
+        }
+    }
+
+    @Test
+    void probeSicherung_erkenntVerbindungspunktAufAppDataDesEchtenHeims_obwohlDieHeimordnerVerschiedenSind()
+            throws Exception {
+        Assumptions.assumeTrue(windows(), "Verbindungspunkte (mklink /J): nur unter Windows: nicht geprueft");
+        Path echt = Files.createDirectory(ordner.resolve("stellvertreter-heim"));
+        Files.createDirectories(erwarteterElternordner(echt));
+        Path heim = Files.createDirectory(ordner.resolve("heim"));
+        Path link = heim.resolve("AppData");
+        Assumptions.assumeTrue(verbindungspunkt(link, echt.resolve("AppData")),
+                "Verbindungspunkt nicht anlegbar: nicht geprueft");
+        try {
+            assertFalse(AblageProbe.darfLaufen(heim.toString(), heim.toString(), echt.toString()),
+                    "AppData im Wegwerf-Heim ist ein Verbindungspunkt auf das AppData des echten Heims: Abbruch");
+        } finally {
+            verbindungspunktEntfernen(link);
+        }
+        Files.createDirectories(erwarteterElternordner(heim));
+        assertTrue(AblageProbe.darfLaufen(heim.toString(), heim.toString(), echt.toString()),
+                "mit eigenem AppData\\Local darf die Probe laufen");
+    }
+
+    @Test
+    void probeSicherung_erkenntVerbindungspunktAufLocalDesEchtenHeims() throws Exception {
+        Assumptions.assumeTrue(windows(), "Verbindungspunkte (mklink /J): nur unter Windows: nicht geprueft");
+        Path echt = Files.createDirectory(ordner.resolve("stellvertreter-heim"));
+        Files.createDirectories(erwarteterElternordner(echt));
+        Path heim = Files.createDirectory(ordner.resolve("heim"));
+        Files.createDirectory(heim.resolve("AppData"));
+        Path link = heim.resolve("AppData").resolve("Local");
+        Assumptions.assumeTrue(verbindungspunkt(link, erwarteterElternordner(echt)),
+                "Verbindungspunkt nicht anlegbar: nicht geprueft");
+        try {
+            assertFalse(AblageProbe.darfLaufen(heim.toString(), heim.toString(), echt.toString()),
+                    "Local im Wegwerf-Heim ist ein Verbindungspunkt auf das Local des echten Heims: Abbruch");
+        } finally {
+            verbindungspunktEntfernen(link);
+        }
+    }
+
+    @Test
+    void probeBrichtAb_beiVerbindungspunktAufDasAppDataDesEchtenHeims_ohneJeZuzugreifen() throws Exception {
+        Assumptions.assumeTrue(windows(), "Verbindungspunkte (mklink /J): nur unter Windows: nicht geprueft");
+        Path echt = Files.createDirectory(ordner.resolve("stellvertreter-heim"));
+        Files.createDirectories(erwarteterElternordner(echt));
+        Path heim = Files.createDirectory(ordner.resolve("heim"));
+        Path link = heim.resolve("AppData");
+        Assumptions.assumeTrue(verbindungspunkt(link, echt.resolve("AppData")),
+                "Verbindungspunkt nicht anlegbar: nicht geprueft");
+        try {
+            List<String> vorher = inhalt(echt);
+
+            Lauf lauf = probe(heim.toString(), echt.toString(), Map.of(), List.of("-Duser.home=" + heim));
+
+            assertEquals(3, lauf.code(), "fester Abbruchcode");
+            assertEquals("abbruch\n", lauf.aus().replace("\r\n", "\n"), "festes Wort, nichts sonst");
+            assertEquals(vorher, inhalt(echt), "im Stellvertreter des echten Heims wurde nichts angelegt");
+        } finally {
+            verbindungspunktEntfernen(link);
+        }
+    }
+
     @Test
     void probeBrichtAb_beiAliasDesEchtenHeims_ohneJeZuzugreifen() throws Exception {
         Assumptions.assumeTrue(windows(), "nur unter Windows: nicht geprueft");

@@ -2,6 +2,7 @@ package de.skillshield.io;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.Optional;
 
@@ -15,7 +16,9 @@ import java.util.Optional;
  * Zugriff gilt: Ist {@code user.home} nicht genau der erwartete Pfad, oder ist der erwartete Heimordner derselbe
  * Ordner wie das echte Heim oder enthaelt er es (Vergleich ueber den wirklichen Ort, nicht die Schreibweise), oder
  * laesst sich der wirkliche Ort nicht bestimmen, gibt die Probe das Wort {@value #ABBRUCH} aus und endet mit Code 3,
- * ohne die Ablage auch nur zu erzeugen. Ein Heimordner unter dem echten Heim ist erlaubt. Ein relativer oder leerer
+ * ohne die Ablage auch nur zu erzeugen. Ebenfalls Abbruch, wenn der wirkliche Ort von
+ * {@code <erwartetes Heim>\AppData\Local} derselbe ist wie der von {@code <echtes Heim>\AppData\Local} (Verbindungspunkt
+ * im Wegwerf-Heim, Nachtrag zu T-5, Durchlauf 3). Ein Heimordner unter dem echten Heim ist erlaubt. Ein relativer oder leerer
  * erwarteter Wert hat keinen Ort (die Ablage kann dann nichts oeffnen); der Vergleich mit dem echten Heim entfaellt
  * dort, der Vergleich mit {@code user.home} bleibt. Der erwartete Heimordner muss vor dem Start existieren.
  */
@@ -59,10 +62,37 @@ public final class AblageProbe {
             }
             Path echt = Path.of(echtesHeim).toRealPath();
             Path erwartetPfad = pfad.toRealPath();
-            return !Files.isSameFile(erwartetPfad, echt) && !echt.startsWith(erwartetPfad);
+            return !Files.isSameFile(erwartetPfad, echt) && !echt.startsWith(erwartetPfad)
+                    && !elternordnerIdentisch(erwartetPfad, echt);
         } catch (IOException | RuntimeException e) {
             return false; // wirklicher Ort nicht bestimmbar: im Zweifel nicht laufen
         }
+    }
+
+    /**
+     * Zweite Sperre (Nachtrag zu T-5, Durchlauf 3): Wahr, wenn der wirkliche Ort von {@code <erwartetes Heim>\AppData\Local}
+     * (sonst {@code .local/share}) derselbe ist wie der von {@code <echtes Heim>\AppData\Local}. Das erkennt ein
+     * Wegwerf-Heim, in dem {@code AppData} oder {@code Local} ein Verbindungspunkt auf den echten Ordner ist, obwohl
+     * die beiden Heimordner verschieden sind. Fehlt einer der beiden Ordner, kann es keinen Alias geben (falsch);
+     * jeder andere Fehler beim Bestimmen des Orts wird weitergereicht (die Probe laeuft dann nicht).
+     */
+    static boolean elternordnerIdentisch(Path erwartetesHeim, Path echtesHeim) throws IOException {
+        Path erwartet = elternordner(erwartetesHeim);
+        Path echt = elternordner(echtesHeim);
+        Path erwartetWirklich;
+        Path echtWirklich;
+        try {
+            echtWirklich = echt.toRealPath();
+            erwartetWirklich = erwartet.toRealPath();
+        } catch (NoSuchFileException e) {
+            return false;
+        }
+        return erwartetWirklich.equals(echtWirklich) || Files.isSameFile(erwartetWirklich, echtWirklich);
+    }
+
+    private static Path elternordner(Path heim) {
+        boolean windows = "\\".equals(heim.getFileSystem().getSeparator());
+        return TresorAblage.ordnerUnter(heim, windows).getParent();
     }
 
     /** Argumente: erwarteter und echter Heimpfad. Gibt drei Zeilen aus: lesen1, schreiben, lesen2. */

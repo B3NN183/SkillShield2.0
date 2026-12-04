@@ -30,10 +30,19 @@ class TresorSpurenWaechterTest {
 
     private static final List<String> MODULE = List.of("core", "io", "vault", "ui", "app");
 
-    /** Die Dateien, die den Ort des Benutzers benutzen duerfen. Ab T-7 kommt die Tresor-Probe in app dazu. */
-    static final Set<String> ERLAUBT = Set.of("TresorAblageOrtTest.java", "AblageProbe.java");
+    /**
+     * Die Dateien, die den Ort des Benutzers benutzen duerfen. {@code TresorProbe.java} (zweite JVM in app, T-7)
+     * benutzt ihn ueber die Verdrahtung des Programms in {@code SkillShieldApp}, nicht selbst.
+     */
+    static final Set<String> ERLAUBT = Set.of("TresorAblageOrtTest.java", "AblageProbe.java", "TresorProbe.java");
+
+    /** Die erlaubten Dateien in app, die den Ort nur ueber die Verdrahtung des Programms nutzen. */
+    private static final Set<String> IN_APP = Set.of("TresorProbe.java");
 
     private static final String WORT = "amBenutzer" + "ort";
+
+    /** Die Verdrahtung des Programms am Benutzerort (app); in Testquellen nur die Probe der zweiten JVM darf sie rufen. */
+    private static final String VERDRAHTUNG = "tresor" + "Oeffnen";
     private static final String DATEI = "skillshield-" + "tresor.bin";
 
     private static List<Path> testQuellen(String modul) throws IOException {
@@ -77,6 +86,15 @@ class TresorSpurenWaechterTest {
         return fund;
     }
 
+    /** Wie {@link #aufrufer}, aber fuer die Verdrahtung des Programms am Benutzerort (nur {@code TresorProbe}). */
+    static List<String> verdrahtungsAufrufer(String modul, Path datei, String text) {
+        List<String> fund = new ArrayList<>();
+        if (vorkommen(text, VERDRAHTUNG) > 0 && !IN_APP.contains(datei.getFileName().toString())) {
+            fund.add(modul + "/" + datei.getFileName());
+        }
+        return fund;
+    }
+
     /** Alle Dateien unter der Wurzel mit dem Namen der Tresordatei oder dem Zwischenmuster, ohne target und .git. */
     static List<String> dateienImRepository(Path wurzel) throws IOException {
         List<String> fund = new ArrayList<>();
@@ -109,7 +127,9 @@ class TresorSpurenWaechterTest {
         for (String modul : MODULE) {
             for (Path datei : testQuellen(modul)) {
                 dateien++;
-                verstoesse.addAll(aufrufer(modul, datei, Files.readString(datei, StandardCharsets.UTF_8)));
+                String text = Files.readString(datei, StandardCharsets.UTF_8);
+                verstoesse.addAll(aufrufer(modul, datei, text));
+                verstoesse.addAll(verdrahtungsAufrufer(modul, datei, text));
             }
         }
         assertTrue(dateien > 50, "es wurden Testquellen gefunden: " + dateien);
@@ -119,6 +139,13 @@ class TresorSpurenWaechterTest {
     @Test
     void dieBenanntenDateienExistieren_undNutzenDenBenutzerortWirklich() throws IOException {
         for (String name : ERLAUBT) {
+            if (IN_APP.contains(name)) {
+                Path datei = Path.of("..", "skillshield-app", "src", "test", "java", "de", "skillshield", "app", name);
+                assertTrue(Files.isRegularFile(datei), name + " fehlt");
+                assertTrue(vorkommen(Files.readString(datei, StandardCharsets.UTF_8), VERDRAHTUNG) > 0,
+                        name + " benutzt die Verdrahtung des Programms");
+                continue;
+            }
             Path datei = Path.of("src", "test", "java", "de", "skillshield", "io", name);
             assertTrue(Files.isRegularFile(datei), name + " fehlt");
             assertTrue(vorkommen(Files.readString(datei, StandardCharsets.UTF_8), WORT) > 0, name);
@@ -145,6 +172,19 @@ class TresorSpurenWaechterTest {
         assertEquals(List.of(), aufrufer("io", Path.of("AblageProbe.java"), "TresorAblage." + WORT + "();"));
         assertEquals(List.of(), aufrufer("io", fremd, "meine" + WORT + "X(); " + WORT + "Neu();"), "ganze Woerter");
         assertEquals(List.of(), aufrufer("io", fremd, "nichts"));
+    }
+
+    @Test
+    void selbsttest_dieSucheNachDerVerdrahtungSchlaegtAn_nurDieProbeDarf() {
+        String aufruf = "SkillShieldApp." + VERDRAHTUNG + "();";
+        assertEquals(List.of("app/SkillShieldAppTest.java"),
+                verdrahtungsAufrufer("app", Path.of("SkillShieldAppTest.java"), aufruf));
+        assertEquals(List.of("app/Fremd.java"),
+                verdrahtungsAufrufer("app", Path.of("Fremd.java"), "SkillShieldApp::" + VERDRAHTUNG));
+        assertEquals(List.of(), verdrahtungsAufrufer("app", Path.of("TresorProbe.java"), aufruf));
+        assertEquals(List.of(), verdrahtungsAufrufer("app", Path.of("Fremd.java"), "mein" + VERDRAHTUNG + "X()"),
+                "ganze Woerter");
+        assertEquals(List.of(), verdrahtungsAufrufer("app", Path.of("Fremd.java"), "nichts"));
     }
 
     @Test

@@ -3,6 +3,8 @@ package de.skillshield.app;
 import com.formdev.flatlaf.FlatLightLaf;
 import de.skillshield.core.profil.ProfilZustand;
 import de.skillshield.io.ProfilDatei;
+import de.skillshield.io.TresorAblage;
+import de.skillshield.vault.Tresor;
 import de.skillshield.ui.logik.Dialoge;
 import de.skillshield.ui.logik.Fehlerbehandlung;
 import de.skillshield.ui.logik.Sitzung;
@@ -27,13 +29,22 @@ import javax.swing.UIManager;
 
 /**
  * Startpunkt des Programms (OF-1). Der Start richtet nur ein und öffnet das Fenster auf dem Ereignis-Thread; er
- * schreibt nichts auf die Platte (FlatLaf ohne native Bibliothek, keine gespeicherten Einstellungen) und nichts auf
- * die Konsole, mit einer Ausnahme: Ohne Bildschirm erscheint genau ein fester Text und der Prozess endet mit Code 2.
- * Gelesen wird einmal beim Start nur die Profildatei neben der JAR ({@link ProfilDatei}, G-7).
+ * schreibt von sich aus nichts auf die Platte (FlatLaf ohne native Bibliothek, keine gespeicherten Einstellungen)
+ * und nichts auf die Konsole, mit einer Ausnahme: Ohne Bildschirm erscheint genau ein fester Text und der Prozess
+ * endet mit Code 2. Gelesen werden beim Start nur die Profildatei neben der JAR ({@link ProfilDatei}, G-7) und, über
+ * {@link #tresorOeffnen()}, die Struktur der Tresordatei am Benutzerort (ohne Ableitung, ohne Passwort).
+ *
+ * <p><b>Einzige Schreibstelle des Programms: der Tresor (tresor-grundlage, D-9).</b> Geschrieben wird nur die
+ * Tresordatei {@code skillshield-tresor.bin} am Benutzerort und ihre Zwischendatei, und nur durch eine ausdrückliche
+ * Handlung der Anwenderin (Einrichten, Passwort ändern, Zurücksetzen; später Einträge). Beim Start, mit "Ohne Tresor
+ * fortfahren", mit Esc oder beim Schließen des Startdialogs wird nichts geschrieben (AK-1, AK-7). Die Ablage am
+ * Benutzerort wird in diesem Programm genau einmal geholt ({@link #tresorOeffnen()}); kein Argument, keine Eingabe
+ * und keine Einstellung beeinflusst den Ort (AK-2, G-13).
  *
  * <p>Beenden läuft auf jedem Weg (Schließen-Kreuz, Alt+F4, Schaltfläche) über denselben Ablauf
- * ({@link #beendenAblauf}): erst {@code Sitzung.beendenAnfordern()}, nur bei Erfolg Felder verwerfen und den Prozess
- * wirklich beenden, damit kein Prozess mit Klartext im Speicher weiterlebt.
+ * ({@link #beendenAblauf}): erst {@code Sitzung.beendenAnfordern()} (das auch den Tresor sperrt, AK-13), nur bei
+ * Erfolg Felder verwerfen und den Prozess wirklich beenden, damit kein Prozess mit Klartext im Speicher weiterlebt.
+ * Ein Sperren während der Sitzung gibt es nicht (G-10).
  */
 public final class SkillShieldApp {
 
@@ -151,11 +162,24 @@ public final class SkillShieldApp {
      * @param profil der Zustand der Profildatei (im Programm {@link ProfilDatei#ladenAmAnwendungsort(Class)})
      */
     static Bausatz bauen(Clipboard clipboard, Dialoge dialoge, Runnable prozessEnde, ProfilZustand profil) {
+        return bauen(clipboard, dialoge, prozessEnde, profil, Tresor.ohneDatei());
+    }
+
+    /**
+     * Wie {@link #bauen(Clipboard, Dialoge, Runnable, ProfilZustand)}, aber mit dem Tresor des Programms
+     * (tresor-grundlage T-7). Der Beenden-Ablauf sperrt ihn über die Sitzung. Die älteren Überladungen bauen mit
+     * {@link Tresor#ohneDatei()}: kein Tresor, kein Zugriff auf eine Datei.
+     *
+     * @param tresor der Tresor (im Programm {@link #tresorOeffnen()})
+     */
+    static Bausatz bauen(Clipboard clipboard, Dialoge dialoge, Runnable prozessEnde, ProfilZustand profil,
+                         Tresor tresor) {
         Objects.requireNonNull(dialoge, "dialoge");
         Objects.requireNonNull(prozessEnde, "prozessEnde");
         Objects.requireNonNull(profil, "profil");
+        Objects.requireNonNull(tresor, "tresor");
         AwtZwischenablage zwischenablage = new AwtZwischenablage(clipboard);
-        Sitzung sitzung = Sitzung.mitProfil(profil, zwischenablage, dialoge);
+        Sitzung sitzung = Sitzung.mitProfilUndTresor(profil, tresor, zwischenablage, dialoge);
         AtomicReference<HauptPanel> panelRef = new AtomicReference<>();
         Runnable beenden = beendenAblauf(sitzung, () -> panelRef.get().felderVerwerfen(), prozessEnde);
         HauptPanel panel = new HauptPanel(sitzung, zwischenablage, dialoge, beenden);
@@ -174,6 +198,17 @@ public final class SkillShieldApp {
                 prozessEnde.run();
             }
         };
+    }
+
+    /**
+     * Der Tresor des Programms auf der Datei am Benutzerort (D-1): die einzige Stelle des Produkts, die die Ablage am
+     * Benutzerort holt (Wächter in {@code LeseStellenTest}). Gelesen wird nur die Struktur der Datei, ohne Ableitung;
+     * es wird nichts geschrieben und nichts angelegt. Lesen und Ersetzen laufen über die einzige Lese- und die
+     * einzige Schreibstelle des Programms ({@code TresorAblage}).
+     */
+    static Tresor tresorOeffnen() {
+        TresorAblage ablage = TresorAblage.amBenutzerort();
+        return Tresor.oeffnen(ablage::lesen, ablage::ersetzen);
     }
 
     /** Die einzige Stelle des Produkts, die die Systemzwischenablage holt. */
@@ -220,9 +255,12 @@ public final class SkillShieldApp {
         // Einmal beim Start; kein Nachladen (G-7). Wirft nie, ein fehlerhafter Zustand sperrt den Scan.
         ProfilZustand profil = ProfilDatei.ladenAmAnwendungsort(SkillShieldApp.class);
         Bausatz bausatz = bauen(systemZwischenablage(), new SwingDialoge(() -> fenster),
-                SkillShieldApp::prozessBeenden, profil);
+                SkillShieldApp::prozessBeenden, profil, tresorOeffnen());
         HauptFenster hauptFenster = new HauptFenster(bausatz.panel(), bausatz.beenden());
         fenster = hauptFenster;
         hauptFenster.anzeigen();
+        // Der Startdialog des Tresors erscheint erst, wenn das Fenster steht (D-8); Esc und Schließen
+        // gelten als "Ohne Tresor fortfahren".
+        EventQueue.invokeLater(bausatz.panel()::tresorStart);
     }
 }

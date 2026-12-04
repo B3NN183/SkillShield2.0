@@ -8,6 +8,7 @@ import de.skillshield.io.TresorAblage;
 import de.skillshield.vault.Lesung;
 import de.skillshield.vault.Tresor;
 import de.skillshield.vault.TresorErgebnis;
+import de.skillshield.vault.TresorTestdaten;
 import de.skillshield.vault.TresorZustand;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -27,15 +28,15 @@ import org.junit.jupiter.api.io.TempDir;
  * {@code ablage::ersetzen} gefuellt, genau wie die Verdrahtung in app es spaeter tut. Der Test liegt in {@code app},
  * weil nur dort {@code io} und {@code vault} zusammen auf dem Klassenpfad sind ({@code io} darf nicht von
  * {@code vault} abhaengen). Alles arbeitet in {@code @TempDir} ueber die Test-Fabrik der Ablage; nie wird der echte
- * Benutzerbereich beruehrt. Die Passwoerter sind erkennbar erfunden und aus Teilen zusammengesetzt; die Marke im
- * Inhalt darf nie in der Datei oder ihren Namen stehen. Das Test-JAR des Moduls vault (zentrale
- * {@code TresorTestdaten}) kommt erst mit T-7 in diesen Modul; bis dahin stehen die Testwerte hier lokal.
+ * Benutzerbereich beruehrt. Passwoerter, Marke und Iterationszahl kommen zentral aus {@code TresorTestdaten} (Test-JAR
+ * des Moduls vault, ab T-7 Test-Abhaengigkeit von app); die Marke im Inhalt darf nie in der Datei oder ihren Namen
+ * stehen.
  */
 class TresorDateiGesamtTest {
 
     private static final String DATEINAME = TresorAblage.DATEINAME;
-    private static final int ITERATIONEN = 100_000;
-    private static final String MARKE = "Gesamttest" + "-Marke-" + "Q";
+    private static final int ITERATIONEN = TresorTestdaten.TEST_ITERATIONEN;
+    private static final String MARKE = TresorTestdaten.MARKE;
 
     @TempDir
     Path wurzel;
@@ -49,11 +50,19 @@ class TresorDateiGesamtTest {
     }
 
     private static char[] passwortA() {
-        return ("Gesamttest-" + "Probe-" + "Passwort-" + "A").toCharArray();
+        return TresorTestdaten.passwortA();
     }
 
     private static char[] passwortB() {
-        return ("Gesamttest-" + "Zweites-" + "Passwort-" + "B").toCharArray();
+        return TresorTestdaten.passwortB();
+    }
+
+    /** UTF-8-Bytes eines Passworts, ohne je einen {@code String} zu bilden. */
+    private static byte[] utf8(char[] zeichen) {
+        java.nio.ByteBuffer puffer = StandardCharsets.UTF_8.encode(java.nio.CharBuffer.wrap(zeichen));
+        byte[] bytes = new byte[puffer.remaining()];
+        puffer.get(bytes);
+        return bytes;
     }
 
     private static byte[] marke() {
@@ -160,9 +169,9 @@ class TresorDateiGesamtTest {
         byte[] inhalt = Files.readAllBytes(datei());
 
         assertFalse(enthaelt(inhalt, marke()), "die Marke steht nicht in der Datei");
-        assertFalse(enthaelt(inhalt, new String(passwortA()).getBytes(StandardCharsets.UTF_8)), "kein Passwort");
+        assertFalse(enthaelt(inhalt, utf8(passwortA())), "kein Passwort");
         assertFalse(enthaelt(inhalt, "probe-eintrag".getBytes(StandardCharsets.UTF_8)), "kein Eintragsname");
-        assertFalse(enthaelt(inhalt, "ssword".getBytes(StandardCharsets.UTF_8)), "kein Teil des Passwortes");
+        assertFalse(enthaelt(inhalt, "Passwort".getBytes(StandardCharsets.UTF_8)), "kein Teil des Passwortes");
         for (String name : namen(ordner())) {
             assertFalse(name.contains(MARKE) || name.contains("probe"), "kein Inhalt in einem Dateinamen");
         }

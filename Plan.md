@@ -69,6 +69,35 @@ Dieser Abschnitt geht dem Text darüber vor, wo beide sich widersprechen.
 - **Fremdbibliotheken (zu Kap. 4):** Bisher ist nur FlatLaf im Produkt. Jede weitere Bibliothek braucht
   die ausdrückliche Freigabe des Nutzers.
 
+## Nachtrag vom 04.12.2026: Tresor (Feature `tresor-grundlage`)
+
+Dieser Abschnitt geht dem Text darüber vor, wo beide sich widersprechen (insbesondere Kap. 4, 5 und 11). Fachliche
+Grundlage sind `docs/features/tresor-grundlage/anforderung.md` und `architektur.md`, die Anleitung für Anwender und
+Administratoren ist `docs/betrieb/tresor-anleitung.md`.
+
+- **Verfahren (zu Kap. 4 und 11):** Der Tresor verwendet **PBKDF2 mit HMAC-SHA-256** (`PBKDF2WithHmacSHA256`, 256 Bit
+  Schlüssellänge) zur Schlüsselableitung und **AES-256-GCM** (128-Bit-Tag) zur Verschlüsselung, beides ausschließlich
+  mit Bordmitteln des JDK. **Argon2id und Bouncy Castle entfallen.** Begründung: Argon2id gibt es im JDK nicht; es
+  bräuchte eine neue Fremdbibliothek (Bouncy Castle), und jede Fremdbibliothek braucht die ausdrückliche Freigabe des
+  Nutzers (Nachtrag vom 24.11.2026), die nicht erteilt ist. Die Iterationszahl steht in der Datei (gelesen werden nur
+  Werte von 100 000 bis 1 000 000) und beträgt beim Einrichten, Passwortändern und Zurücksetzen 1 000 000. Die
+  Mindestlänge des Passworts (12 Zeichen) gleicht die fehlende Speicherhärte nur teilweise aus. Das ist als bekannte
+  Grenze G-1 festgehalten.
+- **Benannte Ausnahme vom Grundsatz „das Programm schreibt nie eine Datei“ (zu Kap. 11):** Das Programm schreibt genau
+  **eine** Datei, die Tresordatei `skillshield-tresor.bin` im lokalen Benutzerbereich (Windows:
+  `%LOCALAPPDATA%\SkillShield`, nie im Roaming-Bereich), dazu kurz eine eigene Zwischendatei im selben Ordner und
+  einmalig den Ordner selbst. Es geschieht nur auf ausdrückliche Handlung der Anwenderin (Einrichten, Passwort ändern,
+  Zurücksetzen); beim Start, mit „Ohne Tresor fortfahren“ und beim Beenden wird nichts geschrieben. Es gibt genau eine
+  Schreibstelle und genau eine Lesestelle im Produkt, beide per Wächtertest bewacht, und die Ablage am Benutzerort wird
+  im Produkt genau einmal geholt (Startklasse). Das Admin-Profil `skillshield-profil.txt` bleibt eine Klartextdatei
+  und nicht Teil des Tresors.
+- **Weiterhin nicht umgesetzt (zu Kap. 11):** Sperre nach Zeit (Auto-Lock), manuelles Sperren während der Sitzung,
+  Löschen der Zwischenablage zeitgesteuert (Clipboard-Clear), Passwort-Wiederherstellung jeder Art.
+- **Stand der Umsetzung (zu Kap. 14):** Der Tresor ist als Grundlage umgesetzt (Einrichten, Entsperren, Passwort ändern,
+  Zurücksetzen, Statuszeile und Dialoge, Sperren beim Beenden). Er speichert noch keine Inhalte; sie folgen mit dem
+  Feature `eigene-begriffe`. Die Zuordnungstabellen der Pseudonymisierungen (Kap. 7 und 11) werden nicht im Tresor
+  gespeichert.
+
 ## Verifikation
 - Dokument einmal komplett gegenlesen: alle 15 Kapitel vorhanden, keine Python-Reste.
 - Java-Codeskizzen syntaktisch plausibel (records, Interfaces).

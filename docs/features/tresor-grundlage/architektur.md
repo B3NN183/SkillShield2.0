@@ -1353,3 +1353,12 @@ reviewer FAIL (drei Testlücken), security PASS (vier Hinweise „niedrig“). F
    setzen erst dann den Text (wie `Bausteine.etikett`).
 5. **Für T-7 (app, mit FlatLaf):** Wirkung der Kopiersperre und von `showRevealButton: false` unter FlatLaf messen
    (Aktionen für Strg+C/Strg+X gegen ein Feld mit eigener `Clipboard`, `copy()` ohne Wirkung).
+
+## Nachtrag der Hauptsitzung zu T-7 (04.12.2026)
+
+T-6 ist abgenommen (reviewer, security, qa PASS; Tag `tg-t6-oberflaeche`). Der im freigegebenen Plan genannte Eintrag
+in `skillshield-app/pom.xml` (Test-Abhängigkeit auf das Test-JAR von `skillshield-vault`, `scope test`, Kap. „Dateien“
+zu T-7) ist von der Hauptsitzung eingetragen, weil Subagenten keine pom ändern dürfen. Keine weitere pom-Änderung.
+Für T-7 gelten zusätzlich: Nachtrag zu T-5 (Punkte 3 und 4: G-9, G-16, Netzlaufwerk in der Anleitung), Nachtrag zu
+T-5 Durchlauf 3 (Probe vergleicht zusätzlich `<Heim>\AppData\Local`), Nachtrag zu T-6 Durchlauf 1 Punkt 5 (Messung der
+Kopiersperre und von `showRevealButton: false` unter FlatLaf).

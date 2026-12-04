@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -18,7 +19,13 @@ import de.skillshield.ui.logik.Rueckfrage;
 import de.skillshield.ui.logik.ScanAuftrag;
 import de.skillshield.ui.logik.Sitzung;
 import de.skillshield.ui.logik.Texte;
+import de.skillshield.ui.logik.Tresorbedienung;
 import de.skillshield.ui.swing.AwtZwischenablage;
+import de.skillshield.vault.Lesung;
+import de.skillshield.vault.Tresor;
+import de.skillshield.vault.TresorErgebnis;
+import de.skillshield.vault.TresorTestdaten;
+import de.skillshield.vault.TresorZustand;
 import de.skillshield.ui.swing.HauptPanel;
 import java.awt.Component;
 import java.awt.Container;
@@ -33,6 +40,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -317,6 +325,172 @@ class SkillShieldAppTest {
                 () -> SkillShieldApp.bauen(new Clipboard("test"), new Antwort(true), () -> { }, null));
 
         assertEquals("profil", e.getMessage());
+    }
+
+    // ------------------------------------------------------------------ Tresor (tresor-grundlage T-7)
+
+    private static final int ITERATIONEN = TresorTestdaten.TEST_ITERATIONEN;
+
+    /** Ein Tresor auf der Speicher-Ablage (nie auf einer Datei); die Verdrahtung am Benutzerort wird hier nie gerufen. */
+    private static Tresor tresorImSpeicher(TresorTestdaten.SpeicherAblage ablage) {
+        return Tresor.oeffnenMitIterationen(ablage::lesen, ablage::ersetzen, ITERATIONEN);
+    }
+
+    /** Dialoge, die den Startdialog des Tresors mitzaehlen und die Bedienung merken. */
+    private static final class StartDialoge implements Dialoge {
+        final List<Tresorbedienung> starts = new ArrayList<>();
+
+        @Override
+        public boolean bestaetigt(Rueckfrage frage) {
+            return true;
+        }
+
+        @Override
+        public boolean erneutVersuchen(Rueckfrage frage) {
+            return false;
+        }
+
+        @Override
+        public void fehler(String text) {
+        }
+
+        @Override
+        public void tresorStart(Tresorbedienung bedienung) {
+            starts.add(bedienung);
+            bedienung.ohneTresorFortfahren();
+        }
+    }
+
+    @Test
+    void bauenMitTresor_dieSitzungTeiltDenTresorUndDerStartdialogKommtUeberSieAnDieDialoge() throws Exception {
+        TresorTestdaten.SpeicherAblage ablage = new TresorTestdaten.SpeicherAblage();
+        Tresor tresor = tresorImSpeicher(ablage);
+        StartDialoge dialoge = new StartDialoge();
+        SkillShieldApp.Bausatz[] bausatz = new SkillShieldApp.Bausatz[1];
+
+        imEreignisThread(() -> bausatz[0] = SkillShieldApp.bauen(new Clipboard("test"), dialoge, () -> { },
+                ProfilZustand.keinProfil(), tresor));
+        imEreignisThread(() -> bausatz[0].panel().tresorStart());
+
+        assertSame(tresor, bausatz[0].sitzung().tresorbedienung().tresor());
+        assertEquals(1, dialoge.starts.size(), "der Startdialog wird genau einmal gezeigt");
+        assertSame(bausatz[0].sitzung().tresorbedienung(), dialoge.starts.get(0));
+        assertEquals(TresorZustand.OHNE_TRESOR_FORTGEFAHREN, tresor.zustand());
+        assertEquals(0, ablage.schreibungen(), "der Start schreibt nichts (AK-1, AK-7)");
+    }
+
+    @Test
+    void beendenSperrtDenTresor_schluesselWeg_keinZugriffMehr_dieDateiBleibtUnveraendert() throws Exception {
+        TresorTestdaten.SpeicherAblage ablage = new TresorTestdaten.SpeicherAblage();
+        Tresor tresor = tresorImSpeicher(ablage);
+        assertEquals(TresorErgebnis.OK, tresor.einrichten(TresorTestdaten.passwortA(), TresorTestdaten.passwortA()));
+        assertEquals(TresorErgebnis.OK, tresor.eintragSchreiben("probe", TresorTestdaten.formatDaten()));
+        byte[] stand = ablage.inhaltKopie().orElseThrow();
+        int schreibungen = ablage.schreibungen();
+        AtomicInteger ende = new AtomicInteger();
+        SkillShieldApp.Bausatz[] bausatz = new SkillShieldApp.Bausatz[1];
+        imEreignisThread(() -> bausatz[0] = SkillShieldApp.bauen(new Clipboard("test"), new Antwort(true),
+                ende::incrementAndGet, ProfilZustand.keinProfil(), tresor));
+        assertEquals(TresorZustand.ENTSPERRT, tresor.zustand());
+
+        bausatz[0].beenden().run();
+
+        assertEquals(1, ende.get());
+        assertEquals(TresorZustand.GESPERRT, tresor.zustand());
+        assertEquals(TresorErgebnis.GESPERRT, tresor.eintragSchreiben("probe", new byte[] {1}));
+        Lesung lesung = tresor.eintragLesen("probe");
+        assertEquals(TresorErgebnis.GESPERRT, lesung.ergebnis());
+        assertTrue(lesung.inhalt().isEmpty());
+        assertEquals(schreibungen, ablage.schreibungen(), "Beenden schreibt nichts");
+        assertTrue(Arrays.equals(stand, ablage.inhaltKopie().orElseThrow()), "die Datei blieb byte-gleich");
+        Tresor neu = tresorImSpeicher(ablage);
+        assertEquals(TresorZustand.GESPERRT, neu.zustand(), "ein neuer Start verlangt wieder das Passwort");
+        assertEquals(TresorErgebnis.PASSWORT_FALSCH_ODER_VERAENDERT, neu.entsperren(TresorTestdaten.passwortB()));
+        assertEquals(TresorErgebnis.OK, neu.entsperren(TresorTestdaten.passwortA()));
+        neu.sperren();
+    }
+
+    @Test
+    void beendenMitRueckfrageAbbrechenSperrtDenTresorNicht() throws Exception {
+        TresorTestdaten.SpeicherAblage ablage = new TresorTestdaten.SpeicherAblage();
+        Tresor tresor = tresorImSpeicher(ablage);
+        assertEquals(TresorErgebnis.OK, tresor.einrichten(TresorTestdaten.passwortA(), TresorTestdaten.passwortA()));
+        Antwort nein = new Antwort(false);
+        Clipboard zwischenablage = new Clipboard("test");
+        AtomicInteger ende = new AtomicInteger();
+        SkillShieldApp.Bausatz[] bausatz = new SkillShieldApp.Bausatz[1];
+        imEreignisThread(() -> bausatz[0] = SkillShieldApp.bauen(zwischenablage, nein, ende::incrementAndGet,
+                ProfilZustand.keinProfil(), tresor));
+        Sitzung sitzung = bausatz[0].sitzung();
+        ScanAuftrag auftrag = sitzung.scanAnfordern("Mail " + MARKER).orElseThrow();
+        sitzung.scanAbgeschlossen(auftrag, auftrag.ausfuehren());
+        sitzung.alleAnwaehlen();
+
+        bausatz[0].beenden().run();
+
+        assertEquals(List.of(Rueckfrage.BEENDEN), nein.fragen);
+        assertEquals(0, ende.get());
+        assertEquals(TresorZustand.ENTSPERRT, tresor.zustand(), "abgebrochenes Beenden: nichts gesperrt");
+        tresor.sperren();
+    }
+
+    @Test
+    void aeltereUeberladungenBauenOhneTresor_keinZugriffAufEineDatei() throws Exception {
+        SkillShieldApp.Bausatz[] drei = new SkillShieldApp.Bausatz[1];
+        SkillShieldApp.Bausatz[] vier = new SkillShieldApp.Bausatz[1];
+
+        imEreignisThread(() -> {
+            drei[0] = SkillShieldApp.bauen(new Clipboard("test"), new Antwort(true), () -> { });
+            vier[0] = SkillShieldApp.bauen(new Clipboard("test"), new Antwort(true), () -> { },
+                    ProfilZustand.keinProfil());
+        });
+
+        for (SkillShieldApp.Bausatz bausatz : List.of(drei[0], vier[0])) {
+            Tresor tresor = bausatz.sitzung().tresorbedienung().tresor();
+            assertEquals(TresorZustand.KEIN_TRESOR, tresor.zustand());
+            assertEquals(TresorErgebnis.NICHT_GESPEICHERT,
+                    tresor.einrichten(TresorTestdaten.passwortA(), TresorTestdaten.passwortA()),
+                    "ohne Datei und ohne Schreibmoeglichkeit: Speichern scheitert");
+        }
+    }
+
+    @Test
+    void bauenOhneTresorWirftMitFesterMeldung() {
+        NullPointerException e = assertThrows(NullPointerException.class,
+                () -> SkillShieldApp.bauen(new Clipboard("test"), new Antwort(true), () -> { },
+                        ProfilZustand.keinProfil(), null));
+
+        assertEquals("tresor", e.getMessage());
+    }
+
+    @Test
+    void derBenutzerortWirdImProduktAnGenauEinerStelleGeholt_inDerStartklasse() throws IOException {
+        String wort = "amBenutzer" + "ort";
+        int anzahl = 0;
+        for (String modul : List.of("core", "io", "vault", "ui")) {
+            Path wurzel = Path.of("..", "skillshield-" + modul, "src", "main", "java");
+            try (Stream<Path> s = Files.walk(wurzel)) {
+                for (Path datei : s.filter(p -> p.toString().endsWith(".java")).toList()) {
+                    if (!datei.getFileName().toString().equals("TresorAblage.java")) {
+                        anzahl += zaehleWort(Files.readString(datei, StandardCharsets.UTF_8), wort);
+                    }
+                }
+            }
+        }
+        String start = Files.readString(
+                Path.of("src", "main", "java", "de", "skillshield", "app", "SkillShieldApp.java"),
+                StandardCharsets.UTF_8);
+
+        assertEquals(0, anzahl, "ausserhalb der Ablage und der Startklasse wird der Benutzerort nie geholt");
+        assertEquals(1, zaehleWort(start, wort), "die Startklasse holt ihn genau einmal");
+    }
+
+    private static int zaehleWort(String text, String wort) {
+        int summe = 0;
+        for (int i = text.indexOf(wort); i >= 0; i = text.indexOf(wort, i + 1)) {
+            summe++;
+        }
+        return summe;
     }
 
     @Test

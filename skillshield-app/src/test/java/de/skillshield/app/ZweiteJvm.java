@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
@@ -33,8 +34,41 @@ final class ZweiteJvm {
         this.ausgaben = Files.createDirectory(wurzel.resolve("ausgaben"));
     }
 
+    /**
+     * Klassenpfad aus den Fundorten (Ordner oder JAR) der gegebenen Klassen, ohne Doppelte, mit dem Trenner des
+     * Systems. Fuer Proben, die Produkt-, Test- und Tresor-Testklassen brauchen, ohne dass die gebaute JAR vorliegt.
+     */
+    static String klassenpfadDerKlassen(Class<?>... klassen) throws java.net.URISyntaxException {
+        java.util.LinkedHashSet<String> orte = new java.util.LinkedHashSet<>();
+        for (Class<?> klasse : klassen) {
+            orte.add(Path.of(klasse.getProtectionDomain().getCodeSource().getLocation().toURI()).toString());
+        }
+        return String.join(java.io.File.pathSeparator, orte);
+    }
+
+    /** Das leere Heim-Verzeichnis der zweiten JVM ({@code user.home} und {@code USERPROFILE}). */
+    Path heim() {
+        return heim;
+    }
+
     /** Startet {@code java} mit den Standardoptionen der Nachweise und den gegebenen weiteren Argumenten. */
     Ergebnis starte(List<String> argumente) throws IOException, InterruptedException {
+        return starte(argumente, false, Map.of());
+    }
+
+    /**
+     * Wie {@link #starte(List)}, aber fuer Proben, die bis zum Benutzerort kommen (tresor-grundlage T-7): Die
+     * Optionsvariablen der JVM ({@code JAVA_TOOL_OPTIONS}, {@code JDK_JAVA_OPTIONS}, {@code _JAVA_OPTIONS}) werden
+     * entfernt, damit nichts {@code user.home} umlenkt, und {@code umgebung} wird zusaetzlich gesetzt (zum Beispiel
+     * Fallenordner fuer {@code LOCALAPPDATA}, {@code APPDATA}, {@code XDG_DATA_HOME}).
+     */
+    Ergebnis starteGesichert(List<String> argumente, Map<String, String> umgebung)
+            throws IOException, InterruptedException {
+        return starte(argumente, true, umgebung);
+    }
+
+    private Ergebnis starte(List<String> argumente, boolean gesichert, Map<String, String> umgebung)
+            throws IOException, InterruptedException {
         List<String> befehl = new ArrayList<>();
         befehl.add(Path.of(System.getProperty("java.home"), "bin", "java").toString());
         befehl.add("-Djava.awt.headless=true");
@@ -60,9 +94,16 @@ final class ZweiteJvm {
         bauer.environment().put("TEMP", temp.toString());
         bauer.environment().put("TMP", temp.toString());
         bauer.environment().put("USERPROFILE", heim.toString());
+        if (gesichert) {
+            bauer.environment().remove("JAVA_TOOL_OPTIONS");
+            bauer.environment().remove("JDK_JAVA_OPTIONS");
+            bauer.environment().remove("_JAVA_OPTIONS");
+            bauer.environment().putAll(umgebung);
+        }
         Process prozess = bauer.start();
         if (!prozess.waitFor(120, TimeUnit.SECONDS)) {
             prozess.destroyForcibly();
+            prozess.waitFor(10, TimeUnit.SECONDS);
             throw new IllegalStateException("Zweite JVM hat die Zeitgrenze ueberschritten");
         }
         return new Ergebnis(prozess.exitValue(), Files.readString(aus, StandardCharsets.UTF_8),
