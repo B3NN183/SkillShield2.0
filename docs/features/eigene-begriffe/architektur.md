@@ -947,3 +947,50 @@ Vorgriff auf den Abgleich in T-1 dieses Features: Nach dem Ergebnis `VERAENDERT`
 frischen Datei und kann auch `KEIN_TRESOR` oder `NICHT_LESBAR` sein. Die Begriffsbedienung bildet Zustand und Text
 immer aus `tresor.zustand()`, nie allein aus dem Ergebnis. `Lesung` bekommt eine Methode zum Überschreiben ihrer
 internen Kopie; dieses Feature ruft sie nach dem Auswerten des Eintrags auf.
+
+## Nachtrag der Hauptsitzung zu T-1 (04.12.2026) – gilt vorrangig
+
+reviewer FAIL (zwei Mängel), security PASS (zwei Hinweise „niedrig“). Die Messungen V-1 bis V-9 bestätigen die
+Vermutungen des Plans (am Referenz-Ticket genau vier neue Funde; alle bisherigen Funde feldgleich). Festlegungen:
+
+1. **Konstruktor für die letzte Lückenstufe (ändert Kap. 1.2 für T-3).** Der Bestandstest
+   `ProfilScannerTest` ruft `new ProfilScanner(basis, null)`. Ein zweiter Konstruktor mit zwei Parametern
+   (`TextScanner, List<…>`) würde diesen Aufruf mehrdeutig machen und einen Bestandstest brechen. Deshalb bekommt der
+   neue Konstruktor **drei** Parameter: `ProfilScanner(TextScanner basis, Recognizer profil, Recognizer begriffe)`
+   (`begriffe` darf `null` sein = keine Stufe). Der bestehende Zwei-Parameter-Konstruktor bleibt unverändert. Kein
+   Bestandstest im Kern wird umgestellt (Kap. 8.1 bleibt gültig).
+2. **V-7, Rest-Fund mit Bindestrich neben einer IP** (`ArvisPro-192.0.2.47`, `…47-ArvisPro`): bleibt wie gemessen,
+   das ist die schon geplante Grenze G-11. Kein Eingriff; im Abnahmebericht und in der Anleitung (T-6) nennen.
+3. **Regel 6.1 gilt streng in allen Tasks:** keine `assertEquals`/`assertArrayEquals` auf Fundwerten, Begriffen oder
+   Texten mit Begriffen; stattdessen `assertTrue(….equals(…), "<Fall-ID>")`. Eine Prüfung „toString ohne Inhalt“ muss
+   einen Inhalt verwenden, der die gesuchte Marke wirklich enthält.
+4. **Für T-2 und T-3 (security H-1, H-2, H-6; engineer-Befund):** Die engere Form für den Tresor-Eintrag `begriffe`
+   prüft selbst und vor dem Profil-Prüfer, byte-genau gegen die Kanonik: nur `wort`-Einträge, nur die erlaubten Typen
+   (kein `[DBDIENST]`, wie S-3 es festlegt), Wortlänge ≤ 128 **UTF-16-Einheiten** (der Profil-Prüfer zählt
+   Codepoints), höchstens 500 Wörter, höchstens 256 KiB (der Tresor nimmt bis 1 MiB an), kein BOM, kein CRLF, keine
+   Kommentare/Leerzeilen, feste Kopf- und Abschnittsreihenfolge, kein `praefix`/`muster`/`kontext`/`ausser`/
+   `stufe wahrscheinlich`/`schreibweise genau`. T-2 friert jeden dieser Fälle als eigenen Inhaltsfall mit Ablehnung
+   ein. Beim Merken gilt dieselbe Randbehandlung wie beim Finden (kein Begriff wird gespeichert, den der Erkenner nie
+   findet). Das 500er-Wortset des Prüfstands enthält die drei Ticket-Wörter nur gezielt.
+5. **Für T-3 und T-4 (security H-3, H-4):** Bytes aus `Lesung` sofort nach dem Auswerten mit
+   `Lesung.ueberschreiben()` leeren, Schreibpuffer nach Gebrauch überschreiben (harte Prüfung im Test). Nach
+   `VERAENDERT` Begriffe und Erkenner in jedem Folgezustand verwerfen, Anzeige aus `tresor.zustand()`; nach
+   `NICHT_GESPEICHERT` den neuen Begriff nicht in den laufenden Erkenner übernehmen. Je Folgezustand ein Test.
+6. **Angenommene Abweichungen in T-1:** Tests im Paket `de.skillshield.core` mit öffentlicher Testhilfe
+   `BegriffeStufenHilfe` im Paket `recognizer`; Laufzeiten V-9 als Ist-Werte im Javadoc (Vergleichswert für T-6).
+
+## Nachtrag der Hauptsitzung zu T-1, Abnahme (04.12.2026)
+
+T-1 ist abgenommen (reviewer, security, qa PASS nach Durchlauf 2). qa konnte V-10/AK-57 nicht prüfen, weil die Liste
+nur im Bericht des engineers stand. Sie wird hier festgehalten (Lesebefund des engineers, **nicht geprüft**; jeder
+spätere Task nennt seine tatsächlichen Umstellungen einzeln):
+
+- ui: `FokusreihenfolgeTest`, `HauptPanelTresorTest`, `HauptPanelProfilTest`, `TastaturTest` (Zahl der Schaltflächen
+  und Mnemonics; frei sind B und G), `HtmlAbschaltungTest`, `ZugaenglichkeitTest`, `SitzungTresorTest`,
+  `TresorbedienungTest`, `TresorZustandSiegelTest`, `TresorStandSiegelTest`, `RecordToStringTest`, `SwingDialogeTest`,
+  `KlartextFreiheitOberflaecheTest`, `SitzungScanTest`, `ManuellerFundTest`.
+- app: `SkillShieldAppTest`.
+- Kern: keine Umstellung (Nachtrag zu T-1, Punkt 1).
+
+Gemessene Vergleichswerte V-9 (Scan je Eingabe 0–10, Median aus 5, ms): 312, 306, 268, 250, 278, 301, 244, 583, 277,
+307, 335; Pseudonymisieren und Rückübersetzen höchstens 8 ms.
