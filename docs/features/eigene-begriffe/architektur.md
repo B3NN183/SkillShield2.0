@@ -939,3 +939,11 @@ nach jedem Scan. Damit gelten auch: kleine Änderung an `ProfilScanner` (nicht v
 Kopie als unverändert nachgewiesen), „Begriff merken“ erst nach einem Scan, strenge Form des Tresor-Eintrags.
 Vorgaben des Nutzers: Ersetzung nach Art, rückübersetzbar, Ablage verschlüsselt im Tresor.
 Gebaut wird nach Abschluss von `tresor-grundlage`.
+
+## Nachtrag der Hauptsitzung (04.12.2026): Abgleich mit tresor-grundlage T-4
+
+Vorgriff auf den Abgleich in T-1 dieses Features: Nach dem Ergebnis `VERAENDERT` ist der Tresor nicht immer
+„gesperrt“ (Kap. 1.6, Text bei der Zustandstabelle): Der gemerkte Schlüssel ist verworfen, der Zustand folgt der
+frischen Datei und kann auch `KEIN_TRESOR` oder `NICHT_LESBAR` sein. Die Begriffsbedienung bildet Zustand und Text
+immer aus `tresor.zustand()`, nie allein aus dem Ergebnis. `Lesung` bekommt eine Methode zum Überschreiben ihrer
+internen Kopie; dieses Feature ruft sie nach dem Auswerten des Eintrags auf.

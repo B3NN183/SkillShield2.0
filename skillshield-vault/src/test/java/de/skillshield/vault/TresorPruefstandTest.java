@@ -63,7 +63,7 @@ class TresorPruefstandTest {
     /** Schaltet Teil "Format" gegen das Produkt frei; in T-3 zusammen mit {@link #produktFormat()} eintragen. */
     static final boolean AKTIV_FORMAT = true;
     /** Schaltet Teil "Entsperren" gegen das Produkt frei; in T-4 zusammen mit {@link #produktEntsperren()}. */
-    static final boolean AKTIV_ENTSPERREN = false;
+    static final boolean AKTIV_ENTSPERREN = true;
 
     // ---------------------------------------------------------------------------------- Siegel und Zahlen
 
@@ -584,9 +584,9 @@ class TresorPruefstandTest {
         return new TresorProduktPruefling();
     }
 
-    /** Das Produkt als Pruefling fuer Teil "Entsperren"; in T-2 nicht verdrahtet, ab T-4 eintragen. */
+    /** Das Produkt als Pruefling fuer Teil "Entsperren"; seit T-4 verdrahtet ueber {@link TresorEntsperrPruefling}. */
     static Pruefling produktEntsperren() {
-        throw new IllegalStateException("Produkt ist ab T-4 verdrahtet");
+        return new TresorEntsperrPruefling();
     }
 
     // ---------------------------------------------------------------------------------- Referenz besteht alles

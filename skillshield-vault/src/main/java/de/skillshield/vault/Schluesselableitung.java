@@ -68,19 +68,22 @@ final class Schluesselableitung {
      * {@link IllegalArgumentException} (ohne dass abgeleitet oder gezaehlt wird). Das Passwort wird nicht veraendert.
      */
     static byte[] ableiten(char[] passwort, byte[] salt, int iterationen) {
-        if (passwort == null) {
-            throw new NullPointerException("passwort");
-        }
-        if (salt == null) {
-            throw new NullPointerException("salt");
-        }
-        if (salt.length != TresorFormat.SALT_BYTES) {
-            throw new IllegalArgumentException("salt");
-        }
-        if (iterationen < TresorFormat.MIN_ITERATIONEN || iterationen > TresorFormat.MAX_ITERATIONEN) {
-            throw new IllegalArgumentException("iterationen");
-        }
+        argumentePruefen(passwort, salt, iterationen);
         char[] normal = nfc(passwort);
+        try {
+            return ableitenAusNfc(normal, salt, iterationen);
+        } finally {
+            Arrays.fill(normal, '\0');
+        }
+    }
+
+    /**
+     * Wie {@link #ableiten}, aber das Passwort liegt schon in NFC vor ({@link #nfc(char[])}): es wird nicht noch einmal
+     * angeglichen, damit ein Passwort ab U+0300 je Vorgang nur einmal den {@code Normalizer} durchlaeuft (G-14). Das
+     * uebergebene Feld wird nicht veraendert; der Aufrufer ueberschreibt es. Die Pruefung der Argumente ist dieselbe.
+     */
+    static byte[] ableitenAusNfc(char[] normal, byte[] salt, int iterationen) {
+        argumentePruefen(normal, salt, iterationen);
         PBEKeySpec spec = null;
         SecretKey schluessel = null;
         try {
@@ -98,8 +101,23 @@ final class Schluesselableitung {
             if (spec != null) {
                 spec.clearPassword();
             }
-            Arrays.fill(normal, '\0');
             verwerfen(schluessel);
+        }
+    }
+
+    /** Gemeinsame Argumentpruefung beider Einstiege: {@code null}, Salt-Laenge, Iterationszahl im Bereich. */
+    private static void argumentePruefen(char[] passwort, byte[] salt, int iterationen) {
+        if (passwort == null) {
+            throw new NullPointerException("passwort");
+        }
+        if (salt == null) {
+            throw new NullPointerException("salt");
+        }
+        if (salt.length != TresorFormat.SALT_BYTES) {
+            throw new IllegalArgumentException("salt");
+        }
+        if (iterationen < TresorFormat.MIN_ITERATIONEN || iterationen > TresorFormat.MAX_ITERATIONEN) {
+            throw new IllegalArgumentException("iterationen");
         }
     }
 
@@ -113,8 +131,12 @@ final class Schluesselableitung {
         return true;
     }
 
-    /** Bringt das Passwort in NFC; Kopie, das Original bleibt unveraendert. */
-    private static char[] nfc(char[] passwort) {
+    /**
+     * Bringt das Passwort in NFC; Kopie, das Original bleibt unveraendert; die Kopie gehoert dem Aufrufer, der sie
+     * ueberschreibt. Paketintern, weil der Tresor und die Passwortregel (T-4) die Laenge und die Gleichheit in NFC
+     * pruefen und dafuer denselben, einzigen {@code Normalizer}-Aufruf des Moduls benutzen (G-14).
+     */
+    static char[] nfc(char[] passwort) {
         if (nurUnterU0300(passwort)) {
             return Arrays.copyOf(passwort, passwort.length);
         }

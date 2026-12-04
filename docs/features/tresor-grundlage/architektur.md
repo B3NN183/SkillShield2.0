@@ -1207,3 +1207,60 @@ geändert. Festlegungen:
     läuft gegen das Produkt; sein Diff gegen `tg-t2-pruefstand` zeigt nur Schalter und Verdrahtung.
     `TresorPruefstandTest` und `TresorFormatTest` liefen zusätzlich dreimal einzeln fehlerfrei. Die startbare JAR
     enthält die neuen vault-Produktklassen (noch ungenutzt) und keine Testklassen.
+
+## Nachtrag der Hauptsitzung zu T-4 (04.12.2026) – gilt vorrangig
+
+reviewer FAIL, security PASS (niedrig) im 1. Durchlauf. security hat die Zustandslogik selbst gemessen (kein Entsperren
+ohne richtiges Passwort, kein stilles Überschreiben, nach `sperren()` nur `GESPERRT`, 2 000 Schreibvorgänge mit 2 000
+verschiedenen Nonces, Produktdatei mit OpenSSL entschlüsselt, Entsperren 201–208 ms). Festlegungen:
+
+1. **Festlegungen des engineers, von reviewer und security bestätigt (ergänzen Kap. 1.4 und 2.2):**
+   - Reihenfolge beim Einrichten und Passwortwechsel: Regeln → Ableitung → Datei neu lesen → Schreiben. Zwischen dem
+     letzten Lesen und dem Ersetzen findet **keine** Ableitung statt (OF-9); das ist durch Tests zu belegen (Punkt 2).
+   - `VERAENDERT` bedeutet: Der gemerkte Schlüssel ist verworfen, der Zustand folgt der frischen Datei (meist
+     `GESPERRT`, auch `KEIN_TRESOR` oder `NICHT_LESBAR`). Aufrufer bilden ihre Anzeige nach `zustand()`, nicht allein
+     nach dem Ergebnis. Eine zum Zustand unpassende Handlung liefert `VERAENDERT` bzw. `GESPERRT`.
+   - `ohneTresorFortfahren()` ist im entsperrten Zustand wirkungslos; `entsperren()` im entsperrten Zustand prüft nur
+     das Passwort.
+2. **Für Durchlauf 2 (reviewer):** (a) `anonymerKopf` erkennt auch anonyme Klassen mit verschachteltem `new` im
+   Konstruktorargument; (b) Tests belegen für `einrichten`, `passwortAendern`, `eintragSchreiben` und
+   `eintragEntfernen`, dass der Ableitungszähler zwischen dem letzten Lesen und dem Ersetzen gleich bleibt, und für
+   `einrichten`/`passwortAendern`, dass die Ableitung vor dem Lesen lag; (c) Tests für: authentifizierter, aber nicht
+   zerlegbarer Klartext beim Entsperren (`NICHT_LESBAR`, kein Schlüssel übernommen, nichts geschrieben) und in der
+   Live-Datei; Live-Datei mit gleichem Salt und gleicher Iterationszahl, aber verändertem Chiffrat oder Tag
+   (`VERAENDERT`, Schlüssel überschrieben, nichts geschrieben).
+3. **Klartext-Kopien in `Lesung` (security, niedrig):** `Lesung` hält genau eine Kopie des Inhalts; `inhalt()` gibt
+   dem Aufrufer eine eigene Kopie, die er überschreiben kann; `Lesung` bekommt eine Methode, die die interne Kopie
+   überschreibt (danach liefert `inhalt()` nichts mehr). G-2 nennt, dass bis dahin Klartext-Kopien im Speicher liegen.
+4. **G-14, erneut berichtigt (security, niedrig):** Je Angleichen eines Passworts mit Zeichen ab U+0300 entstehen bis
+   zu zwei nicht löschbare `String`-Kopien. Kommt die Wiederholung in anderer Normalform, wird auch sie angeglichen
+   (dann bis zu vier). Der Wortlaut in Anforderung, `package-info` und Javadoc lautet „je Angleichen bis zu zwei,
+   insgesamt gegebenenfalls mehr“. **Für T-6:** Die Live-Prüfung der Passwortlänge im Dialog läuft ohne Normalizer
+   (nur wenn alle Zeichen unter U+0300 liegen; sonst wird die Länge erst beim Absenden geprüft), damit nicht bei
+   jedem Tastendruck neue Kopien entstehen.
+5. **Wächter PASSWORT/SCHREIBWEG (security, niedrig):** Der Rumpf von `ueberschreiben(char[])` und
+   `ueberschreiben(byte[])` ist auf seinen geglätteten Text festgelegt; `ueberschreiben(feld)` zählt nur als
+   unbedingte Anweisung direkt im `finally` (kein `if`, keine Schleife davor); eine Neuzuweisung eines
+   Passwort-Parameters ist verboten. Selbsttests für `if (false) …`, `passwort = passwort.clone();` und einen
+   geänderten Rumpf von `ueberschreiben`.
+6. **Für T-5 festgelegt (security):** `Schreiber.ersetzen` wirft nach einem gelungenen `ATOMIC_MOVE` nie; Fehler beim
+   anschließenden Aufräumen werden verschluckt. Sonst würde `passwortAendern` „nicht gespeichert, altes Passwort
+   gilt“ melden, obwohl die Datei schon das neue Passwort trägt. T-5 testet das.
+7. **Für T-6 festgelegt:** `aktualisieren()` und `sperren()` blockieren, solange eine Handlung läuft, und werden nie
+   auf dem Ereignis-Thread aufgerufen, während eine Handlung läuft. Vor „Zurücksetzen“ ruft die Oberfläche
+   `aktualisieren()` auf und warnt deutlich (ein vorübergehender Lesefehler führt zu `NICHT_LESBAR`, wo nur
+   Zurücksetzen angeboten wird). Texte richten sich nach `zustand()`.
+8. **Stand nach Durchlauf 2:** reviewer und security PASS (security: niedrig). Der Prüfstand ist weiter nur an den zwei
+   Schaltern und zwei Verdrahtungen geändert; `TresorFormat`, `Eintraege`, `Kopf` sind byte-gleich zu `tg-t3-format`.
+9. **Für T-5 mitzuerledigen (niedrig, kein Mangel der Abnahme):** (a) Nachweis, dass `Lesung.ueberschreiben()` die
+   interne Kopie mit Nullen füllt (Rumpf im Wächter festlegen oder Test über eine Kopie des internen Felds);
+   (b) Wächter: innere Typen in `Tresor.java` nur auf der Positivliste (`Leser`, `Schreiber`), jeder Kopf der
+   Passwort-Methoden genau einmal im Modul, kein Typ im Modul trägt den Namen eines importierten JDK-Typs
+   (`Arrays`, `Objects` …); (c) Regel LIVE prüft auch den Helfer `laengeNfc` und verbietet `pruefen(` und
+   `pruefenMitNfc(` im Live-Weg; (d) gegenstandslosen Record-Eintrag für `Lesung` aus der Wächter-Tabelle streichen.
+   **Für eigene-begriffe:** Der Abschnitt „Bytes nicht überschreiben“ (G-12 dort) ist überholt; das Feature ruft nach
+   dem Auswerten `lesung.ueberschreiben()` auf und benutzt eine `Lesung` nur in einem Faden.
+10. **Abgenommen im 2. Durchlauf** (reviewer, security, qa PASS; 04.12.2026). Vollständiger Build grün (core 6982,
+    io 70, vault 354 ohne übersprungene Tests, ui 639, app 107). Beide Produkttests des eingefrorenen Prüfstands laufen
+    gegen das Produkt. Die Tresor-Tests liefen zusätzlich dreimal einzeln fehlerfrei (je 258 Tests, etwa 2:30 min).
+    Entsperren mit 1 000 000 Iterationen: von security und engineer gemessen etwa 0,2 s (Grenze 3,5 s im Test).

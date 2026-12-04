@@ -13,6 +13,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
@@ -52,6 +53,14 @@ import org.junit.jupiter.api.io.TempDir;
  * <li>FEHLERTEXT: {@code throw} nur mit {@code new} und festem Text oder ohne Argument.
  * <li>TOSTRING: kein {@code toString()} nennt Salt, Nonce, Iterationszahl, Schluessel, Passwort oder Inhalt.
  * <li>ZERLEGER: {@code Eintraege.zerlegen} ueberschreibt bei Ablehnung die kopierten Datenfelder.
+ * <li>T-4: FELD mit benannten Ausnahmen fuer {@code Tresor.java} und {@code Lesung.java} (genau diese Felder, Name und
+ * Typ), Schnittstellen nur {@code Leser} und {@code Schreiber}; TEXTBLOCK (kein {@code """}); TESTEINSTIEG
+ * ({@code oeffnenMitIterationen} und {@code schluesselFeldFuerTests} nur definiert); SCHREIBWEG (nur
+ * {@code TresorFormat.verschluesseln} mit dem Schluesselsatz, ein {@code ersetzen}); NONCE in {@code Tresor.java};
+ * PASSWORT (feste Rumpfe von {@code ueberschreiben} und {@code loeschen}, vor dem try nur {@code null}-Deklarationen,
+ * im finally nur unbedingte Aufrufe, keine Neuzuweisung eines Passwort-Parameters); LIVE (die Live-Pruefung der
+ * Passwortregel ohne {@code Normalizer} und ohne {@code String}); NORMALIZER auch ausserhalb der Ableitung;
+ * die Erkennung anonymer Klassen und lokaler Typen im Scan ({@code anonymerKopf}, {@code deklariertTyp}).
  * </ul>
  * Selbsttests stellen jede Umgehung nach und belegen, dass die Regel anschlaegt.
  */
@@ -87,7 +96,7 @@ class VaultQuellenWaechterTest {
             "AtomicLong", "LongAdder");
 
     private static final Set<String> TOSTRING_VERBOTEN = Set.of("salt", "nonce", "iterationen", "schluessel",
-            "passwort", "klartext", "eintraege", "daten", "chiffratLaenge");
+            "passwort", "klartext", "eintraege", "daten", "chiffratLaenge", "kopie");
 
     private static final String ZUFALLSFELD = "private static final SecureRandom ZUFALL = new SecureRandom();";
 
@@ -256,15 +265,101 @@ class VaultQuellenWaechterTest {
 
     private static final Set<String> TYP_SCHLUESSEL = Set.of("class", "record", "enum", "interface");
 
-    /** Ein Rahmen des Klammerstapels; {@code enumKonstanten}: in einem Enum vor dem ersten Semikolon. */
+    /**
+     * Ein Rahmen des Klammerstapels; {@code enumKonstanten}: in einem Enum vor dem ersten Semikolon;
+     * {@code schnittstelle}: der Rumpf einer Schnittstelle (T-4: dort sind abstrakte Methodenkoepfe keine Felder).
+     */
     private static final class Rahmen {
         private final Art art;
         private boolean enumKonstanten;
+        private final boolean schnittstelle;
 
-        private Rahmen(Art art, boolean enumKonstanten) {
+        private Rahmen(Art art, boolean enumKonstanten, boolean schnittstelle) {
             this.art = art;
             this.enumKonstanten = enumKonstanten;
+            this.schnittstelle = schnittstelle;
         }
+    }
+
+    private static boolean bezeichnerZeichen(char c) {
+        return Character.isLetterOrDigit(c) || c == '_' || c == '$';
+    }
+
+    /**
+     * Der Kopf einer Typdeklaration: eines der Woerter {@code class}, {@code record}, {@code enum},
+     * {@code interface} als ganzes Wort, nicht hinter einem Punkt (Nachtrag zu T-3, Punkt 10b: {@code Foo.class} ist
+     * kein Typkopf).
+     */
+    static boolean deklariertTyp(String kopf) {
+        for (String wort : TYP_SCHLUESSEL) {
+            for (int i = kopf.indexOf(wort); i >= 0; i = kopf.indexOf(wort, i + 1)) {
+                boolean links = i == 0 || !(bezeichnerZeichen(kopf.charAt(i - 1)) || kopf.charAt(i - 1) == '.');
+                int ende = i + wort.length();
+                boolean rechts = ende >= kopf.length() || !bezeichnerZeichen(kopf.charAt(ende));
+                if (links && rechts) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Der Kopf einer anonymen Klasse: Er endet mit {@code )}; die dazu passende oeffnende Klammer steht hinter
+     * {@code new <Typ>} (der Typ darf qualifiziert sein und Typargumente haben). Damit zaehlen auch
+     * {@code new Foo(new Bar()) }, {@code new Foo(a, new Bar()) } und {@code new Foo(x.y(new Bar())) }, aber nicht
+     * die Koepfe von Anweisungen ({@code try (var r = new X()) }, {@code if (a(new X())) }), deren passende
+     * Klammer hinter {@code try} oder {@code if} steht (Nachtrag zu T-4, Punkt 2a).
+     */
+    static boolean anonymerKopf(String kopf) {
+        String k = kopf.strip();
+        if (!k.endsWith(")")) {
+            return false;
+        }
+        int tiefe = 0;
+        int offen = -1;
+        for (int i = k.length() - 1; i >= 0 && offen < 0; i--) {
+            if (k.charAt(i) == ')') {
+                tiefe++;
+            } else if (k.charAt(i) == '(') {
+                tiefe--;
+                if (tiefe == 0) {
+                    offen = i;
+                }
+            }
+        }
+        if (offen < 0) {
+            return false;
+        }
+        String vor = k.substring(0, offen).stripTrailing();
+        if (vor.endsWith(">")) {
+            int winkel = 0;
+            int j = vor.length() - 1;
+            for (; j >= 0; j--) {
+                if (vor.charAt(j) == '>') {
+                    winkel++;
+                } else if (vor.charAt(j) == '<') {
+                    winkel--;
+                    if (winkel == 0) {
+                        break;
+                    }
+                }
+            }
+            if (j < 0) {
+                return false;
+            }
+            vor = vor.substring(0, j).stripTrailing();
+        }
+        int ende = vor.length();
+        int start = ende;
+        while (start > 0 && (bezeichnerZeichen(vor.charAt(start - 1)) || vor.charAt(start - 1) == '.')) {
+            start--;
+        }
+        if (start == ende) {
+            return false;
+        }
+        String davor = vor.substring(0, start).stripTrailing();
+        return davor.endsWith("new") && (davor.length() == 3 || !bezeichnerZeichen(davor.charAt(davor.length() - 4)));
     }
 
     /** Felder und Bauformen, die die Positivliste nicht kennt (Initialisierer, lokale Typen, Enum-Rumpfe). */
@@ -287,8 +382,8 @@ class VaultQuellenWaechterTest {
             Art ort = oben == null ? Art.TYP : oben.art;
             if (c == '{') {
                 String kopf = leerzeichenGlatt(aktuell.toString());
-                boolean typKopf = tokens(kopf).stream().anyMatch(TYP_SCHLUESSEL::contains);
-                boolean anonym = kopf.contains("new ") && kopf.endsWith(")");
+                boolean typKopf = deklariertTyp(kopf);
+                boolean anonym = anonymerKopf(kopf);
                 Art art = Art.BLOCK;
                 if (typKopf) {
                     art = Art.TYP;
@@ -307,7 +402,8 @@ class VaultQuellenWaechterTest {
                 if (art != Art.INIT && ort != Art.INIT) {
                     aktuell.setLength(0);
                 }
-                stapel.push(new Rahmen(art, typKopf && tokens(kopf).contains("enum")));
+                stapel.push(new Rahmen(art, typKopf && tokens(kopf).contains("enum"),
+                        typKopf && tokens(kopf).contains("interface")));
             } else if (c == '}') {
                 Rahmen r = stapel.isEmpty() ? null : stapel.pop();
                 Rahmen neu = stapel.peek();
@@ -318,7 +414,10 @@ class VaultQuellenWaechterTest {
             } else if (c == ';') {
                 if (oben != null && oben.art == Art.TYP) {
                     String feld = leerzeichenGlatt(aktuell.toString());
-                    if (!feld.isEmpty()) {
+                    // in einer Schnittstelle ist "Typ name(...) throws X" ein abstrakter Methodenkopf, kein Feld;
+                    // eine Konstante ("int X = 1") oder ein Feld ohne Klammern bleibt ein Feld
+                    boolean methodenkopf = oben.schnittstelle && feld.indexOf('(') >= 0 && feld.indexOf('=') < 0;
+                    if (!feld.isEmpty() && !methodenkopf) {
                         felder.add(feld);
                     }
                     oben.enumKonstanten = false;
@@ -337,7 +436,8 @@ class VaultQuellenWaechterTest {
 
     private static final Map<String, String> RECORDS = Map.of(
             "Kopf", "record Kopf(int iterationen, byte[] salt, byte[] nonce, int chiffratLaenge)",
-            "Entschluesselt", "record Entschluesselt(Ausgang ausgang, SortedMap<String, byte[]> eintraege)");
+            "Entschluesselt", "record Entschluesselt(Ausgang ausgang, SortedMap<String, byte[]> eintraege)",
+            "Namensliste", "record Namensliste(TresorErgebnis ergebnis, List<String> namen)");
 
     /** Records nur aus der Positivliste, mit genau den bekannten Komponenten und je einem eigenen toString(). */
     private static void records(String datei, String code, List<String> v) {
@@ -383,6 +483,7 @@ class VaultQuellenWaechterTest {
             ohneLiterale.put(e.getKey(), bereinigt(e.getValue(), false));
         }
         stil(quellen, v);
+        textbloecke(quellen, v);
         importe(ohneLiterale, v);
         qualifiziert(ohneLiterale, v);
         apis(ohneLiterale, v);
@@ -396,7 +497,195 @@ class VaultQuellenWaechterTest {
         fehlertexte(ohneLiterale, v);
         toStrings(ohneLiterale, v);
         zerleger(ohneLiterale, v);
+        tresorRegeln(mitLiteralen, ohneLiterale, v);
         return v;
+    }
+
+    /**
+     * Kein Textblock im Produktivcode (Nachtrag zu T-3, Punkt 10a): Ein Textblock mit einem einzelnen
+     * Anfuehrungszeichen laesst die Bereinigung der Zeichenketten aus dem Tritt geraten und kann Code vor allen
+     * Regeln verbergen. Gesucht wird im rohen Text, auch in Kommentaren (strenger, aber einfach und lueckenlos).
+     */
+    private static void textbloecke(Map<String, String> roh, List<String> v) {
+        for (Map.Entry<String, String> e : roh.entrySet()) {
+            int stelle = e.getValue().indexOf("\"\"\"");
+            if (stelle >= 0) {
+                v.add("TEXTBLOCK: Textblock oder drei Anfuehrungszeichen in " + e.getKey() + ": "
+                        + ausschnitt(e.getValue().substring(Math.max(0, stelle - 40), stelle)));
+            }
+        }
+    }
+
+    /**
+     * Regeln fuer den Tresor (T-4): Testeinstiege nur definiert, nie aufgerufen; der Schreibweg nur ueber
+     * {@code TresorFormat.verschluesseln} mit dem Satz aus Schluessel, Salt und Iterationszahl; kein Nonce und kein
+     * Alias in {@code Tresor.java}; jede Methode mit Passwort ueberschreibt ihre Felder im {@code finally}; der
+     * {@code Normalizer} nur in der Ableitung.
+     */
+    private static void tresorRegeln(Map<String, String> mit, Map<String, String> ohne, List<String> v) {
+        for (String einstieg : List.of("oeffnenMitIterationen", "schluesselFeldFuerTests")) {
+            int gesamt = 0;
+            for (Map.Entry<String, String> e : ohne.entrySet()) {
+                int n = zaehleToken(e.getValue(), einstieg);
+                gesamt += n;
+                if (n > 0 && !istTresor(e.getKey())) {
+                    v.add("TESTEINSTIEG: " + einstieg + " ausserhalb von Tresor.java in " + e.getKey());
+                }
+            }
+            if (gesamt != 1) {
+                v.add("TESTEINSTIEG: " + einstieg + " wird nur definiert, nie benutzt (gefunden: " + gesamt + ")");
+            }
+        }
+        int verschluesseln = 0;
+        int ersetzen = 0;
+        for (Map.Entry<String, String> e : ohne.entrySet()) {
+            String k = kompakt(e.getValue());
+            verschluesseln += zaehle(k, "TresorFormat.verschluesseln(");
+            ersetzen += zaehleToken(e.getValue(), "ersetzen");
+            if (!e.getKey().equals("Schluesselableitung.java") && !e.getKey().equals("Passwortregel.java")
+                    && !istTresor(e.getKey()) && zaehle(k, "Schluesselableitung.nfc(") > 0) {
+                v.add("NORMALIZER: Schluesselableitung.nfc ausserhalb von Tresor und Passwortregel in "
+                        + e.getKey());
+            }
+            if (!e.getKey().equals("Schluesselableitung.java") && (zaehleToken(e.getValue(), "Normalizer") > 0
+                    || zaehleToken(e.getValue(), "CharBuffer") > 0)) {
+                v.add("NORMALIZER: Normalizer oder CharBuffer ausserhalb der Ableitung in " + e.getKey());
+            }
+        }
+        if (verschluesseln != 1) {
+            v.add("SCHREIBWEG: TresorFormat.verschluesseln( muss genau einmal vorkommen, gefunden " + verschluesseln);
+        }
+        if (ersetzen != 2) {
+            v.add("SCHREIBWEG: ersetzen muss genau zweimal vorkommen (Haken und ein Aufruf), gefunden " + ersetzen);
+        }
+        String code = ohne.getOrDefault("Tresor.java", "");
+        String k = kompakt(code);
+        if (zaehle(k, "TresorFormat.verschluesseln(schluessel,salt,iterationen,klartext)") != 1) {
+            v.add("SCHREIBWEG: der Aufruf von verschluesseln nimmt nicht (schluessel, salt, iterationen, klartext)");
+        }
+        if (zaehle(k, "schreiber.ersetzen(") != 1 || zaehleToken(code, "ablegen") < 2) {
+            v.add("SCHREIBWEG: schreiber.ersetzen( muss genau einmal, in ablegen, vorkommen");
+        }
+        for (String t : tokens(code)) {
+            if (t.toLowerCase(Locale.ROOT).contains("nonce") || t.equals("iv")) {
+                v.add("NONCE: Tresor.java nennt eine Nonce oder einen Alias: " + t);
+            }
+        }
+        passwortWege(code, mit.getOrDefault("Tresor.java", ""), v);
+        liveWeg(ohne.getOrDefault("Passwortregel.java", ""), v);
+        if (zaehle(ohne.getOrDefault("Lesung.java", ""), "String toString()") != 1) {
+            v.add("TOSTRING: Lesung.java braucht genau ein eigenes toString()");
+        }
+    }
+
+    /**
+     * Der Live-Weg der Passwortregel (Nachtrag zu T-4, Punkt 4): {@code pruefenOhneAngleichen} und sein Helfer
+     * {@code nurUnterU0300} benutzen weder {@code nfc} noch {@code Normalizer}, {@code CharBuffer},
+     * {@code Schluesselableitung}, noch erzeugen sie einen {@code String}.
+     */
+    private static void liveWeg(String code, List<String> v) {
+        for (String kopf : List.of("pruefenOhneAngleichen(", "boolean nurUnterU0300(")) {
+            String rumpf = rumpf(code, kopf);
+            if (rumpf.isEmpty()) {
+                v.add("LIVE: Methode fehlt in Passwortregel.java: " + kopf);
+            }
+            for (String t : List.of("nfc", "Normalizer", "CharBuffer", "Schluesselableitung", "String", "toString",
+                    "valueOf", "StringBuilder")) {
+                if (zaehleToken(rumpf, t) > 0) {
+                    v.add("LIVE: " + kopf + " nutzt " + t);
+                }
+            }
+        }
+    }
+
+    /**
+     * Methoden des Tresors mit Passwortfeldern: vor dem try nur Deklarationen mit {@code null}, die Felder werden im
+     * finally ueberschrieben.
+     */
+    private static final Map<String, List<String>> PASSWORT_METHODEN = Map.of(
+            "TresorErgebnis einrichten(", List.of("passwort", "wiederholung"),
+            "TresorErgebnis entsperren(", List.of("passwort"),
+            "TresorErgebnis passwortAendern(", List.of("alt", "neu", "wiederholung"),
+            "TresorErgebnis zuruecksetzen(", List.of("neu", "wiederholung"));
+
+    private static final String RUMPF_UEBERSCHREIBEN_CHAR = "if (feld != null) { Arrays.fill(feld, '\\0'); }";
+    private static final String RUMPF_UEBERSCHREIBEN_BYTE = "if (feld != null) { Arrays.fill(feld, (byte) 0); }";
+    private static final String RUMPF_LOESCHEN = "if (eintraege == null) { return; } "
+            + "for (byte[] daten : eintraege.values()) { ueberschreiben(daten); } eintraege.clear();";
+
+    /** Wahr, wenn {@code name} im Rumpf neu zugewiesen wird ({@code name = ...}, nicht {@code ==}). */
+    static boolean neuzuweisung(String rumpf, String name) {
+        String k = kompakt(rumpf);
+        for (int i = k.indexOf(name + "="); i >= 0; i = k.indexOf(name + "=", i + 1)) {
+            boolean links = i == 0 || !(bezeichnerZeichen(k.charAt(i - 1)) || k.charAt(i - 1) == '.');
+            int nach = i + name.length() + 1;
+            boolean gleichgleich = nach < k.length() && k.charAt(nach) == '=';
+            if (links && !gleichgleich) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Passwortwege des Tresors (Nachtrag zu T-4, Punkt 5): Rumpf von {@code ueberschreiben} und {@code loeschen} fest;
+     * vor dem try nur Deklarationen mit {@code null}; das {@code finally} besteht nur aus unbedingten Aufrufen von
+     * {@code ueberschreiben(...)} und {@code loeschen(...)} und nennt jedes Passwortfeld und die NFC-Kopie; kein
+     * Passwort-Parameter wird neu zugewiesen.
+     */
+    private static void passwortWege(String code, String codeMit, List<String> v) {
+        festerRumpf(codeMit, "void ueberschreiben(char[] feld)", RUMPF_UEBERSCHREIBEN_CHAR, "PASSWORT", v);
+        festerRumpf(codeMit, "void ueberschreiben(byte[] feld)", RUMPF_UEBERSCHREIBEN_BYTE, "PASSWORT", v);
+        festerRumpf(codeMit, "void loeschen(Map<String, byte[]> eintraege)", RUMPF_LOESCHEN, "PASSWORT", v);
+        if (neuzuweisung(rumpf(code, "boolean altesPasswortStimmt("), "passwort")) {
+            v.add("PASSWORT: der Parameter passwort wird in altesPasswortStimmt neu zugewiesen");
+        }
+        for (Map.Entry<String, List<String>> e : PASSWORT_METHODEN.entrySet()) {
+            String rumpf = leerzeichenGlatt(rumpf(code, e.getKey()));
+            int versuch = rumpf.indexOf("try {");
+            if (rumpf.isEmpty() || versuch < 0) {
+                v.add("PASSWORT: Methode oder try fehlt: " + e.getKey());
+                continue;
+            }
+            for (String anweisung : rumpf.substring(0, versuch).split(";")) {
+                String a = anweisung.strip();
+                if (!a.isEmpty() && !(a.endsWith(" = null") && a.indexOf('(') < 0)) {
+                    v.add("PASSWORT: vor dem try steht mehr als eine Deklaration mit null in " + e.getKey()
+                            + ": " + ausschnitt(a));
+                }
+            }
+            for (String feld : e.getValue()) {
+                if (neuzuweisung(rumpf, feld)) {
+                    v.add("PASSWORT: der Parameter " + feld + " wird neu zugewiesen in " + e.getKey());
+                }
+            }
+            int ende = rumpf.lastIndexOf("} finally {");
+            String block = ende < 0 ? "" : rumpf.substring(ende + "} finally {".length()).strip();
+            if (block.endsWith("}")) {
+                block = block.substring(0, block.length() - 1);
+            }
+            List<String> aufrufe = new ArrayList<>();
+            for (String anweisung : block.split(";")) {
+                String a = anweisung.strip();
+                if (a.isEmpty()) {
+                    continue;
+                }
+                if (a.matches("(ueberschreiben|loeschen)\\([A-Za-z0-9_]+\\)")) {
+                    aufrufe.add(a);
+                } else {
+                    v.add("PASSWORT: im finally steht mehr als ein unbedingtes ueberschreiben/loeschen in "
+                            + e.getKey() + ": " + ausschnitt(a));
+                }
+            }
+            for (String feld : e.getValue()) {
+                if (!aufrufe.contains("ueberschreiben(" + feld + ")")) {
+                    v.add("PASSWORT: das finally ueberschreibt " + feld + " nicht unbedingt in " + e.getKey());
+                }
+            }
+            if (aufrufe.stream().noneMatch(a -> a.startsWith("ueberschreiben(normal"))) {
+                v.add("PASSWORT: das finally ueberschreibt die NFC-Kopie nicht in " + e.getKey());
+            }
+        }
     }
 
     private static void stil(Map<String, String> roh, List<String> v) {
@@ -741,6 +1030,10 @@ class VaultQuellenWaechterTest {
             return true;
         }
         String rest = feld.startsWith("private ") ? feld.substring("private ".length()) : feld;
+        if (rest.startsWith("public ")) {
+            // oeffentliche Konstanten (T-4: Tresor, Passwortregel); die Regeln fuer static final gelten gleich
+            rest = rest.substring("public ".length());
+        }
         if (!rest.startsWith("static final ")) {
             return false;
         }
@@ -769,18 +1062,71 @@ class VaultQuellenWaechterTest {
         return true;
     }
 
+    /**
+     * Benannte Ausnahme fuer {@code Tresor.java} (Nachtrag zu T-3, Punkt 8): genau diese Instanzfelder, jedes genau
+     * einmal, mit Name und Typ. Kein Nonce-Feld, kein Alias; Schluessel, Salt und Iterationszahl des Schluessels sind
+     * die einzigen Felder, die Geheimes oder Zugehoeriges halten.
+     */
+    static final List<String> TRESOR_FELDER = List.of("private final Leser leser", "private final Schreiber schreiber",
+            "private final int iterationen", "private volatile TresorZustand sichtbar",
+            "private volatile Set<TresorHandlung> erlaubt", "private TresorZustand grund",
+            "private boolean fortgefahren", "private byte[] schluessel", "private byte[] salt",
+            "private int schluesselIterationen");
+
+    /**
+     * Benannte Ausnahme fuer {@code Lesung.java} (Nachtrag zu T-4, Punkt 3): genau eine Kopie des Inhalts und das
+     * Ergebnis, nichts sonst.
+     */
+    static final List<String> LESUNG_FELDER = List.of("private final TresorErgebnis ergebnis",
+            "private byte[] kopie");
+
+    /** Die benannten Ausnahmen der FELD-Positivliste: Datei, genau diese Instanzfelder (Name und Typ). */
+    static final Map<String, List<String>> BENANNTE_FELDER = Map.of("Tresor.java", TRESOR_FELDER,
+            "Lesung.java", LESUNG_FELDER);
+
+    /** Schnittstellen nur diese, nur in {@code Tresor.java}: die beiden Ein-/Ausgabe-Haken. */
+    private static final Set<String> SCHNITTSTELLEN = Set.of("Leser", "Schreiber");
+
     private static void felderPruefen(Map<String, String> ohne, List<String> v) {
         for (Map.Entry<String, String> e : ohne.entrySet()) {
             Scan scan = scan(e.getValue());
+            List<String> benannt = BENANNTE_FELDER.get(e.getKey());
+            List<String> gefunden = new ArrayList<>();
             for (String feld : scan.felder()) {
-                if (!feldErlaubt(e.getKey(), feld)) {
+                if (benannt != null && benannt.contains(feld)) {
+                    gefunden.add(feld);
+                } else if (!feldErlaubt(e.getKey(), feld)) {
                     v.add("FELD: Feld nicht auf der Positivliste in " + e.getKey() + ": " + ausschnitt(feld));
+                }
+            }
+            if (benannt != null) {
+                List<String> ist = new ArrayList<>(gefunden);
+                List<String> soll = new ArrayList<>(benannt);
+                ist.sort(null);
+                soll.sort(null);
+                if (!ist.equals(soll)) {
+                    v.add("FELD: die Felder von " + e.getKey() + " weichen von der benannten Liste ab. Ist: " + ist);
                 }
             }
             for (String problem : scan.probleme()) {
                 v.add("FELD: " + problem + " in " + e.getKey());
             }
             records(e.getKey(), e.getValue(), v);
+            schnittstellen(e.getKey(), e.getValue(), v);
+        }
+    }
+
+    private static boolean istTresor(String datei) {
+        return datei.equals("Tresor.java");
+    }
+
+    /** Schnittstellen nur {@code Leser} und {@code Schreiber} in {@code Tresor.java}. */
+    private static void schnittstellen(String datei, String code, List<String> v) {
+        List<String> t = tokens(code);
+        for (int i = 0; i + 1 < t.size(); i++) {
+            if (t.get(i).equals("interface") && !(istTresor(datei) && SCHNITTSTELLEN.contains(t.get(i + 1)))) {
+                v.add("FELD: Schnittstelle nicht auf der Positivliste in " + datei + ": " + t.get(i + 1));
+            }
         }
     }
 
@@ -846,15 +1192,42 @@ class VaultQuellenWaechterTest {
 
     /** Verstoesse der Pruefstand-Huelle: nur uebliche Einstiege, keine eigene Zufallsquelle. */
     static List<String> huelleVerstoesse(String quelle) {
-        List<String> v = new ArrayList<>();
+        List<String> v = verbotenInHuelle(bereinigt(quelle, true));
         String code = bereinigt(quelle, true);
+        if (!code.contains("Schluesselableitung.ableiten(") || !code.contains("TresorFormat.verschluesseln(")) {
+            v.add("HUELLE: nutzt nicht die ueblichen Einstiege");
+        }
+        return v;
+    }
+
+    private static List<String> verbotenInHuelle(String code) {
+        List<String> v = new ArrayList<>();
         for (String verboten : List.of("verschluesselnMitVorgaben", "SecureRandom", "Random", "nanoTime",
                 "currentTimeMillis", "Cipher", "SecretKeyFactory", "MessageDigest", "Mac")) {
             if (zaehleToken(code, verboten) > 0) {
                 v.add("HUELLE: nutzt " + verboten);
             }
         }
-        if (!code.contains("Schluesselableitung.ableiten(") || !code.contains("TresorFormat.verschluesseln(")) {
+        return v;
+    }
+
+    /**
+     * Verstoesse der Huelle fuer den Teil "Entsperren" (T-4): nur uebliche Einstiege ({@code Tresor.oeffnen}, die
+     * oeffentlichen Methoden, die Zaehlung der Ableitungen), keine eigene Zufallsquelle, keine eigene Kryptografie,
+     * nicht den Testeinstieg {@code oeffnenMitIterationen}, keinen Zugriff auf das Schluesselfeld, und die Ergebnisse
+     * des Produkts werden nicht umgedeutet: ein unerwartetes Ergebnis ist ein Fehler, kein "falsches Passwort".
+     */
+    static List<String> entsperrHuelleVerstoesse(String quelle) {
+        String code = bereinigt(quelle, true);
+        List<String> v = verbotenInHuelle(code);
+        for (String verboten : List.of("oeffnenMitIterationen", "schluesselFeldFuerTests", "TresorFormat",
+                "Passwortregel", "Eintraege")) {
+            if (zaehleToken(code, verboten) > 0) {
+                v.add("HUELLE: nutzt " + verboten);
+            }
+        }
+        if (!code.contains("Tresor.oeffnen(") || !code.contains("Schluesselableitung.ableitungen()")
+                || !code.contains(".entsperren(")) {
             v.add("HUELLE: nutzt nicht die ueblichen Einstiege");
         }
         return v;
@@ -869,6 +1242,9 @@ class VaultQuellenWaechterTest {
         assertEquals(List.of(), verstoesse(quellen));
         assertTrue(quellen.keySet().containsAll(Set.of("TresorFormat.java", "Kopf.java", "Eintraege.java",
                 "Schluesselableitung.java", "package-info.java")), "T-3-Dateien vorhanden");
+        assertTrue(quellen.keySet().containsAll(Set.of("Tresor.java", "Passwortregel.java", "TresorZustand.java",
+                "TresorHandlung.java", "TresorErgebnis.java", "Lesung.java", "Namensliste.java")),
+                "T-4-Dateien vorhanden");
     }
 
     @Test
@@ -908,8 +1284,25 @@ class VaultQuellenWaechterTest {
 
     // ---------------------------------------------------------------------------------- Selbsttests
 
+    /**
+     * Die Quellen mit vereinheitlichten Zeilenenden (LF), damit die Selbsttests nicht davon abhaengen, ob die
+     * Arbeitskopie LF oder CRLF hat (Nachtrag zu T-3, Punkt 10c). Die echten Regeln lesen die Dateien unveraendert.
+     */
+    private static Map<String, String> quellenLf() throws IOException {
+        return lfNormalisiert(lese(MAIN));
+    }
+
+    /** Ersetzt in allen Quellen CRLF durch LF; ein einzelnes CR bleibt, damit die Regel ESCAPE es weiter findet. */
+    static Map<String, String> lfNormalisiert(Map<String, String> quellen) {
+        Map<String, String> aus = new TreeMap<>();
+        for (Map.Entry<String, String> e : quellen.entrySet()) {
+            aus.put(e.getKey(), e.getValue().replace("\r\n", "\n"));
+        }
+        return aus;
+    }
+
     private static Map<String, String> geaendert(String datei, String alt, String neu) throws IOException {
-        Map<String, String> quellen = lese(MAIN);
+        Map<String, String> quellen = quellenLf();
         String quelle = quellen.get(datei);
         assertTrue(quelle.contains(alt), "Selbsttest ist leer: Fundstelle fehlt in " + datei);
         quellen.put(datei, quelle.replace(alt, neu));
@@ -928,7 +1321,7 @@ class VaultQuellenWaechterTest {
 
     /** Fuegt {@code code} direkt nach der oeffnenden Klammer der Methode mit dem Kopf {@code kopf} ein. */
     private static Map<String, String> nachKopf(String datei, String kopf, String code) throws IOException {
-        Map<String, String> quellen = lese(MAIN);
+        Map<String, String> quellen = quellenLf();
         String quelle = quellen.get(datei);
         int start = quelle.indexOf(kopf);
         assertTrue(start >= 0, "Selbsttest ist leer: Methode fehlt in " + datei);
@@ -1039,15 +1432,15 @@ class VaultQuellenWaechterTest {
     // (i) zweite Klasse in einem Unterpaket
     @Test
     void selbsttest_i_klasseImUnterpaket() throws IOException {
-        Map<String, String> quellen = lese(MAIN);
+        Map<String, String> quellen = quellenLf();
         quellen.put("sub/Evil.java", "package de.skillshield.vault.sub;\nfinal class Evil {\n"
                 + "    private byte[] nonce;\n}\n");
         erwarteAnschlag(quellen, "FELD");
-        Map<String, String> zufall = lese(MAIN);
+        Map<String, String> zufall = quellenLf();
         zufall.put("sub/Evil.java", "package de.skillshield.vault.sub;\nimport java.security.SecureRandom;\n"
                 + "final class Evil {\n    static void f() { new SecureRandom(); }\n}\n");
         erwarteAnschlag(zufall, "ZUFALL");
-        Map<String, String> zweiteTresorFormat = lese(MAIN);
+        Map<String, String> zweiteTresorFormat = quellenLf();
         zweiteTresorFormat.put("sub/TresorFormat.java",
                 "package de.skillshield.vault.sub;\nfinal class TresorFormat {\n"
                 + "    static byte[] x() { Object o = Cipher.ENCRYPT_MODE; return null; }\n}\n");
@@ -1175,7 +1568,7 @@ class VaultQuellenWaechterTest {
         erwarteAnschlag(geaendert("Kopf.java", "return \"Kopf\";", "return \"Kopf\" + iterationen;"), "TOSTRING");
         String lang = "// " + "x".repeat(130) + "\nrecord Kopf(";
         erwarteAnschlag(geaendert("Kopf.java", "record Kopf(", lang), "STIL");
-        Map<String, String> info = lese(MAIN);
+        Map<String, String> info = quellenLf();
         info.put("package-info.java", info.get("package-info.java") + "// " + "x".repeat(130) + "\n");
         erwarteAnschlag(info, "STIL");
     }
@@ -1206,7 +1599,7 @@ class VaultQuellenWaechterTest {
     @Test
     void selbsttest_escape_windowsZeilenendenSindErlaubt() throws IOException {
         Map<String, String> crlf = new TreeMap<>();
-        for (Map.Entry<String, String> e : lese(MAIN).entrySet()) {
+        for (Map.Entry<String, String> e : quellenLf().entrySet()) {
             crlf.put(e.getKey(), e.getValue().replace("\n", "\r\n"));
         }
 
@@ -1358,5 +1751,260 @@ class VaultQuellenWaechterTest {
         assertTrue(feldErlaubt("Schluesselableitung.java", "private static int zaehler"));
         assertFalse(feldErlaubt("Eintraege.java", "private static final byte[] KENNUNG ="));
         assertTrue(feldErlaubt("TresorFormat.java", "private static final byte[] KENNUNG ="));
+        // T-4: oeffentliche Konstanten ja, oeffentliche Zustandsfelder nein
+        assertTrue(feldErlaubt("Tresor.java", "public static final int MAX_NAME = Eintraege.MAX_NAME"));
+        assertFalse(feldErlaubt("Eintraege.java", "public static int x = 1"));
+        assertFalse(feldErlaubt("Eintraege.java", "public byte[] nonce"));
+        assertFalse(feldErlaubt("Eintraege.java", "public static final byte[] X = new byte[1]"));
+        assertFalse(feldErlaubt("Tresor.java", "private byte[] schluessel"));
+    }
+
+    // ---------------------------------------------------------------------------------- T-4: Tresor
+
+    /** Fuegt {@code code} vor dem privaten Konstruktor von {@code Tresor} ein. */
+    private static Map<String, String> inTresor(String code) throws IOException {
+        return geaendert("Tresor.java", "private Tresor(Leser leser,", code + "\n    private Tresor(Leser leser,");
+    }
+
+    @Test
+    void selbsttest_tresorFelder_ueberzaehligeDoppelteFehlendeUndAlias() throws IOException {
+        erwarteAnschlag(inTresor("private byte[] nonce;"), "FELD");
+        erwarteAnschlag(inTresor("private byte[] nonce;"), "NONCE");
+        erwarteAnschlag(inTresor("private byte[] iv;"), "FELD");
+        erwarteAnschlag(inTresor("private byte[] salt2 = null;"), "FELD");
+        erwarteAnschlag(inTresor("private long zaehler;"), "FELD");
+        erwarteAnschlag(inTresor("private final byte[] n = new byte[12];"), "FELD");
+        erwarteAnschlag(inTresor("private static byte[] kopie;"), "FELD");
+        erwarteAnschlag(inTresor("private byte[] schluessel;"), "FELD");
+        erwarteAnschlag(inTresor("private int iterationen;"), "FELD");
+        erwarteAnschlag(geaendert("Tresor.java", "private byte[] salt;", ""), "FELD");
+        erwarteAnschlag(geaendert("Tresor.java", "private boolean fortgefahren;", "private Boolean fortgefahren;"),
+                "FELD");
+        erwarteAnschlag(inTresor("static void x() { byte[] initNonce = null; }"), "NONCE");
+        erwarteAnschlag(inTresor("static void y() { byte[] iv = null; }"), "NONCE");
+        erwarteAnschlag(inTresor("static void z() { byte[] aNoNcE = null; }"), "NONCE");
+    }
+
+    @Test
+    void selbsttest_schnittstellen_nurLeserUndSchreiberInTresor() throws IOException {
+        assertEquals(List.of("int X = 1", "byte[] n"), felder("interface I { void m(); int X = 1; byte[] n; }"));
+        assertEquals(List.of(), felder("interface I { Optional<byte[]> lesen() throws IOException; }"));
+        erwarteAnschlag(inEintraege("interface Haken { void m(); }"), "FELD");
+        erwarteAnschlag(inTresor("interface Dritter { void m(); }"), "FELD");
+        erwarteAnschlag(inTresor("interface Vierter { byte[] n; }"), "FELD");
+    }
+
+    @Test
+    void selbsttest_lesungUndNamensliste() throws IOException {
+        // Lesung: genau eine Kopie und das Ergebnis, kein weiteres Feld
+        erwarteAnschlag(geaendert("Lesung.java", "private byte[] kopie;", "private byte[] kopie;\n    private byte[] zweite;"),
+                "FELD");
+        erwarteAnschlag(geaendert("Lesung.java", "private byte[] kopie;", ""), "FELD");
+        erwarteAnschlag(geaendert("Lesung.java", "private byte[] kopie;",
+                "private byte[] kopie;\n    private byte[] nonce;"), "FELD");
+        erwarteAnschlag(geaendert("Lesung.java", "public String toString() {", "public String toStringX() {"),
+                "TOSTRING");
+        erwarteAnschlag(geaendert("Lesung.java", "return \"Lesung[\" + ergebnis + \"]\";",
+                "return \"Lesung[\" + kopie + \"]\";"), "TOSTRING");
+        erwarteAnschlag(geaendert("Namensliste.java", "public String toString() {", "public String toStringX() {"),
+                "TOSTRING");
+    }
+
+    // Nachtrag zu T-4, Punkt 2a: anonyme Klassen mit verschachteltem new im Konstruktorargument
+    @Test
+    void selbsttest_anonymeKlassenMitVerschachteltemNew() throws IOException {
+        for (String kopf : List.of("return new Foo(new Bar())", "x = new Foo(a, new Bar())",
+                "x = new Foo(x.y(new Bar()))", "foo(a, new Foo(new Bar())", "x = new Foo<String>(a, new Bar())",
+                "x = new a.b.Foo(new Bar(), new Baz())")) {
+            assertTrue(anonymerKopf(kopf), kopf);
+            assertFalse(scan("final class K { Object m() { " + kopf + " { } } }").probleme().isEmpty(), kopf);
+        }
+        erwarteAnschlag(inEintraege("static Object m() { return new Object(new Object()) { }; }"), "FELD");
+        erwarteAnschlag(inEintraege("static Object m(Object a) { return new Object(a, new Object()) { }; }"), "FELD");
+        erwarteAnschlag(inEintraege("static Object m(Object a) { return new Object(a.hashCode(new Object())) { }; }"),
+                "FELD");
+        for (String kopf : List.of("try (var r = new X())", "if (a(new X()))", "while (x.equals(new Foo(new Bar())))",
+                "for (var i : f(new Foo(new Bar())))", "if (new Foo(new Bar()).ok())")) {
+            assertFalse(anonymerKopf(kopf), kopf);
+        }
+    }
+
+    // Nachtrag zu T-4, Punkt 4: die Live-Pruefung der Passwortregel kommt ohne Normalizer und ohne String aus
+    @Test
+    void selbsttest_liveWeg_ohneNormalizerOhneString() throws IOException {
+        String anker = "if (!nurUnterU0300(passwort) ||";
+        erwarteAnschlag(geaendert("Passwortregel.java", anker,
+                "char[] n = Schluesselableitung.nfc(passwort);\n        " + anker), "LIVE");
+        erwarteAnschlag(geaendert("Passwortregel.java", anker,
+                "Object n = Normalizer.normalize(\"a\", null);\n        " + anker), "LIVE");
+        erwarteAnschlag(geaendert("Passwortregel.java", anker, "Object n = new String(passwort);\n        " + anker),
+                "LIVE");
+        erwarteAnschlag(geaendert("Passwortregel.java", anker, "Object n = String.valueOf(passwort);\n        "
+                + anker), "LIVE");
+        erwarteAnschlag(geaendert("Passwortregel.java", "pruefenOhneAngleichen(", "pruefenOhneAngleichenX("), "LIVE");
+        erwarteAnschlag(geaendert("Passwortregel.java", "if (c >= 0x0300) {",
+                "if (Character.toString(c).length() > 0) {"), "LIVE");
+    }
+
+    // Nachtrag zu T-4, Punkt 5: ueberschreiben nur unbedingt, feste Rumpfe, keine Neuzuweisung
+    @Test
+    void selbsttest_passwort_unbedingtImFinally_festeRuempfe_keineNeuzuweisung() throws IOException {
+        erwarteAnschlag(geaendert("Tresor.java", "            ueberschreiben(passwort);\n            ueberschreiben(normal);\n"
+                + "            ueberschreiben(abgeleitet);", "            if (false) ueberschreiben(passwort);\n"
+                + "            ueberschreiben(normal);\n            ueberschreiben(abgeleitet);"), "PASSWORT");
+        erwarteAnschlag(geaendert("Tresor.java", "            ueberschreiben(passwort);\n            ueberschreiben(normal);\n"
+                + "            ueberschreiben(abgeleitet);", "            for (int i = 0; i < 0; i++) {\n"
+                + "                ueberschreiben(passwort);\n            }\n            ueberschreiben(normal);\n"
+                + "            ueberschreiben(abgeleitet);"), "PASSWORT");
+        erwarteAnschlag(geaendert("Tresor.java", "byte[] datei = lesenUndZustand();\n            if (datei == null) {",
+                "passwort = passwort.clone();\n            byte[] datei = lesenUndZustand();\n"
+                + "            if (datei == null) {"), "PASSWORT");
+        erwarteAnschlag(geaendert("Tresor.java", "normalNeu = Schluesselableitung.nfc(neu);",
+                "neu = new char[0];\n            normalNeu = Schluesselableitung.nfc(neu);"), "PASSWORT");
+        erwarteAnschlag(geaendert("Tresor.java", "char[] normal = Schluesselableitung.nfc(passwort);\n        byte[] abgeleitet",
+                "passwort = null;\n        char[] normal = Schluesselableitung.nfc(passwort);\n        byte[] abgeleitet"),
+                "PASSWORT");
+        erwarteAnschlag(geaendert("Tresor.java", "Arrays.fill(feld, '\\0');", "Arrays.fill(feld, 'x');"), "PASSWORT");
+        erwarteAnschlag(geaendert("Tresor.java", "Arrays.fill(feld, (byte) 0);", "Arrays.fill(feld, (byte) 1);"),
+                "PASSWORT");
+        erwarteAnschlag(geaendert("Tresor.java", "if (feld != null) {", "if (feld == null) {"), "PASSWORT");
+        erwarteAnschlag(geaendert("Tresor.java", "if (feld != null) {\n            Arrays.fill(feld, '\\0');",
+                "if (feld != null && feld.length > 3) {\n            Arrays.fill(feld, '\\0');"), "PASSWORT");
+        erwarteAnschlag(geaendert("Tresor.java", "eintraege.clear();", ""), "PASSWORT");
+        assertFalse(neuzuweisung("a = b; x = passwort;", "passwort"));
+        assertTrue(neuzuweisung("passwort = x;", "passwort"));
+        assertTrue(neuzuweisung("if (a) { passwort=x; }", "passwort"));
+        assertFalse(neuzuweisung("if (passwort == null) { }", "passwort"));
+        assertFalse(neuzuweisung("alsPasswort = x; this.passwort2 = y;", "passwort"));
+    }
+
+    // Nachtrag zu T-3, Punkt 10a: Textbloecke
+    @Test
+    void selbsttest_textblock_wirdAbgelehnt() throws IOException {
+        String drei = "\"\"\"";
+        erwarteAnschlag(inEintraege("String s = " + drei + "\n  x\n  " + drei + ";"), "TEXTBLOCK");
+        // ein Textblock mit einzelnem Anfuehrungszeichen, der den Code dahinter verbergen soll
+        erwarteAnschlag(inEintraege("String s = " + drei + "\n  \" " + drei + "; Object o = Cipher.ENCRYPT_MODE; "
+                + drei + "\"" + drei + ";"), "TEXTBLOCK");
+        erwarteAnschlag(inEintraege("// " + drei), "TEXTBLOCK");
+        assertFalse(schlaegtAn(inEintraege("String s = \"\" + \"x\";"), "TEXTBLOCK"));
+        assertFalse(schlaegtAn(quellenLf(), "TEXTBLOCK"));
+    }
+
+    // Punkt 10c: Zeilenenden werden vor dem Suchen vereinheitlicht
+    @Test
+    void selbsttest_zeilenenden_crlfWirdZuLf_einzelnesCrBleibt() {
+        Map<String, String> q = new TreeMap<>();
+        q.put("A.java", "a\r\nb\rc\n");
+
+        assertEquals("a\nb\rc\n", lfNormalisiert(q).get("A.java"));
+    }
+
+    // Punkt 10b: die Erkennung anonymer Klassen und lokaler Typen schlaegt bei legitimem Code nicht an
+    @Test
+    void selbsttest_scan_legitimerCodeSchlaegtNichtAn() {
+        String code = "final class K { void m() throws Exception { try (var r = new Object()) { int a = 1; } "
+                + "catch (RuntimeException | Error e) { throw e; } for (var x : java.util.List.of(1)) { a(x); } "
+                + "Runnable q = () -> { int b = 2; }; if (a(new Object())) { b(); } "
+                + "Object c = switch (1) { default -> 2; }; if (o == String.class) { b(); } "
+                + "while (x.equals(new Object())) { c(); } } }";
+
+        assertEquals(List.of(), scan(code).probleme(), scan(code).probleme().toString());
+        assertFalse(deklariertTyp("if (o == String.class)"));
+        assertTrue(deklariertTyp("public record Lesung(int a)"));
+        assertTrue(deklariertTyp("@FunctionalInterface public interface Leser"));
+        assertFalse(deklariertTyp("void recorded(int enumeration)"));
+        assertTrue(anonymerKopf("return new Object()"));
+        assertTrue(anonymerKopf("foo(new Runnable()"));
+        assertFalse(anonymerKopf("try (var r = new Object())"));
+        assertFalse(anonymerKopf("if (a(new Object()))"));
+        assertFalse(anonymerKopf("renew (x)"));
+    }
+
+    @Test
+    void selbsttest_scan_echteAnonymeKlassenSchlagenAn() {
+        assertFalse(scan("final class K { Object m() { return new Object() { }; } }").probleme().isEmpty());
+        assertFalse(scan("final class K { Object m() { Object o = new java.util.ArrayList<String>() { };"
+                + " return o; } }").probleme().isEmpty());
+    }
+
+    // Testeinstiege: nur definiert, nie aufgerufen
+    @Test
+    void selbsttest_testeinstiege_wederAufrufNochMethodenreferenzNochFehlendeDefinition() throws IOException {
+        erwarteAnschlag(inEintraege("Object o = Tresor.oeffnenMitIterationen(null, null, 1);"), "TESTEINSTIEG");
+        erwarteAnschlag(inEintraege("Object o = Tresor.oeffnenMitIterationen\n (null, null, 1);"), "TESTEINSTIEG");
+        erwarteAnschlag(inFormat("Object o = Tresor::oeffnenMitIterationen;"), "TESTEINSTIEG");
+        erwarteAnschlag(inFormat("Object o = Tresor::schluesselFeldFuerTests;"), "TESTEINSTIEG");
+        erwarteAnschlag(inEintraege("Object o = new Tresor().schluesselFeldFuerTests();"), "TESTEINSTIEG");
+        erwarteAnschlag(geaendert("Tresor.java", "public static Tresor oeffnenMitIterationen(",
+                "public static Tresor oeffnenMitIterationenX("), "TESTEINSTIEG");
+    }
+
+    // Schreibweg: ausschliesslich ueber TresorFormat.verschluesseln, mit dem Satz aus Schluessel, Salt, Iterationen
+    @Test
+    void selbsttest_schreibweg_nurUeberVerschluesselnMitDemSchluesselsatz() throws IOException {
+        erwarteAnschlag(inEintraege("static byte[] w(byte[] k, byte[] s, byte[] n) { "
+                + "return TresorFormat.verschluesseln(k, s, 100000, n); }"), "SCHREIBWEG");
+        erwarteAnschlag(inTresor("static byte[] w(byte[] k, byte[] s, byte[] n) { "
+                + "return TresorFormat\n .verschluesseln (k, s, 100000, n); }"), "SCHREIBWEG");
+        erwarteAnschlag(geaendert("Tresor.java", "TresorFormat.verschluesseln(schluessel, salt, iterationen, klartext)",
+                "TresorFormat.verschluesseln(schluessel, salt, schluesselIterationen, klartext)"), "SCHREIBWEG");
+        erwarteAnschlag(geaendert("Tresor.java", "TresorFormat.verschluesseln(schluessel, salt, iterationen, klartext)",
+                "TresorFormat.verschluesseln(schluessel, neuerSalt(), iterationen, klartext)"), "SCHREIBWEG");
+        erwarteAnschlag(inTresor("void z(byte[] d) throws IOException { schreiber.ersetzen(d); }"), "SCHREIBWEG");
+        erwarteAnschlag(inEintraege("static void z(Object s, byte[] d) { s.ersetzen(d); }"), "SCHREIBWEG");
+        erwarteAnschlag(inTresor("static byte[] v(byte[] a, byte[] b, byte[] c) { "
+                + "return TresorFormat.verschluesselnMitVorgaben(a, b, 100000, c, c); }"), "VORGABE");
+        erwarteAnschlag(inTresor("static byte[] v(byte[] a, byte[] b, byte[] c, byte[] d) { "
+                + "return TresorFormat.verschluesselnMitNonce(a, b, 100000, c, d); }"), "NONCE");
+    }
+
+    // Passwoerter: jede Methode ueberschreibt ihre Felder im finally
+    @Test
+    void selbsttest_passwortWege_ueberschreibenImFinally() throws IOException {
+        erwarteAnschlag(geaendert("Tresor.java", "ueberschreiben(passwort);", ""), "PASSWORT");
+        erwarteAnschlag(geaendert("Tresor.java", "ueberschreiben(alt);", ""), "PASSWORT");
+        erwarteAnschlag(geaendert("Tresor.java", "ueberschreiben(wiederholung);", ""), "PASSWORT");
+        erwarteAnschlag(geaendert("Tresor.java", "ueberschreiben(neu);", ""), "PASSWORT");
+        erwarteAnschlag(geaendert("Tresor.java", "ueberschreiben(normal);", ""), "PASSWORT");
+        erwarteAnschlag(geaendert("Tresor.java", "ueberschreiben(normalNeu);", ""), "PASSWORT");
+        erwarteAnschlag(nachKopf("Tresor.java", "TresorErgebnis entsperren(", "int x = passwort.length;"),
+                "PASSWORT");
+        erwarteAnschlag(nachKopf("Tresor.java", "TresorErgebnis einrichten(",
+                "Objects.requireNonNull(passwort, \"passwort\");"), "PASSWORT");
+        erwarteAnschlag(geaendert("Tresor.java", "} finally {\n            ueberschreiben(passwort);\n"
+                + "            ueberschreiben(normal);\n            ueberschreiben(abgeleitet);",
+                "} finally {\n            ueberschreiben(normal);\n            ueberschreiben(abgeleitet);"),
+                "PASSWORT");
+    }
+
+    // Normalizer nur in der Ableitung, nfc nur fuer Tresor und Passwortregel
+    @Test
+    void selbsttest_normalizerUndNfcNurWoErlaubt() throws IOException {
+        erwarteAnschlag(inTresor("static void n(char[] p) { Normalizer.normalize(null, null); }"), "NORMALIZER");
+        erwarteAnschlag(inTresor("static Object n(char[] p) { return CharBuffer.wrap(p); }"), "NORMALIZER");
+        erwarteAnschlag(inEintraege("char[] x = Schluesselableitung.nfc(null);"), "NORMALIZER");
+        erwarteAnschlag(inFormat("char[] x = Schluesselableitung\n .nfc (null);"), "NORMALIZER");
+        assertFalse(schlaegtAn(quellenLf(), "NORMALIZER"));
+    }
+
+    @Test
+    void pruefstandHuelleEntsperren_nutztNurUebelicheEinstiege() throws IOException {
+        String quelle = Files.readString(TEST.resolve("TresorEntsperrPruefling.java"), StandardCharsets.UTF_8);
+
+        assertEquals(List.of(), entsperrHuelleVerstoesse(quelle));
+    }
+
+    @Test
+    void selbsttest_huelleEntsperren_vorgabeZufallTestEinstiegSchluesselfeld() {
+        String gut = "Tresor.oeffnen(a, b); t.entsperren(p); Schluesselableitung.ableitungen();";
+
+        assertEquals(List.of(), entsperrHuelleVerstoesse(gut));
+        for (String schlecht : List.of("TresorFormat.verschluesselnMitVorgaben(a);", "new SecureRandom();",
+                "Mac.getInstance(a);", "Tresor.oeffnenMitIterationen(a, b, 1);", "t.schluesselFeldFuerTests();",
+                "TresorFormat.entschluesseln(a, b);", "Passwortregel.pruefen(a, b);", "Eintraege.bauen(m);")) {
+            assertFalse(entsperrHuelleVerstoesse(gut + " " + schlecht).isEmpty(), schlecht);
+        }
+        assertFalse(entsperrHuelleVerstoesse("nichts").isEmpty());
     }
 }
