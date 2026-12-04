@@ -72,7 +72,10 @@ import java.util.SortedMap;
  * Passwort bedeutet verlorenen Inhalt, "Zuruecksetzen" legt einen leeren Tresor an; G-6 (Kopie und Raten ausserhalb)
  * und G-12 (je Benutzer und Rechner) folgen mit der Datei (T-5); G-7 keine Begrenzung der Fehlversuche; G-8 ein
  * aelterer gueltiger Stand wird nicht erkannt; G-9 zwei Programme koennen sich gegenseitig eine Aenderung
- * ueberschreiben, die Datei bleibt ein vollstaendiger Stand; G-10 kein Sperren waehrend der Sitzung; G-11 die
+ * ueberschreiben, die Datei bleibt ein vollstaendiger Stand, und {@code einrichten} kann im Zeitfenster zwischen
+ * dem letzten Lesen und dem Ersetzen einen ganzen vorhandenen Tresor durch den neuen leeren ersetzen (zweites
+ * Programm richtet im selben Augenblick ein, oder ein Netzlaufwerk meldet kurz "Datei nicht vorhanden"; betroffen
+ * ist die Verfuegbarkeit, nie die Vertraulichkeit); G-10 kein Sperren waehrend der Sitzung; G-11 die
  * Iterationszahl einer bestehenden Datei bleibt, bis das Passwort geaendert oder der Tresor zurueckgesetzt wird; G-14
  * NFC erzeugt bei Zeichen ab U+0300 nicht loeschbare String-Kopien.
  *

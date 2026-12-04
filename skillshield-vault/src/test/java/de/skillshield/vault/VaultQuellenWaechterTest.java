@@ -17,6 +17,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -576,21 +579,110 @@ class VaultQuellenWaechterTest {
         if (zaehle(ohne.getOrDefault("Lesung.java", ""), "String toString()") != 1) {
             v.add("TOSTRING: Lesung.java braucht genau ein eigenes toString()");
         }
+        festerRumpf(mit.getOrDefault("Lesung.java", ""), "public void ueberschreiben()", RUMPF_LESUNG_UEBERSCHREIBEN,
+                "LESUNG", v);
+        typen(ohne, v);
     }
 
     /**
-     * Der Live-Weg der Passwortregel (Nachtrag zu T-4, Punkt 4): {@code pruefenOhneAngleichen} und sein Helfer
-     * {@code nurUnterU0300} benutzen weder {@code nfc} noch {@code Normalizer}, {@code CharBuffer},
-     * {@code Schluesselableitung}, noch erzeugen sie einen {@code String}.
+     * Rumpf von {@code Lesung.ueberschreiben()} (Nachtrag zu T-4, Punkt 9a): fuellt die interne Kopie mit Nullen und
+     * gibt sie frei; {@code LesungTest} belegt die Wirkung am echten Feld.
+     */
+    private static final String RUMPF_LESUNG_UEBERSCHREIBEN =
+            "if (kopie != null) { Arrays.fill(kopie, (byte) 0); kopie = null; }";
+
+    /** Implizit sichtbare Typen aus {@code java.lang}, die kein Typ des Moduls als Namen tragen darf. */
+    private static final Set<String> JAVA_LANG_NAMEN = Set.of("String", "Object", "Math", "System", "Character",
+            "Integer", "Long", "Byte", "Boolean", "Short", "Exception", "Error", "Throwable", "Thread", "Record",
+            "Enum", "Class", "Runnable", "Iterable", "Comparable", "Number", "Void", "Process", "Runtime",
+            "RuntimeException", "IllegalArgumentException", "IllegalStateException", "NullPointerException",
+            "StringBuilder", "CharSequence", "AutoCloseable", "Override", "Deprecated", "FunctionalInterface");
+
+    private static final Pattern IMPORT_ZEILE = Pattern.compile("(?m)^\\s*import\\s+(?:static\\s+)?([\\w.]+)\\s*;");
+
+    /** Namen aller deklarierten Typen ({@code class}, {@code record}, {@code enum}, {@code interface}), sortiert. */
+    static List<String> deklarierteTypen(String code) {
+        List<String> namen = new ArrayList<>();
+        for (String wort : TYP_SCHLUESSEL) {
+            for (int i = code.indexOf(wort); i >= 0; i = code.indexOf(wort, i + 1)) {
+                boolean links = i == 0 || !(bezeichnerZeichen(code.charAt(i - 1)) || code.charAt(i - 1) == '.');
+                int ende = i + wort.length();
+                boolean rechts = ende < code.length() && !bezeichnerZeichen(code.charAt(ende));
+                if (!links || !rechts) {
+                    continue;
+                }
+                int von = ende;
+                while (von < code.length() && Character.isWhitespace(code.charAt(von))) {
+                    von++;
+                }
+                int bis = von;
+                while (bis < code.length() && bezeichnerZeichen(code.charAt(bis))) {
+                    bis++;
+                }
+                if (bis > von) {
+                    namen.add(code.substring(von, bis));
+                }
+            }
+        }
+        namen.sort(null);
+        return namen;
+    }
+
+    /**
+     * Regeln fuer Typen und Methodenkoepfe (Nachtrag zu T-4, Punkt 9b): Innere Typen in {@code Tresor.java} nur
+     * {@code Leser} und {@code Schreiber}; jeder Kopf der Passwort-Methoden kommt im ganzen Modul genau einmal vor
+     * (eine zweite Ueberladung entzoege sich sonst dem Rumpf-Test); kein Typ im Modul traegt den Namen eines
+     * importierten JDK-Typs ({@code Arrays}, {@code Objects} ...) oder eines Typs aus {@code java.lang}.
+     */
+    private static void typen(Map<String, String> ohne, List<String> v) {
+        Set<String> jdk = new TreeSet<>(JAVA_LANG_NAMEN);
+        for (String name : ERLAUBTE_NAMEN) {
+            jdk.add(name.substring(name.lastIndexOf('.') + 1));
+        }
+        for (String code : ohne.values()) {
+            Matcher m = IMPORT_ZEILE.matcher(code);
+            while (m.find()) {
+                String importiert = m.group(1);
+                jdk.add(importiert.substring(importiert.lastIndexOf('.') + 1));
+            }
+        }
+        for (Map.Entry<String, String> e : ohne.entrySet()) {
+            List<String> namen = deklarierteTypen(e.getValue());
+            for (String name : namen) {
+                if (jdk.contains(name)) {
+                    v.add("TYPNAME: der Typ " + name + " in " + e.getKey() + " traegt den Namen eines JDK-Typs");
+                }
+            }
+            if (istTresor(e.getKey()) && !namen.equals(List.of("Leser", "Schreiber", "Tresor"))) {
+                v.add("TYP: Typen in Tresor.java nur Tresor, Leser und Schreiber, gefunden: " + namen);
+            }
+        }
+        for (String kopf : PASSWORT_METHODEN.keySet()) {
+            int anzahl = 0;
+            for (String code : ohne.values()) {
+                anzahl += zaehle(leerzeichenGlatt(code).replace(" (", "("), kopf);
+            }
+            if (anzahl != 1) {
+                v.add("PASSWORT: der Kopf " + kopf + " kommt " + anzahl + " mal im Modul vor, erwartet genau einmal");
+            }
+        }
+    }
+
+    /**
+     * Der Live-Weg der Passwortregel (Nachtrag zu T-4, Punkt 4 und 9c): {@code pruefenOhneAngleichen}, sein Helfer
+     * {@code nurUnterU0300} und der Helfer {@code laengeNfc} benutzen weder {@code nfc} noch {@code Normalizer},
+     * {@code CharBuffer}, {@code Schluesselableitung}, noch erzeugen sie einen {@code String}; ausserdem rufen sie
+     * weder {@code pruefen(} noch {@code pruefenMitNfc(} (die Wege mit Angleichen). Gezaehlt wird das Wort an jeder
+     * Stelle des Rumpfes (strenger als der Aufruf mit Klammer).
      */
     private static void liveWeg(String code, List<String> v) {
-        for (String kopf : List.of("pruefenOhneAngleichen(", "boolean nurUnterU0300(")) {
+        for (String kopf : List.of("pruefenOhneAngleichen(", "boolean nurUnterU0300(", "TresorErgebnis laengeNfc(")) {
             String rumpf = rumpf(code, kopf);
             if (rumpf.isEmpty()) {
                 v.add("LIVE: Methode fehlt in Passwortregel.java: " + kopf);
             }
             for (String t : List.of("nfc", "Normalizer", "CharBuffer", "Schluesselableitung", "String", "toString",
-                    "valueOf", "StringBuilder")) {
+                    "valueOf", "StringBuilder", "pruefen", "pruefenMitNfc")) {
                 if (zaehleToken(rumpf, t) > 0) {
                     v.add("LIVE: " + kopf + " nutzt " + t);
                 }
@@ -1911,7 +2003,7 @@ class VaultQuellenWaechterTest {
 
         assertEquals(List.of(), scan(code).probleme(), scan(code).probleme().toString());
         assertFalse(deklariertTyp("if (o == String.class)"));
-        assertTrue(deklariertTyp("public record Lesung(int a)"));
+        assertTrue(deklariertTyp("public record Beispiel(int a)"));
         assertTrue(deklariertTyp("@FunctionalInterface public interface Leser"));
         assertFalse(deklariertTyp("void recorded(int enumeration)"));
         assertTrue(anonymerKopf("return new Object()"));
@@ -1986,6 +2078,81 @@ class VaultQuellenWaechterTest {
         erwarteAnschlag(inEintraege("char[] x = Schluesselableitung.nfc(null);"), "NORMALIZER");
         erwarteAnschlag(inFormat("char[] x = Schluesselableitung\n .nfc (null);"), "NORMALIZER");
         assertFalse(schlaegtAn(quellenLf(), "NORMALIZER"));
+    }
+
+    // Nachtrag zu T-4, Punkt 9a: Lesung.ueberschreiben() fuellt die interne Kopie mit Nullen (Rumpf fest)
+    @Test
+    void selbsttest_lesungUeberschreiben_rumpfIstFestgelegt() throws IOException {
+        erwarteAnschlag(geaendert("Lesung.java", "Arrays.fill(kopie, (byte) 0);", "Arrays.fill(kopie, (byte) 1);"),
+                "LESUNG");
+        erwarteAnschlag(geaendert("Lesung.java", "Arrays.fill(kopie, (byte) 0);", ""), "LESUNG");
+        erwarteAnschlag(geaendert("Lesung.java", "            kopie = null;\n", ""), "LESUNG");
+        erwarteAnschlag(geaendert("Lesung.java", "if (kopie != null) {\n            Arrays.fill",
+                "if (kopie == null) {\n            Arrays.fill"), "LESUNG");
+        erwarteAnschlag(geaendert("Lesung.java", "public void ueberschreiben() {",
+                "public void ueberschreiben() {\n        kopie = null;"), "LESUNG");
+        erwarteAnschlag(geaendert("Lesung.java", "public void ueberschreiben() {", "public void ueberschreibenX() {"),
+                "LESUNG");
+        assertFalse(schlaegtAn(quellenLf(), "LESUNG"));
+    }
+
+    // Nachtrag zu T-4, Punkt 9b: innere Typen, Koepfe der Passwort-Methoden, Typnamen wie JDK-Typen
+    @Test
+    void selbsttest_typenUndKoepfe_innereTypenKopfNurEinmalKeinJdkName() throws IOException {
+        assertEquals(List.of("A", "E", "I", "R"), deklarierteTypen(
+                "class A { Object o = String.class; record R(int a) { } enum E { X } interface I { } int classe; }"));
+        assertEquals(List.of(), deklarierteTypen("Object o = String.class; Class<?> c = Foo.class; int enumeration;"));
+
+        erwarteAnschlag(inTresor("static final class Helfer { }"), "TYP");
+        erwarteAnschlag(inTresor("enum Zusatz { A }"), "TYP");
+        erwarteAnschlag(inTresor("record Paar(int a) { }"), "TYP");
+        erwarteAnschlag(inTresor("interface Dritter { }"), "TYP");
+        erwarteAnschlag(geaendert("Tresor.java", "public interface Schreiber", "public interface SchreiberX"), "TYP");
+        erwarteAnschlag(geaendert("Tresor.java", "public interface Leser", "public interface LeserX"), "TYP");
+
+        erwarteAnschlag(inTresor("TresorErgebnis einrichten(char[] a) { return null; }"), "PASSWORT");
+        erwarteAnschlag(inTresor("TresorErgebnis einrichten (char[] a) { return null; }"), "PASSWORT");
+        erwarteAnschlag(inTresor("TresorErgebnis   entsperren(char[] a, int b) { return null; }"), "PASSWORT");
+        erwarteAnschlag(inEintraege("static TresorErgebnis passwortAendern(char[] a) { return null; }"), "PASSWORT");
+        erwarteAnschlag(inEintraege("static TresorErgebnis zuruecksetzen(char[] a) { return null; }"), "PASSWORT");
+        erwarteAnschlag(geaendert("Tresor.java", "TresorErgebnis zuruecksetzen(", "TresorErgebnis zuruecksetzenX("),
+                "PASSWORT");
+
+        erwarteAnschlag(inEintraege("static final class Arrays { }"), "TYPNAME");
+        erwarteAnschlag(inEintraege("enum Objects { A }"), "TYPNAME");
+        erwarteAnschlag(inEintraege("static final class Optional { }"), "TYPNAME");
+        erwarteAnschlag(inEintraege("static final class String { }"), "TYPNAME");
+        erwarteAnschlag(inFormat("interface List { }"), "TYPNAME");
+        erwarteAnschlag(geaendert("Namensliste.java", "public record Namensliste(", "public record Optional("),
+                "TYPNAME");
+        assertFalse(schlaegtAn(quellenLf(), "TYP"));
+        assertFalse(schlaegtAn(quellenLf(), "TYPNAME"));
+        assertFalse(schlaegtAn(quellenLf(), "PASSWORT"));
+    }
+
+    // Nachtrag zu T-4, Punkt 9c: der Live-Weg schliesst laengeNfc ein und kennt pruefen( und pruefenMitNfc( nicht
+    @Test
+    void selbsttest_liveWeg_laengeNfcUndPruefenWege() throws IOException {
+        String anker = "if (!nurUnterU0300(passwort) ||";
+        String zeile = "int zeichen = Character.codePointCount(normal, 0, normal.length);";
+        erwarteAnschlag(geaendert("Passwortregel.java", zeile,
+                "Object s = Normalizer.normalize(\"a\", null);\n        " + zeile), "LIVE");
+        erwarteAnschlag(geaendert("Passwortregel.java", zeile,
+                "char[] n = Schluesselableitung.nfc(normal);\n        " + zeile), "LIVE");
+        erwarteAnschlag(geaendert("Passwortregel.java", zeile, "Object s = new String(normal);\n        " + zeile),
+                "LIVE");
+        erwarteAnschlag(geaendert("Passwortregel.java", "TresorErgebnis laengeNfc(", "TresorErgebnis laengeNfcX("),
+                "LIVE");
+        erwarteAnschlag(geaendert("Passwortregel.java", anker, "Object x = pruefen(passwort, null);\n        " + anker),
+                "LIVE");
+        erwarteAnschlag(geaendert("Passwortregel.java", anker,
+                "Object x = pruefenMitNfc(passwort, passwort, null);\n        " + anker), "LIVE");
+        erwarteAnschlag(geaendert("Passwortregel.java", "if (c >= 0x0300) {",
+                "if (pruefen(feld, null) != null) {\n                return false;\n            }\n"
+                + "            if (c >= 0x0300) {"), "LIVE");
+        erwarteAnschlag(geaendert("Passwortregel.java", "int i = 0;\n        while (i < normal.length) {",
+                "int i = 0;\n        Object p = pruefen(normal, null);\n        while (i < normal.length) {"), "LIVE");
+        assertFalse(schlaegtAn(quellenLf(), "LIVE"));
     }
 
     @Test

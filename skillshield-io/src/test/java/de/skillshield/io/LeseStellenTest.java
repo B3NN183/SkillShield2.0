@@ -10,7 +10,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -33,6 +35,24 @@ import org.junit.jupiter.api.Test;
  * Test ist ein Sicherheitsnetz gegen Versehen, kein Beweis: Reflection mit zusammengesetzten Zeichenketten und Aufrufe
  * ueber Hilfsklassen fremder Bibliotheken erkennt er nicht; dafuer gilt die Review-Pflicht. Die Selbsttests zeigen,
  * dass die Suche anschlaegt und nicht zu breit ist.
+ *
+ * <p>Erweitert durch tresor-grundlage T-5 (Plan 7.4, Nachtraege zu T-1 Punkt 10 und zu T-4 Punkt 9); alle
+ * bisherigen Regeln und Selbsttests gelten wortgleich weiter, es kamen nur benannte, engere Regeln dazu:
+ * <ul>
+ * <li>{@code TresorLesestelle.java}: wie {@code ProfilDatei.java} nur {@code Files.readAttributes} und
+ * {@code Files.newInputStream} (nur {@code READ}, ohne Linkverfolgung), alle Schreib-APIs verboten.</li>
+ * <li>{@code TresorSchreibstelle.java}: die einzige Klasse mit Schreib-APIs, und dort nur die Positivliste
+ * ({@code Files.readAttributes}, {@code createDirectory}, {@code move} nur mit {@code ATOMIC_MOVE},
+ * {@code deleteIfExists}, {@code newDirectoryStream}, {@code FileChannel.open} nur mit {@code CREATE_NEW},
+ * {@code WRITE}, {@code NOFOLLOW_LINKS}), als einzige Ausnahme von {@code IO_VERBOTEN} der Import von
+ * {@code FileChannel}, dazu genau ein {@code Thread.sleep} und ein {@code Thread.currentThread().interrupt()}.</li>
+ * <li>{@code TresorAblage.java}: {@code Path} und genau ein {@code System.getProperty("user.home")}; keine
+ * {@code Files}-Aufrufe.</li>
+ * <li>Aufrufer: die Tresor-Stellen nur aus {@code TresorAblage}; die Testeinstiege ({@code imOrdner},
+ * {@code mitHaken}, {@code oeffnenMitIterationen}, {@code schluesselFeldFuerTests}) in keinem Produktivcode aller
+ * Module ausser ihrer Definition; der Zugriff auf den Ort des Benutzers nur in {@code SkillShieldApp}, hoechstens
+ * einmal (T-7: genau einmal).</li>
+ * </ul>
  */
 class LeseStellenTest {
 
@@ -47,10 +67,11 @@ class LeseStellenTest {
             "getResource", "getSystemResource", "ResourceBundle", "openStream", "openConnection",
             "ImageIO.read", "createImageInputStream", "getImage", "createImage(", "new ImageIcon(", "setPage(",
             "ZipFile", "JarFile", "java.nio.file", "java.io.File", "new File(", "FileSystems", "Paths.",
-            "Path.of", "newBufferedReader", "readAllBytes", "readString", "readAllLines");
+            "Path.of", "newBufferedReader", "readAllBytes", "readString", "readAllLines",
+            "Files::");
 
     /** Davon darf die Lesestelle selbst nur benutzen: den Pfad-Typ und {@code Files} (dort eigens eingeengt). */
-    static final Set<String> IN_LESESTELLE_ERLAUBT = Set.of("Files.", "java.nio.file", "Path.of");
+    static final Set<String> IN_LESESTELLE_ERLAUBT = Set.of("Files.", "Files::", "java.nio.file", "Path.of");
 
     /** Zusaetzlich verboten in der Lesestelle selbst: Schreiben, Ort aus der Umgebung, Systemzugriff. */
     static final List<String> NUR_LESEN_VERBOTEN = List.of("newOutputStream", "FileOutputStream", "FileWriter",
@@ -60,12 +81,161 @@ class LeseStellenTest {
     /** Verboten in allen Quellen von skillshield-io (Netz, Prozesse, Konsole, Umgebung); Netz zusaetzlich per Regex. */
     static final List<String> IO_VERBOTEN = List.of("Socket", "URLConnection", "HttpClient", "InetAddress",
             "ProcessBuilder", "Runtime.getRuntime", ".exec(", "System.out", "System.err", "getenv", "getProperty",
-            "Desktop", "javax.net.", "java.nio.channels", "java.rmi");
+            "Desktop", "javax.net.", "java.nio.channels", "java.rmi", "java.util.prefs", "provider(", "::provider",
+            "toFile", "FileSystemProvider");
 
     private static final Set<String> ERLAUBTE_FILES = Set.of("readAttributes", "newInputStream");
 
+    // ------------------------------------------------------------------ T-5: die Tresor-Klassen
+
+    private static final String TRESOR_LESESTELLE = "TresorLesestelle.java";
+    private static final String TRESOR_SCHREIBSTELLE = "TresorSchreibstelle.java";
+    private static final String TRESOR_ABLAGE = "TresorAblage.java";
+    private static final String TRESOR_DATEI_ART = "TresorDateiArt.java";
+    private static final Path IO_QUELLE = Path.of("src", "main", "java", "de", "skillshield", "io");
+
+    /**
+     * Schreib-, Loesch-, Umbenenn- und Anlege-APIs: in allen fuenf Modulen nur in {@code TresorSchreibstelle.java}
+     * erlaubt (Plan 7.4, erste sieben Eintraege vollstaendig, dazu verwandte APIs).
+     */
+    static final List<String> SCHREIB_APIS = List.of("Files.write", "Files::write", "Files::copy", "Files::delete",
+            "Files::move", "Files::create", "newOutputStream", "Files.move", "Files.copy",
+            "Files.delete", "createDirector", "createFile", "createTemp", "FileChannel", "FileOutputStream",
+            "RandomAccessFile", "renameTo", "mkdir", "FileWriter", "PrintWriter", "BufferedWriter",
+            "newBufferedWriter", "setLastModified", "createNewFile", "Files.setAttribute", "Files.createLink",
+            "Files.createSymbolicLink", "setPosixFilePermissions", "setOwner");
+
+    /**
+     * Die Lese-APIs, die {@code TresorSchreibstelle} aus {@link #LESE_APIS} benutzen darf (dort eigens eingeengt).
+     * {@code Files::} fehlt absichtlich: Methodenreferenzen sind dort ganz verboten, damit die Optionen der
+     * Aufrufe (etwa {@code ATOMIC_MOVE}) pruefbar bleiben.
+     */
+    static final Set<String> IN_SCHREIBSTELLE_ERLAUBT = Set.of("Files.", "FileChannel", "java.nio.file");
+
+    /** Die Lese-APIs, die {@code TresorAblage} benutzen darf: nur der Pfad-Typ und sein {@code of}. */
+    static final Set<String> IN_ABLAGE_ERLAUBT = Set.of("java.nio.file", "Path.of");
+
+    /** Zusaetzlich verboten in der Schreibstelle (Plan 7.4) und was sonst nirgends hingehoert. */
+    static final List<String> NUR_SCHREIBSTELLE_VERBOTEN = List.of("newInputStream", "readAllBytes",
+            "TRUNCATE_EXISTING", "APPEND", "REPLACE_EXISTING", "Files.write", "Files.copy", "Files.delete(", "toFile",
+            "java.io.File", "user.dir", "System.", "import static", "Class.forName", "getDeclared", "newOutputStream",
+            "FileOutputStream", "RandomAccessFile", "renameTo", "mkdir", "createFile", "createTemp", "newByteChannel",
+            "Files.setAttribute", "Files.createLink", "Files.createSymbolicLink");
+
+    private static final Set<String> ERLAUBTE_FILES_SCHREIBSTELLE = Set.of("readAttributes", "createDirectory",
+            "move", "deleteIfExists", "newDirectoryStream");
+    private static final Set<String> ERLAUBTE_OEFFNUNGSARTEN_SCHREIBSTELLE = Set.of("CREATE_NEW", "WRITE");
+    private static final Set<String> ERLAUBTE_KOPIEROPTIONEN_SCHREIBSTELLE = Set.of("ATOMIC_MOVE");
+    private static final String KANAL_IMPORT = "import java.nio.channels.FileChannel;";
+    private static final String HEIM_AUFRUF = "System.getProperty(\"user.home\")";
+    private static final String SLEEP = "Thread.sleep(";
+    private static final String UNTERBRECHEN = "Thread.currentThread().interrupt()";
+
+    private static final Pattern KOPIEROPTION = Pattern.compile("StandardCopyOption\\.(\\w+)");
+    private static final Pattern VERAENDERBARES_STATISCHES_FELD =
+            Pattern.compile("(?m)^\\s*(?:public |private |protected )?static (?!final )[^(){}=]*[;=]");
+    private static final Pattern IMPORT_ZEILE = Pattern.compile("(?m)^\\s*import\\s+([\\w.*]+);");
+
+    /** Anzahl der Vorkommen als ganzes Wort (vorher und nachher kein Bezeichnerzeichen), nach der Normalisierung. */
+    static int wort(String text, String wort) {
+        String t = normalisiert(text);
+        int anzahl = 0;
+        for (int i = t.indexOf(wort); i >= 0; i = t.indexOf(wort, i + 1)) {
+            boolean links = i == 0 || !Character.isJavaIdentifierPart(t.charAt(i - 1));
+            int ende = i + wort.length();
+            boolean rechts = ende >= t.length() || !Character.isJavaIdentifierPart(t.charAt(ende));
+            if (links && rechts) {
+                anzahl++;
+            }
+        }
+        return anzahl;
+    }
+
+    /** Entfernt das erste Vorkommen von {@code teil}; ohne Vorkommen unveraendert. */
+    private static String ohneErstes(String text, String teil) {
+        int i = text.indexOf(teil);
+        return i < 0 ? text : text.substring(0, i) + text.substring(i + teil.length());
+    }
+
+    /**
+     * Verstoesse gegen die allgemeinen Verbote fuer {@code TresorSchreibstelle.java}: wie {@link #verstoesseImIo},
+     * aber mit dem einen erlaubten Import von {@code FileChannel} (jedes andere {@code java.nio.channels} bleibt
+     * verboten).
+     */
+    static List<String> verstoesseImIoSchreibstelle(String text) {
+        return verstoesseImIo(normalisiert(text).replace(KANAL_IMPORT, ""));
+    }
+
+    /** Verstoesse gegen die allgemeinen Verbote fuer {@code TresorAblage.java}; ein {@code getProperty} ist frei. */
+    static List<String> verstoesseImIoAblage(String text) {
+        return verstoesseImIo(ohneErstes(normalisiert(text), HEIM_AUFRUF));
+    }
+
+    /** Verstoesse gegen die Positivliste der Schreibstelle (Plan 7.4, Nachtrag zu T-1, Punkt 10). */
+    static List<String> verstoesseDerSchreibstelle(String text) {
+        String t = normalisiert(text);
+        List<String> verstoesse = new ArrayList<>(verstoesseImIoSchreibstelle(t));
+        verstoesse.addAll(treffer(t, NUR_SCHREIBSTELLE_VERBOTEN));
+        List<String> lesen = new ArrayList<>(LESE_APIS);
+        lesen.removeAll(IN_SCHREIBSTELLE_ERLAUBT);
+        verstoesse.addAll(treffer(t, lesen));
+        Matcher files = FILES_AUFRUF.matcher(t);
+        while (files.find()) {
+            if (!ERLAUBTE_FILES_SCHREIBSTELLE.contains(files.group(1))) {
+                verstoesse.add("Files." + files.group(1));
+            }
+        }
+        Matcher art = OEFFNUNGSART.matcher(t);
+        while (art.find()) {
+            if (!ERLAUBTE_OEFFNUNGSARTEN_SCHREIBSTELLE.contains(art.group(1))) {
+                verstoesse.add("StandardOpenOption." + art.group(1));
+            }
+        }
+        Matcher kopie = KOPIEROPTION.matcher(t);
+        while (kopie.find()) {
+            if (!ERLAUBTE_KOPIEROPTIONEN_SCHREIBSTELLE.contains(kopie.group(1))) {
+                verstoesse.add("StandardCopyOption." + kopie.group(1));
+            }
+        }
+        // genau ein Schlafen und ein Wiederherstellen der Unterbrechung; jedes weitere Thread. ist ein Verstoss
+        String rest = ohneErstes(ohneErstes(t, SLEEP), UNTERBRECHEN);
+        if (vorkommen(rest, "Thread.") > 0) {
+            verstoesse.add("Thread.");
+        }
+        if (VERAENDERBARES_STATISCHES_FELD.matcher(text).find()) {
+            verstoesse.add("veraenderbares statisches Feld");
+        }
+        return verstoesse;
+    }
+
+    /** Verstoesse gegen die Regeln der Ablage: nur {@code Path}, genau eine Systemeigenschaft, keine Datei-API. */
+    static List<String> verstoesseDerAblage(String text) {
+        String t = normalisiert(text);
+        List<String> verstoesse = new ArrayList<>(verstoesseImIoAblage(t));
+        verstoesse.addAll(treffer(ohneErstes(t, HEIM_AUFRUF), NUR_LESEN_VERBOTEN));
+        verstoesse.addAll(treffer(t, SCHREIB_APIS));
+        verstoesse.addAll(treffer(t, List.of("toFile", "newInputStream", "readNBytes")));
+        List<String> lesen = new ArrayList<>(LESE_APIS);
+        lesen.removeAll(IN_ABLAGE_ERLAUBT);
+        verstoesse.addAll(treffer(t, lesen));
+        if (VERAENDERBARES_STATISCHES_FELD.matcher(text).find()) {
+            verstoesse.add("veraenderbares statisches Feld");
+        }
+        return verstoesse;
+    }
+
+    /** Die Importe einer Quelle (voll qualifiziert). */
+    static List<String> importe(String text) {
+        List<String> importe = new ArrayList<>();
+        Matcher m = IMPORT_ZEILE.matcher(text);
+        while (m.find()) {
+            importe.add(m.group(1));
+        }
+        return importe;
+    }
+
     private static final Pattern UNICODE_ESCAPE = Pattern.compile("\\\\u+([0-9a-fA-F]{4})");
-    private static final Pattern FILES_AUFRUF = Pattern.compile("(?<![\\p{L}\\p{N}_$])Files\\.(\\w+)");
+    private static final Pattern FILES_AUFRUF = Pattern.compile("(?<![\\p{L}\\p{N}_$])Files(?:\\.|::)(\\w+)");
     private static final Pattern OEFFNUNGSART = Pattern.compile("StandardOpenOption\\.(\\w+)");
     private static final Pattern NETZ = Pattern.compile("java\\.net\\.(\\*|\\w+)");
 
@@ -162,6 +332,24 @@ class LeseStellenTest {
         return "io".equals(modul) && datei.getFileName().toString().equals(LESESTELLE);
     }
 
+    private static boolean istDatei(String modul, Path datei, String modulName, String dateiName) {
+        return modulName.equals(modul) && datei.getFileName().toString().equals(dateiName);
+    }
+
+    /** Die Lese-APIs, die diese Datei zusaetzlich zu {@link #LESE_APIS} frei hat (nur die benannten Tresor-Klassen). */
+    private static Set<String> leseApisFrei(String modul, Path datei) {
+        if (istDatei(modul, datei, "io", TRESOR_SCHREIBSTELLE)) {
+            return IN_SCHREIBSTELLE_ERLAUBT;
+        }
+        if (istDatei(modul, datei, "io", TRESOR_ABLAGE)) {
+            return IN_ABLAGE_ERLAUBT;
+        }
+        if (istDatei(modul, datei, "io", TRESOR_DATEI_ART)) {
+            return Set.of("java.nio.file");
+        }
+        return Set.of();
+    }
+
     // ------------------------------------------------------------------ der Wachtest
 
     @Test
@@ -171,8 +359,12 @@ class LeseStellenTest {
         for (String modul : MODULE) {
             for (Path datei : javaDateien(modul)) {
                 dateien++;
-                if (!istLesestelle(modul, datei)) {
-                    for (String api : treffer(text(datei), LESE_APIS)) {
+                // Lesestellen (ProfilDatei, TresorLesestelle) haben eigene, engere Tests; Schreibstelle und Ablage
+                // haben nur ihre benannte Teilmenge frei (T-5)
+                if (!istLesestelle(modul, datei) && !istDatei(modul, datei, "io", TRESOR_LESESTELLE)) {
+                    List<String> gefunden = new ArrayList<>(treffer(text(datei), LESE_APIS));
+                    gefunden.removeAll(leseApisFrei(modul, datei));
+                    for (String api : gefunden) {
                         verstoesse.add(modul + "/" + datei.getFileName() + ": " + api);
                     }
                 }
@@ -187,8 +379,16 @@ class LeseStellenTest {
         List<String> verstoesse = new ArrayList<>();
         List<Path> dateien = javaDateien("io");
         for (Path datei : dateien) {
-            for (String v : verstoesseImIo(text(datei))) {
-                verstoesse.add(datei.getFileName() + ": " + v);
+            String name = datei.getFileName().toString();
+            // benannte, enge Ausnahmen (T-5): der Import von FileChannel nur in der Schreibstelle, die eine
+            // Systemeigenschaft nur in der Ablage; alle anderen Dateien unveraendert
+            List<String> gefunden = switch (name) {
+                case TRESOR_SCHREIBSTELLE -> verstoesseImIoSchreibstelle(text(datei));
+                case TRESOR_ABLAGE -> verstoesseImIoAblage(text(datei));
+                default -> verstoesseImIo(text(datei));
+            };
+            for (String v : gefunden) {
+                verstoesse.add(name + ": " + v);
             }
         }
         assertTrue(!dateien.isEmpty());
@@ -332,5 +532,443 @@ class LeseStellenTest {
         assertEquals(List.of("newOutputStream"), verstoesseDerLesestelle("Files.newOutputStream(p)").stream()
                 .filter(v -> !v.startsWith("Files.")).toList());
         assertFalse(verstoesseDerLesestelle("Socket s;").isEmpty());
+    }
+
+    // ------------------------------------------------------------------ T-5: Schreib-APIs, die Tresor-Klassen
+
+    private static String tresorText(String datei) throws IOException {
+        return text(IO_QUELLE.resolve(datei));
+    }
+
+    @Test
+    void nurDieTresorSchreibstelleSchreibtLoeschtBenenntOderLegtAn_inAllenFuenfModulen() throws IOException {
+        List<String> verstoesse = new ArrayList<>();
+        for (String modul : MODULE) {
+            for (Path datei : javaDateien(modul)) {
+                if (!istDatei(modul, datei, "io", TRESOR_SCHREIBSTELLE)) {
+                    for (String api : treffer(text(datei), SCHREIB_APIS)) {
+                        verstoesse.add(modul + "/" + datei.getFileName() + ": " + api);
+                    }
+                }
+            }
+        }
+        assertEquals(List.of(), verstoesse);
+    }
+
+    @Test
+    void dieTresorLesestelleKenntNurLesen_wieDieProfilLesestelle() throws IOException {
+        String quelltext = tresorText(TRESOR_LESESTELLE);
+
+        assertEquals(List.of(), verstoesseDerLesestelle(quelltext));
+        assertEquals(List.of(), treffer(quelltext, SCHREIB_APIS));
+        assertEquals(1, vorkommen(quelltext, "Files.readAttributes"), "genau eine Pruefung (Ordner und Datei)");
+        assertEquals(1, vorkommen(quelltext, "Files.newInputStream"), "genau ein Oeffnen");
+        assertTrue(vorkommen(quelltext, "LinkOption.NOFOLLOW_LINKS") >= 2, "beide ohne Linkverfolgung");
+        assertEquals(1, vorkommen(quelltext, "StandardOpenOption.READ"), "nur Lesen");
+        assertEquals(1, vorkommen(quelltext, "readNBytes(MAX_LESEN)"), "begrenztes Lesen");
+        assertEquals(1, vorkommen(quelltext, "TresorDateiArt.istNormalerOrdner"), "die gemeinsame Ordnerregel");
+        assertEquals(1, vorkommen(quelltext, "TresorDateiArt.istNormaleDatei"), "die gemeinsame Dateiregel");
+        assertEquals(0, vorkommen(quelltext, "boolean istNormale"), "keine eigene Kopie der Attributregel");
+        assertEquals(List.of("java.io.IOException", "java.io.InputStream", "java.nio.file.Files",
+                "java.nio.file.LinkOption", "java.nio.file.NoSuchFileException", "java.nio.file.Path",
+                "java.nio.file.StandardOpenOption", "java.nio.file.attribute.BasicFileAttributes",
+                "java.util.Optional"), importe(quelltext));
+    }
+
+    @Test
+    void dieTresorSchreibstelleKenntNurDiePositivliste() throws IOException {
+        String quelltext = tresorText(TRESOR_SCHREIBSTELLE);
+
+        assertEquals(List.of(), verstoesseDerSchreibstelle(quelltext));
+        assertEquals(1, vorkommen(quelltext, "Files.readAttributes"), "genau eine Attributabfrage");
+        assertEquals(1, vorkommen(quelltext, "Files.createDirectory"), "genau eine Anlage des Ordners");
+        assertEquals(1, vorkommen(quelltext, "Files.move"), "genau ein Verschieben");
+        assertEquals(1, vorkommen(quelltext, "StandardCopyOption.ATOMIC_MOVE"), "nur atomar, kein Ausweichen");
+        assertEquals(1, vorkommen(quelltext, "Files.deleteIfExists"), "genau ein Loeschen (nur eigene Dateien)");
+        assertEquals(1, vorkommen(quelltext, "Files.newDirectoryStream"), "genau ein Auflisten");
+        assertEquals(1, vorkommen(quelltext, "FileChannel.open"), "genau ein Anlegen der Zwischendatei");
+        assertEquals(1, vorkommen(quelltext, "StandardOpenOption.CREATE_NEW"), "kein Ueberschreiben");
+        assertEquals(1, vorkommen(quelltext, "StandardOpenOption.WRITE"), "nur Schreiben");
+        assertTrue(vorkommen(quelltext, "LinkOption.NOFOLLOW_LINKS") >= 2, "ohne Linkverfolgung");
+        assertEquals(1, vorkommen(quelltext, "force(true)"), "genau ein Sichern");
+        assertEquals(1, vorkommen(quelltext, SLEEP), "genau ein Schlafen (Produkt-Haken)");
+        assertEquals(1, vorkommen(quelltext, UNTERBRECHEN), "genau ein Wiederherstellen der Unterbrechung");
+        assertEquals(1, vorkommen(quelltext, "new SecureRandom()"), "Zufallsname aus SecureRandom");
+        assertEquals(1, wort(quelltext, "mitHaken"), "der Testeinstieg wird nur definiert");
+        assertEquals(2, vorkommen(quelltext, "TresorDateiArt.istNormalerOrdner"), "die gemeinsame Ordnerregel");
+        assertEquals(2, vorkommen(quelltext, "TresorDateiArt.istNormaleDatei"), "die gemeinsame Dateiregel");
+        assertEquals(0, vorkommen(quelltext, "boolean istNormale"), "keine eigene Kopie der Attributregel");
+        assertEquals(List.of("java.io.IOException", "java.nio.ByteBuffer", "java.nio.channels.FileChannel",
+                "java.nio.file.AccessDeniedException", "java.nio.file.DirectoryStream", "java.nio.file.Files",
+                "java.nio.file.LinkOption", "java.nio.file.NoSuchFileException", "java.nio.file.OpenOption",
+                "java.nio.file.Path", "java.nio.file.StandardCopyOption", "java.nio.file.StandardOpenOption",
+                "java.nio.file.attribute.BasicFileAttributes", "java.nio.file.attribute.FileAttribute",
+                "java.nio.file.attribute.PosixFilePermissions", "java.security.SecureRandom",
+                "java.util.HexFormat", "java.util.Set"), importe(quelltext));
+    }
+
+    @Test
+    void dieTresorAblageKenntNurPfadUndEineSystemeigenschaft() throws IOException {
+        String quelltext = tresorText(TRESOR_ABLAGE);
+
+        assertEquals(List.of(), verstoesseDerAblage(quelltext));
+        assertEquals(1, vorkommen(quelltext, "getProperty"), "genau ein getProperty");
+        assertEquals(1, vorkommen(quelltext, HEIM_AUFRUF), "und zwar user.home");
+        assertEquals(0, vorkommen(quelltext, "Files."), "keine Files-Aufrufe");
+        assertEquals(0, vorkommen(quelltext, "getenv"), "keine Umgebungsvariable");
+        assertEquals(List.of("java.io.IOException", "java.nio.file.Path", "java.util.Optional"), importe(quelltext));
+        assertEquals(1, wort(quelltext, "imOrdner"), "die Test-Fabrik wird nur definiert");
+    }
+
+    @Test
+    void dieTresorDateiArtWertetNurFertigeAttributeAus() throws IOException {
+        String quelltext = tresorText(TRESOR_DATEI_ART);
+
+        List<String> lesen = new ArrayList<>(treffer(quelltext, LESE_APIS));
+        lesen.remove("java.nio.file");
+        assertEquals(List.of(), lesen);
+        assertEquals(List.of(), treffer(quelltext, SCHREIB_APIS));
+        assertEquals(List.of(), verstoesseImIo(quelltext));
+        assertEquals(List.of("java.nio.file.attribute.BasicFileAttributes"), importe(quelltext));
+        assertEquals(0, vorkommen(quelltext, "Files"), "kein Dateizugriff");
+    }
+
+    @Test
+    void keineTresorKlasseHaeltEinVeraenderbaresStatischesFeld() throws IOException {
+        for (String name : List.of(TRESOR_LESESTELLE, TRESOR_SCHREIBSTELLE, TRESOR_ABLAGE, TRESOR_DATEI_ART)) {
+            assertFalse(VERAENDERBARES_STATISCHES_FELD.matcher(tresorText(name)).find(), name);
+        }
+    }
+
+    /** Wer eine Tresor-Klasse nennen darf: Schluessel ist der Klassenname, Wert die erlaubten Dateien (Modul/Datei). */
+    static final Map<String, Set<String>> ERLAUBTE_NUTZER = Map.of(
+            "TresorLesestelle", Set.of("io/TresorAblage.java", "io/TresorLesestelle.java"),
+            "TresorSchreibstelle", Set.of("io/TresorAblage.java", "io/TresorSchreibstelle.java"),
+            "TresorDateiArt", Set.of("io/TresorLesestelle.java", "io/TresorSchreibstelle.java",
+                    "io/TresorDateiArt.java"));
+
+    /**
+     * Regel "Lese-, Schreibstelle und gemeinsame Attributregel nur aus der erlaubten Nachbarschaft": Verstoesse einer
+     * Datei ({@code modul} und Dateiname) mit ihrem Text.
+     */
+    static List<String> nutzerVerstoesse(String modul, String datei, String text) {
+        List<String> verstoesse = new ArrayList<>();
+        for (Map.Entry<String, Set<String>> e : ERLAUBTE_NUTZER.entrySet()) {
+            if (wort(text, e.getKey()) > 0 && !e.getValue().contains(modul + "/" + datei)) {
+                verstoesse.add(modul + "/" + datei + ": " + e.getKey());
+            }
+        }
+        return verstoesse;
+    }
+
+    @Test
+    void dieTresorLesestelleUndDieTresorSchreibstelleKommenNurAusDerAblage() throws IOException {
+        List<String> verstoesse = new ArrayList<>();
+        for (String modul : MODULE) {
+            for (Path datei : javaDateien(modul)) {
+                verstoesse.addAll(nutzerVerstoesse(modul, datei.getFileName().toString(), text(datei)));
+            }
+        }
+        assertEquals(List.of(), verstoesse);
+    }
+
+    /**
+     * Regel "keine ungeschuetzten Test-Haken der Lesestelle": Ausserhalb von {@code TresorLesestelle.java} kommt weder
+     * {@code Oeffner} noch eine Methodenreferenz auf die Lesestelle vor, und jeder Aufruf von
+     * {@code TresorLesestelle.lesen(} hat genau das Argument {@code ordner} (also weder den Oeffner noch einen Strom).
+     */
+    static List<String> lesestelleHakenVerstoesse(String modul, String datei, String text) {
+        List<String> verstoesse = new ArrayList<>();
+        if ("io/TresorLesestelle.java".equals(modul + "/" + datei)) {
+            return verstoesse;
+        }
+        // ProfilDatei hat einen eigenen, davon unabhaengigen Oeffner (profil-grundlage)
+        if (wort(text, "Oeffner") > 0 && !"io/ProfilDatei.java".equals(modul + "/" + datei)) {
+            verstoesse.add(modul + "/" + datei + ": Oeffner");
+        }
+        String t = normalisiert(text);
+        if (t.contains("TresorLesestelle::")) {
+            verstoesse.add(modul + "/" + datei + ": Methodenreferenz auf TresorLesestelle");
+        }
+        String aufruf = "TresorLesestelle.lesen(";
+        for (int i = t.indexOf(aufruf); i >= 0; i = t.indexOf(aufruf, i + 1)) {
+            int tiefe = 1;
+            int j = i + aufruf.length();
+            while (j < t.length() && tiefe > 0) {
+                tiefe += t.charAt(j) == '(' ? 1 : t.charAt(j) == ')' ? -1 : 0;
+                j++;
+            }
+            String argument = t.substring(i + aufruf.length(), Math.max(i + aufruf.length(), j - 1)).strip();
+            if (!argument.equals("ordner")) {
+                verstoesse.add(modul + "/" + datei + ": lesen(" + argument + ")");
+            }
+        }
+        return verstoesse;
+    }
+
+    @Test
+    void dieLesestelleHatKeineUngeschuetztenTestHakenImProduktivcode() throws IOException {
+        List<String> verstoesse = new ArrayList<>();
+        for (String modul : MODULE) {
+            for (Path datei : javaDateien(modul)) {
+                verstoesse.addAll(lesestelleHakenVerstoesse(modul, datei.getFileName().toString(), text(datei)));
+            }
+        }
+        assertEquals(List.of(), verstoesse);
+    }
+
+    /** Dateien (Modul/Name) im Produktivcode aller Module, in denen das Wort vorkommt, mit Anzahl. */
+    private static List<String> fundstellen(String wort) throws IOException {
+        List<String> fund = new ArrayList<>();
+        for (String modul : MODULE) {
+            for (Path datei : javaDateien(modul)) {
+                int n = wort(text(datei), wort);
+                if (n > 0) {
+                    fund.add(modul + "/" + datei.getFileName() + "=" + n);
+                }
+            }
+        }
+        return fund;
+    }
+
+    @Test
+    void dieTestEinstiegeRuftKeinProduktivcodeAuf() throws IOException {
+        // jeder Testeinstieg steht genau in einer Datei, und dort nur an seiner Definition (Javadoc nennt ihn nicht)
+        assertEquals(List.of("io/TresorAblage.java=1"), fundstellen("imOrdner"));
+        assertEquals(List.of("io/TresorSchreibstelle.java=1"), fundstellen("mitHaken"));
+        // die beiden des Tresors: nur in Tresor.java (vault); dort zaehlt der Vault-Waechter die Aufrufe im Code
+        for (String einstieg : List.of("oeffnenMitIterationen", "schluesselFeldFuerTests")) {
+            for (String fund : fundstellen(einstieg)) {
+                assertTrue(fund.startsWith("vault/Tresor.java="), einstieg + " in " + fund);
+            }
+        }
+    }
+
+    /** Das Wort wird aus zwei Teilen gebaut, damit TresorSpurenWaechterTest diese Datei nicht als Aufrufer sieht. */
+    private static final String BENUTZERORT = "amBenutzer" + "ort";
+
+    /**
+     * Regel "der Benutzerort wird nur in der App gelesen, hoechstens einmal": {@code quellen} bildet
+     * {@code Modul/Datei} auf den Text ab. Die Definition in {@code io/TresorAblage.java} (mit Verweisen im
+     * Javadoc) ist ausgenommen; in {@code app/SkillShieldApp.java} ist hoechstens ein Vorkommen erlaubt (T-7: genau
+     * eines), in jeder anderen Datei, auch in ui, keines.
+     */
+    static List<String> benutzerortVerstoesse(Map<String, String> quellen) {
+        List<String> verstoesse = new ArrayList<>();
+        for (Map.Entry<String, String> e : new TreeMap<>(quellen).entrySet()) {
+            int n = wort(e.getValue(), BENUTZERORT);
+            if (e.getKey().equals("io/TresorAblage.java") || n == 0) {
+                continue;
+            }
+            if (!e.getKey().equals("app/SkillShieldApp.java")) {
+                verstoesse.add(e.getKey() + ": Benutzerort ausserhalb der App");
+            } else if (n > 1) {
+                verstoesse.add(e.getKey() + ": Benutzerort " + n + " mal gelesen");
+            }
+        }
+        return verstoesse;
+    }
+
+    @Test
+    void dasBenutzerverzeichnisLiestNurDieApp_hoechstensEinmal() throws IOException {
+        Map<String, String> quellen = new TreeMap<>();
+        for (String modul : MODULE) {
+            for (Path datei : javaDateien(modul)) {
+                quellen.put(modul + "/" + datei.getFileName(), text(datei));
+            }
+        }
+        assertEquals(List.of(), benutzerortVerstoesse(quellen));
+    }
+
+    @Test
+    void selbsttest_nutzerRegel_trifftFremdeDateien_nichtDieErlaubten() {
+        String art = "TresorDateiArt.istNormaleDatei(a)";
+        assertEquals(List.of(), nutzerVerstoesse("io", "TresorAblage.java",
+                "TresorLesestelle.lesen(o); TresorSchreibstelle x;"));
+        assertEquals(List.of(), nutzerVerstoesse("io", "TresorSchreibstelle.java", art));
+        assertEquals(List.of(), nutzerVerstoesse("io", "TresorLesestelle.java", art));
+        assertEquals(List.of("ui/Fremd.java: TresorLesestelle"),
+                nutzerVerstoesse("ui", "Fremd.java", "TresorLesestelle . lesen(o)"));
+        assertEquals(List.of("io/Fremd.java: TresorSchreibstelle"),
+                nutzerVerstoesse("io", "Fremd.java", "x = TresorSchreibstelle::ersetzen;"));
+        assertEquals(List.of("io/TresorLesestelle.java: TresorSchreibstelle"),
+                nutzerVerstoesse("io", "TresorLesestelle.java", "TresorSchreibstelle.imProgramm()"));
+        assertEquals(List.of("io/TresorAblage.java: TresorDateiArt"),
+                nutzerVerstoesse("io", "TresorAblage.java", "TresorDateiArt.istNormaleDatei(a)"));
+        assertEquals(List.of("app/A.java: TresorDateiArt"), nutzerVerstoesse("app", "A.java", "TresorDateiArt.x()"));
+        assertEquals(List.of(), nutzerVerstoesse("ui", "Fremd.java", "MeineTresorLesestelleX y; TresorLesestellen z;"),
+                "ganze Woerter");
+    }
+
+    @Test
+    void selbsttest_lesestelleHaken_oeffnerUndFremdeArgumenteSchlagenAn() {
+        assertEquals(List.of(),
+                lesestelleHakenVerstoesse("io", "TresorAblage.java", "return TresorLesestelle.lesen(ordner);"));
+        assertEquals(List.of(),
+                lesestelleHakenVerstoesse("io", "TresorAblage.java", "TresorLesestelle . lesen ( ordner )"));
+        assertEquals(List.of(), lesestelleHakenVerstoesse("io", "TresorLesestelle.java",
+                "interface Oeffner { } lesen(ordner, TresorLesestelle::oeffnen)"));
+        assertEquals(List.of(), lesestelleHakenVerstoesse("io", "ProfilDatei.java", "interface Oeffner { }"));
+        assertEquals(List.of("io/TresorAblage.java: Oeffner"),
+                lesestelleHakenVerstoesse("io", "TresorAblage.java", "TresorLesestelle.Oeffner o;"));
+        assertEquals(List.of("io/TresorAblage.java: lesen(ordner, o)"),
+                lesestelleHakenVerstoesse("io", "TresorAblage.java", "TresorLesestelle.lesen(ordner, o)"));
+        assertEquals(List.of("io/TresorAblage.java: lesen(strom)"),
+                lesestelleHakenVerstoesse("io", "TresorAblage.java", "TresorLesestelle.lesen(strom)"));
+        assertEquals(List.of("io/TresorAblage.java: lesen(Path.of(x))"),
+                lesestelleHakenVerstoesse("io", "TresorAblage.java", "TresorLesestelle.lesen(Path.of(x))"));
+        assertEquals(List.of("ui/X.java: Methodenreferenz auf TresorLesestelle"),
+                lesestelleHakenVerstoesse("ui", "X.java", "Function f = TresorLesestelle::lesen;"));
+        assertEquals(List.of("app/X.java: Oeffner", "app/X.java: lesen(a, b)"),
+                lesestelleHakenVerstoesse("app", "X.java", "Oeffner o; TresorLesestelle.lesen(a, b);"));
+    }
+
+    @Test
+    void selbsttest_benutzerortRegel_einAufrufInDerAppErlaubt_inUiOderZweimalVerboten() {
+        String aufruf = "TresorAblage." + BENUTZERORT + "();";
+        assertEquals(List.of(), benutzerortVerstoesse(Map.of("app/SkillShieldApp.java", aufruf)), "einmal in der App");
+        assertEquals(List.of(), benutzerortVerstoesse(Map.of("app/SkillShieldApp.java", "nichts")), "keiner (vor T-7)");
+        assertEquals(List.of(), benutzerortVerstoesse(Map.of("io/TresorAblage.java", aufruf + aufruf)), "Definition");
+        assertEquals(List.of("ui/HauptPanel.java: Benutzerort ausserhalb der App"),
+                benutzerortVerstoesse(Map.of("ui/HauptPanel.java", aufruf)));
+        assertEquals(List.of("app/SkillShieldApp.java: Benutzerort 2 mal gelesen"),
+                benutzerortVerstoesse(Map.of("app/SkillShieldApp.java", aufruf + " " + aufruf)));
+        assertEquals(List.of("app/Andere.java: Benutzerort ausserhalb der App"),
+                benutzerortVerstoesse(Map.of("app/Andere.java", "TresorAblage\n . " + BENUTZERORT + " ()")));
+        assertEquals(List.of("vault/X.java: Benutzerort ausserhalb der App"),
+                benutzerortVerstoesse(Map.of("vault/X.java", "Supplier s = TresorAblage::" + BENUTZERORT)));
+    }
+
+    @Test
+    void selbsttest_neueVerboteImIo_methodenreferenzenProviderToFilePrefs() {
+        for (String api : List.of("Files::write", "Files :: writeString", "Files::copy", "Files::delete",
+                "Files::move", "Files::newOutputStream", "list.forEach(Files::deleteIfExists)")) {
+            assertFalse(treffer(api, LESE_APIS).isEmpty(), api);
+            assertFalse(treffer(api, SCHREIB_APIS).isEmpty(), api);
+        }
+        assertEquals(List.of("Files::"), treffer("map(Files::readAllLines)", List.of("Files::")));
+        assertTrue(verstoesseDerLesestelle("x = Files::write;").contains("Files.write"));
+        assertTrue(verstoesseDerLesestelle("x = Files :: delete;").contains("Files.delete"));
+        assertEquals(List.of(), verstoesseDerLesestelle("x = Files::readAttributes;"));
+        assertTrue(verstoesseDerSchreibstelle("x = Files::write;").contains("Files.write"));
+        assertTrue(verstoesseDerSchreibstelle("x = Files::copy;").contains("Files.copy"));
+        assertTrue(verstoesseDerSchreibstelle("x = Files::newInputStream;").contains("Files.newInputStream"));
+        // in der Schreibstelle ist jede Methodenreferenz auf Files verboten, auch eine sonst erlaubte
+        for (String referenz : List.of("Files::move", "Files :: move", "Files::deleteIfExists",
+                "Files::readAttributes", "Files::createDirectory", "run(Files::move)")) {
+            assertTrue(verstoesseDerSchreibstelle("x = " + referenz + ";").contains("Files::"), referenz);
+        }
+        assertEquals(List.of(), verstoesseDerSchreibstelle("Files.move(a, b, StandardCopyOption.ATOMIC_MOVE);"));
+        assertEquals(List.of(), verstoesseDerSchreibstelle(
+                "Files.readAttributes(p, A.class); Files.deleteIfExists(p); MyFiles::move;"));
+        assertEquals(List.of("provider("), verstoesseImIo("p.provider().newInputStream(x)"));
+        assertEquals(List.of("::provider"), verstoesseImIo("Function f = Path::provider;"));
+        assertEquals(List.of("::provider"), verstoesseImIo("Function f = Path :: provider;"));
+        assertEquals(List.of("toFile"), verstoesseImIo("path.toFile()"));
+        assertEquals(List.of("java.util.prefs"), verstoesseImIo("import java.util.prefs.Preferences;"));
+        assertEquals(List.of("FileSystemProvider"), verstoesseImIo("FileSystemProvider.installedProviders()"));
+        assertEquals(List.of(), verstoesseImIo("Provider x = null; getProvider();"));
+    }
+
+    // ------------------------------------------------------------------ T-5: Selbsttests der neuen Regeln
+
+    @Test
+    void selbsttest_schreibApisSchlagenAn() {
+        for (String api : List.of("Files.write(p, b)", "Files.writeString(p, s)", "Files.newOutputStream(p)",
+                "Files.move(a, b)", "Files.copy(a, b)", "Files.delete(p)", "Files.deleteIfExists(p)",
+                "Files.createDirectories(p)", "Files.createDirectory(p)", "Files.createFile(p)",
+                "Files.createTempFile(a, b)", "FileChannel.open(p)", "new FileOutputStream(f)",
+                "new RandomAccessFile(f, m)", "f.renameTo(g)", "f.mkdirs()", "new PrintWriter(f)",
+                "f.setLastModified(1)", "f.createNewFile()")) {
+            assertFalse(treffer(api, SCHREIB_APIS).isEmpty(), api);
+        }
+        assertEquals(List.of(), treffer("Files.readAttributes(p, A.class); Files.newInputStream(p);", SCHREIB_APIS));
+        assertEquals(List.of(), treffer("MyFiles.delete(p); Dateien.move(a)", SCHREIB_APIS));
+    }
+
+    @Test
+    void selbsttest_schreibstelle_positivlisteSchlaegtAn() {
+        String gut = "import java.nio.channels.FileChannel; Files.readAttributes(p, A.class); Files.createDirectory(p);"
+                + " Files.move(a, b, StandardCopyOption.ATOMIC_MOVE); Files.deleteIfExists(p);"
+                + " Files.newDirectoryStream(p); FileChannel.open(p, StandardOpenOption.CREATE_NEW,"
+                + " StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS); Thread.sleep(100);"
+                + " Thread.currentThread().interrupt();";
+        assertEquals(List.of(), verstoesseDerSchreibstelle(gut));
+
+        for (String schlecht : List.of("Files.newInputStream(p)", "Files.readAllBytes(p)", "Files.write(p, b)",
+                "Files.copy(a, b)", "Files.delete(p)", "Files.lines(p)", "Files.readString(p)", "p.toFile()",
+                "new java.io.File(x)", "StandardOpenOption.TRUNCATE_EXISTING", "StandardOpenOption.APPEND",
+                "StandardOpenOption.READ", "StandardCopyOption.REPLACE_EXISTING", "StandardCopyOption.COPY_ATTRIBUTES",
+                "Files.move(a, b, StandardCopyOption.REPLACE_EXISTING)", "Files.createFile(p)",
+                "Files.createTempFile(a, b)", "Files.setAttribute(p, a, b)", "Files.newByteChannel(p)",
+                "System.getProperty(\"user.home\")", "System.getenv()", "System.out.println(1)", "Thread.sleep(5);",
+                "Thread.currentThread().getName()", "Thread.yield()", "Thread.currentThread().interrupt();",
+                "import java.nio.channels.Channels;", "java.nio.channels.FileChannel k;", "new Socket()",
+                "new RandomAccessFile(f, m)", "static int zaehler;", "private static byte[] puffer;",
+                "import static java.nio.file.Files.*;", "new FileOutputStream(f)", "Class.forName(x)")) {
+            assertFalse(verstoesseDerSchreibstelle(gut + "\n" + schlecht).isEmpty(), schlecht);
+        }
+        // Thread: ein zweites Schlafen oder zweites Unterbrechen ist ein Verstoss, die Zaehlung geht auf
+        assertFalse(verstoesseDerSchreibstelle(gut + " Thread.sleep(1);").isEmpty());
+        assertFalse(verstoesseDerSchreibstelle(gut + " Thread.currentThread().interrupt();").isEmpty());
+        // konstante statische Felder sind erlaubt
+        assertEquals(List.of(), verstoesseDerSchreibstelle(gut + "\n    static final int X = 1;\n"
+                + "    private static final String Y = \"y\";\n    static boolean f(int a) { return true; }\n"));
+        assertFalse(verstoesseDerSchreibstelle(gut + "\n    private static int zaehler = 0;\n").isEmpty());
+        assertFalse(verstoesseDerSchreibstelle(gut + "\n    static Object halter;\n").isEmpty());
+    }
+
+    @Test
+    void selbsttest_schreibstelle_umgehungenMitLeerraumUndEscape() {
+        assertFalse(verstoesseDerSchreibstelle("Files\n   . newInputStream (p)").isEmpty());
+        assertFalse(verstoesseDerSchreibstelle("Files . delete (p);").isEmpty());
+        assertFalse(verstoesseDerSchreibstelle("Fil" + "\\" + "u0065s.write(p, b);").isEmpty());
+        assertFalse(verstoesseDerSchreibstelle("Thread . sleep (5) Thread . sleep (5)").isEmpty());
+        assertFalse(verstoesseDerSchreibstelle("StandardOpenOption .  APPEND").isEmpty());
+        assertEquals(List.of(), verstoesseDerSchreibstelle("Thread . sleep (100);"));
+    }
+
+    @Test
+    void selbsttest_ablage_regelnSchlagenAn() {
+        String gut = "import java.nio.file.Path; Path p = Path.of(System.getProperty(\"user.home\"));"
+                + " p.resolve(\"a\"); // user.home";
+        assertEquals(List.of(), verstoesseDerAblage(gut));
+        assertEquals(List.of(), verstoesseDerAblage("Path . of ( System . getProperty(\"user.home\") )"));
+
+        for (String schlecht : List.of("System.getProperty(\"user.dir\")", "System.getProperty(\"user.home\")",
+                "System.getenv(\"LOCALAPPDATA\")", "System.getProperty(\"java.io.tmpdir\")", "Files.exists(p)",
+                "Files.readAttributes(p, A.class)", "Files.newInputStream(p)", "Files.move(a, b)",
+                "new File(x)", "FileSystems.getDefault()", "Paths.get(x)", "p.toFile()",
+                "import static java.lang.System.*;", "FileChannel.open(p)", "System.out.println(1)",
+                "System.setProperty(a, b)", "static int zaehler;", "Desktop.getDesktop()")) {
+            assertFalse(verstoesseDerAblage(gut + "\n" + schlecht).isEmpty(), schlecht);
+        }
+        // das zweite getProperty ist ein Verstoss, auch mit user.home
+        assertFalse(verstoesseImIoAblage(gut + " System.getProperty(\"user.home\")").isEmpty());
+        assertEquals(List.of(), verstoesseImIoAblage(gut));
+    }
+
+    @Test
+    void selbsttest_ausnahmenSindEng_kanalImportNurDerEine_getPropertyNurAbgemeldet() {
+        assertEquals(List.of(), verstoesseImIoSchreibstelle("import java.nio.channels.FileChannel;"));
+        assertEquals(List.of("java.nio.channels"), verstoesseImIoSchreibstelle(
+                "import java.nio.channels.FileChannel; import java.nio.channels.Channels;"));
+        assertEquals(List.of("java.nio.channels"),
+                verstoesseImIoSchreibstelle("java.nio.channels.FileChannel k = null;"));
+        assertEquals(List.of("getenv"), verstoesseImIoSchreibstelle("x.getenv()"));
+        // ausserhalb der benannten Klassen bleibt alles verboten
+        assertEquals(List.of("java.nio.channels"), verstoesseImIo("import java.nio.channels.FileChannel;"));
+        assertEquals(List.of("getProperty"), verstoesseImIo("System.getProperty(\"user.home\")"));
+    }
+
+    @Test
+    void selbsttest_wort_zaehltGanzeWoerter() {
+        assertEquals(1, wort("static TresorAblage imOrdner(Path p)", "imOrdner"));
+        assertEquals(1, wort("TresorAblage . imOrdner (p)", "imOrdner"));
+        assertEquals(0, wort("imOrdnerX(p); meinimOrdner(p)", "imOrdner"));
+        assertEquals(0, wort("schluesselFeldFuerTests()", "fuerTests"));
+        assertEquals(2, wort("x.mitHaken(a); mitHaken(b);", "mitHaken"));
+        assertEquals(List.of("java.io.IOException", "java.util.List"),
+                importe("import java.io.IOException;\nimport   java.util.List;\n// import x.y;"));
     }
 }

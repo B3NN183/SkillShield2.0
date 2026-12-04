@@ -1264,3 +1264,65 @@ verschiedenen Nonces, Produktdatei mit OpenSSL entschlüsselt, Entsperren 201–
     io 70, vault 354 ohne übersprungene Tests, ui 639, app 107). Beide Produkttests des eingefrorenen Prüfstands laufen
     gegen das Produkt. Die Tresor-Tests liefen zusätzlich dreimal einzeln fehlerfrei (je 258 Tests, etwa 2:30 min).
     Entsperren mit 1 000 000 Iterationen: von security und engineer gemessen etwa 0,2 s (Grenze 3,5 s im Test).
+
+## Nachtrag der Hauptsitzung zu T-5 (04.12.2026) – gilt vorrangig
+
+reviewer FAIL, security PASS (niedrig, aber ohne eigene Messung – Schwerpunkt „selbst nachmessen“ gilt als nicht
+geprüft und wird im nächsten Durchlauf nachgeholt). Der Schreibablauf entspricht Kap. 1.7 und den Nachträgen.
+Festlegungen:
+
+1. **Testprobe darf nie den echten Benutzerort treffen (reviewer, wichtigster Punkt).** Jede zweite JVM, die
+   `TresorAblage.amBenutzerort()` aufruft (`AblageProbe`, später die Probe in `SpurenfreiheitIT`), bekommt den
+   erwarteten Heimpfad als Argument und bricht **vor jedem Zugriff** mit einem festen Wort ab, wenn `user.home` nicht
+   genau dieser Pfad ist. Das gilt auch für die Fälle „relativ“ und „leer“. Zusätzlich prüft die Probe, dass der
+   erwartete Pfad nicht das echte Benutzerprofil ist (Vergleich mit `USERPROFILE`/dem von der Eltern-JVM übergebenen
+   echten Heimpfad).
+2. **Abweichungen des engineers, angenommen:** siebter Stör-Schritt `AUFRAEUMEN` und zweiter Aufräumdurchgang nach dem
+   Verschieben (beide teilen das Limit 16); Fehler beim Aufräumen **vor** dem Schreiben werden verschluckt, damit ein
+   nicht löschbarer Rest das Speichern nicht dauerhaft blockiert; `Thread.currentThread().interrupt()` genau einmal.
+   „Elternkomponente ist eine Datei“ ergibt unter Windows „kein Tresor“ (das Speichern scheitert dort sicher an der
+   Elternprüfung).
+3. **G-9, erweitert (security, niedrig):** `einrichten` liest die Datei neu und ersetzt dann per `ATOMIC_MOVE`.
+   Entsteht eine Tresordatei genau zwischen diesem Lesen und dem Verschieben (zweites Programm richtet im selben
+   Augenblick ein, oder ein Netzlaufwerk meldet kurz „Datei nicht vorhanden“), wird ein **ganzer vorhandener Tresor**
+   durch den neuen leeren ersetzt. Betroffen ist die Verfügbarkeit (gemerkte Inhalte gehen verloren), nie die
+   Vertraulichkeit. Entscheidung: als Grenze hinnehmen und ehrlich benennen (Anforderung, Javadoc, Anleitung in T-7).
+   Ein nicht ersetzendes Anlegen (z. B. über einen harten Link) wäre ein eigener Ausbau mit Änderung der
+   Schreiber-Schnittstelle und nur auf Wunsch des Nutzers.
+4. **Für die Anleitung in T-7 (security, niedrig):** (a) G-16 genau: Wird der Tresorordner nach der Prüfung gegen einen
+   Verbindungspunkt getauscht, entsteht die Zwischendatei am Ziel des Punkts, eine dort liegende
+   `skillshield-tresor.bin` wird ersetzt und Reste mit dem Muster werden dort gelöscht; das setzt Schreibrecht im
+   Benutzerprofil voraus und betrifft nur Chiffrat. (b) Netzlaufwerk: Eine Umbenennung kann beim Server gelingen,
+   während der Rechner einen Fehler meldet; dann heißt es „nicht gespeichert, altes Passwort gilt“, obwohl schon das
+   neue gilt. Bei „Passwort falsch“ nach einer solchen Meldung das neue Passwort versuchen.
+5. **Wächter `LeseStellenTest` (security, niedrig; reviewer):** auch Methodenreferenzen (`Files::…`) prüfen;
+   `provider(` und `toFile` im ganzen Modul io verbieten; `java.util.prefs` in `IO_VERBOTEN`; die neuen Regeln
+   „Lese-/Schreibstelle nur aus der Ablage“ und „Benutzerort nur in der App, höchstens einmal“ als Methoden mit
+   Selbsttests für Treffer und Nichttreffer; `Oeffner`, `lesen(Path, Oeffner)` und `lesen(InputStream)` in keinem
+   Produktivcode außer `TresorLesestelle` selbst.
+
+## Nachtrag der Hauptsitzung zu T-5, Durchlauf 2 (04.12.2026) – gilt vorrangig
+
+reviewer FAIL (ein neuer Mangel), security PASS (drei Hinweise „niedrig“, diesmal mit eigenen Messungen). Die fünf
+Mängel aus Durchlauf 1 sind behoben. Festlegungen für Durchlauf 3:
+
+1. **Probe-Sicherung, zweite Sperre neu (ersetzt in Punkt 1 des vorigen Nachtrags das „darin“).** Der Temp-Ordner
+   liegt unter Windows üblicherweise **im** Benutzerprofil; „erwarteter Pfad liegt im echten Heim“ ist deshalb kein
+   Abbruchgrund. Die Probe bricht ab, wenn (a) `user.home` nicht genau das erwartete Argument ist (unverändert) oder
+   (b) der erwartete Heimordner **derselbe Ordner** wie das echte Heim ist oder das echte Heim **enthält**. Verglichen
+   wird nicht die Schreibweise, sondern der wirkliche Ort: `toRealPath()` beider Pfade (und zusätzlich
+   `Files.isSameFile`), damit Kurznamen (`BENJAM~1`), ein angehängter Punkt und `\localhost\C$\…` erkannt werden.
+   Lässt sich der wirkliche Ort nicht bestimmen (Pfad fehlt, Fehler): Abbruch. Die Tests dürfen nicht von der
+   Schreibweise von `java.io.tmpdir` abhängen (Kurz- und Langform müssen beide laufen).
+2. **Wächter:** In `TresorSchreibstelle` ist `Files::` ganz verboten (nur direkte Aufrufe, damit die Option
+   `ATOMIC_MOVE` prüfbar bleibt). `::provider` gehört zu `IO_VERBOTEN`. Jeweils mit Selbsttest.
+
+## Nachtrag der Hauptsitzung zu T-5, Durchlauf 3 (04.12.2026)
+
+reviewer PASS, security PASS (höchste Schwere niedrig, mit eigenen Messungen). Offen, niedrig, **für T-7**:
+`AblageProbe.darfLaufen` vergleicht den Heimordner, nicht den daraus berechneten Tresorordner. Ein Wegwerf-Heim, in dem
+`AppData` ein Verbindungspunkt auf das echte `AppData` ist, würde nicht erkannt. Kein heutiger Test baut so etwas.
+Die Probe für `SpurenfreiheitIT` (T-7) und `AblageProbe` vergleichen deshalb zusätzlich den wirklichen Ort von
+`<erwartetes Heim>\AppData\Local` mit dem von `<echtes Heim>\AppData\Local` (`toRealPath`/`Files.isSameFile`) und
+brechen bei Gleichheit ab. Weiter nicht geprüft: symbolische Links (ohne Sonderrecht nicht anlegbar), Netzlaufwerke,
+POSIX-Rechte, Abhängigkeitsprüfung (`dependency-check` nicht freigegeben).
