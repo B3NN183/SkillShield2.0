@@ -1,0 +1,333 @@
+# Negativkorpus des Features eigene-begriffe (Plan Kapitel 7.3, Anforderung AK-43). Eingefroren ab Abnahme T-2.
+# Jede Zeile ist ein Ticket- oder Dokusatz, in dem mit dem 10er-Satz der eigenen Begriffe (EigeneBegriffeTestdaten.satz10)
+# und mit dem 500er-Satz ohne Ticket-Woerter kein Fund mit der Quelle eigener-begriff entstehen darf. Alle Namen sind erfunden.
+# Format wie die Vorgaenger: Kategoriezeile, danach je Zeile ein Satz; \n und \t stehen fuer Umbruch und Tabulator.
+# Kategorie: FACHBEGRIFF
+Der Server nutzt TLS-1.2 und SHA-256 fuer die Signatur.
+Die Konfiguration verlangt UTF-8 ohne BOM in allen Skripten.
+Nach dem Update auf Windows-10 startet der Dienst nicht mehr automatisch.
+Die Norm ISO-27001 fordert ein dokumentiertes Berechtigungskonzept.
+Der Terminalserver unter Server-2019 wurde neu gestartet.
+Bitte pruefe, ob AES-256 fuer das Backup aktiviert ist.
+Das Zertifikat verwendet RSA-4096 und laeuft in zwei Jahren ab.
+Die Anbindung erfolgt per VPN mit IPsec und IKEv2.
+Im Cluster laeuft ein Failover-Test mit Heartbeat und Quorum.
+Der Dienst Active-Directory repliziert alle 15 Minuten.
+Die Datenbank wird nachts per Full-Backup gesichert.
+Fuer die Anmeldung gilt Single-Sign-On ueber Kerberos.
+Das Monitoring meldet CPU-Last, RAM-Auslastung und Disk-IO.
+Der Load-Balancer verteilt die Anfragen per Round-Robin.
+Bitte den Proxy-Server fuer die Updates in der Gruppenrichtlinie eintragen.
+Die Firewall-Regel blockiert Port 8443 fuer externe Zugriffe.
+Im Ticket steht, dass die Smartcard-Anmeldung wieder funktioniert.
+Die Datenbankverbindung nutzt Connection-Pooling mit maximal 20 Verbindungen.
+Das Dokument beschreibt den Ablauf des Change-Managements.
+Wir testen das Rollback-Verfahren im Staging-System.
+Die Software-Verteilung erfolgt ueber ein MSI-Paket mit Transform.
+Der Drucker-Spooler wurde nach dem Windows-Update neu gestartet.
+Die Datei wird als CSV mit Semikolon als Trenner exportiert.
+Der Runbook-Schritt verlangt einen Neustart des Webservers.
+Die Replikation laeuft ueber Log-Shipping mit einem Intervall von fuenf Minuten.
+Bitte das Zertifikat im Truststore der Java-Laufzeit ablegen.
+Der Cron-Job startet jede Nacht den Export und schreibt ein Protokoll.
+Fuer Secure-Boot muss die Firmware aktualisiert werden.
+Die VLAN-Konfiguration des Switches ist im Wiki beschrieben.
+Das Mock-Server-Muster hilft beim Testen der Schnittstelle.
+Der DNS-Eintrag zeigt noch auf das alte System.
+Die Patch-Management-Regeln stehen im Betriebshandbuch.
+Mit Windows-11 aendert sich die Verwaltung der Treiber.
+Das Betriebssystem Server-2022 wird im Herbst eingefuehrt.
+Die Anwendung schreibt JSON-Lines in die Protokolldatei.
+Der First-Level-Support leitet das Ticket an die Systemadministration weiter.
+Die Datenbank laeuft im Modus Read-Committed-Snapshot.
+Das Skript prueft den Hash-Wert mit SHA-1 und SHA-512.
+Der Dienst nutzt Kerberos-Delegierung fuer die Anmeldung an der Datenbank.
+Die Sicherung der virtuellen Maschinen erfolgt per Snapshot.
+Fuer die Schnittstelle gilt HL7 in der Version zwei.
+Im Wiki fehlt die Beschreibung des Zertifikatswechsels.
+Der Fehler tritt nur bei aktivem Proxy-Server und Single-Sign-On auf.
+Bitte die Gruppenrichtlinie fuer die Bildschirmsperre pruefen.
+Das Backup-Fenster liegt zwischen Mitternacht und vier Uhr.
+Die Software verwendet eine Lizenzdatei mit digitaler Signatur.
+Der Port 3389 ist nur ueber das VPN erreichbar.
+Der Webserver liefert die Seite per HTTP-2 und TLS-1.3 aus.
+Die Warteschlange des Mail-Relays enthaelt keine alten Nachrichten mehr.
+Im Netzwerkplan fehlt die Verbindung zwischen Switch und Router.
+Die Dokumentation beschreibt die Wiederherstellung aus dem Vollbackup.
+Der Failover des Clusters dauert weniger als eine Minute.
+Ein Hotfix korrigiert die Anzeige im Druckdialog.
+Das Betriebshandbuch nennt die Aufbewahrungsfrist der Protokolle.
+Die Schnittstelle liefert XML mit UTF-16-Kodierung.
+# Kategorie: VERSION
+Die Anwendung wurde auf Version 4.2.1 aktualisiert.
+Im Release 2026.3 wurde die Druckvorschau geaendert.
+Bitte Java 21.0.5 auf allen Terminalservern installieren.
+Das Update v3.8.12 behebt den Fehler im Export.
+Die Datenbank laeuft mit PostgreSQL 15.4 und soll auf 16.2 wechseln.
+Treiber 31.0.4601 verursacht den Bildschirmfehler.
+Der Client in Version 7.1.0 meldet einen Zertifikatsfehler.
+Das Patchlevel 5.0.0-rc2 ist nur fuer Tests gedacht.
+Build 1048 wurde gestern auf das Testsystem eingespielt.
+Der Installer setup-2.14.0 bricht beim Kopieren ab.
+Mit Version 12.0 entfaellt die alte Schnittstelle.
+Die Firmware 2.1.7 behebt den Fehler im Netzteil.
+Das Servicepack 3 fuer die Datenbank steht bereit.
+Im Changelog steht, dass 1.9.4 den Absturz beim Start behebt.
+Das Paket libfoo-1.2.3 liegt im Repository.
+Aktuell laeuft die Software in Version 8.3 auf dem Testserver.
+Nach dem Wechsel auf 6.0.2 war die Warteschlange leer.
+Die Revision r4521 wurde am Montag zusammengefuehrt.
+Der Browser in Version 118.0.5993 zeigt die Seite fehlerhaft an.
+Die Anwendung benoetigt .NET 8.0.4 oder neuer.
+Bitte pruefen, ob Version 10.2.3 oder 10.2.4 installiert ist.
+Das Image win10-21H2 wird abgeloest.
+Die Bibliothek wurde von 2.3.1 auf 2.4.0 angehoben.
+Ab Version 5.5 wird TLS-1.0 nicht mehr unterstuetzt.
+Der Agent 9.4.2 sendet keine Daten mehr an den Kollektor.
+Im Test lief die Migration von 3.1 auf 3.2 ohne Fehler.
+Die Konfigurationsdatei hat das Schema v2.
+Das Hotfix-Paket KB5031356 wurde installiert.
+Version 1.0.0 des Skripts ist veraltet.
+Der Dienst meldet die Version 14.2.1 und den Build 77.
+Wir bleiben vorerst bei 4.9.3, bis der Test abgeschlossen ist.
+Das Betriebssystem meldet Build 19045.
+Release 7.4-LTS wird bis zum naechsten Jahr unterstuetzt.
+Die Anleitung gilt fuer die Versionen ab 3.0.
+Auf dem Server laeuft noch die Version 2.0.9.
+Das Update auf 11.1.5 wurde zurueckgerollt.
+Der Parser kennt die Formatversion 3 und 4.
+Bitte nach dem Update auf 5.2.8 die Dienste neu starten.
+Im Ticket wird nur die Hauptversion 9 genannt.
+Das Archiv backup-v1.7.zip liegt im Ablagebereich.
+Die Lizenz gilt fuer die Releases 20.1 bis 20.4.
+Die Schnittstelle v2 ersetzt die Schnittstelle v1.
+Mit Patch 4.0.1-b3 laeuft der Test durch.
+Die Pruefsumme der Datei ist fuer Version 2.2.0 hinterlegt.
+Treiberversion 27.20.100.8935 ist freigegeben.
+Das Plugin 1.4.2-beta verursacht einen Speicherfehler.
+Die Anwendung zeigt unter Hilfe die Version 6.2.1 an.
+Version 3.3.3 ist fuer alle Arbeitsplaetze verpflichtend.
+Aktualisiert wurde auf 15.0.1 mit dem Build 20260.
+Das Backend nutzt Spring-Boot 3.2 und Hibernate 6.4.
+Release 2026.4.1 liegt im Staging-System bereit.
+Auf Version 13.7 wurde die Konfiguration angepasst.
+Der Wechsel von 0.9.8 auf 1.0.0 war geplant.
+# Kategorie: DATUM
+Das Wartungsfenster liegt am 03.12.2026.
+Die Aenderung wurde am 2026-11-24 freigegeben.
+Bis zum 15.01.2027 muss der Server abgeloest sein.
+Der Test fand am 1.12.2026 statt.
+Am 24.11. wurde das Ticket angelegt.
+Die Frist endet am 31.12.2026.
+Das Zertifikat laeuft am 2027-03-15 ab.
+Der Patch-Tag war der 08.12.2026.
+Seit dem 01.11.2026 gilt die neue Regelung.
+Die Sicherung vom 30.11.2026 ist vollstaendig.
+Das Ticket wurde im Dezember 2026 geschlossen.
+Bitte bis Freitag, den 11.12.2026, rueckmelden.
+Der Wechsel ist fuer das erste Quartal 2027 geplant.
+Der Fehler trat erstmals am 12.10.2026 auf.
+Die Lizenz endet zum 30.06.2027.
+Im Oktober 2026 wurde das System neu aufgesetzt.
+Das Protokoll beginnt am 2026-12-01 und endet am 2026-12-03.
+Die Abnahme ist fuer den 17.12.2026 vorgesehen.
+Am 5.1.2027 laeuft die Wartung aus.
+Zwischen dem 10.11. und dem 14.11. war der Dienst gestoert.
+Der Termin wurde auf den 09.12.2026 verschoben.
+Ab dem 02.02.2027 gilt die neue Version.
+Die letzte Aenderung stammt vom 2026-09-30.
+Das Ticket ist seit dem 20.11.2026 offen.
+Die Migration begann am 16.11.2026 und lief eine Woche.
+Der Zeitraum 01.01.2027 bis 31.03.2027 ist gesperrt.
+Das Wartungsfenster am Wochenende des 19.12.2026 entfaellt.
+Die Pruefung erfolgt jeweils zum Monatsende.
+Die Zertifikate wurden am 03.03.2026 erneuert.
+Im Jahr 2026 wurden zwei Server ersetzt.
+Wir planen die Abschaltung zum 31.03.2027.
+Gestern, am 03.12.2026, lief der Import ohne Fehler.
+Die Frist vom 28.02.2027 wurde bestaetigt.
+Die Kalenderwoche 49 ist fuer die Tests reserviert.
+Der Vorfall vom 22.11.2026 ist dokumentiert.
+Das Dokument wurde zuletzt am 2026-11-30 geaendert.
+Nach dem 15.12.2026 sind keine Aenderungen mehr moeglich.
+Die Aufgabe ist bis zum 18.12.2026 offen.
+Die Rufbereitschaft wechselt am 07.12.2026.
+Der Stand vom 25.11.2026 gilt weiter.
+Die Anfrage kam am 4.12.2026 an.
+Der Ausfall dauerte vom 11.11.2026 bis zum 12.11.2026.
+Der Import wurde am 2026-11-17 wiederholt.
+Die Lieferung ist fuer den 23.12.2026 angekuendigt.
+Am 13.01.2027 findet die Schulung statt.
+Der Vertrag laeuft bis 2028.
+Das Konzept wurde am 29.10.2026 verabschiedet.
+Die Aenderung gilt rueckwirkend zum 01.10.2026.
+Der Termin am 21.12.2026 steht im Kalender.
+Das Review fand am 27.11.2026 statt.
+Der Stichtag ist der 31.01.2027.
+Das Update folgt in der Woche vom 14.12.2026.
+# Kategorie: NUMMER
+Siehe Ticket INC-48213 und die Aenderung CHG-2026-0412.
+Das Problem steht unter INC-50127 im Ticketsystem.
+Die Aenderung CHG-2026-0388 wurde freigegeben.
+Bitte die Aufgabe TASK-9917 an die Systemadministration geben.
+Im Vorfall INC-47001 wurde die Ursache nicht gefunden.
+Die Anfrage REQ-2026-1175 wartet auf Freigabe.
+Der Auftrag PRJ-2026-014 beschreibt die Migration.
+Das Problem PRB-3302 ist mit INC-48213 verknuepft.
+Die Aenderung CHG-2026-0420 haengt von CHG-2026-0412 ab.
+Das Ticket 48213 wurde an die zweite Ebene uebergeben.
+Siehe Vorgang 2026-1042 im Archiv.
+Die Referenz REF-77-3180 steht im Betreff.
+Im Ticket INC-51234 fehlt die Beschreibung.
+Der Auftrag AUF-2026-0099 wurde abgeschlossen.
+Bitte INC-49002 bis INC-49010 gemeinsam bearbeiten.
+Das Problem wird unter PB-1182 verfolgt.
+Die Aenderung RFC-2026-77 liegt zur Pruefung vor.
+Das Ticket HD-30415 enthaelt den Mitschnitt.
+Fuer die Beschaffung gilt die Bestellung BE-2026-3321.
+Der Vorfall INC-46555 ist ein Duplikat von INC-46550.
+Das Ticket SUP-8841 wurde zurueckgestellt.
+Die Aufgabe T-1042 ist erledigt.
+Die Nummer des Kassenzeichens lautet KZ-4521-AB.
+Die Aenderung CHG-2026-0455 betrifft den Terminalserver.
+Im Ticket INC-50001 steht die Loesung.
+Die Anfrage Nr. 7714 wurde beantwortet.
+Das Ticket INC-48214 ist von INC-48213 abgeleitet.
+Der Port 5432 ist freigeschaltet, siehe CHG-2026-0431.
+Die Rechnung 2026-004711 wurde bezahlt.
+Das Projekt PRJ-2027-003 startet im Januar.
+Siehe Wartungsvertrag WV-5503 im Ablagesystem.
+Die Seriennummer SN-4C71-XQ liegt dem Ticket bei.
+Die Bestellung 20261204 wurde ausgeloest.
+Das Ticket INC-47777 wurde geschlossen.
+Der Auftrag 5521 ist noch nicht zugewiesen.
+In der Aenderung CHG-2026-0399 fehlt die Rueckfallplanung.
+Das Problem PRB-3310 betrifft den Druckdienst.
+Der Vorfall INC-48990 ist mit hoher Prioritaet eingestuft.
+Siehe Ticket INC-50333, Kommentar vier.
+Die Freigabe FG-2026-021 liegt vor.
+Bitte die Aufgabe AFG-1310 dem Teamleiter vorlegen.
+Der Eintrag KB-0042 beschreibt den Neustart des Dienstes.
+Im Wiki-Artikel WIKI-318 steht die Anleitung.
+Das Ticket INC-52000 ist eine Folgemeldung.
+Die Aenderung CHG-2026-0471 wurde abgelehnt.
+Der Katalogeintrag SVC-210 beschreibt den Dienst.
+Bitte PRJ-2026-009 und PRJ-2026-010 zusammenlegen.
+Die Nachfrage steht unter Vorgang V-2026-5.
+Der Eintrag CMDB-90412 wurde aktualisiert.
+Zu INC-48217 gibt es noch keine Rueckmeldung.
+Das Problemticket PRB-3315 wurde neu bewertet.
+Die Aufgabe TSK-77120 ist dem Team zugeordnet.
+Der Auftrag ORD-2026-88 wurde storniert.
+Die Anforderung AN-6120 wartet auf die Pruefung.
+# Kategorie: FASTTREFFER
+Die Anwendung Arvis laeuft, das Zusatzmodul Pro fehlt noch.
+Das Wort ArvisProfi kommt im Ticket nur als Beispiel vor.
+Bitte nicht mit ArvisPro2 verwechseln, das ist ein anderes Paket.
+Der Dienst xArvisPro wurde nie angelegt.
+Im Wiki steht ArvisPr statt eines vollstaendigen Namens.
+Die Notiz nennt Arvis-Pro mit Bindestrich, nicht den Namen ohne.
+Der Hostname SRV-APP077 ist ein Tippfehler.
+Die Bezeichnung SRV-APP0 ist unvollstaendig.
+Der Name SRV-APP07-neu bezeichnet einen Ersatzrechner.
+Im Netzplan steht SRV APP07 mit Leerzeichen.
+Das Konto svc_abr_exports gibt es nicht.
+Die Rolle svc_abr_export2 wurde nicht angelegt.
+Der Name svc_abr gehoert zu einem anderen Dienst.
+Das Skript heisst svc-abr-export und nutzt Bindestriche statt Unterstrichen.
+In der Liste steht abr_export als Kurzform.
+Das Projekt ProjektMerkurium ist ein anderes Vorhaben.
+Der Titel ProjektMerku wurde abgeschnitten.
+Der Ordner Projekt-Merkur enthaelt Altdaten.
+Im Plan steht Projekt Merkur in zwei Woertern.
+Die Tulpenfelder liegen nicht am Standort der Anwendung.
+Der Eintrag Tulpenfeld7 ist eine Testbezeichnung.
+Der Rechner SRV-FS090 ist ein Tippfehler.
+Der Name SRV-FS9 fehlt in der Liste.
+Das Konto svc_mail_sync2 gehoert zu einem Test.
+Der Dienst svc_mail steht fuer den Mailversand allein.
+Das Vorhaben ProjektOrionis hat nichts damit zu tun.
+Die Folie nennt Projekt-Orion statt des Namens ohne Strich.
+Der Begriff Quantenzirkel2 kommt nur im Beispiel vor.
+Der Satz nennt Quantenzirke ohne das letzte Zeichen.
+Die Notiz zu Lindwurmes beschreibt eine Sage.
+Der Eintrag Lindwurm-Alt ist nur eine Ueberschrift.
+Das Kuerzel Lind-Wurm steht mit einem Bindestrich in der Mitte.
+Das Wort Kupferlotse wurde ohne die Ziffer notiert.
+Der Name Kupferlotse77 ist ein Beispiel fuer eine Verwechslung.
+Die Liste nennt Kupfer-Lotse7 mit einem Bindestrich in der Mitte.
+Der Rechner Arvis_Pro ist nicht gemeint.
+Die Kennung ArvisPro-neu wurde nicht vergeben.
+Der Benutzer svc_abr_export_alt wurde geloescht.
+Der Name ProjektMerkur_2 steht nur im Entwurf.
+Im Text kommt Tulpenfeld-Nord als Standortbezeichnung vor.
+Der Dienst Quantenzirkel_X wurde nie ausgerollt.
+Die Bezeichnung SRV-APP07a ist ein Platzhalter.
+Der Eintrag 7SRV-APP07 ist falsch geschrieben.
+Das Ticket verwechselt svc_mail_syn mit einem Konto.
+Der Name ProjektOrion9 ist ungueltig.
+Die Rolle Lindwurm1 wurde nicht vergeben.
+Der Text erwaehnt ArvisPr0 mit einer Null statt des o.
+Der Host SRV-FS09-b ist die zweite Instanz eines anderen Systems.
+Die Notiz nennt Arvis Pro in zwei Woertern.
+Der Name svc abr export steht mit Leerzeichen in der Liste.
+Das Wort Tulpen feld wurde getrennt geschrieben.
+Der Kandidat ProjektMerkur-Alt ist nur ein Aufzaehlungsrest.
+Der Name Kupferlotse-7 wurde mit Bindestrich notiert.
+Im Plan steht der Name SRV-APP17 fuer ein anderes System.
+Das Konto svc_mail_sync_x gehoert zur Testumgebung.
+# Kategorie: ALLTAG
+Der Drucker im zweiten Stock hat keinen Toner mehr.
+Bitte melden Sie sich beim Support, wenn das Problem weiter besteht.
+Die Kollegin hat den Monitor am Arbeitsplatz getauscht.
+Das Passwort wurde vom Benutzer selbst zurueckgesetzt.
+Nach dem Neustart funktioniert die Anmeldung wieder.
+Der Kaffeeautomat im Flur wurde repariert.
+Die Schulung zum neuen Ticketsystem findet naechste Woche statt.
+Bitte das Fenster am Serverraum geschlossen halten.
+Der Mitarbeiter ruft zurueck, sobald er im Haus ist.
+Die Hotline ist werktags von acht bis siebzehn Uhr besetzt.
+Das Team trifft sich jeden Montag zur Besprechung.
+Die Tastatur reagiert verzoegert und wurde ersetzt.
+Wir haben die Antwort an den Fachbereich weitergeleitet.
+Der Benutzer meldet, dass die Maus nicht funktioniert.
+Die Wartung ist abgeschlossen, alle Systeme laufen.
+Der Ansprechpartner ist bis Freitag nicht erreichbar.
+Das Telefon im Besprechungsraum klingelt nicht.
+Bitte den Bildschirm vor dem Wochenende ausschalten.
+Der Beschwerde wurde abgeholfen.
+Die Anleitung wurde ueberarbeitet und neu abgelegt.
+Der Zugang zum Gebaeude wurde fuer den Techniker freigeschaltet.
+Das Licht im Rechenzentrum flackert seit gestern.
+Die Mitarbeiterin bittet um einen neuen Laptop.
+Das Konferenzsystem zeigt kein Bild.
+Bitte den Raum nach der Wartung wieder abschliessen.
+Das Ticket wurde nach Absprache mit dem Kunden geschlossen.
+Die Software laeuft wieder stabil, wir beobachten weiter.
+Das Netzwerkkabel am Arbeitsplatz war locker.
+Der Techniker kommt am Vormittag vorbei.
+Die Rueckmeldung des Fachbereichs steht noch aus.
+Der Nutzer hat versehentlich eine Datei geloescht.
+Wir haben die Datei aus der Sicherung wiederhergestellt.
+Die Praxis des Beispiels wird in der Schulung erklaert.
+Der Lieferant hat die Ersatzteile zugesagt.
+Der Drucker druckt nur noch schwarz-weiss.
+Das Headset ist defekt und wird ausgetauscht.
+Bitte das Passwort nicht auf Zetteln notieren.
+Die Mitarbeiter wurden ueber die Aenderung informiert.
+Das Formular wurde an die Verwaltung geschickt.
+Im Raum fehlt eine Steckdosenleiste.
+Der Support schreibt eine Zusammenfassung fuer das Wiki.
+Die Arbeitsplaetze im Erdgeschoss werden am Samstag umgestellt.
+Die Anfrage wurde mit niedriger Prioritaet eingestuft.
+Der Benutzer hat die Anleitung gelesen und das Problem selbst geloest.
+Die Lizenz fuer das Zeichenprogramm ist abgelaufen.
+Der Ansprechpartner im Fachbereich hat sich nicht gemeldet.
+Wir bedanken uns fuer die schnelle Rueckmeldung.
+Das Gespraech mit dem Kunden verlief sachlich.
+Bitte nach der Aenderung kurz Bescheid geben.
+Der Tag war ruhig, es gab nur zwei neue Tickets.
+Das Handbuch liegt im Ordner der Abteilung.
+Die Besprechung wurde auf den Nachmittag verlegt.
+Alle Meldungen wurden bearbeitet.
+Der Server brummt, aber der Dienst laeuft.

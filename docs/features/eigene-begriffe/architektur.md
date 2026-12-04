@@ -994,3 +994,56 @@ spätere Task nennt seine tatsächlichen Umstellungen einzeln):
 
 Gemessene Vergleichswerte V-9 (Scan je Eingabe 0–10, Median aus 5, ms): 312, 306, 268, 250, 278, 301, 244, 583, 277,
 307, 335; Pseudonymisieren und Rückübersetzen höchstens 8 ms.
+
+## Nachtrag der Hauptsitzung zu T-2 (04.12.2026) – gilt vorrangig
+
+reviewer FAIL (fünf Mängel), security FAIL (ein Mangel „mittel“, vier „niedrig“; nichts mit Schwere „hoch“). Der
+Inhaltskatalog deckt die engere Form vollständig ab, die Referenz ist richtig, die Gegenproben schlagen an.
+Festlegungen für Durchlauf 2:
+
+1. **Ordner des Negativkorpus:** `src/test/resources/de/skillshield/core/begriffe/` mit eigenem
+   `BegriffeKorpusWaechterTest` (statt `profil/`, dessen Wächter genau drei Dateien verlangt). Angenommen.
+2. **Merken und Finden gehören zusammen (security, mittel).** Die Eigenschaft „angenommene Markierung → der Scan
+   findet genau dort; Wortteil → kein Fund“ wird im Prüfstand auch gegen das Produkt vorbereitet (`ECHT_MARKIERUNG`
+   zusammen mit `ECHT`), für alle Zufallsmarkierungen; für Markierungen, die ein Ersatzzeichenpaar trennen, wird die
+   Ablehnung erwartet statt sie zu überspringen. Der Markierungskatalog bekommt Fälle mit `UNZULAESSIGES_ZEICHEN`:
+   getrennte Ersatzzeichenhälfte vorn und hinten, einzelnes hohes und einzelnes tiefes Ersatzzeichen im Text, NUL,
+   ZWSP, weiches Trennzeichen.
+3. **Fehlendes Produkt muss sichtbar sein (reviewer).** Alles, was gegen das Produkt läuft, steht in eigenen
+   `produkt_*`-Tests, die mit einer Assumption („ECHT… nicht belegt, ab T-3/T-4“) als **übersprungen** erscheinen,
+   solange die Haken `null` sind bzw. die Kategorie nicht aktiv ist. Die Referenz-Tests bleiben getrennt und laufen
+   immer. **Abnahmekriterium:** Nach T-3 sind alle Scan-, Inhalts- und Kategorie-Haken gesetzt; spätestens nach T-4
+   auch die Markierungs- und Neu-Haken; in T-6 ist kein `produkt_*`-Test mehr übersprungen und jede Kategorie aktiv.
+   qa prüft das in T-3, T-4 und T-6 ausdrücklich.
+4. **Positiv-Generator** bekommt einen Profiltyp (z. B. ROLLE) als sechste Art (Plan 7.3, AK-46).
+5. **Positivkorpus** wird um die Randfälle aus Plan 7.3 ergänzt: AK-26 (`ArvisPro.exe`, `ArvisPro/logs`,
+   `(ArvisPro)`, Emoji direkt davor/dahinter), AK-31 (leerer Text, reiner Leerraum, Wort über 256 Zeichen mit einem
+   Begriff als Anfang; `null` über die Scan-Fabrik → `NullPointerException` mit Meldung `text`), AK-36 (Typkonflikt:
+   dasselbe Wort mit anderem Typ im Admin-Profil und unter den eigenen Begriffen → Profiltyp, Quelle `profil-wort`;
+   mindestens ein Fall mit Profil A). Der wirkungslose Fall R-20 wird ersetzt.
+6. **Roundtrip und Strukturerhalt (AK-28, AK-29) schon im Prüfstand:** Für den ganzen Positivkorpus und die ersten
+   20 000 Fälle des Positiv-Generators wird mit Bestand (`Pseudonymizer`, `Reidentifier`) geprüft: Rückübersetzung
+   zeichengleich, Platzhalter trägt den erwarteten Typ; vorbereitet für Referenz und Produkt.
+7. **Inhaltskatalog, Ergänzungen:** BE-27 mit Rohbytes richtig bauen (einzelnes hohes und einzelnes tiefes
+   Ersatzzeichen je eigener Fall); ein gültiger Fall mit zwei Zeichen außerhalb der Grundebene; je ein gültiger und
+   ein abgelehnter Fall für Wörter, die Schlüsselwörter, Typnamen oder Platzhalterteile sind (`wort`, `PROGRAMM`,
+   `profil-name`, `HOST_1`, `TEXT`, `DBDIENST` als Wort; `[[HOST_1]]`, `[abc`, `abc]`).
+8. **Form:** keine `\uXXXX`-Escapes, keine Zeile über 120 Zeichen.
+9. **Kein Siegel auf `BegriffePruefstand.java` und die Testklassen.** Dort liegen die erlaubten Änderungsstellen
+   (Haken, aktive Kategorien, Ist-Zahlen). Stattdessen prüft qa in jedem späteren Task per `git diff` gegen den Tag
+   `eb-t2-pruefstand`, dass nur diese Stellen geändert sind.
+10. **Für T-3 vorgemerkt:** Brückenklasse im Test-Paket `de.skillshield.core.profil` für `ECHT_INHALT` (das
+    Importverbot in `BegriffeReferenzUnabhaengigkeitTest` gilt weiter); eigener Test, dass das Produkt die engere
+    Form selbst und vor dem Profil-Prüfer prüft (auch die 256-KiB-Grenze); mit den MA-Fällen und den 10 000
+    Mutationen gegen die öffentliche Schnittstelle: keine Marke und kein Zeilenteil in Ergebnis, `toString()`,
+    Ausnahmen; keine Ausnahme, höchstens 1 s je Inhalt; ein gültiger Inhalt ergibt nie einen Erkenner mit Präfix
+    oder Muster; ein Begriff mit einzelnem Ersatzzeichen oder NUL ergibt eine klartextfreie Ablehnung.
+
+## Nachtrag der Hauptsitzung zu T-2, Durchlauf 2 (05.12.2026)
+
+reviewer PASS, security PASS (höchste Schwere „niedrig“). Für T-3 zusätzlich vorgemerkt (security, niedrig):
+Roundtrip-Test gegen das Produkt für einen gemerkten Begriff, der wie ein Platzhalterteil aussieht (`HOST_1`), in
+einem Text, der `[[HOST_1]]` schon enthält. Gemessen mit Referenz und Bestand: Rückübersetzung zeichengleich, kein
+Klartext außerhalb eines Platzhalters; aus `[[HOST_1]]` wird `[[[[BEGRIFF_1]]]]`. Der eingefrorene Korpus wird dafür
+nicht geändert. Anmerkungen des reviewers ohne Auftrag: doppelte Leerzeile in `BegriffePruefstandTest`, Reihenfolge
+BE-28 bis BE-30 hinter BE-32 bis BE-34, keine eigene Gegenprobe für den Mutationen-Vergleich gegen das Produkt.
