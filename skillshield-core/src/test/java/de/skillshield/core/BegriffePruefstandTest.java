@@ -51,7 +51,7 @@ import org.junit.jupiter.api.Test;
 class BegriffePruefstandTest {
 
     /** Kategorien des Positivkorpus, die gegen das Produkt ({@code ECHT}) laufen; leer bis T-3. */
-    static final Set<String> AKTIVE_KATEGORIEN = Set.of();
+    static final Set<String> AKTIVE_KATEGORIEN = Set.copyOf(BegriffePositivKorpus.KATEGORIEN);
 
     private static final List<String> KORPUS_KATEGORIEN = List.of("FACHBEGRIFF", "VERSION", "DATUM", "NUMMER",
             "FASTTREFFER", "ALLTAG");

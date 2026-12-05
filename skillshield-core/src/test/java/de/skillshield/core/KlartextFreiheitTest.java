@@ -17,6 +17,8 @@ import de.skillshield.core.model.ConfidenceLevel;
 import de.skillshield.core.model.Finding;
 import de.skillshield.core.model.FindingType;
 import de.skillshield.core.pseudonymize.InvalidFindingException;
+import de.skillshield.core.profil.EigeneBegriffe;
+import de.skillshield.core.profil.EigeneBegriffeTestdaten;
 import de.skillshield.core.profil.Fehlerart;
 import de.skillshield.core.profil.ProfilFehler;
 import de.skillshield.core.profil.ProfilLeser;
@@ -1310,5 +1312,74 @@ class KlartextFreiheitTest {
     void serverErkenner_selbsttest_namensucheFindetDenNamen() {
         assertTrue(enthaeltHostnamen("x " + HOST_MARKER.toUpperCase(Locale.ROOT)));
         assertFalse(enthaeltHostnamen("nichts"));
+    }
+
+    // ------------------------------------------------------------------ Eigene Begriffe (eigene-begriffe T-3)
+
+    private static boolean enthaeltBegriffsmarke(String text) {
+        return text != null && text.contains(EigeneBegriffeTestdaten.MARKE);
+    }
+
+    @Test
+    void eigeneBegriffe_keineMarkeInToStringAusnahmenUndAusgabe() {
+        String marke = EigeneBegriffeTestdaten.MARKE;
+        Ausgabe ausgabe = erfasse(() -> {
+            EigeneBegriffe stand = EigeneBegriffe.leer().mitBegriff(marke, "PROGRAMM", "Programm")
+                    .mitBegriff(marke + "2", "HOST", "Server");
+            // die Marke steht wirklich im Inhalt und im Wort; keine Sicht darf sie nennen
+            assertTrue(new String(stand.inhalt(), StandardCharsets.UTF_8).contains(marke), "Marke im Inhalt");
+            assertTrue(stand.begriffe().get(0).wort().contains(marke), "Marke im Begriff");
+            List<Object> sichten = List.of(stand, stand.begriffe().get(0), stand.anzeigenamen(),
+                    stand.erkenner().orElseThrow(), stand.erkenner(), Optional.of(stand));
+            for (Object o : sichten) {
+                assertFalse(enthaeltBegriffsmarke(String.valueOf(o)), "toString mit Marke");
+            }
+            String text = "Der " + marke + " und " + marke.toUpperCase(Locale.ROOT) + " laufen.";
+            EigeneBegriffe.Markierung m = EigeneBegriffe.pruefeMarkierung(text, 4, 4 + marke.length());
+            assertFalse(enthaeltBegriffsmarke(m.toString()), "Markierung mit Marke");
+            EigeneBegriffe.Markierung mehr = EigeneBegriffe.pruefeMarkierung(text, 0, text.length());
+            assertFalse(enthaeltBegriffsmarke(mehr.toString()), "Markierung ueber mehrere Woerter");
+            List<Finding> funde = stand.erkenner().orElseThrow().detect(text);
+            assertEquals(2, funde.size());
+            assertFalse(enthaeltBegriffsmarke(String.valueOf(PSEUDONYMIZER.pseudonymize(text, funde))),
+                    "Ergebnis der Pseudonymisierung");
+            // Ausnahmen
+            List<Executable> faelle = List.of(
+                    () -> stand.mitBegriff(marke + Character.toString(0xD800), "PROGRAMM", "x"),
+                    () -> stand.mitBegriff(marke, "PROGRAMM", "x"),
+                    () -> stand.mitBegriff(marke + "+", "PROGRAMM", "x"),
+                    () -> stand.mitBegriff(marke + "3", "DBDIENST", "x"),
+                    () -> EigeneBegriffe.pruefeMarkierung(text, 5, text.length() + 5),
+                    () -> EigeneBegriffe.pruefeMarkierung(null, 0, 1),
+                    () -> EigeneBegriffe.lesen(null),
+                    () -> stand.erkenner().orElseThrow().detect(null));
+            for (int i = 0; i < faelle.size(); i++) {
+                Throwable t = assertThrows(RuntimeException.class, faelle.get(i), "Fall " + i);
+                assertKlartextfrei("eigene Begriffe, Fall " + i, t);
+                assertFalse(alleTexte(t).stream().anyMatch(KlartextFreiheitTest::enthaeltBegriffsmarke),
+                        "Marke in der Ausnahme von Fall " + i);
+            }
+            // gekapselte RuntimeException: der Scanner nennt weder Meldung noch Ursache des Erkenners
+            Recognizer wirft = t -> {
+                throw new IllegalArgumentException(marke + t);
+            };
+            IllegalStateException ise = assertThrows(IllegalStateException.class,
+                    () -> new de.skillshield.core.recognizer.ProfilScanner(TextScanner.standard(), t -> List.of(),
+                            wirft).scan("Text " + marke));
+            assertFalse(alleTexte(ise).stream().anyMatch(KlartextFreiheitTest::enthaeltBegriffsmarke),
+                    "Ausnahme des Scanners enthaelt die Marke");
+        });
+        assertTrue(ausgabe.out().isEmpty() && ausgabe.err().isEmpty(), "Ausgabe auf Standardausgabe oder -fehler");
+    }
+
+    @Test
+    void eigeneBegriffe_nichtLesbarerInhaltMitMarke_ergibtLeerOhneMeldung() {
+        String marke = EigeneBegriffeTestdaten.MARKE;
+        byte[] kaputt = (EigeneBegriffeTestdaten.KOPF + "[PROGRAMM]\nwort = " + marke + "\n")
+                .getBytes(StandardCharsets.UTF_8);
+        Optional<EigeneBegriffe> r = EigeneBegriffe.lesen(kaputt);
+        assertTrue(r.isEmpty(), "nicht lesbar");
+        assertFalse(enthaeltBegriffsmarke(r.toString()), "toString des Ergebnisses");
+        assertTrue(enthaeltBegriffsmarke(new String(kaputt, StandardCharsets.UTF_8)), "Selbsttest: Marke im Inhalt");
     }
 }

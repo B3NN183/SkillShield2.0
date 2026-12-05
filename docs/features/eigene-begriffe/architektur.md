@@ -1047,3 +1047,25 @@ einem Text, der `[[HOST_1]]` schon enthält. Gemessen mit Referenz und Bestand: 
 Klartext außerhalb eines Platzhalters; aus `[[HOST_1]]` wird `[[[[BEGRIFF_1]]]]`. Der eingefrorene Korpus wird dafür
 nicht geändert. Anmerkungen des reviewers ohne Auftrag: doppelte Leerzeile in `BegriffePruefstandTest`, Reihenfolge
 BE-28 bis BE-30 hinter BE-32 bis BE-34, keine eigene Gegenprobe für den Mutationen-Vergleich gegen das Produkt.
+
+## Nachtrag der Hauptsitzung zu T-3 (05.12.2026) – gilt vorrangig
+
+Durchlauf 1: security PASS (drei Hinweise „niedrig“), reviewer FAIL (fünf kleine Mängel). Festlegungen:
+
+1. **Kein Aufruf des Profil-Prüfers (ändert Kap. 1.3 Schritt 1 und Nachtrag zu T-1 Punkt 4).** Der eingefrorene
+   Katalogfall M-21 verlangt, dass ein Wort aus zwei Zeichen außerhalb der Grundebene angenommen wird; der
+   Profil-Prüfer zählt Codepoints und lehnt es ab. `EigeneBegriffe` prüft deshalb allein: jedes Teil einzeln und am
+   Ende byte-genau gegen die neu gebaute Kanonik. security hat gemessen (200 000 Veränderungen), dass die eigene
+   Prüfung nur bei Wörtern mit weniger als 3 Codepoints mehr annimmt als der Profil-Prüfer. Angenommen. Der Eintrag
+   `begriffe` muss nicht vom `ProfilLeser` ladbar sein; AK-7/AK-22 „besteht die Prüfung“ meint die eigene Prüfung.
+   Das steht ausdrücklich im Javadoc von `EigeneBegriffe` (Klassenkopf und `lesen`).
+2. **Größe (ändert Kap. 1.3 „Größe“).** Im ungünstigsten Fall kann der Inhalt 256 KiB überschreiten, bevor 500
+   Begriffe erreicht sind. `mitBegriff` wirft dann `IllegalArgumentException("begriff")`, der Stand bleibt
+   unverändert. **Für T-4:** `Sitzung`/`Begriffsbedienung` behandeln diese Ausnahme als „nichts gemerkt“ mit einer
+   festen Meldung ohne Inhalt; eigener Test.
+3. **Wortteil-Prüfung (ändert Kap. 1.4/1.10).** Sie läuft über einen unbegrenzten Bindestrich-Lauf neben der
+   Markierung, linear und einmal je Markierung; nötig, damit Merken und Finden übereinstimmen. „Höchstens 257
+   Zeichen“ gilt nur ohne solche Läufe.
+4. **Anzeigename:** `mitBegriff` prüft den Anzeigenamen nach derselben Regel wie beim Lesen (security, niedrig).
+5. **Für T-4 vorgemerkt:** der leere Profil-Erkenner für den Weg ohne Profil steht im Produkt an genau einer Stelle;
+   `Lesung.ueberschreiben()` und das Leeren der Kopie aus `inhalt()` beim Aufrufer.

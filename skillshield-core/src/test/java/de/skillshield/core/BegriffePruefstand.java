@@ -2,6 +2,7 @@ package de.skillshield.core;
 
 import de.skillshield.core.model.Finding;
 import de.skillshield.core.model.FindingType;
+import de.skillshield.core.profil.EigeneBegriffeBruecke;
 import de.skillshield.core.profil.EigeneBegriffeTestdaten;
 import de.skillshield.core.profil.EigeneBegriffeTestdaten.Art;
 import de.skillshield.core.profil.EigeneBegriffeTestdaten.Eintrag;
@@ -112,13 +113,13 @@ public final class BegriffePruefstand {
     }
 
     /** Der echte Erkenner (ab T-3): Scanfunktion aus Standard, Admin-Profil und eigenen Begriffen. */
-    public static final ScanFabrik ECHT = null;
+    public static final ScanFabrik ECHT = EigeneBegriffeBruecke.scanFabrik();
     /** Die echte Inhaltspruefung (ab T-3). */
-    public static final InhaltsPruefer ECHT_INHALT = null;
+    public static final InhaltsPruefer ECHT_INHALT = EigeneBegriffeBruecke.inhaltsPruefer();
     /** Die echte Markierungspruefung (ab T-3). */
-    public static final MarkierungsPruefer ECHT_MARKIERUNG = null;
+    public static final MarkierungsPruefer ECHT_MARKIERUNG = EigeneBegriffeBruecke.markierungsPruefer();
     /** Die echte Pruefung eines neuen Wortes (ab T-3). */
-    public static final NeuPruefer ECHT_NEU = null;
+    public static final NeuPruefer ECHT_NEU = EigeneBegriffeBruecke.neuPruefer();
 
     /** Die Referenz als Scanfabrik: Bestandsscan (mit Admin-Profil) plus Kandidaten der Referenz in den Luecken. */
     public static final ScanFabrik REFERENZ = (adminProfil, begriffe) -> {
