@@ -171,6 +171,16 @@ class RecordToStringTest {
     }
 
     @Test
+    void eigeneBegriffe_artUndListenzeileGebenKeinenInhaltAus() throws Exception {
+        List<String> namen = records().stream().map(Class::getSimpleName).toList();
+        assertTrue(namen.contains("Begriffsart") && namen.contains("Zeile"), namen.toString());
+        assertFalse(ausgabe(Begriffsart.class).contains(MARKER));
+        assertFalse(ausgabe(Begriffsliste.Zeile.class).contains(MARKER));
+        assertEquals("Begriffsart", new Begriffsart(MARKER, MARKER).toString());
+        assertEquals("Zeile", new Begriffsliste.Zeile(MARKER, MARKER).toString());
+    }
+
+    @Test
     void dieAusnahmenGeltenNurFuerRecordsOhneNutzertext() {
         assertEquals(Set.of("Statusleiste", "Bedienzustand"), NUR_FESTE_TEXTE);
     }

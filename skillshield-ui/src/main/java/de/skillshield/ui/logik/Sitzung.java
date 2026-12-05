@@ -2,21 +2,25 @@ package de.skillshield.ui.logik;
 
 import de.skillshield.core.model.ConfidenceLevel;
 import de.skillshield.core.model.Finding;
+import de.skillshield.core.profil.EigeneBegriffe;
 import de.skillshield.core.profil.ProfilZustand;
 import de.skillshield.core.pseudonymize.PlaceholderMapping;
 import de.skillshield.core.pseudonymize.PlaceholderSyntax;
 import de.skillshield.core.pseudonymize.PseudonymizationResult;
 import de.skillshield.core.pseudonymize.Pseudonymizer;
 import de.skillshield.core.recognizer.ProfilScanner;
+import de.skillshield.core.recognizer.Recognizer;
 import de.skillshield.core.recognizer.TextScanner;
 import de.skillshield.core.reidentify.ReidentificationResult;
 import de.skillshield.core.reidentify.Reidentifier;
 import de.skillshield.vault.Tresor;
+import de.skillshield.vault.TresorErgebnis;
 import de.skillshield.vault.TresorHandlung;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -54,6 +58,19 @@ import java.util.function.Function;
  * nie; Beenden sperrt ihn und gibt {@code false} zurück, solange eine Handlung läuft. Startdialog und Handlungen
  * laufen über {@link Dialoge}, danach werden die Beobachter benachrichtigt.
  *
+ * <p>Eigene Begriffe (eigene-begriffe T-4, Plan 1.1, 1.6 bis 1.8): Die Sitzung traegt die {@link Begriffsbedienung}
+ * ihres Tresors. Nur {@link #mitProfilUndTresor} bindet sie an Scan, Meldungen und Funktionen an; die aelteren
+ * Fabriken (Standard, {@link #mitProfil}, Testkonstruktoren) bekommen eine Bedienung ueber {@code Tresor.ohneDatei()}
+ * ohne Anbindung: ihr Scan, ihre Meldungen und ihr Bedienzustand bleiben wie vor dem Feature (die beiden neuen
+ * Funktionen sind gesperrt). Der Scan liest den Tresor nie: Ohne anwendbaren Erkenner (Tresor nicht entsperrt,
+ * Begriffe nicht lesbar oder keine Begriffe) bekommt der Auftrag dasselbe Funktionsobjekt wie vor dem Feature; mit
+ * Erkenner laufen die Begriffe als letzte Luecken-Stufe hinter Standard-Scan und Profil. Ist der Tresor nicht
+ * entsperrt oder sind die Begriffe nicht lesbar, haengt die Meldung nach dem Scan {@link Texte#SCAN_OHNE_BEGRIFFE}
+ * an (AK-4). Gelesen wird der Eintrag nur beim Anlegen mit entsperrtem Tresor, nach einer Tresor-Handlung
+ * ({@link #tresorGeaendert()}), beim Oeffnen der Liste und vor Merken und Entfernen, und nie waehrend einer
+ * Tresor-Handlung. Kein Begriff und keine Art steht in einer Meldung, einem Sperrgrund, einem Fehlerdialog oder
+ * {@link #toString()}.
+ *
  * <p>Invariante von {@code zuletztKopierteZuordnung}: Sie überlebt einen neuen Scan und wird nur für den Hinweis
  * "Platzhalter geändert" verglichen, nie zur Rückübersetzung benutzt; Zurücksetzen und Beenden verwerfen sie.
  */
@@ -61,6 +78,13 @@ public final class Sitzung {
 
     /** Obergrenze des Eingabetextes, gezählt als {@code String.length()} (D-10). */
     public static final int MAX_ZEICHEN = 1_000_000;
+
+    /**
+     * Der leere Profil-Erkenner fuer den Weg ohne Profil mit eigenen Begriffen ({@code ProfilScanner} verlangt einen
+     * Profil-Erkenner). Er steht im Produkt an genau dieser Stelle (Nachtrag zu T-3, Punkt 5) und liefert nie einen
+     * Fund; dann ist das Ergebnis der Profil-Stufe die Liste des Standard-Scans selbst.
+     */
+    private static final Recognizer KEIN_PROFIL_ERKENNER = text -> List.of();
 
     /**
      * Fertig berechnetes Ergebnis für eine Auswahl: Text für die KI, Zuordnung und die Tabellenzeilen. Alles, was
@@ -91,6 +115,14 @@ public final class Sitzung {
     private boolean ohneProfilFortgefahren;
     /** Bedienung des Tresors dieser Sitzung (tresor-grundlage T-6); der Scan liest den Tresor nie. */
     private final Tresorbedienung tresorbedienung;
+    /** Bedienung der eigenen Begriffe (eigene-begriffe T-4); liest den Tresor nie beim Scan. */
+    private final Begriffsbedienung begriffe;
+    /** {@code true} nur bei {@link #mitProfilUndTresor}: Scan, Meldungen und Funktionen sind angebunden (P-14). */
+    private final boolean begriffeAngebunden;
+    /** {@code true}, wenn der laufende Scan ohne eigene Begriffe gestartet wurde, obwohl sie angebunden sind. */
+    private boolean laufenderScanOhneBegriffe;
+    /** {@code true}, wenn der zuletzt uebernommene Scan ohne eigene Begriffe lief (Hinweis in der Meldung). */
+    private boolean letzterScanOhneBegriffe;
 
     private ScanZustand zustand = ScanZustand.KEIN_SCAN;
     private ScanZustand vorherigerZustand = ScanZustand.KEIN_SCAN;
@@ -129,13 +161,15 @@ public final class Sitzung {
     /** Wie der öffentliche Konstruktor, mit austauschbarer Rückübersetzung (für Tests des Fehlerzweigs). */
     Sitzung(Function<String, List<Finding>> scanner, Zwischenablage zwischenablage, Dialoge dialoge,
             BiFunction<String, PlaceholderMapping, ReidentificationResult> restore) {
-        this(scanner, zwischenablage, dialoge, restore, ProfilZustand.keinProfil(), Tresor.ohneDatei());
+        this(scanner, zwischenablage, dialoge, restore, ProfilZustand.keinProfil(), Tresor.ohneDatei(), false);
     }
 
     private Sitzung(Function<String, List<Finding>> scanner, Zwischenablage zwischenablage, Dialoge dialoge,
             BiFunction<String, PlaceholderMapping, ReidentificationResult> restore, ProfilZustand profil,
-            Tresor tresor) {
+            Tresor tresor, boolean begriffeAngebunden) {
         this.tresorbedienung = new Tresorbedienung(Objects.requireNonNull(tresor, "tresor"));
+        this.begriffe = new Begriffsbedienung(tresor);
+        this.begriffeAngebunden = begriffeAngebunden;
         this.scanner = Objects.requireNonNull(scanner, "scanner");
         this.zwischenablage = new ZwischenablageRegel(Objects.requireNonNull(zwischenablage, "zwischenablage"));
         this.dialoge = Objects.requireNonNull(dialoge, "dialoge");
@@ -159,7 +193,7 @@ public final class Sitzung {
      * @throws NullPointerException wenn ein Argument {@code null} ist
      */
     public static Sitzung mitProfil(ProfilZustand profil, Zwischenablage zwischenablage, Dialoge dialoge) {
-        return mitProfilUndTresor(profil, Tresor.ohneDatei(), zwischenablage, dialoge);
+        return bauen(profil, Tresor.ohneDatei(), zwischenablage, dialoge, false);
     }
 
     /**
@@ -172,11 +206,21 @@ public final class Sitzung {
      */
     public static Sitzung mitProfilUndTresor(ProfilZustand profil, Tresor tresor, Zwischenablage zwischenablage,
                                              Dialoge dialoge) {
+        return bauen(profil, tresor, zwischenablage, dialoge, true);
+    }
+
+    /**
+     * Baut die Sitzung; die Scanfunktion ohne eigene Begriffe ist dieselbe wie vor dem Feature. Nur der Weg
+     * {@link #mitProfilUndTresor} bindet die eigenen Begriffe an (P-14).
+     */
+    private static Sitzung bauen(ProfilZustand profil, Tresor tresor, Zwischenablage zwischenablage, Dialoge dialoge,
+                                 boolean begriffeAngebunden) {
         Objects.requireNonNull(profil, "profil");
         Function<String, List<Finding>> scanner = profil.art() == ProfilZustand.Art.GELADEN
                 ? new ProfilScanner(TextScanner.standard(), profil.erkenner())::scan
                 : TextScanner.standard()::scan;
-        return new Sitzung(scanner, zwischenablage, dialoge, new Reidentifier()::restore, profil, tresor);
+        return new Sitzung(scanner, zwischenablage, dialoge, new Reidentifier()::restore, profil, tresor,
+                begriffeAngebunden);
     }
 
     /** Meldet einen Beobachter an, der nach jeder Zustandsänderung aufgerufen wird. */
@@ -218,9 +262,32 @@ public final class Sitzung {
         zustand = ScanZustand.LAEUFT;
         generation++;
         meldung = Texte.SCAN_LAEUFT;
-        laufenderAuftrag = new ScanAuftrag(scanner, eingabe, generation);
+        laufenderAuftrag = new ScanAuftrag(scanfunktion(), eingabe, generation);
         informieren();
         return Optional.of(laufenderAuftrag);
+    }
+
+    /**
+     * Die Scanfunktion fuer den naechsten Auftrag, ohne den Tresor zu lesen: Ohne anwendbaren Erkenner ist es das
+     * beim Bau gewaehlte Funktionsobjekt {@link #scanner} (objektgleich wie vor dem Feature), sonst der Profil-Scanner
+     * mit dem Erkenner der eigenen Begriffe als letzter Stufe. Merkt sich in {@link #laufenderScanOhneBegriffe}, ob
+     * der Scan ohne Begriffe laeuft, obwohl der Tresor nicht entsperrt oder der Eintrag nicht lesbar ist (AK-4).
+     */
+    private Function<String, List<Finding>> scanfunktion() {
+        laufenderScanOhneBegriffe = false;
+        if (!begriffeAngebunden) {
+            return scanner;
+        }
+        if (begriffe.zustand() != Begriffszustand.ANGEWENDET) {
+            laufenderScanOhneBegriffe = true;
+            return scanner;
+        }
+        Optional<Recognizer> erkenner = begriffe.erkenner();
+        if (erkenner.isEmpty()) {
+            return scanner;
+        }
+        Recognizer profilStufe = profil.art() == ProfilZustand.Art.GELADEN ? profil.erkenner() : KEIN_PROFIL_ERKENNER;
+        return new ProfilScanner(TextScanner.standard(), profilStufe, erkenner.get())::scan;
     }
 
     /**
@@ -249,7 +316,7 @@ public final class Sitzung {
             alle = new boolean[neueFunde.size()];
             Arrays.fill(alle, true);
             neuesLive = berechne(auftrag.text(), neueFunde, alle);
-            neueMeldung = zaehlung(neueFunde, alle);
+            neueMeldung = zaehlung(neueFunde, alle) + hinweisOhneBegriffe(laufenderScanOhneBegriffe);
         } catch (RuntimeException e) {
             scanFehlgeschlagen(auftrag, e);
             return;
@@ -261,6 +328,7 @@ public final class Sitzung {
         live = neuesLive;
         zuordnung = neuesLive.zuordnung();
         zuordnungEingefroren = false;
+        letzterScanOhneBegriffe = laufenderScanOhneBegriffe;
         // Das Ergebnis der Rückübersetzung gehört zur alten Zuordnung und hält Originalwerte: Es wird mit ihr
         // verworfen, damit es nach einem neuen Scan nicht mehr als "Ergebnis kopieren" bedienbar ist (T-5).
         rueckuebersetzung = null;
@@ -585,6 +653,7 @@ public final class Sitzung {
             }
         }
         verwerfeAlles();
+        begriffe.verwerfen();
         tresorbedienung.sperren();
         informieren();
         return true;
@@ -610,6 +679,8 @@ public final class Sitzung {
         zuletztKopierteZuordnung = null;
         antwortLeer = true;
         rueckuebersetzung = null;
+        letzterScanOhneBegriffe = false;
+        laufenderScanOhneBegriffe = false;
         meldung = Texte.BEREIT;
     }
 
@@ -675,7 +746,26 @@ public final class Sitzung {
                 laeuft ? Texte.SCAN_LAEUFT : ohneErgebnis);
         schalte(aktiv, sperrgrund, Funktion.ZURUECKSETZEN, !laeuft, Texte.SCAN_LAEUFT);
         schalte(aktiv, sperrgrund, Funktion.BEENDEN, true, "");
+        String begriffeGrund = begriffeGrund();
+        schalte(aktiv, sperrgrund, Funktion.BEGRIFF_MERKEN, gueltig && begriffeGrund.isEmpty(),
+                !gueltig ? ohneScan : begriffeGrund);
+        schalte(aktiv, sperrgrund, Funktion.BEGRIFFE_VERWALTEN, !laeuft && begriffeGrund.isEmpty(),
+                laeuft ? Texte.SCAN_LAEUFT : begriffeGrund);
         return new Bedienzustand(aktiv, sperrgrund);
+    }
+
+    /**
+     * Der Grund, aus dem "Begriff merken" und "Eigene Begriffe verwalten" nach dem Zustand der Begriffe gesperrt sind
+     * (AK-6); leer, wenn sie bedienbar waeren. Ohne Anbindung (aeltere Fabriken) sind sie immer gesperrt.
+     */
+    private String begriffeGrund() {
+        if (!begriffeAngebunden) {
+            return begriffe.sperrgrund().orElse(Texte.BEGRIFFE_SPERRE_KEIN_TRESOR);
+        }
+        if (tresorbedienung.handlungLaeuft()) {
+            return Texte.BEGRIFFE_SPERRE_HANDLUNG;
+        }
+        return begriffe.sperrgrund().orElse("");
     }
 
     /** Statusmeldung links und Zuordnungsanzeige rechts (AK-4, AK-20, AK-40). */
@@ -739,11 +829,26 @@ public final class Sitzung {
     }
 
     /**
-     * Meldet den Beobachtern, dass sich der Zustand des Tresors geändert haben kann (Statuszeile, später
-     * {@code eigene-begriffe}). Ruft sonst nichts.
+     * Meldet den Beobachtern, dass sich der Zustand des Tresors geändert haben kann (Statuszeile), und liest vorher
+     * den Eintrag der eigenen Begriffe neu (P-4: nach Einrichten, Entsperren, Passwort ändern und Zurücksetzen); ist
+     * der Tresor nicht entsperrt, werden die Begriffe verworfen. Laeuft eine Tresor-Handlung, wird nicht gelesen.
      */
     public void tresorGeaendert() {
+        begriffeNeuLesen();
         informieren();
+    }
+
+    /**
+     * Liest die eigenen Begriffe neu, ausser waehrend einer Tresor-Handlung (der Tresor blockierte den Thread).
+     *
+     * @return {@code true}, wenn gelesen wurde; {@code false}, wenn eine Handlung laeuft (dann nicht schreiben)
+     */
+    private boolean begriffeNeuLesen() {
+        if (tresorbedienung.handlungLaeuft()) {
+            return false;
+        }
+        begriffe.neuLesen();
+        return true;
     }
 
     /**
@@ -752,6 +857,7 @@ public final class Sitzung {
      */
     public void tresorStart() {
         dialoge.tresorStart(tresorbedienung);
+        begriffeNeuLesen();
         informieren();
     }
 
@@ -766,15 +872,143 @@ public final class Sitzung {
         if (tresorbedienung.handlungen().contains(handlung)) {
             dialoge.tresorDialog(tresorbedienung, handlung);
         }
+        begriffeNeuLesen();
         informieren();
     }
 
     /**
      * Beschriftung des Fundtyps für die Fundtabelle: eingebaute Beschriftung, sonst Anzeigename des Profils, sonst
-     * der Typname (AK-51).
+     * der Typname (AK-51). Mit angebundenen eigenen Begriffen (eigene-begriffe, AK-52) gilt dazwischen: eingebaut,
+     * Admin-Profil, eigene Begriffe, feste Arten ({@link Begriffsart}), Typname.
      */
     public String typBeschriftung(Finding fund) {
-        return Beschriftungen.typ(fund, profilNamen);
+        if (!begriffeAngebunden) {
+            return Beschriftungen.typ(fund, profilNamen);
+        }
+        Map<String, String> namen = new HashMap<>(Begriffsart.festeAnzeigenamen());
+        namen.putAll(begriffe.anzeigenamen());
+        namen.putAll(profilNamen);
+        return Beschriftungen.typ(fund, namen);
+    }
+
+    // ------------------------------------------------------------------ Eigene Begriffe (eigene-begriffe T-4)
+
+    /** Der Text der Statuszeile zu den eigenen Begriffen (D-6): nie ein Begriff, eine Art oder ein Inhalt. */
+    public String begriffeanzeige() {
+        return begriffe.statustext();
+    }
+
+    /** Die Bedienung der eigenen Begriffe dieser Sitzung (für Tests und die Ansicht). */
+    public Begriffsbedienung begriffsbedienung() {
+        return begriffe;
+    }
+
+    /**
+     * "Begriff merken" (D-8, Plan 1.7): Die Markierung {@code [start, ende)} des gescannten Textes wird nach der
+     * Begriffsregel geprüft (nichts im Tresor, keine Markierung bei Ablehnung, AK-18); nach der Wahl der Art im Dialog
+     * und dem Neu-Lesen (Zustand und Doppelte prüfen, AK-12, AK-19, AK-20) wird zuerst die Stelle wie bei
+     * {@link #markierungHinzufuegen} geschützt (Schutz geht vor) und danach der Begriff in den Tresor geschrieben.
+     * Scheitert das Schreiben oder kann der Eintrag den Begriff nicht aufnehmen, bleibt die Markierung bestehen und die
+     * Meldung nennt "Nichts gemerkt" (AK-21). Die Fundliste ändert sich nur um die manuellen Funde (P-3); der Begriff
+     * gilt ab dem nächsten Scan (D-9). Ohne gültigen Scan, ohne angewendete Begriffe oder während einer
+     * Tresor-Handlung geschieht nichts (die Funktion ist gesperrt). "Abbrechen" im Dialog ändert nichts und meldet
+     * nichts (AK-14).
+     *
+     * @throws IndexOutOfBoundsException wenn die Markierung nicht im Text liegt
+     */
+    public void begriffMerken(int start, int ende) {
+        if (!bedienzustand().istAktiv(Funktion.BEGRIFF_MERKEN)) {
+            return;
+        }
+        EigeneBegriffe.Markierung markierung = EigeneBegriffe.pruefeMarkierung(text, start, ende);
+        if (markierung.ablehnung().isPresent()) {
+            meldung = Texte.begriffAblehnung(markierung.ablehnung().get());
+            informieren();
+            return;
+        }
+        String gescannt = text;
+        String wort = gescannt.substring(markierung.start(), markierung.ende());
+        Optional<EigeneBegriffe.Ablehnung> doppelt = begriffe.pruefeNeu(wort);
+        if (doppelt.isPresent()) {
+            meldung = Texte.begriffAblehnung(doppelt.get());
+            informieren();
+            return;
+        }
+        List<Begriffsart> arten = Begriffsart.zurWahl(profil);
+        Optional<Begriffsart> art = dialoge.begriffMerken(wort, arten);
+        // "gescannt != text" ist absichtlich ein Referenzvergleich: nur ein neuer Scan ersetzt das Feld "text"
+        if (art.isEmpty() || !arten.contains(art.get()) || zustand != ScanZustand.GUELTIG || gescannt != text) {
+            return;
+        }
+        if (!begriffeNeuLesen()) {
+            // ohne frisches Lesen wird nie mit altem Stand geschrieben
+            meldung = Texte.BEGRIFFE_SPERRE_HANDLUNG + Texte.NICHTS_GEMERKT;
+            informieren();
+            return;
+        }
+        if (begriffe.zustand() != Begriffszustand.ANGEWENDET) {
+            begriffeNichtAngewendetMelden(Texte.NICHTS_GEMERKT);
+            return;
+        }
+        doppelt = begriffe.pruefeNeu(wort);
+        if (doppelt.isPresent()) {
+            meldung = Texte.begriffAblehnung(doppelt.get());
+            informieren();
+            return;
+        }
+        markierungHinzufuegen(markierung.start(), markierung.ende());
+        String markierungsmeldung = meldung;
+        Tresorbedienung.Antwort antwort = begriffe.merken(wort, art.get());
+        if (antwort.erfolg()) {
+            meldung = markierungsmeldung + " " + Texte.BEGRIFF_GEMERKT;
+            informieren();
+            return;
+        }
+        meldung = antwort.meldung();
+        boolean fehlerdialog = begriffe.letztesErgebnis().filter(e -> e != TresorErgebnis.GESPERRT).isPresent();
+        informieren();
+        if (fehlerdialog) {
+            dialoge.fehler(antwort.meldung());
+        }
+    }
+
+    /**
+     * "Eigene Begriffe verwalten" (D-10, Plan 1.8): liest den Eintrag neu und öffnet den Dialog mit der
+     * {@link Begriffsliste}; Öffnen und Schließen schreiben nichts (AK-42). Sind die Begriffe nicht angewendet, nennt
+     * die Meldung den Grund und der Dialog öffnet nicht (AK-6). Jedes Ergebnis eines Entfernens erscheint als Meldung
+     * in der Statusleiste.
+     */
+    public void begriffeVerwalten() {
+        if (!bedienzustand().istAktiv(Funktion.BEGRIFFE_VERWALTEN)) {
+            return;
+        }
+        begriffeNeuLesen();
+        if (begriffe.zustand() != Begriffszustand.ANGEWENDET) {
+            begriffeNichtAngewendetMelden("");
+            return;
+        }
+        informieren();
+        dialoge.begriffeVerwalten(new Begriffsliste(begriffe, dialoge, this::begriffeNeuLesen, this::begriffeMeldung));
+        informieren();
+    }
+
+    /**
+     * Meldet nach dem Neu-Lesen, dass die Begriffe nicht angewendet werden: hat der Tresor "veraendert" gemeldet, mit
+     * dem Tresortext unveraendert (und einem Fehlerdialog, AK-12), sonst mit dem Sperrgrund des Zustands. Der
+     * {@code zusatz} sagt, was nicht geschah.
+     */
+    private void begriffeNichtAngewendetMelden(String zusatz) {
+        Optional<Tresorbedienung.Antwort> veraendert = begriffe.leseVeraendert(zusatz);
+        meldung = veraendert.map(Tresorbedienung.Antwort::meldung).orElse(begriffe.sperrgrund().orElse("") + zusatz);
+        informieren();
+        if (veraendert.isPresent()) {
+            dialoge.fehler(meldung);
+        }
+    }
+
+    private void begriffeMeldung(String neueMeldung) {
+        meldung = neueMeldung;
+        informieren();
     }
 
     /** Nur Zustand und Zahlen, nie Text. */
@@ -818,9 +1052,15 @@ public final class Sitzung {
         laufenderAuftrag = null;
         meldung = switch (zustand) {
             case VERALTET -> Texte.NEUER_SCAN_NOETIG;
-            case GUELTIG -> zaehlung(funde, angewaehlt) + auswahlHinweis(live);
+            case GUELTIG -> zaehlung(funde, angewaehlt) + auswahlHinweis(live)
+                    + hinweisOhneBegriffe(letzterScanOhneBegriffe);
             case KEIN_SCAN, LAEUFT -> Texte.BEREIT;
         };
+    }
+
+    /** Der Anhang " Scan ohne eigene Begriffe." (AK-4); leer, wenn der Scan mit Begriffen lief oder ohne Anbindung. */
+    private static String hinweisOhneBegriffe(boolean ohneBegriffe) {
+        return ohneBegriffe ? " " + Texte.SCAN_OHNE_BEGRIFFE : "";
     }
 
     private void verwerfeFunde() {

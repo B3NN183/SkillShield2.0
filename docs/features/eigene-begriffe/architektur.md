@@ -1069,3 +1069,29 @@ Durchlauf 1: security PASS (drei Hinweise „niedrig“), reviewer FAIL (fünf k
 4. **Anzeigename:** `mitBegriff` prüft den Anzeigenamen nach derselben Regel wie beim Lesen (security, niedrig).
 5. **Für T-4 vorgemerkt:** der leere Profil-Erkenner für den Weg ohne Profil steht im Produkt an genau einer Stelle;
    `Lesung.ueberschreiben()` und das Leeren der Kopie aus `inhalt()` beim Aufrufer.
+
+## Nachtrag der Hauptsitzung zu T-4 (05.12.2026) – gilt vorrangig
+
+Durchlauf 1: security PASS (zwei Hinweise „niedrig“), reviewer FAIL (drei Mängel). Festlegungen für Durchlauf 2:
+
+1. **Umstellung `LogikArchitekturTest` (ergänzt Kap. 8.1).** `de.skillshield.vault.Lesung` wird in die Liste der
+   erlaubten Tresor-Typen aufgenommen (Zahl 5 → 6, aus der Verbotsliste gestrichen), mit Kommentar im Format aus 6.3.
+   Grund: Der Plan sieht `Lesung` in `ui.logik` ausdrücklich vor (Kap. 1.1, Kap. 3, Nachträge); die Erlaubnisliste
+   war veraltet. Die Umgehung über `var` und `Object` entfällt: normaler Import, `Nachweis` mit Typ `Lesung`.
+   Kein weiterer Tresor-Typ wird erlaubt.
+2. **Umstellung `SitzungLebenszyklusTest` (ergänzt Kap. 8.1).** Die neue Ausnahme `begriffe` in `AUSNAHMEN` ist
+   angenommen (wie `tresorbedienung`); das Verwerfen beim Beenden belegt `bekannteGrenze_g12…`. Der Kommentar bekommt
+   das Format aus 6.3.
+3. **Zusätzliche Lesezeitpunkte angenommen:** beim Anlegen der `Begriffsbedienung` bei schon entsperrtem Tresor, in
+   `Sitzung.tresorStart()` und `tresorHandlungAnfordern()`; je ein Test. Entsperrter Tresor ohne gelesenen Stand gilt
+   als „Begriffe nicht lesbar“.
+4. **Meldung bei `IllegalArgumentException` aus `mitBegriff` (security, niedrig):** neutraler fester Text statt
+   „zu groß“, weil dieselbe Ausnahme auch bei ungültigem Typ oder Anzeigenamen kommt.
+5. **Kein Schreiben mit altem Stand (security, niedrig):** Wurde das Neu-Lesen vor Merken oder Entfernen übersprungen
+   (laufende Tresor-Handlung), wird nicht geschrieben; fester Sperrgrund plus „Nichts gemerkt.“ / „Nichts entfernt.“.
+
+Durchlauf 2: reviewer PASS, security PASS (höchste Schwere „niedrig“), qa PASS. Offen ohne Auftrag (security,
+niedrig): Im Fall von Punkt 5 wird beim Merken auch die Stelle nicht markiert; der Nutzer erhält die feste Meldung.
+Praktisch kaum erreichbar (modaler Dialog). Anmerkungen des reviewers ohne Auftrag: doppelte Fehlerdialog-Logik in
+`Begriffsliste` und `Sitzung`, doppelte Hilfsmethode `feld` in zwei Testklassen, `handlungEndet()` nicht in `finally`.
+**Für T-5 vorgemerkt:** `HauptPanel` ruft nach jeder Tresor-Handlung `sitzung.tresorGeaendert()` auf.

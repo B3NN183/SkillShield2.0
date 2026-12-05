@@ -28,10 +28,14 @@ class LogikArchitekturTest {
      * Umgestellt durch tresor-grundlage T-6: Importe nur aus dem Kern → Importe aus dem Kern und genau diese fuenf
      * Typen des Tresors (Plan 2.1: {@code Tresorbedienung}, {@code Sitzung} und {@code Dialoge} liegen in der
      * Fachlogik und kennen den Tresor). Kein Stern-Import, kein weiterer Typ, kein anderes Modul ({@code io}).
+     *
+     * <p>Umgestellt durch eigene-begriffe T-4: fuenf erlaubte Tresor-Typen → sechs (zusaetzlich
+     * {@code de.skillshield.vault.Lesung}; der Plan sieht sie in {@code ui.logik} vor, Nachtrag zu T-4, Punkt 1).
      */
     static final List<String> ERLAUBTE_TRESOR_TYPEN = List.of("de.skillshield.vault.Tresor",
             "de.skillshield.vault.TresorZustand", "de.skillshield.vault.TresorHandlung",
-            "de.skillshield.vault.TresorErgebnis", "de.skillshield.vault.Passwortregel");
+            "de.skillshield.vault.TresorErgebnis", "de.skillshield.vault.Passwortregel",
+            "de.skillshield.vault.Lesung");
 
     static List<String> verstoesse(String datei, String quelltext) {
         List<String> liste = new ArrayList<>();
@@ -85,12 +89,12 @@ class LogikArchitekturTest {
     }
 
     @Test
-    void selbsttest_vomTresorSindNurDieFuenfBenanntenTypenErlaubt() {
+    void selbsttest_vomTresorSindNurDieSechsBenanntenTypenErlaubt() {
         for (String typ : ERLAUBTE_TRESOR_TYPEN) {
             assertTrue(verstoesse("A.java", "import " + typ + ";\nclass A { }").isEmpty(), typ);
         }
-        assertEquals(5, ERLAUBTE_TRESOR_TYPEN.size());
-        for (String verboten : List.of("de.skillshield.vault.*", "de.skillshield.vault.Lesung",
+        assertEquals(6, ERLAUBTE_TRESOR_TYPEN.size());
+        for (String verboten : List.of("de.skillshield.vault.*",
                 "de.skillshield.vault.Namensliste", "de.skillshield.vault.TresorFormat",
                 "de.skillshield.vault.Tresor.Leser", "de.skillshield.vault.TresorX", "de.skillshield.vault.crypto.X",
                 "de.skillshield.io.TresorAblage")) {

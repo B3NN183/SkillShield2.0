@@ -477,6 +477,82 @@ class KlartextFreiheitOberflaecheTest {
         assertEquals("", konsole, "die Standardstroeme bleiben leer");
     }
 
+    // ---- eigene-begriffe T-4 (AK-8 ui, AK-48 ui): kein Begriff, keine Marke, keine Art in Meldungen und toString
+
+    @Test
+    void keineMarkeKeinBegriffInMeldungenSperrgruendenFehlerdialogenToStringUndKonsole_eigeneBegriffe() {
+        String begriffMarke = de.skillshield.core.profil.EigeneBegriffeTestdaten.MARKE;
+        byte[] inhalt = de.skillshield.core.profil.EigeneBegriffe.leer().mitBegriff(begriffMarke, "PROGRAMM",
+                "Programm").inhalt();
+        StringBuilder alles = new StringBuilder();
+        String konsole = ausgabeVon(() -> {
+            de.skillshield.vault.TresorTestdaten.SpeicherAblage ablage = BegriffeTestAufbau.ablageMit(inhalt);
+            for (de.skillshield.vault.Tresor tresor : List.of(BegriffeTestAufbau.entsperrt(ablage),
+                    de.skillshield.ui.TresorTestAufbau.gesperrt(), de.skillshield.ui.TresorTestAufbau.keinTresor(),
+                    de.skillshield.ui.TresorTestAufbau.nichtLesbar(),
+                    de.skillshield.ui.TresorTestAufbau.ohneTresorFortgefahren())) {
+                Sitzung s = BegriffeTestAufbau.sitzung(tresor, dialoge);
+                String text = "Der Dienst " + begriffMarke + " startet nicht";
+                scannen(s, text);
+                int[] stelle = BegriffeTestAufbau.stelle(text, begriffMarke);
+                s.begriffMerken(stelle[0], stelle[1]);
+                s.begriffeVerwalten();
+                sammeln(s);
+                alles.append(s.begriffeanzeige()).append(s.begriffsbedienung()).append(s.statusleiste())
+                        .append(s.bedienzustand().sperrgrund().values());
+                for (Funktion f : Funktion.values()) {
+                    alles.append(s.bedienzustand().sperrgrund().get(f));
+                }
+            }
+            for (de.skillshield.core.profil.EigeneBegriffe.Ablehnung a
+                    : de.skillshield.core.profil.EigeneBegriffe.Ablehnung.values()) {
+                alles.append(Texte.begriffAblehnung(a));
+            }
+            alles.append(Begriffsart.zurWahl(de.skillshield.core.profil.ProfilZustand.keinProfil()));
+            // Speicherfehler, Merken und Entfernen mit einem Dialog, der antwortet
+            BegriffeTestAufbau.BegriffeDialoge d2 = new BegriffeTestAufbau.BegriffeDialoge();
+            de.skillshield.vault.TresorTestdaten.SpeicherAblage ablage2 = BegriffeTestAufbau.ablageMit(null);
+            Sitzung s2 = BegriffeTestAufbau.sitzung(BegriffeTestAufbau.entsperrt(ablage2), d2);
+            String text2 = "Das Vorhaben " + begriffMarke + " startet";
+            scannen(s2, text2);
+            int[] stelle2 = BegriffeTestAufbau.stelle(text2, begriffMarke);
+            ablage2.schreibfehlerSetzen(true);
+            s2.begriffMerken(stelle2[0], stelle2[1]);
+            alles.append(s2.statusleiste());
+            ablage2.schreibfehlerSetzen(false);
+            s2.begriffMerken(stelle2[0], stelle2[1]);
+            alles.append(s2.statusleiste());
+            d2.entfernenBestaetigt = true;
+            d2.beiVerwalten = liste -> alles.append(liste).append(liste.entfernen(0)).append(liste.leertext());
+            s2.begriffeVerwalten();
+            alles.append(s2.statusleiste()).append(d2.fehler).append(s2).append(s2.begriffsbedienung());
+        });
+        String gesehenGesamt = alles + gesehen.toString();
+        assertFalse(gesehenGesamt.isBlank());
+        for (String geheim : List.of(begriffMarke, "ArvisPro", "SRV-APP07")) {
+            assertFalse(gesehenGesamt.contains(geheim), "Begriff oder Marke in Meldungen oder toString: " + geheim);
+            assertFalse(konsole.contains(geheim), "Begriff oder Marke auf der Konsole: " + geheim);
+        }
+        assertEquals("", konsole, "die Standardstroeme bleiben leer");
+    }
+
+    @Test
+    void dieFestenTexteDerEigenenBegriffeEnthaltenKeinenBegriffUndKeineArt() {
+        List<String> texte = List.of(Texte.BEGRIFFE_NICHT_ANGEWENDET, Texte.BEGRIFFE_GRUND_KEIN_TRESOR,
+                Texte.BEGRIFFE_GRUND_GESPERRT, Texte.BEGRIFFE_GRUND_OHNE_TRESOR, Texte.BEGRIFFE_GRUND_TRESORDATEI,
+                Texte.BEGRIFFE_GRUND_NICHT_LESBAR, Texte.SCAN_OHNE_BEGRIFFE, Texte.BEGRIFFE_SPERRE_KEIN_TRESOR,
+                Texte.BEGRIFFE_SPERRE_GESPERRT, Texte.BEGRIFFE_SPERRE_OHNE_TRESOR, Texte.BEGRIFFE_SPERRE_TRESORDATEI,
+                Texte.BEGRIFFE_SPERRE_NICHT_LESBAR, Texte.BEGRIFFE_SPERRE_HANDLUNG, Texte.BEGRIFF_ABGELEHNT,
+                Texte.NICHTS_GEMERKT, Texte.NICHTS_ENTFERNT, Texte.BEGRIFF_NICHT_AUFGENOMMEN, Texte.BEGRIFF_GEMERKT,
+                Texte.BEGRIFF_ENTFERNT, Texte.BEGRIFF_SCHON_ENTFERNT, Texte.KEINE_EIGENEN_BEGRIFFE,
+                Texte.begriffeAngewendet(3));
+        for (String text : texte) {
+            assertFalse(text.contains(de.skillshield.core.profil.EigeneBegriffeTestdaten.MARKE), text);
+            assertFalse(text.contains("Programm") || text.contains("PROGRAMM") || text.contains("ArvisPro"), text);
+            assertFalse(text.contains("\\") || text.contains(":/"), "kein Pfad: " + text);
+        }
+    }
+
     @Test
     void dieFestenTresortexteEnthaltenKeinGeheimnis() {
         List<String> texte = List.of(Texte.TRESOR_KEIN, Texte.TRESOR_GESPERRT, Texte.TRESOR_ENTSPERRT,

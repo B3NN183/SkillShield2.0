@@ -1,6 +1,8 @@
 package de.skillshield.ui.logik;
 
 import de.skillshield.vault.TresorHandlung;
+import java.util.List;
+import java.util.Optional;
 
 /** Dialoge der Oberfläche; im Test durch eine Attrappe ersetzbar. */
 public interface Dialoge {
@@ -52,6 +54,36 @@ public interface Dialoge {
      *         ergeben {@code false}. Vorgabe: {@code false}.
      */
     default boolean tresorZuruecksetzenBestaetigt() {
+        return false;
+    }
+
+    /**
+     * Dialog "Begriff merken" (eigene-begriffe D-8, Plan 1.9): zeigt den Begriff als reinen Text, den Hinweis, dass er
+     * ab dem naechsten Scan in jedem Text ersetzt wird, und die Arten ohne Vorauswahl; "Merken" erst nach der Wahl.
+     *
+     * @param begriff das markierte Wort (nur fuer die Anzeige im Dialog)
+     * @param arten   die Arten zur Wahl in fester Reihenfolge
+     * @return die gewaehlte Art; leer bei "Abbrechen", Esc und Schliessen (dann geschieht nichts). Vorgabe: leer
+     *         (bestehende Attrappen brauchen keine Aenderung).
+     */
+    default Optional<Begriffsart> begriffMerken(String begriff, List<Begriffsart> arten) {
+        return Optional.empty();
+    }
+
+    /**
+     * Dialog "Eigene Begriffe verwalten" (D-10, Plan 1.9): zeigt die Begriffe mit ihrer Art als reinen Text und
+     * erlaubt, einzelne zu entfernen ({@link Begriffsliste#entfernen}). Vorgabe: nichts.
+     */
+    default void begriffeVerwalten(Begriffsliste liste) {
+    }
+
+    /**
+     * Bestaetigungsfrage vor dem Entfernen eines Begriffs, mit der Vorgabe "Abbrechen"; Esc und Schliessen gelten als
+     * "Abbrechen". Die Frage nennt den Begriff nicht.
+     *
+     * @return {@code true} nur bei der ausdruecklichen Bestaetigung. Vorgabe: {@code false}.
+     */
+    default boolean begriffEntfernenBestaetigt() {
         return false;
     }
 

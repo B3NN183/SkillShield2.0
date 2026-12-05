@@ -86,7 +86,11 @@ class SitzungLebenszyklusTest {
             Map.entry("meldung", "ohne Klartext, Wert je nach Zwischenablage; eigens geprueft"),
             // Umgestellt durch tresor-grundlage T-6: neue Ausnahme (Plan 8.2). Die Bedienung haelt den Tresor als
             // Konstruktorargument, keinen Klartext der Sitzung; das Sperren beim Beenden prueft SitzungTresorTest.
-            Map.entry("tresorbedienung", "Konstruktorargument (Tresor), kein Klartext der Sitzung; eigens geprueft"));
+            Map.entry("tresorbedienung", "Konstruktorargument (Tresor), kein Klartext der Sitzung; eigens geprueft"),
+            // Umgestellt durch eigene-begriffe T-4: keine Ausnahme fuer "begriffe" → Ausnahme "begriffe" (Nachtrag
+            // zu T-4, Punkt 2). Die Bedienung haelt den Tresor und die Begriffe; dass Beenden sie verwirft,
+            // prueft SitzungBegriffeTest (bekannteGrenze_g12) mit haeltBegriffe().
+            Map.entry("begriffe", "Bedienung der eigenen Begriffe (haelt den Tresor); Verwerfen eigens geprueft"));
 
     private static Object normalisiert(Object wert) {
         return wert instanceof boolean[] bits ? Arrays.toString(bits) : wert;

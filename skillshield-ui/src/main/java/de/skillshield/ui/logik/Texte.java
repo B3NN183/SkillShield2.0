@@ -1,5 +1,6 @@
 package de.skillshield.ui.logik;
 
+import de.skillshield.core.profil.EigeneBegriffe;
 import de.skillshield.core.profil.ProfilFehler;
 import java.util.List;
 import java.util.Locale;
@@ -279,6 +280,83 @@ public final class Texte {
     /** Frage vor dem Zurücksetzen (D-12, AK-11, AK-36). */
     public static final String TRESOR_ZURUECKSETZEN_FRAGE = "Tresor zurücksetzen? Der gesamte bisherige Inhalt des "
             + "Tresors geht unwiederbringlich verloren. Es gibt keine Wiederherstellung.";
+
+    // ---- Eigene Begriffe (eigene-begriffe T-4, Plan 1.6 bis 1.9); feste Texte, nie Begriff, Art oder Inhalt
+
+    /** Statuszeile bei "angewendet", mit der Zahl der Begriffe (D-6). */
+    public static String begriffeAngewendet(int anzahl) {
+        return "Eigene Begriffe: " + anzahl;
+    }
+
+    /** Statuszeile bei "nicht angewendet" (D-6, AK-4): fester Anfang, dann der Grund. */
+    public static final String BEGRIFFE_NICHT_ANGEWENDET = "Eigene Begriffe werden nicht angewendet: ";
+    /** Grund: es gibt keine Tresordatei. */
+    public static final String BEGRIFFE_GRUND_KEIN_TRESOR = "Tresor nicht eingerichtet";
+    /** Grund: der Tresor ist gesperrt. */
+    public static final String BEGRIFFE_GRUND_GESPERRT = "Tresor gesperrt";
+    /** Grund: der Anwender hat ohne Tresor fortgefahren. */
+    public static final String BEGRIFFE_GRUND_OHNE_TRESOR = "ohne Tresor fortgefahren";
+    /** Grund: die Tresordatei ist nicht lesbar. */
+    public static final String BEGRIFFE_GRUND_TRESORDATEI = "Tresordatei nicht lesbar";
+    /** Grund: der Eintrag der Begriffe besteht die Prüfung nicht. */
+    public static final String BEGRIFFE_GRUND_NICHT_LESBAR = "Begriffe nicht lesbar";
+    /** Anhang an die Meldung nach einem Scan ohne eigene Begriffe (AK-4, S-4). */
+    public static final String SCAN_OHNE_BEGRIFFE = "Scan ohne eigene Begriffe.";
+
+    /** Sperrgrund: kein Tresor eingerichtet (AK-6). */
+    public static final String BEGRIFFE_SPERRE_KEIN_TRESOR =
+            "Eigene Begriffe brauchen einen Tresor: „Tresor …“ (Alt+O), Tresor einrichten.";
+    /** Sperrgrund: Tresor gesperrt (AK-6). */
+    public static final String BEGRIFFE_SPERRE_GESPERRT =
+            "Eigene Begriffe brauchen einen Tresor: „Tresor …“ (Alt+O), Tresor entsperren.";
+    /** Sperrgrund: ohne Tresor fortgefahren (AK-6). */
+    public static final String BEGRIFFE_SPERRE_OHNE_TRESOR =
+            "Eigene Begriffe brauchen einen Tresor: „Tresor …“ (Alt+O), Tresor einrichten oder entsperren.";
+    /** Sperrgrund: Tresordatei nicht lesbar (AK-6). */
+    public static final String BEGRIFFE_SPERRE_TRESORDATEI = "Tresordatei nicht lesbar: „Tresor …“ (Alt+O).";
+    /** Sperrgrund: Eintrag der Begriffe nicht lesbar (AK-5, AK-6). */
+    public static final String BEGRIFFE_SPERRE_NICHT_LESBAR =
+            "Eigene Begriffe nicht lesbar; sie werden nicht verändert.";
+    /** Sperrgrund: eine Tresor-Handlung läuft gerade. */
+    public static final String BEGRIFFE_SPERRE_HANDLUNG = "Eine Tresor-Handlung läuft.";
+
+    /** Anfang der Meldung bei einer abgelehnten Markierung (AK-18); dahinter der feste Grund. */
+    public static final String BEGRIFF_ABGELEHNT = "Kein Begriff gemerkt: ";
+    /** Zusatz hinter einer Meldung, wenn nichts gemerkt wurde. */
+    public static final String NICHTS_GEMERKT = " Nichts gemerkt.";
+    /** Zusatz hinter einer Meldung, wenn nichts entfernt wurde. */
+    public static final String NICHTS_ENTFERNT = " Nichts entfernt.";
+    /**
+     * Meldung, wenn {@code mitBegriff} den Begriff nicht aufnimmt (Nachtrag zu T-3, Punkt 2; zu groß, ungültiger Typ
+     * oder Anzeigename): neutral, ohne Ursache.
+     */
+    public static final String BEGRIFF_NICHT_AUFGENOMMEN =
+            "Kein Begriff gemerkt: Der Begriff konnte nicht aufgenommen werden.";
+    /** Anhang an die Meldung der Markierung nach dem Merken (D-9, P-12). */
+    public static final String BEGRIFF_GEMERKT = "Begriff gemerkt; er gilt ab dem nächsten Scan.";
+    /** Meldung nach dem Entfernen (D-10). */
+    public static final String BEGRIFF_ENTFERNT = "Begriff entfernt; der Schutz endet ab dem nächsten Scan.";
+    /** Meldung, wenn der Begriff inzwischen schon entfernt war (AK-41). */
+    public static final String BEGRIFF_SCHON_ENTFERNT = "Der Begriff war bereits entfernt.";
+    /** Text der Liste ohne Begriffe (AK-39). */
+    public static final String KEINE_EIGENEN_BEGRIFFE = "Keine eigenen Begriffe gemerkt";
+
+    /** Der feste Grund einer Ablehnung beim Merken (AK-18, AK-19, AK-20); nennt nie den Begriff. */
+    public static String begriffAblehnung(EigeneBegriffe.Ablehnung ablehnung) {
+        String grund = switch (ablehnung) {
+            case LEER -> MARKIERUNG_FEHLT;
+            case MEHRERE_WOERTER -> "Es ist nur ein einzelnes Wort möglich.";
+            case UNZULAESSIGES_ZEICHEN -> "Das Wort enthält ein Zeichen, das nicht zu einem Wort gehört.";
+            case ZU_KURZ -> "Das Wort ist zu kurz (mindestens " + EigeneBegriffe.MIN_ZEICHEN + " Zeichen).";
+            case ZU_LANG -> "Das Wort ist zu lang (höchstens " + EigeneBegriffe.MAX_ZEICHEN + " Zeichen).";
+            case KEIN_BUCHSTABE -> "Das Wort braucht mindestens einen Buchstaben.";
+            case BINDESTRICH_AM_RAND -> "Das Wort darf nicht mit einem Bindestrich beginnen oder enden.";
+            case WORTTEIL -> "Es muss ein ganzes Wort markiert sein, kein Wortteil.";
+            case BEREITS_GEMERKT -> "Das Wort ist schon gemerkt.";
+            case GRENZE_ERREICHT -> "Es sind schon " + EigeneBegriffe.MAX_BEGRIFFE + " Begriffe gemerkt.";
+        };
+        return ablehnung == EigeneBegriffe.Ablehnung.LEER ? grund : BEGRIFF_ABGELEHNT + grund;
+    }
 
     /** Höchstzahl der angezeigten Zeilen der Liste "Nicht zurückübersetzt"; der Rest wird nur gezählt. */
     public static final int MAX_LISTENZEILEN = 500;
