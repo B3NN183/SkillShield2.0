@@ -767,6 +767,33 @@ class SitzungBegriffeTest {
     }
 
     @Test
+    void ak19_zweitesProgrammMerktDasWortWaehrendDesDialogs_stelleBleibtMarkiert_ablehnungGemeldet_nichtsGeschrieben() {
+        SpeicherAblage ablage = ablageMit(EigeneBegriffeTestdaten.e1());
+        Sitzung s = sitzung(entsperrt(ablage), dialoge);
+        scannen(s, NEUER_SATZ);
+        List<Finding> vorher = funde(s);
+        byte[][] nachZweitem = new byte[1][];
+        int[] schreibungenNachZweitem = new int[1];
+        dialoge.beiMerken = () -> {
+            byte[] drei = EigeneBegriffe.lesen(EigeneBegriffeTestdaten.e1()).orElseThrow()
+                    .mitBegriff(NEUES, "PROJEKT", "Projekt").inhalt();
+            assertEquals(TresorErgebnis.OK, entsperrt(ablage).eintragSchreiben(NAME, drei));
+            nachZweitem[0] = datei(ablage);
+            schreibungenNachZweitem[0] = ablage.schreibungen();
+        };
+        int[] stelle = stelle(NEUER_SATZ, NEUES);
+
+        s.begriffMerken(stelle[0], stelle[1]);
+
+        assertEquals(Texte.begriffAblehnung(EigeneBegriffe.Ablehnung.BEREITS_GEMERKT), s.statusleiste().meldung());
+        assertEquals(vorher.size() + 2, funde(s).size(), "die Stelle bleibt markiert (beide Vorkommen)");
+        assertEquals(1, funde(s).stream().filter(f -> f.type().name().equals("TEXT")
+                && f.start() == stelle[0] && f.end() == stelle[1]).count(), "genau ein manueller Fund an der Stelle");
+        assertEquals(schreibungenNachZweitem[0], ablage.schreibungen(), "diese Sitzung schrieb nichts");
+        assertTrue(gleich(nachZweitem[0], datei(ablage)), "Tresordatei byte-gleich nach dem zweiten Programm");
+    }
+
+    @Test
     void ak12_zweitesProgrammHatDasPasswortGeaendert_nichtsGeschrieben_gesperrt_tresortextUnveraendert() {
         SpeicherAblage ablage = ablageMit(EigeneBegriffeTestdaten.e1());
         Sitzung s = sitzung(entsperrt(ablage), dialoge);
@@ -787,7 +814,9 @@ class SitzungBegriffeTest {
         assertTrue(gleich(dateiNachDemZweitenProgramm[0], datei(ablage)), "nichts geschrieben");
         assertEquals(TresorZustand.GESPERRT, s.tresorbedienung().tresor().zustand());
         assertEquals("Eigene Begriffe werden nicht angewendet: Tresor gesperrt", s.begriffeanzeige());
-        assertTrue(gleicheFunde(vorher, funde(s)), "keine Markierung");
+        assertEquals(vorher.size() + 2, funde(s).size(), "die Markierung bleibt (beide Vorkommen, Schutz geht vor)");
+        assertEquals(1, funde(s).stream().filter(f -> f.type().name().equals("TEXT")
+                && f.start() == stelle[0] && f.end() == stelle[1]).count(), "genau ein manueller Fund");
         assertFalse(s.begriffsbedienung().haeltBegriffe(), "Begriffe und Erkenner verworfen");
     }
 
@@ -837,6 +866,8 @@ class SitzungBegriffeTest {
         int[] stelle = stelle(NEUER_SATZ, NEUES);
         s.begriffMerken(stelle[0], stelle[1]);
         assertEquals(Texte.TRESOR_NICHT_LESBAR + Texte.NICHTS_GEMERKT, s.statusleiste().meldung());
+        assertEquals(1, funde(s).stream().filter(f -> f.type().name().equals("TEXT")
+                && f.start() == stelle[0] && f.end() == stelle[1]).count(), "genau ein manueller Fund an der Stelle");
         nachVeraendertPruefen(s, "Eigene Begriffe werden nicht angewendet: Tresordatei nicht lesbar", "NICHT_LESBAR");
     }
 
@@ -974,7 +1005,9 @@ class SitzungBegriffeTest {
 
         assertEquals(Texte.BEGRIFFE_SPERRE_HANDLUNG + Texte.NICHTS_GEMERKT, s.statusleiste().meldung());
         assertEquals(schreibungen, ablage.schreibungen(), "nicht geschrieben");
-        assertEquals(zeilen, s.zeilen().size(), "keine Markierung");
+        assertEquals(zeilen + 2, s.zeilen().size(), "die Markierung bleibt (beide Vorkommen, Schutz geht vor)");
+        assertEquals(1, funde(s).stream().filter(f -> f.type().name().equals("TEXT")
+                && f.start() == stelle[0] && f.end() == stelle[1]).count(), "genau ein manueller Fund");
         assertEquals(0, s.begriffsbedienung().anzahl());
         s.tresorbedienung().handlungEndet();
     }

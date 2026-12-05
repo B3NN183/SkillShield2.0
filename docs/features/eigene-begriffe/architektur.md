@@ -1115,3 +1115,37 @@ Testnamen versprechen mehr als sie prüfen.
 über der Liste, sichtbare Breite der zweizeiligen Statuszeile, Fokusrahmen, Unterstreichung der Kürzel.
 **Für die Anleitung (T-6):** Alt+B (Begriff merken), Alt+G (Eigene Begriffe), Anzeige „Eigene Begriffe: n“ bzw.
 „… nicht angewendet: Grund“ in der zweiten Statuszeile, „Entfernen …“ mit Rückfrage (Vorgabe „Abbrechen“).
+
+## Nachtrag der Hauptsitzung zu T-6 (05.12.2026) – gilt vorrangig
+
+Der engineer hat in Durchlauf 1 gemessen: Wird beim Merken schon beim Neu-Lesen vor dem Schreiben festgestellt, dass
+nicht gespeichert werden kann (Tresordatei verändert oder gelöscht, laufende Tresor-Handlung), markiert das Produkt
+die Stelle nicht. AK-21 und D-8 verlangen, dass die Markierung bestehen bleibt. Festlegung (**Schutz geht vor**,
+ändert Kap. 1.7 Reihenfolge und Nachtrag zu T-4 Punkt 5 für das Merken):
+
+1. Hat der Nutzer im Dialog eine Art bestätigt und ist die Markierung gültig (Text unverändert seit dem Scan), wird
+   die Stelle im aktuellen Ergebnis **immer** geschützt (manueller Fund wie bisher), auch wenn danach nichts
+   gespeichert wird: Tresor verändert/gesperrt/nicht lesbar beim Neu-Lesen, laufende Tresor-Handlung,
+   `NICHT_GESPEICHERT`, Grenze, Begriff nicht aufgenommen. Nicht markiert wird nur, wenn der Nutzer abbricht oder
+   die Markierung selbst abgelehnt wird (AK-18) oder der Begriff schon gemerkt ist (AK-19, unverändert).
+2. Meldungen und Fehlerdialoge bleiben wie bisher (feste Texte, „Nichts gemerkt.“). Geschrieben wird in diesen
+   Fällen weiterhin nichts.
+3. Die Tests aus T-4 und T-6, die „keine Markierung“ festhalten (`ak12_zweitesProgrammHatDasPasswortGeaendert_…`,
+   `beginntEineTresorHandlungVorDemSchreiben_…`, die AK-21-Dateifälle), werden auf „Markierung bleibt“ umgestellt;
+   die Anleitung wird angepasst (kein „markieren Sie von Hand“).
+4. Damit ist der security-Hinweis „niedrig“ aus T-4, Durchlauf 2, erledigt.
+5. **Klarstellung zu AK-19 (nach Durchlauf 2):** „Bereits gemerkt“ ohne Markierung gilt für die Prüfung **vor** dem
+   Dialog. Stellt erst das Neu-Lesen nach dem Dialog fest, dass ein zweites Programm das Wort inzwischen gemerkt
+   hat, bleibt die Stelle markiert und die Ablehnung wird gemeldet (Schutz geht vor); eigener Test, Satz im Javadoc.
+
+Durchlauf 2: security PASS (ein Hinweis „niedrig“), reviewer FAIL (drei Mängel: Test für Punkt 5, Markierung im
+Folgezustand „Tresordatei nicht lesbar“ nicht geprüft, Widerspruch in der Anleitung). Durchlauf 3 behebt diese und
+den security-Hinweis (Klartextsuche in der Tresordatei auch in UTF-16 und mit allen Arten und Anzeigenamen).
+
+Durchlauf 3 (letzter): security PASS (keine Funde), **reviewer FAIL** mit einem Mangel: Javadoc-Zeile in
+`Sitzung.java` Z. 915 über 120 Zeichen (etwa 160). Die drei früheren Mängel und der security-Hinweis sind behoben.
+**Entscheidung des Nutzers (05.12.2026): „So abnehmen, als Grenze“.** Die zu lange Zeile bleibt als bekannter
+offener Punkt; das Ergebnis des reviewers bleibt FAIL und wird nicht umgedeutet. qa nimmt auf dieser Grundlage ab.
+Anmerkungen des reviewers ohne Auftrag: voll qualifizierte Namen in `BegriffeDateiTest` Z. 113/216, sehr kurze
+Suchtexte in `KLARTEXTE` (Zufallstreffer unwahrscheinlich, nicht ausgeschlossen), mehrfach kopierte Prüfung „genau
+ein manueller Fund“.

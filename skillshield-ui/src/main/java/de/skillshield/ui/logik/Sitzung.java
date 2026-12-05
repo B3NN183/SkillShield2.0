@@ -906,10 +906,13 @@ public final class Sitzung {
     /**
      * "Begriff merken" (D-8, Plan 1.7): Die Markierung {@code [start, ende)} des gescannten Textes wird nach der
      * Begriffsregel geprüft (nichts im Tresor, keine Markierung bei Ablehnung, AK-18); nach der Wahl der Art im Dialog
-     * und dem Neu-Lesen (Zustand und Doppelte prüfen, AK-12, AK-19, AK-20) wird zuerst die Stelle wie bei
-     * {@link #markierungHinzufuegen} geschützt (Schutz geht vor) und danach der Begriff in den Tresor geschrieben.
-     * Scheitert das Schreiben oder kann der Eintrag den Begriff nicht aufnehmen, bleibt die Markierung bestehen und die
-     * Meldung nennt "Nichts gemerkt" (AK-21). Die Fundliste ändert sich nur um die manuellen Funde (P-3); der Begriff
+     * wird zuerst die Stelle wie bei {@link #markierungHinzufuegen} geschützt (Schutz geht vor) und danach neu gelesen
+     * (Zustand und Doppelte prüfen, AK-12, AK-19, AK-20) und der Begriff in den Tresor geschrieben. Kann nicht
+     * gespeichert werden (Neu-Lesen zeigt "verändert", gesperrt, nicht lesbar oder gelöscht, laufende Tresor-Handlung,
+     * Schreibfehler, Grenze, Begriff nicht aufgenommen), bleibt die Markierung bestehen und die Meldung nennt
+     * "Nichts gemerkt" (AK-21). Stellt erst das Neu-Lesen nach dem Dialog fest, dass ein zweites Programm das Wort
+     * inzwischen gemerkt hat, bleibt die Stelle markiert und die Ablehnung "schon gemerkt" wird gemeldet (AK-19, Schutz
+     * geht vor); "bereits gemerkt" ohne Markierung gilt nur für die Prüfung vor dem Dialog. Die Fundliste ändert sich nur um die manuellen Funde (P-3); der Begriff
      * gilt ab dem nächsten Scan (D-9). Ohne gültigen Scan, ohne angewendete Begriffe oder während einer
      * Tresor-Handlung geschieht nichts (die Funktion ist gesperrt). "Abbrechen" im Dialog ändert nichts und meldet
      * nichts (AK-14).
@@ -940,6 +943,10 @@ public final class Sitzung {
         if (art.isEmpty() || !arten.contains(art.get()) || zustand != ScanZustand.GUELTIG || gescannt != text) {
             return;
         }
+        // Schutz geht vor (Nachtrag zu T-6): Nach bestätigter Art wird die Stelle immer geschützt, auch wenn danach
+        // nichts gespeichert werden kann.
+        markierungHinzufuegen(markierung.start(), markierung.ende());
+        String markierungsmeldung = meldung;
         if (!begriffeNeuLesen()) {
             // ohne frisches Lesen wird nie mit altem Stand geschrieben
             meldung = Texte.BEGRIFFE_SPERRE_HANDLUNG + Texte.NICHTS_GEMERKT;
@@ -956,8 +963,6 @@ public final class Sitzung {
             informieren();
             return;
         }
-        markierungHinzufuegen(markierung.start(), markierung.ende());
-        String markierungsmeldung = meldung;
         Tresorbedienung.Antwort antwort = begriffe.merken(wort, art.get());
         if (antwort.erfolg()) {
             meldung = markierungsmeldung + " " + Texte.BEGRIFF_GEMERKT;
