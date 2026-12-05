@@ -31,11 +31,20 @@ import org.junit.jupiter.api.Test;
  */
 class FokusreihenfolgeTest {
 
+    // Umgestellt durch eigene-begriffe T-5: 15 -> 17 Elemente, "begriffMerken" nach "markieren" und "begriffe" nach
+    // "tresor" (Plan 8.1)
     private static final List<String> VOLLSTAENDIG = List.of("eingabe", "scannen", "funde", "alleAnwaehlen",
-            "markieren", "textFuerKi", "fuerKiKopieren", "antwort", "zurueckuebersetzen", "ergebnis",
+            "markieren", "begriffMerken", "textFuerKi", "fuerKiKopieren", "antwort", "zurueckuebersetzen", "ergebnis",
             "ergebnisKopieren", "nichtZurueckuebersetzt", "zuruecksetzen", "beenden",
             // Umgestellt durch tresor-grundlage T-6: 14 -> 15 Elemente, "tresor" am Ende (Plan 8.1)
-            "tresor");
+            "tresor", "begriffe");
+
+    /**
+     * Umgestellt durch eigene-begriffe T-5: Die Sitzung dieses Aufbaus hat keine Tresor-Anbindung, "begriffMerken" und
+     * "begriffe" sind dort gesperrt und werden uebersprungen; die bedienbare Folge ist die alte mit 15 Namen.
+     */
+    private static final List<String> OHNE_BEGRIFFE = VOLLSTAENDIG.stream()
+            .filter(n -> !n.equals("begriffMerken") && !n.equals("begriffe")).toList();
 
     private static Fokusreihenfolge politik(Aufbau a) {
         return (Fokusreihenfolge) a.panel.getFocusTraversalPolicy();
@@ -110,18 +119,22 @@ class FokusreihenfolgeTest {
             assertSame(a.panel.fundeBereich().tabelle(), liste.get(2));
             assertSame(a.panel.fundeBereich().alleAnwaehlen(), liste.get(3));
             assertSame(a.panel.fundeBereich().markieren(), liste.get(4));
-            assertSame(a.panel.kiTextBereich().text(), liste.get(5));
-            assertSame(a.panel.kiTextBereich().kopieren(), liste.get(6));
-            assertSame(a.panel.antwortBereich().antwort(), liste.get(7));
-            assertSame(a.panel.antwortBereich().zurueckuebersetzen(), liste.get(8));
-            assertSame(a.panel.antwortBereich().ergebnis(), liste.get(9));
-            assertSame(a.panel.antwortBereich().ergebnisKopieren(), liste.get(10));
-            assertSame(a.panel.antwortBereich().liste(), liste.get(11));
-            assertSame(a.panel.zuruecksetzenKnopf(), liste.get(12));
-            assertSame(a.panel.beendenKnopf(), liste.get(13));
+            // Umgestellt durch eigene-begriffe T-5: Indizes ab 5 um eins verschoben (neu: "begriffMerken" auf 5),
+            // "begriffe" auf 16, Zahl 15 -> 17 (Plan 8.1)
+            assertSame(a.panel.fundeBereich().begriffMerken(), liste.get(5));
+            assertSame(a.panel.kiTextBereich().text(), liste.get(6));
+            assertSame(a.panel.kiTextBereich().kopieren(), liste.get(7));
+            assertSame(a.panel.antwortBereich().antwort(), liste.get(8));
+            assertSame(a.panel.antwortBereich().zurueckuebersetzen(), liste.get(9));
+            assertSame(a.panel.antwortBereich().ergebnis(), liste.get(10));
+            assertSame(a.panel.antwortBereich().ergebnisKopieren(), liste.get(11));
+            assertSame(a.panel.antwortBereich().liste(), liste.get(12));
+            assertSame(a.panel.zuruecksetzenKnopf(), liste.get(13));
+            assertSame(a.panel.beendenKnopf(), liste.get(14));
             // Umgestellt durch tresor-grundlage T-6: Indexpruefung um Position 14 ergaenzt (Plan 8.1)
-            assertSame(a.panel.tresorKnopf(), liste.get(14));
-            assertEquals(15, liste.size());
+            assertSame(a.panel.tresorKnopf(), liste.get(15));
+            assertSame(a.panel.begriffeKnopf(), liste.get(16));
+            assertEquals(17, liste.size());
         });
     }
 
@@ -149,7 +162,9 @@ class FokusreihenfolgeTest {
             a.panel.antwortBereich().antwort().setText(a.sitzung.textFuerKi());
             a.panel.zurueckuebersetzen();
         });
-        pruefeBeideRichtungen(a, VOLLSTAENDIG);
+        // Umgestellt durch eigene-begriffe T-5: VOLLSTAENDIG (15 bedienbare) -> OHNE_BEGRIFFE (dieselben 15 Namen;
+        // "begriffMerken" und "begriffe" sind ohne Tresor-Anbindung gesperrt, Plan 8.1)
+        pruefeBeideRichtungen(a, OHNE_BEGRIFFE);
     }
 
     @Test

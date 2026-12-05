@@ -1,5 +1,7 @@
 package de.skillshield.ui.swing;
 
+import de.skillshield.ui.logik.Begriffsart;
+import de.skillshield.ui.logik.Begriffsliste;
 import de.skillshield.ui.logik.Dialoge;
 import de.skillshield.ui.logik.Rueckfrage;
 import de.skillshield.ui.logik.Texte;
@@ -9,6 +11,8 @@ import de.skillshield.ui.swing.TresorFormular.Art;
 import de.skillshield.vault.TresorHandlung;
 import java.awt.Component;
 import java.awt.EventQueue;
+import java.awt.KeyboardFocusManager;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Supplier;
@@ -47,9 +51,29 @@ public final class SwingDialoge implements Dialoge {
         boolean zeige(Component eltern, Art art, Tresorbedienung bedienung, boolean startdialog);
     }
 
+    /**
+     * Zeigt den modalen Dialog "Begriff merken" und liefert die gewählte Art oder leer (eigene-begriffe T-5). Das
+     * Produkt zeigt einen {@code JDialog} ({@link BegriffDialog#merken}); im Test steuerbar.
+     */
+    @FunctionalInterface
+    interface MerkenAnzeige {
+        Optional<Begriffsart> zeige(Component eltern, String begriff, List<Begriffsart> arten);
+    }
+
+    /**
+     * Zeigt den modalen Dialog "Eigene Begriffe" (eigene-begriffe T-5). Das Produkt zeigt einen {@code JDialog}
+     * ({@link BegriffDialog#verwalten}); im Test steuerbar.
+     */
+    @FunctionalInterface
+    interface VerwaltenAnzeige {
+        void zeige(Component eltern, Begriffsliste liste);
+    }
+
     private final Supplier<Component> eltern;
     private final Anzeige anzeige;
     private final FormularAnzeige formularAnzeige;
+    private final MerkenAnzeige merkenAnzeige;
+    private final VerwaltenAnzeige verwaltenAnzeige;
 
     /** @param eltern liefert das Elternfenster der Dialoge; darf {@code null} liefern */
     public SwingDialoge(Supplier<Component> eltern) {
@@ -61,9 +85,16 @@ public final class SwingDialoge implements Dialoge {
     }
 
     SwingDialoge(Supplier<Component> eltern, Anzeige anzeige, FormularAnzeige formularAnzeige) {
+        this(eltern, anzeige, formularAnzeige, BegriffDialog::merken, BegriffDialog::verwalten);
+    }
+
+    SwingDialoge(Supplier<Component> eltern, Anzeige anzeige, FormularAnzeige formularAnzeige,
+                 MerkenAnzeige merkenAnzeige, VerwaltenAnzeige verwaltenAnzeige) {
         this.eltern = Objects.requireNonNull(eltern, "eltern");
         this.anzeige = Objects.requireNonNull(anzeige, "anzeige");
         this.formularAnzeige = Objects.requireNonNull(formularAnzeige, "formularAnzeige");
+        this.merkenAnzeige = Objects.requireNonNull(merkenAnzeige, "merkenAnzeige");
+        this.verwaltenAnzeige = Objects.requireNonNull(verwaltenAnzeige, "verwaltenAnzeige");
     }
 
     private static int mitJOptionPane(Component eltern, String text, String titel, int meldungsart,
@@ -282,6 +313,57 @@ public final class SwingDialoge implements Dialoge {
         return zuruecksetzenBestaetigtNach(anzeige.zeige(eltern.get(),
                 umbrechen(Texte.TRESOR_ZURUECKSETZEN_FRAGE, UMBRUCH), Texte.TRESOR_ZURUECKSETZEN,
                 JOptionPane.WARNING_MESSAGE, tresorZuruecksetzenOptionen(), tresorZuruecksetzenStandard()));
+    }
+
+    // ------------------------------------------------------------------ Eigene Begriffe (eigene-begriffe T-5)
+
+    /** Optionen der Rückfrage vor dem Entfernen eines Begriffs: "Entfernen" und "Abbrechen". */
+    static Object[] begriffEntfernenOptionen() {
+        return new Object[] {Texte.ENTFERNEN, Texte.ABBRECHEN};
+    }
+
+    /** Standardoption der Rückfrage vor dem Entfernen: "Abbrechen". */
+    static Object begriffEntfernenStandard() {
+        return begriffEntfernenOptionen()[1];
+    }
+
+    /** {@code true} nur bei "Entfernen" (Index 0); Abbrechen, Schließen und Esc ergeben {@code false}. */
+    static boolean begriffEntferntNach(int rueckgabe) {
+        return rueckgabe == 0;
+    }
+
+    /**
+     * Zeigt "Begriff merken" (keine Vorauswahl der Art; Esc, Schließen und "Abbrechen" ergeben ein leeres Ergebnis).
+     * Der Begriff steht nur im Dialog selbst. Eine Ausnahme beim Anzeigen (etwa ohne Bildschirm) wird weitergegeben
+     * und nie als Wahl gedeutet.
+     */
+    @Override
+    public Optional<Begriffsart> begriffMerken(String begriff, List<Begriffsart> arten) {
+        Objects.requireNonNull(begriff, "begriff");
+        Objects.requireNonNull(arten, "arten");
+        Optional<Begriffsart> gewaehlt = merkenAnzeige.zeige(eltern.get(), begriff, arten);
+        return gewaehlt == null ? Optional.empty() : gewaehlt.filter(arten::contains);
+    }
+
+    /** Zeigt die Liste der Begriffe modal; Öffnen und Schließen schreiben nichts. */
+    @Override
+    public void begriffeVerwalten(Begriffsliste liste) {
+        Objects.requireNonNull(liste, "liste");
+        verwaltenAnzeige.zeige(eltern.get(), liste);
+    }
+
+    /**
+     * Fragt vor dem Entfernen mit "Entfernen" und "Abbrechen" (Vorgabe "Abbrechen"); Esc und Schließen sind
+     * "Abbrechen". Der Text nennt den Begriff nicht. Die Frage erscheint über dem Fenster, das gerade aktiv ist (die
+     * Liste der Begriffe), sonst über dem Hauptfenster: Ein Dialog, der einem blockierten Fenster gehört, wäre sonst
+     * selbst blockiert.
+     */
+    @Override
+    public boolean begriffEntfernenBestaetigt() {
+        Component aktiv = KeyboardFocusManager.getCurrentKeyboardFocusManager().getActiveWindow();
+        return begriffEntferntNach(anzeige.zeige(aktiv != null ? aktiv : eltern.get(),
+                umbrechen(Texte.FRAGE_BEGRIFF_ENTFERNEN, UMBRUCH), Texte.TITEL_BEGRIFF_ENTFERNEN,
+                JOptionPane.WARNING_MESSAGE, begriffEntfernenOptionen(), begriffEntfernenStandard()));
     }
 
     /** Zeigt den Fehlertext mit "OK"; von einem anderen Thread aus wird der Dialog auf dem Ereignis-Thread gezeigt. */

@@ -9,6 +9,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.skillshield.ui.TresorTestAufbau;
+import de.skillshield.ui.logik.Begriffsart;
+import de.skillshield.ui.logik.Begriffsliste;
 import de.skillshield.ui.logik.Rueckfrage;
 import de.skillshield.ui.logik.Texte;
 import de.skillshield.ui.logik.Tresorbedienung;
@@ -462,5 +464,86 @@ class SwingDialogeTest {
         assertEquals(TresorZustand.OHNE_TRESOR_FORTGEFAHREN, bedienung.tresor().zustand());
         ohneUeberschreibung.tresorDialog(bedienung, TresorHandlung.ZURUECKSETZEN);
         assertFalse(ohneUeberschreibung.tresorZuruecksetzenBestaetigt());
+    }
+
+    // ------------------------------------------------------------------ eigene-begriffe T-5
+
+    private static final List<Begriffsart> ARTEN = List.of(new Begriffsart("PROGRAMM", "Programm"),
+            new Begriffsart("HOST", "Server"));
+
+    @Test
+    void entfernenFragtMitEntfernenUndAbbrechenMitVorgabeAbbrechen_nurEntfernenBestaetigt() {
+        assertArrayEquals(new Object[] {"Entfernen", "Abbrechen"}, SwingDialoge.begriffEntfernenOptionen());
+        assertEquals("Abbrechen", SwingDialoge.begriffEntfernenStandard());
+        assertTrue(SwingDialoge.begriffEntferntNach(0));
+        assertFalse(SwingDialoge.begriffEntferntNach(1));
+        assertFalse(SwingDialoge.begriffEntferntNach(JOptionPane.CLOSED_OPTION), "Esc und Schliessen: Abbrechen");
+        assertFalse(SwingDialoge.begriffEntferntNach(5));
+    }
+
+    @Test
+    void entfernenZeigtFestenTextOhneBegriffMitDenOptionen() {
+        assertTrue(dialoge(0).begriffEntfernenBestaetigt());
+        Aufruf aufruf = aufrufe.get(0);
+        assertEquals(SwingDialoge.umbrechen(Texte.FRAGE_BEGRIFF_ENTFERNEN, SwingDialoge.UMBRUCH), aufruf.text());
+        assertEquals(Texte.TITEL_BEGRIFF_ENTFERNEN, aufruf.titel());
+        assertEquals(JOptionPane.WARNING_MESSAGE, aufruf.art());
+        assertArrayEquals(new Object[] {"Entfernen", "Abbrechen"}, aufruf.optionen());
+        assertEquals("Abbrechen", aufruf.standard(), "Vorgabe ist Abbrechen");
+        assertFalse(aufruf.text().contains("<"), "kein HTML");
+        assertFalse(dialoge(1).begriffEntfernenBestaetigt());
+        assertFalse(dialoge(JOptionPane.CLOSED_OPTION).begriffEntfernenBestaetigt());
+    }
+
+    @Test
+    void merkenGibtDieGewaehlteArtWeiter_leerBleibtLeer_eineFremdeArtZaehltNicht() {
+        List<String> gesehen = new ArrayList<>();
+        SwingDialoge waehlt = new SwingDialoge(() -> null, (e, t, ti, a, o, s) -> 0, (e, a, b, s) -> false,
+                (eltern, begriff, arten) -> {
+                    gesehen.add(begriff);
+                    return java.util.Optional.of(arten.get(1));
+                }, (eltern, liste) -> { });
+        assertEquals(ARTEN.get(1), waehlt.begriffMerken("Wort", ARTEN).orElseThrow());
+        assertEquals(List.of("Wort"), gesehen);
+
+        SwingDialoge abbricht = new SwingDialoge(() -> null, (e, t, ti, a, o, s) -> 0, (e, a, b, s) -> false,
+                (eltern, begriff, arten) -> java.util.Optional.empty(), (eltern, liste) -> { });
+        assertTrue(abbricht.begriffMerken("Wort", ARTEN).isEmpty(), "Abbrechen, Esc, Schliessen: leer");
+
+        SwingDialoge fremd = new SwingDialoge(() -> null, (e, t, ti, a, o, s) -> 0, (e, a, b, s) -> false,
+                (eltern, begriff, arten) -> java.util.Optional.of(new Begriffsart("ANDERE", "Andere")),
+                (eltern, liste) -> { });
+        assertTrue(fremd.begriffMerken("Wort", ARTEN).isEmpty(), "nur eine angebotene Art gilt");
+    }
+
+    @Test
+    void eineAusnahmeBeimAnzeigenVonMerkenOderListeWirdWeitergegeben_nieAlsWahlGedeutet() {
+        SwingDialoge defekt = new SwingDialoge(() -> null, (e, t, ti, a, o, s) -> 0, (e, a, b, s) -> false,
+                (eltern, begriff, arten) -> {
+                    throw new HeadlessException();
+                }, (eltern, liste) -> {
+                    throw new HeadlessException();
+                });
+        assertThrows(HeadlessException.class, () -> defekt.begriffMerken("Wort", ARTEN));
+        assertThrows(HeadlessException.class, () -> defekt.begriffeVerwalten(
+                new BegriffeSwingAufbau.Aufbau(BegriffeSwingAufbau.entsperrtMitE1()).liste()));
+    }
+
+    @Test
+    void verwaltenGibtDieListeAnDieAnzeigeWeiter() {
+        List<Object> gesehen = new ArrayList<>();
+        SwingDialoge dialoge = new SwingDialoge(() -> null, (e, t, ti, a, o, s) -> 0, (e, a, b, s) -> false,
+                (eltern, begriff, arten) -> java.util.Optional.empty(), (eltern, liste) -> gesehen.add(liste));
+        Begriffsliste liste = new BegriffeSwingAufbau.Aufbau(BegriffeSwingAufbau.entsperrtMitE1()).liste();
+        dialoge.begriffeVerwalten(liste);
+        assertEquals(1, gesehen.size());
+        assertSame(liste, gesehen.get(0));
+    }
+
+    @Test
+    void ohneBildschirmWirftDieEchteAnzeigeEineHeadlessException() {
+        Assumptions.assumeTrue(GraphicsEnvironment.isHeadless(), "nur ohne Bildschirm");
+        SwingDialoge echt = new SwingDialoge(() -> null);
+        assertThrows(HeadlessException.class, () -> edt(() -> echt.begriffMerken("Wort", ARTEN)));
     }
 }

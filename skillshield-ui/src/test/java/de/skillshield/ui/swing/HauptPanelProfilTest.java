@@ -176,13 +176,16 @@ class HauptPanelProfilTest {
         List<String> neu = reihenfolge(mit).stream().map(HauptPanelProfilTest::name).toList();
 
         // Umgestellt durch tresor-grundlage T-6: Tab-Zahlen 14/15 -> 15/16 (Knopf "tresor" am Ende, Plan 8.1)
-        assertEquals(15, alt.size());
+        // Umgestellt durch eigene-begriffe T-5: Tab-Zahlen 15/16 -> 17/18 ("begriffMerken" nach "markieren",
+        // "begriffe" nach "tresor", Plan 8.1)
+        assertEquals(17, alt.size());
         assertFalse(alt.contains("profilfehler"));
-        assertEquals(16, neu.size());
+        assertEquals(18, neu.size());
         int i = neu.indexOf("profilfehler");
         assertEquals("zuruecksetzen", neu.get(i + 1));
         assertEquals("beenden", neu.get(i + 2));
         assertEquals("tresor", neu.get(i + 3));
+        assertEquals("begriffe", neu.get(i + 4));
         List<String> ohneKnopf = new java.util.ArrayList<>(neu);
         ohneKnopf.remove("profilfehler");
         assertEquals(alt, ohneKnopf);

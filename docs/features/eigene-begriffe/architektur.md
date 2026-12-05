@@ -1095,3 +1095,23 @@ niedrig): Im Fall von Punkt 5 wird beim Merken auch die Stelle nicht markiert; d
 Praktisch kaum erreichbar (modaler Dialog). Anmerkungen des reviewers ohne Auftrag: doppelte Fehlerdialog-Logik in
 `Begriffsliste` und `Sitzung`, doppelte Hilfsmethode `feld` in zwei Testklassen, `handlungEndet()` nicht in `finally`.
 **Für T-5 vorgemerkt:** `HauptPanel` ruft nach jeder Tresor-Handlung `sitzung.tresorGeaendert()` auf.
+
+## Nachtrag der Hauptsitzung zu T-5 (05.12.2026)
+
+Durchlauf 1: reviewer PASS, security PASS (höchste Schwere „niedrig“), qa PASS. Angenommene Abweichungen: neue Datei
+`BegriffDialog.java` (modaler Rahmen wie `TresorDialog`); zusätzliche feste Texte in `logik/Texte.java`; Statuszeile
+und Kopf von Bereich 2 zweizeilig (Mindestbreite 900 px); „Eigene Begriffe …“ bei gesperrten Begriffen deaktiviert
+mit Sperrgrund. Umgestellte Bestandstests (nur Zahlen und Listen um zwei Knöpfe und ein Etikett):
+`FokusreihenfolgeTest`, `HauptPanelAufbauTest`, `HauptPanelProfilTest`, `HauptPanelTresorTest`, `TastaturTest`,
+`ZugaenglichkeitTest`.
+
+Offen ohne Auftrag: (security, niedrig) `leeren()` in `BegriffDialog` nicht in `finally`; die drei neuen Methoden in
+`SwingDialoge` prüfen den Ereignis-Thread nicht selbst. (reviewer) doppeltes Lesen nach Tresor-Handlungen
+(`HauptPanel` und `Sitzung`), unnötiges Array in `BegriffDialog`, breiter `catch` in `BegriffeListePanel`, zwei
+Testnamen versprechen mehr als sie prüfen.
+
+**Nicht geprüft (kein Bildschirm), gehört in den Abnahmebericht von T-6:** zwei Tests in `BegriffDialogTest`
+(Fokus beginnt in der Liste, Schließen des Rahmens = Abbrechen, Modalität, feste Fenstertitel), Lage der Rückfrage
+über der Liste, sichtbare Breite der zweizeiligen Statuszeile, Fokusrahmen, Unterstreichung der Kürzel.
+**Für die Anleitung (T-6):** Alt+B (Begriff merken), Alt+G (Eigene Begriffe), Anzeige „Eigene Begriffe: n“ bzw.
+„… nicht angewendet: Grund“ in der zweiten Statuszeile, „Entfernen …“ mit Rückfrage (Vorgabe „Abbrechen“).

@@ -16,7 +16,10 @@ import java.awt.Component;
 import java.awt.Container;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
 import java.awt.GridLayout;
+import java.awt.Insets;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -34,7 +37,8 @@ import javax.swing.JPopupMenu;
 /**
  * Hauptpanel der Oberfläche: die vier Bereiche (1 Eingabe, 2 Funde, 3 Text für die KI, 4 Rückübersetzung), die
  * Fußleiste mit "Zurücksetzen" und "Beenden" und die Statusleiste (links Profil, Tresorstatus und der Knopf
- * "Tresor …" mit seinem Menü, Mitte Meldung, rechts Zuordnung; tresor-grundlage T-6). Das Panel ist
+ * "Tresor …" mit seinem Menü, in der zweiten Zeile der Status der eigenen Begriffe und "Eigene Begriffe …"
+ * (eigene-begriffe T-5), Mitte Meldung, rechts Zuordnung; tresor-grundlage T-6). Das Panel ist
  * eine dünne Ansicht: Jedes Ereignis geht an die {@link Sitzung}, und nach jeder Benachrichtigung der Sitzung
  * zeichnet {@link #aktualisieren()} den Zustand neu. Es erzeugt kein Fenster; ein {@code JFrame} und die
  * System-Zwischenablage kommen erst mit dem Startprogramm (T-8) und werden von außen hereingereicht.
@@ -63,6 +67,10 @@ public final class HauptPanel extends JPanel {
     private final JLabel statusTresor = Bausteine.etikett(Texte.TRESOR_KEIN, "statusTresor");
     /** "Tresor …": öffnet das Menü der Handlungen (Alt+O); in jedem Zustand bedienbar (tresor-grundlage T-6). */
     private final JButton tresorKnopf;
+    /** Status der eigenen Begriffe (eigene-begriffe T-5): fester Text der Sitzung, nie ein Begriff. */
+    private final JLabel statusBegriffe = Bausteine.etikett(Texte.begriffeAngewendet(0), "statusBegriffe");
+    /** "Eigene Begriffe …": öffnet die Liste (Alt+G); gesperrt mit Sperrgrund, solange sie nicht angewendet werden. */
+    private final JButton begriffeKnopf;
     /** "Profilfehler …": nur vorhanden, wenn das Profil beim Start fehlerhaft ist; sonst {@code null} (AK-8). */
     private final JButton profilfehler;
     /** Der Text, der zuletzt zum Scan angenommen wurde; nur gegen diesen Text passen die Fundpositionen. */
@@ -93,7 +101,8 @@ public final class HauptPanel extends JPanel {
         setMinimumSize(MINDESTGROESSE);
 
         bereich1 = new EingabeBereich(kontext, this::scannen);
-        bereich2 = new FundeBereich(kontext, bereich1.eingabe(), this::alleAnwaehlen, this::markieren);
+        bereich2 = new FundeBereich(kontext, bereich1.eingabe(), this::alleAnwaehlen, this::markieren,
+                this::begriffMerken);
         bereich3 = new KiTextBereich(kontext, this::fuerKiKopieren);
         bereich4 = new AntwortBereich(kontext, this::zurueckuebersetzen, this::ergebnisKopieren);
         zuruecksetzen = Bausteine.knopf(Texte.ZURUECKSETZEN, "zuruecksetzen", this::zuruecksetzen);
@@ -101,6 +110,7 @@ public final class HauptPanel extends JPanel {
         profilfehler = sitzung.profilFehlerhaft()
                 ? Bausteine.knopf(Texte.PROFILFEHLER, "profilfehler", this::profilfehlerZeigen) : null;
         tresorKnopf = Bausteine.knopf(Texte.TRESOR_KNOPF, "tresor", this::tresorMenueOeffnen);
+        begriffeKnopf = Bausteine.knopf(Texte.BEGRIFFE_KNOPF, "begriffe", this::begriffeVerwalten);
 
         JPanel raster = new JPanel(new GridLayout(2, 2, 8, 8));
         raster.setName("bereiche");
@@ -118,11 +128,12 @@ public final class HauptPanel extends JPanel {
         JPanel status = new JPanel(new BorderLayout(8, 0));
         status.setName("statusleiste");
         status.setBorder(BorderFactory.createEmptyBorder(2, 4, 2, 4));
-        JPanel statusLinks = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        // Zwei Zeilen (Profil und Tresor; eigene Begriffe): der Hinweis "werden nicht angewendet: <Grund>" ist lang und
+        // passt mit dem Rest bei der Mindestgröße nicht in eine Zeile. Alle fünf Teile bleiben Kinder von statusLinks.
+        JPanel statusLinks = new JPanel(new GridBagLayout());
         statusLinks.setName("statusLinks");
-        statusLinks.add(statusProfil);
-        statusLinks.add(statusTresor);
-        statusLinks.add(tresorKnopf);
+        statusZeile(statusLinks, 0, statusProfil, statusTresor, tresorKnopf);
+        statusZeile(statusLinks, 1, statusBegriffe, begriffeKnopf);
         status.add(statusLinks, BorderLayout.WEST);
         status.add(statusMeldung, BorderLayout.CENTER);
         status.add(statusZuordnung, BorderLayout.EAST);
@@ -140,6 +151,17 @@ public final class HauptPanel extends JPanel {
         aktualisieren();
     }
 
+    /** Legt die Teile einer Zeile von {@code statusLinks} von links nach rechts ab (in der Reihenfolge der Kinder). */
+    private static void statusZeile(JPanel flaeche, int zeile, JComponent... teile) {
+        GridBagConstraints c = new GridBagConstraints();
+        c.gridy = zeile;
+        c.anchor = GridBagConstraints.WEST;
+        c.insets = new Insets(0, 0, 0, 8);
+        for (JComponent teil : teile) {
+            flaeche.add(teil, c);
+        }
+    }
+
     /** Feste zugängliche Namen für Bereiche, Fußleiste und Statusleiste (AK-47). */
     private void namenSetzen(JPanel fussleiste, JPanel status) {
         bereich1.getAccessibleContext().setAccessibleName(Texte.BEREICH_1);
@@ -153,6 +175,8 @@ public final class HauptPanel extends JPanel {
         statusProfil.getAccessibleContext().setAccessibleName(Texte.NAME_PROFILSTATUS);
         statusTresor.getAccessibleContext().setAccessibleName(Texte.NAME_TRESORSTATUS);
         tresorKnopf.getAccessibleContext().setAccessibleName(Texte.NAME_TRESOR_KNOPF);
+        statusBegriffe.getAccessibleContext().setAccessibleName(Texte.NAME_STATUS_BEGRIFFE);
+        begriffeKnopf.getAccessibleContext().setAccessibleName(Texte.NAME_BEGRIFFE_KNOPF);
         if (profilfehler != null) {
             profilfehler.getAccessibleContext().setAccessibleName(Texte.NAME_PROFILFEHLER);
         }
@@ -164,15 +188,16 @@ public final class HauptPanel extends JPanel {
      */
     private void tastaturEinrichten() {
         List<JComponent> reihenfolge = new ArrayList<>(List.of(bereich1.eingabe(), bereich1.scannen(),
-                bereich2.tabelle(), bereich2.alleAnwaehlen(), bereich2.markieren(), bereich3.text(),
-                bereich3.kopieren(), bereich4.antwort(), bereich4.zurueckuebersetzen(), bereich4.ergebnis(),
-                bereich4.ergebnisKopieren(), bereich4.liste()));
+                bereich2.tabelle(), bereich2.alleAnwaehlen(), bereich2.markieren(), bereich2.begriffMerken(),
+                bereich3.text(), bereich3.kopieren(), bereich4.antwort(), bereich4.zurueckuebersetzen(),
+                bereich4.ergebnis(), bereich4.ergebnisKopieren(), bereich4.liste()));
         if (profilfehler != null) {
             reihenfolge.add(profilfehler);
         }
         reihenfolge.add(zuruecksetzen);
         reihenfolge.add(beendenKnopf);
         reihenfolge.add(tresorKnopf);
+        reihenfolge.add(begriffeKnopf);
         Map<Tastatur.Kuerzel, Runnable> aktionen = new EnumMap<>(Tastatur.Kuerzel.class);
         aktionen.put(Tastatur.Kuerzel.SCANNEN, this::scannen);
         aktionen.put(Tastatur.Kuerzel.FUER_KI_KOPIEREN, this::fuerKiKopieren);
@@ -198,6 +223,8 @@ public final class HauptPanel extends JPanel {
         Tastatur.alt(zuruecksetzen, 'Z', "Z");
         Tastatur.alt(beendenKnopf, 'E', "e");
         Tastatur.alt(tresorKnopf, 'O', "o");
+        Tastatur.alt(bereich2.begriffMerken(), 'B', "B");
+        Tastatur.alt(begriffeKnopf, 'G', "g");
         for (int i = 1; i <= 4; i++) {
             Tastatur.alt((JLabel) komponente("ueberschrift" + i), (char) ('0' + i));
         }
@@ -247,6 +274,30 @@ public final class HauptPanel extends JPanel {
                 return;
             }
             sitzung.markierungHinzufuegen(eingabe.getSelectionStart(), eingabe.getSelectionEnd());
+        });
+    }
+
+    /**
+     * "Begriff merken …" (Alt+B): gibt die Grenzen der Auswahl im Eingabefeld an die Sitzung, aber nur, solange die
+     * Funktion aktiv ist und das Feld genau den gescannten Text zeigt (wie bei {@link #markieren()}). Den Dialog, die
+     * Prüfung und das Schreiben übernimmt die Sitzung; hier liegt keine Logik der Begriffe.
+     */
+    void begriffMerken() {
+        kontext.sicher(() -> {
+            TextBereich eingabe = bereich1.eingabe();
+            if (!sitzung.bedienzustand().istAktiv(Funktion.BEGRIFF_MERKEN)
+                    || !eingabe.getText().equals(gescannterText)) {
+                return;
+            }
+            sitzung.begriffMerken(eingabe.getSelectionStart(), eingabe.getSelectionEnd());
+        });
+    }
+
+    /** "Eigene Begriffe …" (Alt+G): die Sitzung öffnet die Liste, wenn die Begriffe angewendet werden. */
+    void begriffeVerwalten() {
+        kontext.sicher(() -> {
+            sitzung.begriffeVerwalten();
+            begriffeKnopf.requestFocusInWindow();
         });
     }
 
@@ -323,6 +374,7 @@ public final class HauptPanel extends JPanel {
     public void tresorStart() {
         kontext.sicher(() -> {
             sitzung.tresorStart();
+            sitzung.tresorGeaendert();
             anfangsfokus();
         });
     }
@@ -364,6 +416,8 @@ public final class HauptPanel extends JPanel {
             eintrag.getAccessibleContext().setAccessibleName(Tresorbedienung.menuetext(handlung));
             eintrag.addActionListener(e -> kontext.sicher(() -> {
                 sitzung.tresorHandlungAnfordern(handlung);
+                // eigene-begriffe T-5: nach jeder Tresor-Handlung liest die Sitzung die Begriffe neu
+                sitzung.tresorGeaendert();
                 tresorKnopf.requestFocusInWindow();
             }));
             menue.add(eintrag);
@@ -389,6 +443,9 @@ public final class HauptPanel extends JPanel {
         statusZuordnung.setText(leiste.zuordnung());
         Profilanzeige profil = sitzung.profilanzeige();
         String kurzinfo = profil.kurzinfo().isEmpty() ? null : profil.kurzinfo();
+        begriffeKnopf.setEnabled(zustand.istAktiv(Funktion.BEGRIFFE_VERWALTEN));
+        Bausteine.sperrgrund(begriffeKnopf, zustand, Funktion.BEGRIFFE_VERWALTEN);
+        statusBegriffe.setText(sitzung.begriffeanzeige());
         statusTresor.setText(sitzung.tresorbedienung().statustext());
         statusProfil.setText(profil.text());
         statusProfil.setToolTipText(kurzinfo);
@@ -440,6 +497,16 @@ public final class HauptPanel extends JPanel {
 
     JLabel tresorStatusEtikett() {
         return statusTresor;
+    }
+
+    /** Das Etikett der Statuszeile zu den eigenen Begriffen. */
+    JLabel begriffeStatusEtikett() {
+        return statusBegriffe;
+    }
+
+    /** Der Knopf "Eigene Begriffe …" in der Statuszeile. */
+    JButton begriffeKnopf() {
+        return begriffeKnopf;
     }
 
     /** Sucht eine Komponente anhand ihres Namens im ganzen Baum; {@code null}, wenn es keine gibt. */

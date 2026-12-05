@@ -156,10 +156,13 @@ class HauptPanelAufbauTest {
                 texte.add(beschriftung);
             }
         }
+        // Umgestellt durch eigene-begriffe T-5: zusaetzlich "Begriff merken ..." nach "Markierung als Fund hinzufuegen"
+        // und "Eigene Begriffe ..." nach "Tresor ..." (Plan 8.2)
         assertEquals(List.of(Texte.SCANNEN, Texte.ALLE_ANWAEHLEN, Texte.MARKIERUNG_HINZUFUEGEN,
+                Texte.BEGRIFF_MERKEN_KNOPF,
                 Texte.FUER_KI_KOPIEREN, Texte.ZURUECKUEBERSETZEN, Texte.ERGEBNIS_KOPIEREN_SCHALTFLAECHE,
                 // Umgestellt durch tresor-grundlage T-6: zusaetzlich der Knopf "Tresor ..." am Ende (Plan 8.2)
-                Texte.ZURUECKSETZEN, Texte.BEENDEN, Texte.TRESOR_KNOPF), texte);
+                Texte.ZURUECKSETZEN, Texte.BEENDEN, Texte.TRESOR_KNOPF, Texte.BEGRIFFE_KNOPF), texte);
         for (String text : texte) {
             assertFalse(text.toLowerCase(Locale.ROOT).contains("abw"), text);
         }

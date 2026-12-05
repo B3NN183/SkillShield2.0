@@ -96,7 +96,9 @@ class TastaturTest {
         Aufbau a = new Aufbau();
         edt(() -> {
             // Umgestellt durch tresor-grundlage T-6: 14 -> 15 fokussierbare Komponenten (Knopf "tresor", Plan 8.2)
-            assertEquals(15, bedienbare(a).size());
+            // Umgestellt durch eigene-begriffe T-5: 15 -> 17 fokussierbare Komponenten (Knoepfe "begriffMerken" und
+            // "begriffe", Plan 8.2)
+            assertEquals(17, bedienbare(a).size());
             for (Tastatur.Kuerzel kuerzel : Tastatur.Kuerzel.values()) {
                 assertEquals(kuerzel.aktionsname,
                         a.panel.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).get(kuerzel.taste));
@@ -745,7 +747,9 @@ class TastaturTest {
                 }
             }
             // Umgestellt durch tresor-grundlage T-6: 8 -> 9 Schaltflaechen (Knopf "Tresor ...", Alt+O, Plan 8.2)
-            assertEquals(9, knoepfe.size(), "alle Schaltflächen");
+            // Umgestellt durch eigene-begriffe T-5: 9 -> 11 Schaltflaechen ("Begriff merken ...", Alt+B, und "Eigene
+            // Begriffe ...", Alt+G, Plan 8.2)
+            assertEquals(11, knoepfe.size(), "alle Schaltflächen");
             Set<Integer> codes = new HashSet<>();
             for (AbstractButton knopf : knoepfe) {
                 int code = knopf.getMnemonic();
@@ -765,7 +769,8 @@ class TastaturTest {
                 assertEquals((char) ('0' + i), etikett.getText().charAt(0));
             }
             // Umgestellt durch tresor-grundlage T-6: 12 -> 13 Mnemonics (neu Alt+O, Plan 8.2)
-            assertEquals(13, codes.size());
+            // Umgestellt durch eigene-begriffe T-5: 13 -> 15 Mnemonics (neu Alt+B und Alt+G, Plan 8.2)
+            assertEquals(15, codes.size());
         });
     }
 

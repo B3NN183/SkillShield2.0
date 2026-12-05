@@ -108,7 +108,9 @@ class ZugaenglichkeitTest {
                 }
             }
             // Umgestellt durch tresor-grundlage T-6: 14 -> 15 Bedienelemente (Knopf "tresor", Plan 8.2)
-            assertEquals(15 + 4 + 4 + 1 + 5, bedien.size());
+            // Umgestellt durch eigene-begriffe T-5: 15 -> 17 Bedienelemente (Knoepfe "begriffMerken" und "begriffe",
+            // Plan 8.2)
+            assertEquals(17 + 4 + 4 + 1 + 5, bedien.size());
             for (Component k : bedien) {
                 assertNotNull(k, "Bedienelement fehlt");
                 String name = ((Accessible) k).getAccessibleContext().getAccessibleName();
@@ -395,7 +397,8 @@ class ZugaenglichkeitTest {
             List<Component> bedien = new ArrayList<>(((Fokusreihenfolge) a.panel.getFocusTraversalPolicy())
                     .reihenfolge());
             // Umgestellt durch tresor-grundlage T-6: 14 -> 15 Bedienelemente (Knopf "tresor", Plan 8.2)
-            assertEquals(15 + 1, bedien.size(), "15 Bedienelemente und der Knopf Profilfehler");
+            // Umgestellt durch eigene-begriffe T-5: 15 -> 17 Bedienelemente (Plan 8.2)
+            assertEquals(17 + 1, bedien.size(), "17 Bedienelemente und der Knopf Profilfehler");
             bedien.add(a.panel.komponente("statusProfil"));
             for (Component k : bedien) {
                 String name = ((Accessible) k).getAccessibleContext().getAccessibleName();

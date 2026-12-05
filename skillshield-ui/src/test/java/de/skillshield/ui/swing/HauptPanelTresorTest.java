@@ -135,9 +135,13 @@ class HauptPanelTresorTest {
         edt(() -> {
             Container links = (Container) a.panel.komponente("statusLinks");
             assertNotNull(links);
-            assertEquals(List.of("statusProfil", "statusTresor", "tresor"),
+            // Umgestellt durch eigene-begriffe T-5: Kinder von statusLinks 3 -> 5 (neu "statusBegriffe", "begriffe"
+            // hinter "tresor", Plan 8.1)
+            assertEquals(List.of("statusProfil", "statusTresor", "tresor", "statusBegriffe", "begriffe"),
                     List.of(links.getComponent(0).getName(), links.getComponent(1).getName(),
-                            links.getComponent(2).getName()));
+                            links.getComponent(2).getName(), links.getComponent(3).getName(),
+                            links.getComponent(4).getName()));
+            assertEquals(5, links.getComponentCount());
             assertEquals(Texte.NAME_STATUS_LINKS, ((javax.swing.JComponent) links).getAccessibleContext()
                     .getAccessibleName());
         });

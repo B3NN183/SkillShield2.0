@@ -9,6 +9,8 @@ import de.skillshield.ui.logik.Texte;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Color;
+import java.awt.FlowLayout;
+import java.awt.GridLayout;
 import java.awt.event.MouseEvent;
 import java.awt.geom.Rectangle2D;
 import java.util.List;
@@ -24,9 +26,9 @@ import javax.swing.text.Highlighter;
 
 /**
  * Bereich 2 "Funde prüfen": Tabelle (AK-13), Leer-Text (AK-5), Dauerhinweis (AK-21), "Alle anwählen" und
- * "Markierung als Fund hinzufügen". Eine gewählte Zeile markiert die Fundstelle im Eingabefeld und scrollt sie
- * sichtbar, ohne den Fokus zu ändern und ohne den Text anzufassen (AK-18). Es gibt keine Funktion, die nach Stufe
- * an- oder abwählt, filtert oder ausblendet, und kein "alle abwählen" (AK-16).
+ * "Markierung als Fund hinzufügen" und "Begriff merken …" (eigene-begriffe T-5). Eine gewählte Zeile markiert die
+ * Fundstelle im Eingabefeld und scrollt sie sichtbar, ohne den Fokus zu ändern und ohne den Text anzufassen (AK-18).
+ * Es gibt keine Funktion, die nach Stufe an- oder abwählt, filtert oder ausblendet, und kein "alle abwählen" (AK-16).
  */
 final class FundeBereich extends JPanel {
 
@@ -42,11 +44,13 @@ final class FundeBereich extends JPanel {
     private final JPanel kartenFlaeche = new JPanel(karten);
     private final JButton alleAnwaehlen;
     private final JButton markieren;
+    private final JButton begriffMerken;
     private final Highlighter.HighlightPainter painter;
     private final Bausteine.TabellenText textRenderer = new Bausteine.TabellenText();
     private final Bausteine.TabellenText objektRenderer = new Bausteine.TabellenText();
 
-    FundeBereich(Kontext kontext, TextBereich eingabe, Runnable alleAnwaehlenAktion, Runnable markierenAktion) {
+    FundeBereich(Kontext kontext, TextBereich eingabe, Runnable alleAnwaehlenAktion, Runnable markierenAktion,
+                 Runnable begriffMerkenAktion) {
         super(new BorderLayout(0, 4));
         this.kontext = kontext;
         this.eingabe = eingabe;
@@ -95,7 +99,18 @@ final class FundeBereich extends JPanel {
         ueberschrift.setLabelFor(tabelle);
         alleAnwaehlen = Bausteine.knopf(Texte.ALLE_ANWAEHLEN, "alleAnwaehlen", alleAnwaehlenAktion);
         markieren = Bausteine.knopf(Texte.MARKIERUNG_HINZUFUEGEN, "markieren", markierenAktion);
-        add(Bausteine.kopfzeile(ueberschrift, alleAnwaehlen, markieren), BorderLayout.NORTH);
+        begriffMerken = Bausteine.knopf(Texte.BEGRIFF_MERKEN_KNOPF, "begriffMerken", begriffMerkenAktion);
+        begriffMerken.getAccessibleContext().setAccessibleName(Texte.NAME_BEGRIFF_MERKEN_KNOPF);
+        // Zwei Zeilen: drei Knöpfe und die Überschrift passen bei der Mindestgröße nicht in eine Zeile.
+        JPanel markierungen = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
+        markierungen.setName("kopfMarkierungen");
+        markierungen.add(markieren);
+        markierungen.add(begriffMerken);
+        JPanel kopf = new JPanel(new GridLayout(2, 1, 0, 2));
+        kopf.setName("kopfFunde");
+        kopf.add(Bausteine.kopfzeile(ueberschrift, alleAnwaehlen));
+        kopf.add(markierungen);
+        add(kopf, BorderLayout.NORTH);
 
         leerText = new Hinweistext("leerFunde", Texte.LEER_VOR_SCAN, Texte.NAME_LEER_FUNDE, kontext);
         kartenFlaeche.add(leerText, KARTE_LEER);
@@ -118,6 +133,11 @@ final class FundeBereich extends JPanel {
         return markieren;
     }
 
+    /** "Begriff merken …" (Alt+B), neben "Markierung als Fund hinzufügen". */
+    JButton begriffMerken() {
+        return begriffMerken;
+    }
+
     void aktualisieren(Bedienzustand zustand) {
         // Ein offener Editor zeigt sonst einen Zustand von vor der Änderung (und JTable würde ihn bei einer
         // Datenänderung noch übernehmen).
@@ -132,6 +152,8 @@ final class FundeBereich extends JPanel {
         Bausteine.sperrgrund(alleAnwaehlen, zustand, Funktion.ALLE_ANWAEHLEN);
         markieren.setEnabled(zustand.istAktiv(Funktion.MARKIERUNG_HINZUFUEGEN));
         Bausteine.sperrgrund(markieren, zustand, Funktion.MARKIERUNG_HINZUFUEGEN);
+        begriffMerken.setEnabled(zustand.istAktiv(Funktion.BEGRIFF_MERKEN));
+        Bausteine.sperrgrund(begriffMerken, zustand, Funktion.BEGRIFF_MERKEN);
         if (leer) {
             hervorheben();
             rendererZuruecksetzen();

@@ -341,6 +341,56 @@ public final class Texte {
     /** Text der Liste ohne Begriffe (AK-39). */
     public static final String KEINE_EIGENEN_BEGRIFFE = "Keine eigenen Begriffe gemerkt";
 
+    // ---- Eigene Begriffe in der Swing-Oberfläche (eigene-begriffe T-5, Plan 1.9); feste Texte, nie Begriff oder Art
+
+    /** Beschriftung des Knopfes in Bereich 2 (Alt+B). */
+    public static final String BEGRIFF_MERKEN_KNOPF = "Begriff merken …";
+    /** Zugänglicher Name des Knopfes "Begriff merken …". */
+    public static final String NAME_BEGRIFF_MERKEN_KNOPF = "Markierten Begriff merken";
+    /** Beschriftung des Knopfes in der Statuszeile (Alt+G). */
+    public static final String BEGRIFFE_KNOPF = "Eigene Begriffe …";
+    /** Zugänglicher Name des Knopfes "Eigene Begriffe …". */
+    public static final String NAME_BEGRIFFE_KNOPF = "Eigene Begriffe verwalten";
+    /** Zugänglicher Name des Etiketts der Statuszeile zu den eigenen Begriffen. */
+    public static final String NAME_STATUS_BEGRIFFE = "Status eigene Begriffe";
+    /** Titel des Dialogs "Begriff merken". */
+    public static final String TITEL_BEGRIFF_MERKEN = "Begriff merken";
+    /** Hinweis im Dialog "Begriff merken" (D-8). */
+    public static final String HINWEIS_BEGRIFF_MERKEN =
+            "Dieser Begriff wird ab dem nächsten Scan in jedem Text ersetzt. Bitte die Art wählen.";
+    /** Hauptknopf des Dialogs "Begriff merken". */
+    public static final String MERKEN = "Merken";
+    /** Zugänglicher Name des Etiketts mit dem Begriff im Dialog (der Begriff selbst steht nur als Text darin). */
+    public static final String NAME_BEGRIFF_IM_DIALOG = "Zu merkender Begriff";
+    /** Zugänglicher Name der Liste der Arten. */
+    public static final String NAME_ARTEN = "Art des Begriffs";
+    /** Zugänglicher Name des Hinweises im Dialog "Begriff merken". */
+    public static final String NAME_HINWEIS_BEGRIFF_MERKEN = "Hinweis zum Merken";
+    /** Titel des Dialogs "Eigene Begriffe". */
+    public static final String TITEL_BEGRIFFE = "Eigene Begriffe";
+    /** Knopf zum Entfernen des gewählten Begriffs (mit Rückfrage). */
+    public static final String ENTFERNEN_KNOPF = "Entfernen …";
+    /** Knopf zum Schließen des Dialogs "Eigene Begriffe". */
+    public static final String SCHLIESSEN = "Schließen";
+    /** Zugänglicher Name der Liste der gemerkten Begriffe. */
+    public static final String NAME_BEGRIFFE_LISTE = "Gemerkte Begriffe";
+    /** Zugänglicher Name der Zahl der gemerkten Begriffe. */
+    public static final String NAME_BEGRIFFE_ZAHL = "Zahl der gemerkten Begriffe";
+    /** Zugänglicher Name des Leertextes der Liste. */
+    public static final String NAME_BEGRIFFE_LEER = "Hinweis zur Liste der Begriffe";
+    /** Titel der Rückfrage vor dem Entfernen. */
+    public static final String TITEL_BEGRIFF_ENTFERNEN = "Begriff entfernen";
+    /** Frage vor dem Entfernen; nennt den Begriff nicht. */
+    public static final String FRAGE_BEGRIFF_ENTFERNEN =
+            "Den gewählten Begriff entfernen? Er wird ab dem nächsten Scan nicht mehr ersetzt.";
+    /** Antwort "Entfernen" der Rückfrage. */
+    public static final String ENTFERNEN = "Entfernen";
+
+    /** Zahl über der Liste der gemerkten Begriffe; nur eine Zahl. */
+    public static String begriffeZahl(int anzahl) {
+        return "Gemerkte Begriffe: " + anzahl;
+    }
+
     /** Der feste Grund einer Ablehnung beim Merken (AK-18, AK-19, AK-20); nennt nie den Begriff. */
     public static String begriffAblehnung(EigeneBegriffe.Ablehnung ablehnung) {
         String grund = switch (ablehnung) {
