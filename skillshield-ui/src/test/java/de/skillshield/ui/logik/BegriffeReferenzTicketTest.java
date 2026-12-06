@@ -20,7 +20,6 @@ import de.skillshield.core.profil.ProfilZustand;
 import de.skillshield.core.recognizer.TextScanner;
 import de.skillshield.ui.ProfilTestdaten;
 import de.skillshield.ui.TresorTestAufbau;
-import de.skillshield.ui.logik.Attrappen.TestZwischenablage;
 import de.skillshield.ui.logik.BegriffeTestAufbau.BegriffeDialoge;
 import de.skillshield.vault.Tresor;
 import de.skillshield.vault.TresorErgebnis;
@@ -30,7 +29,9 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * Abnahme am Referenz-Ticket (eigene-begriffe T-6, Plan 7.4; AK-25, AK-29, AK-32 (Endstand), AK-55): Die Sitzung des
+ * Umgestellt durch einsatzreife T-2: ungenutzter Import {@code Attrappen.TestZwischenablage} entfernt (AK-8 a).
+ *
+ * <p>Abnahme am Referenz-Ticket (eigene-begriffe T-6, Plan 7.4; AK-25, AK-29, AK-32 (Endstand), AK-55): Die Sitzung des
  * Produktwegs ({@code mitProfilUndTresor}) mit In-Speicher-Tresor scannt, pseudonymisiert und uebersetzt zurueck.
  * Geprueft werden (1) der gesperrte Tresor (Funde gleich dem Stand ohne Begriffe, Hinweis in Statuszeile und
  * Meldung), (2) Merken von {@code ArvisPro}, {@code SRV-APP07} und {@code svc_abr_export} und der zweite Scan mit

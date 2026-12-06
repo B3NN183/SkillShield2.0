@@ -20,8 +20,10 @@ final class Laufzeitbild {
     /**
      * Module des Bildes. {@code jdeps --print-module-deps --ignore-missing-deps} auf {@code skillshield.jar} liefert
      * nur {@code java.base,java.desktop} (Messung V-2 in {@code messung-t1.md}). Dazu kommen
-     * {@code java.instrument} (noetig fuer {@code -javaagent}, der Probe-Agent) und {@code java.logging} (Vorsicht:
-     * {@code java.desktop} zieht es ueber {@code java.prefs} ohnehin nach; es steht hier nur ausdruecklich).
+     * {@code java.instrument} (noetig fuer {@code -javaagent}, der Probe-Agent) und {@code java.logging} (steht
+     * hier ausdruecklich: {@code java --describe-module java.desktop} und {@code java.prefs} zeigen, dass beide es
+     * nicht verlangen; die fruehere Aussage "kommt ueber java.prefs ohnehin mit" war falsch).
+     * Umgestellt durch einsatzreife T-2: Aussage zu {@code java.logging} berichtigt (Nachtrag der Hauptsitzung).
      * {@code StartketteIT} prueft, dass {@code jdeps} nichts ausserhalb dieser Liste verlangt.
      */
     static final List<String> MODULE = List.of("java.base", "java.desktop", "java.instrument", "java.logging");

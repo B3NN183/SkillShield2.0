@@ -30,6 +30,12 @@ import javax.swing.SwingUtilities;
  * Antwort umgedeutet, sondern weitergegeben. Ausgenommen ist {@link #fehler(String)}, wenn der Dialog über
  * {@code invokeLater} auf dem Ereignis-Thread erscheint: Dort wird eine Ausnahme beim Anzeigen still verworfen (kein
  * Stacktrace, kein Inhalt), weil es keinen Aufrufer mehr gibt, der sie bekommen könnte.
+ *
+ * <p><b>Faden:</b> Alle Rückfrage- und Dialog-Methoden außer {@link #fehler(String)} rufen ihre Anzeige direkt auf
+ * dem aufrufenden Faden und reichen Ergebnis und Ausnahme unverändert durch; sie verlagern nichts auf den
+ * Ereignis-Thread. Aufrufer ist im Produkt der Ereignis-Thread (Knöpfe und Tastenkürzel der Oberfläche). Das gilt
+ * auch für {@link #begriffMerken}, {@link #begriffeVerwalten} und {@link #begriffEntfernenBestaetigt}
+ * (einsatzreife AK-3).
  */
 public final class SwingDialoge implements Dialoge {
 

@@ -7,6 +7,7 @@ import static de.skillshield.ui.logik.BegriffeTestAufbau.eigeneFunde;
 import static de.skillshield.ui.logik.BegriffeTestAufbau.entsperrt;
 import static de.skillshield.ui.logik.BegriffeTestAufbau.funde;
 import static de.skillshield.ui.logik.BegriffeTestAufbau.gleicheFunde;
+import static de.skillshield.ui.logik.BegriffeTestAufbau.manuelleFundeAn;
 import static de.skillshield.ui.logik.BegriffeTestAufbau.sitzung;
 import static de.skillshield.ui.logik.BegriffeTestAufbau.stelle;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -21,6 +22,7 @@ import de.skillshield.core.model.FindingType;
 import de.skillshield.core.profil.EigeneBegriffe;
 import de.skillshield.core.profil.EigeneBegriffeTestdaten;
 import de.skillshield.core.profil.ProfilZustand;
+import de.skillshield.core.recognizer.TextScanner;
 import de.skillshield.ui.ProfilTestdaten;
 import de.skillshield.ui.TresorTestAufbau;
 import de.skillshield.ui.TresorTestAufbau.Aussenwelt;
@@ -34,6 +36,9 @@ import de.skillshield.vault.TresorTestdaten.SpeicherAblage;
 import de.skillshield.vault.TresorZustand;
 import java.io.IOException;
 import java.lang.reflect.Field;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -179,7 +184,7 @@ class SitzungBegriffeTest {
     void aeltereFabriken_bleibenWieVorDemFeature_keinHinweis_beideFunktionenGesperrt() {
         Sitzung standard = Sitzung.standard(new TestZwischenablage(), dialoge);
         Sitzung profil = Sitzung.mitProfil(ProfilZustand.keinProfil(), new TestZwischenablage(), dialoge);
-        Sitzung testkonstruktor = new Sitzung(de.skillshield.core.recognizer.TextScanner.standard()::scan,
+        Sitzung testkonstruktor = new Sitzung(TextScanner.standard()::scan,
                 new TestZwischenablage(), dialoge);
         for (Sitzung s : List.of(standard, profil, testkonstruktor)) {
             scannen(s, SATZ);
@@ -704,11 +709,11 @@ class SitzungBegriffeTest {
 
     @Test
     void derLeereProfilErkenner_stehtImProduktAnGenauEinerStelle() throws IOException {
-        java.nio.file.Path wurzel = java.nio.file.Path.of("src", "main", "java");
+        Path wurzel = Path.of("src", "main", "java");
         int treffer = 0;
-        try (var dateien = java.nio.file.Files.walk(wurzel)) {
-            for (java.nio.file.Path datei : dateien.filter(p -> p.toString().endsWith(".java")).toList()) {
-                String quelltext = java.nio.file.Files.readString(datei, java.nio.charset.StandardCharsets.UTF_8);
+        try (var dateien = Files.walk(wurzel)) {
+            for (Path datei : dateien.filter(p -> p.toString().endsWith(".java")).toList()) {
+                String quelltext = Files.readString(datei, StandardCharsets.UTF_8);
                 int von = 0;
                 while ((von = quelltext.indexOf("-> List.of()", von)) >= 0) {
                     treffer++;
@@ -787,8 +792,7 @@ class SitzungBegriffeTest {
 
         assertEquals(Texte.begriffAblehnung(EigeneBegriffe.Ablehnung.BEREITS_GEMERKT), s.statusleiste().meldung());
         assertEquals(vorher.size() + 2, funde(s).size(), "die Stelle bleibt markiert (beide Vorkommen)");
-        assertEquals(1, funde(s).stream().filter(f -> f.type().name().equals("TEXT")
-                && f.start() == stelle[0] && f.end() == stelle[1]).count(), "genau ein manueller Fund an der Stelle");
+        assertEquals(1, manuelleFundeAn(s, stelle), "genau ein manueller Fund an der Stelle");
         assertEquals(schreibungenNachZweitem[0], ablage.schreibungen(), "diese Sitzung schrieb nichts");
         assertTrue(gleich(nachZweitem[0], datei(ablage)), "Tresordatei byte-gleich nach dem zweiten Programm");
     }
@@ -815,8 +819,7 @@ class SitzungBegriffeTest {
         assertEquals(TresorZustand.GESPERRT, s.tresorbedienung().tresor().zustand());
         assertEquals("Eigene Begriffe werden nicht angewendet: Tresor gesperrt", s.begriffeanzeige());
         assertEquals(vorher.size() + 2, funde(s).size(), "die Markierung bleibt (beide Vorkommen, Schutz geht vor)");
-        assertEquals(1, funde(s).stream().filter(f -> f.type().name().equals("TEXT")
-                && f.start() == stelle[0] && f.end() == stelle[1]).count(), "genau ein manueller Fund");
+        assertEquals(1, manuelleFundeAn(s, stelle), "genau ein manueller Fund");
         assertFalse(s.begriffsbedienung().haeltBegriffe(), "Begriffe und Erkenner verworfen");
     }
 
@@ -866,8 +869,7 @@ class SitzungBegriffeTest {
         int[] stelle = stelle(NEUER_SATZ, NEUES);
         s.begriffMerken(stelle[0], stelle[1]);
         assertEquals(Texte.TRESOR_NICHT_LESBAR + Texte.NICHTS_GEMERKT, s.statusleiste().meldung());
-        assertEquals(1, funde(s).stream().filter(f -> f.type().name().equals("TEXT")
-                && f.start() == stelle[0] && f.end() == stelle[1]).count(), "genau ein manueller Fund an der Stelle");
+        assertEquals(1, manuelleFundeAn(s, stelle), "genau ein manueller Fund an der Stelle");
         nachVeraendertPruefen(s, "Eigene Begriffe werden nicht angewendet: Tresordatei nicht lesbar", "NICHT_LESBAR");
     }
 
@@ -1006,8 +1008,7 @@ class SitzungBegriffeTest {
         assertEquals(Texte.BEGRIFFE_SPERRE_HANDLUNG + Texte.NICHTS_GEMERKT, s.statusleiste().meldung());
         assertEquals(schreibungen, ablage.schreibungen(), "nicht geschrieben");
         assertEquals(zeilen + 2, s.zeilen().size(), "die Markierung bleibt (beide Vorkommen, Schutz geht vor)");
-        assertEquals(1, funde(s).stream().filter(f -> f.type().name().equals("TEXT")
-                && f.start() == stelle[0] && f.end() == stelle[1]).count(), "genau ein manueller Fund");
+        assertEquals(1, manuelleFundeAn(s, stelle), "genau ein manueller Fund");
         assertEquals(0, s.begriffsbedienung().anzahl());
         s.tresorbedienung().handlungEndet();
     }

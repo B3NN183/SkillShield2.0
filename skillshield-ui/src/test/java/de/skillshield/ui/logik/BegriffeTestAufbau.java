@@ -77,6 +77,15 @@ final class BegriffeTestAufbau {
         return sitzung.zeilen().stream().map(FundZeile::fund).toList();
     }
 
+    /**
+     * Zahl der manuellen Funde (Typ {@code TEXT}) genau an der Stelle {@code [stelle[0], stelle[1])}. Gemeinsame
+     * Hilfsmethode der Pruefung "genau ein manueller Fund" (einsatzreife T-2, AK-7), vorher in sechs Tests kopiert.
+     */
+    static long manuelleFundeAn(Sitzung sitzung, int[] stelle) {
+        return funde(sitzung).stream().filter(f -> f.type().name().equals("TEXT")
+                && f.start() == stelle[0] && f.end() == stelle[1]).count();
+    }
+
     /** Ob zwei Fundlisten in Typ, Bereich, Konfidenz und Quelle gleich sind (nie ein Fundwert in einer Meldung). */
     static boolean gleicheFunde(List<Finding> a, List<Finding> b) {
         if (a.size() != b.size()) {

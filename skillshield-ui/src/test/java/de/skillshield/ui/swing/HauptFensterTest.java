@@ -12,11 +12,16 @@ import javax.swing.JFrame;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 
 /**
  * Fenster ohne Sichtbarmachen (AK-1, AK-43): braucht einen Bildschirm, wird ohne Bildschirm als uebersprungen
  * gemeldet (AK-55). Das Fenster wird in keinem Test sichtbar gemacht.
+ *
+ * <p>Umgestellt durch einsatzreife T-2: keine Zeitgrenze → {@code @Timeout(60 s, SEPARATE_THREAD)} an der Klasse
+ * (AK-4).
  */
+@Timeout(value = 60, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
 class HauptFensterTest {
 
     @BeforeEach

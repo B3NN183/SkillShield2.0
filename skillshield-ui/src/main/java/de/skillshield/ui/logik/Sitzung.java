@@ -912,10 +912,10 @@ public final class Sitzung {
      * Schreibfehler, Grenze, Begriff nicht aufgenommen), bleibt die Markierung bestehen und die Meldung nennt
      * "Nichts gemerkt" (AK-21). Stellt erst das Neu-Lesen nach dem Dialog fest, dass ein zweites Programm das Wort
      * inzwischen gemerkt hat, bleibt die Stelle markiert und die Ablehnung "schon gemerkt" wird gemeldet (AK-19, Schutz
-     * geht vor); "bereits gemerkt" ohne Markierung gilt nur für die Prüfung vor dem Dialog. Die Fundliste ändert sich nur um die manuellen Funde (P-3); der Begriff
-     * gilt ab dem nächsten Scan (D-9). Ohne gültigen Scan, ohne angewendete Begriffe oder während einer
-     * Tresor-Handlung geschieht nichts (die Funktion ist gesperrt). "Abbrechen" im Dialog ändert nichts und meldet
-     * nichts (AK-14).
+     * geht vor); "bereits gemerkt" ohne Markierung gilt nur für die Prüfung vor dem Dialog. Die Fundliste ändert
+     * sich nur um die manuellen Funde (P-3); der Begriff gilt ab dem nächsten Scan (D-9). Ohne gültigen Scan, ohne
+     * angewendete Begriffe oder während einer Tresor-Handlung geschieht nichts (die Funktion ist gesperrt).
+     * "Abbrechen" im Dialog ändert nichts und meldet nichts (AK-14).
      *
      * @throws IndexOutOfBoundsException wenn die Markierung nicht im Text liegt
      */

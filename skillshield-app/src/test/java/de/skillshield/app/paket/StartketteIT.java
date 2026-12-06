@@ -333,7 +333,9 @@ class StartketteIT {
             assertTrue(Files.isRegularFile(bild.resolve("bin").resolve("java.exe")), "java.exe im Bild");
 
             // Sicherung vor dem Skript (so ruft das Skript die Versionspruefung auf): Das Bild traegt die Optionen,
-            // startet ohne Bildschirm mit dem Wegwerf-Heim, und der Agent tut bei java -version nichts.
+            // startet ohne Bildschirm mit dem Wegwerf-Heim, und der Agent prueft dabei nur das Heim (ohne Programm
+            // gibt es keine Produktklassen) und schreibt nichts.
+            // Umgestellt durch einsatzreife T-2: Kommentar "der Agent tut bei java -version nichts" berichtigt.
             Lauf version = starte(umgebung, "bildversion", List.of(bild.resolve("bin").resolve("java.exe").toString(),
                     "-XshowSettings:properties", "-version"), Map.of(), FRIST_PROZESS);
             // Zeichensatz der Konsole: nur die ASCII-Zeilen der Einstellungen werden gesucht

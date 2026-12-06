@@ -817,3 +817,18 @@ Der Nutzer hat Anforderung und Plan am 06.12.2026 freigegeben („go“). Damit 
    Systemeigenschaft); kein neues Plugin, keine neue Bibliothek. Die Hauptsitzung trägt sie vor T-4 ein.
 3. E-1 Java 21 wird vorausgesetzt. E-2 `dependency-check` bleibt gesperrt, im Bericht „nicht geprüft“. E-3 erst
    Pilot, danach Telefonnummern und Personennamen. E-4 die Oracle-Passwortlücke wird ein eigenes Feature danach.
+
+## Nachtrag der Hauptsitzung zu T-2 (06.12.2026)
+
+1. **Ausdrücklich bestätigte Änderungen an T-1-Dateien in T-2.** Die Hauptsitzung hat dem engineer für T-2 kleine
+   Korrekturen aus der Abnahme von T-1 aufgetragen; sie sind keine Abweichung von 6.2/6.3:
+   - `ProbenumgebungTest`: `cmd.exe` mit vollem Pfad aus `SystemRoot` und `/d` (Fund von security, niedrig).
+   - `StartketteIT`: ein veralteter Kommentar (der Agent prüft bei `java -version` das Heim, schreibt aber nichts).
+   - `Laufzeitbild` (Javadoc) und `messung-t1.md` (nur Kap. 3 Punkt 2 und V-2): zwei Textstellen berichtigt. Die
+     Aussage „`java.logging` kommt über `java.prefs` ohnehin mit“ war falsch und ist gestrichen. Messwerte,
+     Fundlisten und `ReferenzTicketStand` sind unverändert und bleiben eingefroren.
+   Die geänderten Stellen tragen den Marker „Umgestellt durch einsatzreife T-2“.
+2. **Angenommene Abweichungen in T-2:** eigenes paketinternes Interface `Anzeigeschritt` in `BegriffDialog` statt
+   `Consumer<JDialog>` (ohne Bildschirm wirft schon `new JDialog` eine `HeadlessException`); zusätzlich zu
+   `BegriffeDateiTest` wurden `SitzungBegriffeTest` und `BegriffeTestAufbau` umgestellt (dort stehen vier der sechs
+   Kopien der Prüfung).

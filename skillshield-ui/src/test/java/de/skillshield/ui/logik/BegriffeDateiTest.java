@@ -5,6 +5,7 @@ import static de.skillshield.ui.logik.BegriffeTestAufbau.PROGRAMM;
 import static de.skillshield.ui.logik.BegriffeTestAufbau.SATZ;
 import static de.skillshield.ui.logik.BegriffeTestAufbau.SERVER;
 import static de.skillshield.ui.logik.BegriffeTestAufbau.eigeneFunde;
+import static de.skillshield.ui.logik.BegriffeTestAufbau.manuelleFundeAn;
 import static de.skillshield.ui.logik.BegriffeTestAufbau.stelle;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -25,11 +26,13 @@ import de.skillshield.vault.TresorErgebnis;
 import de.skillshield.vault.TresorTestdaten;
 import de.skillshield.vault.TresorZustand;
 import java.io.IOException;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -102,16 +105,74 @@ class BegriffeDateiTest {
     }
 
     /** Alle Begriffe, Arten, Anzeigenamen, Typ- und Schluesselwoerter des Eintrags, nach denen gesucht wird. */
+    // Umgestellt durch einsatzreife T-2 (AK-6): kurze Suchtexte (unter 8 Zeichen: HOST, KONTO, PROJEKT, BEGRIFF,
+    // [HOST], [KONTO], Server, Konto, Projekt, wort =, anzeige, stufe, sicher, egal) → die vollstaendige kanonische
+    // Zeile bzw. der Abschnittskopf samt Anzeigezeile, in der sie stehen; kein Suchtext ist kuerzer als 8 Zeichen.
     private static final List<String> KLARTEXTE = List.of("ArvisPro", "SRV-APP07", "svc_abr_export", MARKE,
-            "PROGRAMM", "HOST", "KONTO", "PROJEKT", "BEGRIFF", "[HOST]", "[KONTO]", "[PROGRAMM]", "Programm", "Server",
-            "Konto", "Projekt", "Sonstiger Begriff", "wort =", "anzeige", "stufe", "sicher", "schreibweise", "egal",
-            "profil-name", "Eigene Begriffe");
+            "PROGRAMM", "[HOST]\nanzeige = Server", "[KONTO]\nanzeige = Konto", "[PROJEKT]\nanzeige = Projekt",
+            "[BEGRIFF]\nanzeige = Sonstiger Begriff", "[PROGRAMM]", "Programm", "anzeige = Server", "anzeige = Konto",
+            "anzeige = Projekt", "Sonstiger Begriff", "wort = ArvisPro", "wort = SRV-APP07", "stufe = sicher",
+            "schreibweise = egal", "profil-name", "Eigene Begriffe");
+
+    /**
+     * Die kurzen Woerter, die vor T-2 einzeln gesucht wurden (AK-6, zweite Moeglichkeit): Sie werden zusaetzlich zu den
+     * langen Zeilen einzeln gesucht, damit ein Leck in anderer Form (Zeilenende, Leerzeichen) nicht verdeckt wird.
+     * Ein Zufallstreffer ist durch eine Gegenprobe ausgeschlossen: Es zaehlt nur ein Treffer, der nicht auch in einer
+     * Tresordatei ohne diese Klartexte steht (nach dem Entfernen aller Begriffe).
+     */
+    private static final List<String> KURZE_WOERTER = List.of("HOST", "KONTO", "PROJEKT", "BEGRIFF", "[HOST]",
+            "[KONTO]", "Server", "Konto", "Projekt", "wort =", "anzeige", "stufe", "sicher", "egal");
+
+    /**
+     * Nummer des ersten kurzen Wortes, das in {@code datei} steht, aber nicht in {@code kontrolle} (Datei ohne den
+     * Klartext), sonst -1.
+     */
+    private static int kurzesWortNurInDatei(byte[] datei, byte[] kontrolle) {
+        for (int i = 0; i < KURZE_WOERTER.size(); i++) {
+            List<String> wort = List.of(KURZE_WOERTER.get(i));
+            if (gefundenerKlartext(datei, wort) >= 0 && gefundenerKlartext(kontrolle, wort) < 0) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    @Test
+    void ak6_kurzeWoerterEinzeln_gegenprobeSchliesstZufallstreffer_aus() {
+        byte[] mitHost = "xxHOSTxx".getBytes(StandardCharsets.UTF_8);
+        byte[] ohne = "xxxxxxxx".getBytes(StandardCharsets.UTF_8);
+        assertEquals(0, kurzesWortNurInDatei(mitHost, ohne), "Selbsttest: Leck wird gefunden");
+        assertEquals(-1, kurzesWortNurInDatei(mitHost, mitHost), "Selbsttest: Zufallstreffer (auch in der Kontrolle)");
+        assertEquals(-1, kurzesWortNurInDatei(ohne, ohne), "Selbsttest: nichts gefunden");
+        byte[] utf16 = "xxKONTOxx".getBytes(StandardCharsets.UTF_16LE);
+        assertEquals(1, kurzesWortNurInDatei(utf16, ohne), "Selbsttest: auch in UTF-16");
+    }
+
+    /** Der kuerzeste erlaubte Suchtext (AK-6). */
+    static final int MINDESTLAENGE_SUCHTEXT = 8;
+
+    /** Die Nummer des ersten Suchtextes mit weniger als {@link #MINDESTLAENGE_SUCHTEXT} Zeichen, sonst -1. */
+    private static int ersterZuKurzerSuchtext(List<String> texte) {
+        for (int i = 0; i < texte.size(); i++) {
+            if (texte.get(i).length() < MINDESTLAENGE_SUCHTEXT) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    @Test
+    void ak6_keinSuchtextIstKuerzerAlsAchtZeichen_undDieLaengenpruefungSchlaegtBeiKurzemAn() {
+        assertEquals(-1, ersterZuKurzerSuchtext(KLARTEXTE), "AK-6: Nummer des zu kurzen Suchtextes");
+        assertEquals(1, ersterZuKurzerSuchtext(List.of("ArvisPro", "HOST", "SRV-APP07")), "Selbsttest: 4 Zeichen");
+        assertEquals(-1, ersterZuKurzerSuchtext(List.of("12345678")), "Selbsttest: genau 8 Zeichen genuegen");
+        assertEquals(0, ersterZuKurzerSuchtext(List.of("1234567")), "Selbsttest: 7 Zeichen genuegen nicht");
+    }
 
     /** Ob einer der Texte in UTF-8, UTF-16LE oder UTF-16BE in den Bytes steht; liefert nur die Nummer des Textes. */
     private static int gefundenerKlartext(byte[] datei, List<String> texte) {
         for (int i = 0; i < texte.size(); i++) {
-            for (java.nio.charset.Charset cs : List.of(StandardCharsets.UTF_8, StandardCharsets.UTF_16LE,
-                    StandardCharsets.UTF_16BE)) {
+            for (Charset cs : List.of(StandardCharsets.UTF_8, StandardCharsets.UTF_16LE, StandardCharsets.UTF_16BE)) {
                 if (enthaelt(datei, texte.get(i).getBytes(cs))) {
                     return i;
                 }
@@ -177,6 +238,8 @@ class BegriffeDateiTest {
                 "nach dem Entfernen bleibt der Eintrag mit dem Kopf");
         byte[] nachEntfernen = Files.readAllBytes(datei());
         assertEquals(-1, gefundenerKlartext(nachEntfernen, KLARTEXTE), "AK-1: Klartext nach dem Entfernen (Nr.)");
+        // AK-6 (zweite Moeglichkeit): die kurzen Woerter einzeln, mit der Datei nach dem Entfernen als Gegenprobe
+        assertEquals(-1, kurzesWortNurInDatei(mitBegriffen, nachEntfernen), "AK-6: kurzes Wort in der Datei (Nr.)");
         assertEquals(List.of(), namen(wurzel).stream().filter(n -> !n.equals("SkillShield")).toList(),
                 "ausserhalb des Ordners entstand nichts (keine Begriffsdatei)");
     }
@@ -213,7 +276,7 @@ class BegriffeDateiTest {
         List<EigeneBegriffe.Begriff> begriffe = EigeneBegriffe.lesen(mitUmlaut).orElseThrow().begriffe();
         assertEquals(1, begriffe.size());
         assertTrue(begriffe.get(0).wort().equals(umlaut), "Umlaute bleiben zeichengleich");
-        List<String> mitWort = new java.util.ArrayList<>(KLARTEXTE);
+        List<String> mitWort = new ArrayList<>(KLARTEXTE);
         mitWort.add(umlaut);
         assertEquals(-1, gefundenerKlartext(Files.readAllBytes(wurzel.resolve("Umlaute").resolve(DATEINAME)), mitWort),
                 "Klartext in der Datei mit Umlauten (Nr.)");
@@ -304,9 +367,7 @@ class BegriffeDateiTest {
         assertTrue(Arrays.equals(stand, Files.readAllBytes(datei())), "es wurde nichts geschrieben");
         assertEquals(List.of(DATEINAME), namen(ordner()));
         assertEquals("Eigene Begriffe werden nicht angewendet: Tresor gesperrt", s.begriffeanzeige());
-        assertEquals(1, s.zeilen().stream().filter(z -> z.fund().type().name().equals("TEXT")
-                && z.fund().start() == st[0] && z.fund().end() == st[1]).count(),
-                "die Markierung bleibt (Schutz geht vor): genau ein manueller Fund");
+        assertEquals(1, manuelleFundeAn(s, st), "die Markierung bleibt (Schutz geht vor): genau ein manueller Fund");
         Attrappen.scannen(s, SATZ);
         assertEquals(0, eigeneFunde(s), "ohne entsperrten Tresor kein eigener Fund");
         assertTrue(s.statusleiste().meldung().endsWith(Texte.SCAN_OHNE_BEGRIFFE), "Hinweis nach dem Scan");
@@ -324,9 +385,7 @@ class BegriffeDateiTest {
 
         assertEquals(List.of(), namen(ordner()), "die Datei wurde nicht neu angelegt");
         assertFalse(s.begriffeanzeige().startsWith("Eigene Begriffe: "), "die Begriffe gelten nicht als angewendet");
-        assertEquals(1, s.zeilen().stream().filter(z -> z.fund().type().name().equals("TEXT")
-                && z.fund().start() == st[0] && z.fund().end() == st[1]).count(),
-                "die Markierung bleibt (Schutz geht vor): genau ein manueller Fund");
+        assertEquals(1, manuelleFundeAn(s, st), "die Markierung bleibt (Schutz geht vor): genau ein manueller Fund");
         assertTrue(s.statusleiste().meldung().contains("Nichts gemerkt."), "Nichts gemerkt");
         Tresor neu = oeffnen(ordner());
         assertEquals(TresorZustand.KEIN_TRESOR, neu.zustand());

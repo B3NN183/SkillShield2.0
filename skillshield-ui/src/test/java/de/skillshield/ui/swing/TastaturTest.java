@@ -820,7 +820,9 @@ class TastaturTest {
             return false;
         }
         for (KeyStroke taste : tasten) {
-            int alt = KeyEvent.ALT_DOWN_MASK | KeyEvent.ALT_MASK;
+            // Umgestellt durch einsatzreife T-2: ALT_DOWN_MASK | ALT_MASK → ALT_DOWN_MASK (KeyStroke liefert die
+            // erweiterte Maske; das Verhalten ist gleich).
+            int alt = KeyEvent.ALT_DOWN_MASK;
             if (taste.getKeyCode() == code && (taste.getModifiers() & alt) != 0) {
                 return true;
             }

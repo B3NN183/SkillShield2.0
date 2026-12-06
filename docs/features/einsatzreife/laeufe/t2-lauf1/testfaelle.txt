@@ -1,0 +1,10 @@
+  <testcase name="ohneBildschirm_werfenBeideAnzeigenEineHeadlessException" classname="de.skillshield.ui.swing.BegriffDialogTest" time="0.0">
+    <skipped type="org.opentest4j.TestAbortedException"><![CDATA[org.opentest4j.TestAbortedException: Assumption failed: nur ohne Bildschirm
+  <testcase name="mitBildschirm_merkenSchliessenIstAbbrechen_derFokusBeginntInDerListe_festerTitel" classname="de.skillshield.ui.swing.BegriffDialogTest" time="0.431"/>
+  <testcase name="mitBildschirm_listeSchliessenSchreibtNichts_festerTitel" classname="de.skillshield.ui.swing.BegriffDialogTest" time="0.349"/>
+  <testcase name="titelGroesseUndSchliessverhalten" classname="de.skillshield.ui.swing.HauptFensterTest" time="0.08"/>
+  <testcase name="schliessenKreuzUndAltF4RufenDenBeendenAblaufUndSchliessenNichtSelbst" classname="de.skillshield.ui.swing.HauptFensterTest" time="0.033"/>
+  <testcase name="mitBildschirm_startdialogSchliessenIstOhneTresorFortfahren" classname="de.skillshield.ui.swing.TresorDialogTest" time="0.319"/>
+  <testcase name="ohneBildschirm_wirftDieAnzeige_undDerZustandBleibt" classname="de.skillshield.ui.swing.TresorDialogTest" time="0.0">
+    <skipped type="org.opentest4j.TestAbortedException"><![CDATA[org.opentest4j.TestAbortedException: Assumption failed: nur ohne Bildschirm
+  <testcase name="mitBildschirm_statuszeileSchliessenIstAbbrechen_derZustandBleibt" classname="de.skillshield.ui.swing.TresorDialogTest" time="0.383"/>

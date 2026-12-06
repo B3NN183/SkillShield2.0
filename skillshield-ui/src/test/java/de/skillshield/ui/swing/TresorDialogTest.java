@@ -17,6 +17,7 @@ import javax.swing.JDialog;
 import javax.swing.Timer;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 
 /**
  * Der modale Rahmen des Tresor-Formulars (tresor-grundlage T-6; AK-12, AK-35). Ohne Bildschirm wirft die Anzeige
@@ -24,7 +25,11 @@ import org.junit.jupiter.api.Test;
  * Tresor fortfahren" gedeutet). Die Tests mit echtem Dialog brauchen einen Bildschirm
  * ({@code -Dui.headless=false}); ohne Bildschirm gelten sie als uebersprungen, also "nicht geprueft" (AK-55).
  * Der Dialog wird dann kurz sichtbar und ueber das Schliessen-Ereignis beendet.
+ *
+ * <p>Umgestellt durch einsatzreife T-2: keine Zeitgrenze → {@code @Timeout(60 s, SEPARATE_THREAD)} an der Klasse
+ * (AK-4); haengt der Dialog, scheitert der Test, statt zu blockieren.
  */
+@Timeout(value = 60, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
 class TresorDialogTest {
 
     @Test

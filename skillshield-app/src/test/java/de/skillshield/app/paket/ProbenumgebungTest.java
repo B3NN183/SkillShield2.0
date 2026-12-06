@@ -82,7 +82,10 @@ class ProbenumgebungTest {
         Path datei = Files.writeString(ziel.resolve("bleibt.txt"), "x");
         Probenumgebung umgebung = Probenumgebung.anlegen(wurzel.resolve("SkillShield"), "junction");
         Path link = umgebung.temp().resolve("verweis");
-        Process p = new ProcessBuilder("cmd.exe", "/c", "mklink", "/J", link.toString(), ziel.toString())
+        // Umgestellt durch einsatzreife T-2: cmd.exe ueber den Suchpfad → voller Pfad aus SystemRoot und /d (ohne
+        // AutoRun-Befehle der Registry), wie in StartketteIT (Nachtrag der Hauptsitzung zu T-2, Punkt 1).
+        String cmd = Path.of(System.getenv("SystemRoot"), "System32", "cmd.exe").toString();
+        Process p = new ProcessBuilder(cmd, "/d", "/c", "mklink", "/J", link.toString(), ziel.toString())
                 .redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
         assumeTrue(p.waitFor(30, TimeUnit.SECONDS) && p.exitValue() == 0, "Junction nicht anlegbar");
 
