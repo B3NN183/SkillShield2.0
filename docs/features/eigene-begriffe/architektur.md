@@ -1149,3 +1149,32 @@ offener Punkt; das Ergebnis des reviewers bleibt FAIL und wird nicht umgedeutet.
 Anmerkungen des reviewers ohne Auftrag: voll qualifizierte Namen in `BegriffeDateiTest` Z. 113/216, sehr kurze
 Suchtexte in `KLARTEXTE` (Zufallstreffer unwahrscheinlich, nicht ausgeschlossen), mehrfach kopierte Prüfung „genau
 ein manueller Fund“.
+
+## Nachtrag der Hauptsitzung: Bildschirmlauf nach Abschluss (06.12.2026)
+
+Auf ausdrücklichen Auftrag des Nutzers lief der Build mit echtem Bildschirm (`mvn -B clean verify -Dui.headless=false`).
+
+Lauf 1: 5 der 6 Bildschirm-Tests bestanden, einer scheiterte:
+`BegriffDialogTest.mitBildschirm_merkenSchliessenIstAbbrechen_derFokusBeginntInDerListe_festerTitel` mit einer
+NullPointerException, weil `getFocusOwner()` 400 ms nach dem Öffnen null lieferte. Der Build brach im Modul ui ab.
+
+Nachbesserung zu T-5 (Auftrag des Nutzers: „nachbessern“), nur `BegriffDialogTest`, kein Produktcode:
+- Belegt (Messung des engineer): Bei aktivem Fenster liegt der Fokus in der Liste (`begriffMerkenArten`); das
+  Produkt ist an dieser Stelle richtig. Der Fehlschlag selbst liess sich nicht nachstellen; warum Windows das
+  Fenster im ersten Lauf nicht aktiv machte, ist nicht belegt.
+- Der Test wartet jetzt bis zu 3000 ms auf die Aktivierung. Wird das Fenster nicht aktiv, endet der Fokus-Test als
+  übersprungen („nicht geprüft“), nie als bestanden. Bei aktivem Fenster wird der Fokus unverändert hart geprüft.
+- Mit Bildschirm darf `BegriffDialogTest` genau 1 übersprungenen Test zeigen (das Gegenstück „nur ohne
+  Bildschirm“). Bei 2 wurde der Fokus nicht geprüft.
+
+Verlauf: Durchlauf 1 reviewer FAIL (drei Zeilen über 120 Zeichen), security PASS (niedrig: Timer ohne Ende).
+Durchlauf 2: reviewer PASS, security PASS, qa PASS (8909 Tests, 0 Fehler, 16 übersprungen).
+
+Lauf 2 mit Bildschirm: BUILD SUCCESS, alle sechs Module. Alle 6 Bildschirm-Tests ausgeführt und bestanden
+(`BegriffDialogTest`: 3 Tests, 1 übersprungen). Übersprungen nur die Gegenstücke „nur ohne Bildschirm“ (ui 4,
+app 2) und die 10 io-Tests zu symbolischen Links.
+
+Offen (security, niedrig, ohne Auftrag): Stockt der Test-Thread zwischen Timer-Start und Anzeige des Dialogs länger
+als 3000 ms, stoppt der Timer vor dem Dialog und der Bildschirm-Test hängt. Empfehlung: Frist ab dem ersten
+sichtbaren Dialog messen oder die Bildschirm-Tests mit `@Timeout` absichern. Weiter nicht geprüft: die Sichtprüfung
+durch einen Menschen (Lage der Rückfrage, Breite der Statuszeile, Fokusrahmen, Kürzel-Unterstreichung).
