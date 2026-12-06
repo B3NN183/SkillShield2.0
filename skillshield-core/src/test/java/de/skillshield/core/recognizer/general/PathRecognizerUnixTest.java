@@ -4,9 +4,11 @@ import static de.skillshield.core.TestTexte.bs;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.skillshield.core.Anfuehrungszeichen;
+import de.skillshield.core.Laufzeitvergleich;
 import de.skillshield.core.model.ConfidenceLevel;
 import de.skillshield.core.model.Finding;
 import de.skillshield.core.model.FindingType;
@@ -15,7 +17,6 @@ import de.skillshield.core.pseudonymize.Pseudonymizer;
 import de.skillshield.core.recognizer.TextScanner;
 import de.skillshield.core.reidentify.ReidentificationResult;
 import de.skillshield.core.reidentify.Reidentifier;
-import java.time.Duration;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -29,13 +30,19 @@ import org.junit.jupiter.params.provider.ValueSource;
  * (sicherste plan-nahe Auslegung, wo der Plan nichts oder Widerspruechliches sagt) und {@code bekannteFolge...}
  * (Fehltreffer oder Luecke, die der Plan in Kauf nimmt; im Bericht tabelliert). Pfade mit Backslash ueber
  * {@code bs(...)}; alle Namen sind synthetisch, Nicht-ASCII-Zeichen stehen nur als Escapes.
+ *
+ * <p>Umgestellt durch einsatzreife T-3: Die Grenzlast-Pruefungen (AK-49) hatten eine feste Grenze von 2 Sekunden je
+ * Lauf (gemessen bis 1882 ms ohne Last) und scheiterten auf einem ausgelasteten Rechner. Sie pruefen jetzt mit
+ * {@link Laufzeitvergleich} das Verhaeltnis zu einer Kalibrierung auf demselben Rechner (gleich bleibende Aussage:
+ * eine Entartung der Laufzeit scheitert) und das Wachstum (n gegen n/8); die Fundzahlen und alle uebrigen
+ * Pruefungen sind unveraendert. Zwei Gegenproben zeigen, dass ein langsamerer Erkenner weiter scheitert.
  */
 class PathRecognizerUnixTest {
 
     private static final PathRecognizer R = new PathRecognizer();
     private static final TextScanner SCANNER = TextScanner.standard();
-    private static final Duration LIMIT = Duration.ofSeconds(2);
-    private static final Set<String> QUELLEN = Set.of("pfad-laufwerk", "pfad-unc", "pfad-unix", "pfad-home", "pfad-host");
+    private static final Set<String> QUELLEN = Set.of("pfad-laufwerk", "pfad-unc", "pfad-unix", "pfad-home",
+            "pfad-host");
 
     // ------------------------------------------------------------------ Hilfen
 
@@ -118,7 +125,8 @@ class PathRecognizerUnixTest {
 
     @Test
     void planAk12AbsoluterPfadImSatz() {
-        Finding f = assertFund("Datei /opt/beispiel-tool/bin/tool laden", "/opt/beispiel-tool/bin/tool", "pfad-unix", 0.90);
+        Finding f = assertFund("Datei /opt/beispiel-tool/bin/tool laden", "/opt/beispiel-tool/bin/tool", "pfad-unix",
+                0.90);
         assertEquals(6, f.start());
         assertEquals(33, f.end());
         assertEquals(ConfidenceLevel.SICHER, f.level());
@@ -394,7 +402,7 @@ class PathRecognizerUnixTest {
         assertFund("Starte \"/home/erika mustermann/Meine Akte.pdf", "/home/erika", "pfad-unix", 0.80);
     }
 
-    // ================================================================== LAUT PLAN: Mehrere Segmente / Positiv-Beispiele aus dem Auftrag
+    // ============================================ LAUT PLAN: Mehrere Segmente / Positiv-Beispiele aus dem Auftrag
 
     @ParameterizedTest(name = "Pfad wird gefunden: {0}")
     @ValueSource(strings = {"/home/erika.mustermann/Dokumente/akte.pdf", "/etc/hosts", "/var/log/app.log",
@@ -467,7 +475,7 @@ class PathRecognizerUnixTest {
         assertFund("dir /w/p ordner", "/w/p", "pfad-unix", 0.80);
     }
 
-    // ================================================================== EIGENE ENTSCHEIDUNG: Startgrenze nicht abgeschafft
+    // ============================================ EIGENE ENTSCHEIDUNG: Startgrenze nicht abgeschafft
 
     @Test
     void eigeneEntscheidungPfadNachBuchstabeOhneLeerzeichenIstKeinUnixFund() {
@@ -569,7 +577,7 @@ class PathRecognizerUnixTest {
         assertKeinFund("(/a)");
     }
 
-    // ================================================================== Gewoehnlicher Text: Ist-Verhalten des Erkenners
+    // ============================================ Gewoehnlicher Text: Ist-Verhalten des Erkenners
 
     @ParameterizedTest(name = "gewoehnlicher Text ohne Fund: {0}")
     @ValueSource(strings = {"und/oder", "\u00C4rzte/\u00C4rztinnen", "19/11/2026", "01/2026", "1/2", "km/h", "TCP/IP",
@@ -584,8 +592,8 @@ class PathRecognizerUnixTest {
 
     @Test
     void gewoehnlicherTextImSatzOhneFund() {
-        String text = "Die \u00C4rzte/\u00C4rztinnen und/oder Pflegekr\u00E4fte (m/w/d) sind 24/7 erreichbar (Mo/Di/Mi) "
-                + "bei 10 km/h, Stand 19/11/2026 bzw. 01/2026, Quote 1/2, TCP/IP, n/a.";
+        String text = "Die \u00C4rzte/\u00C4rztinnen und/oder Pflegekr\u00E4fte (m/w/d) sind 24/7 erreichbar "
+                + "(Mo/Di/Mi) bei 10 km/h, Stand 19/11/2026 bzw. 01/2026, Quote 1/2, TCP/IP, n/a.";
         assertKeinFund(text);
         assertEquals(List.of(), scan(text));
     }
@@ -621,7 +629,8 @@ class PathRecognizerUnixTest {
     @Test
     void scannerUrlInKlammernAnfuehrungszeichenUndSpitzenKlammern() {
         for (String text : List.of("(https://example.invalid/a/b)", "\"https://example.invalid/a/b\"",
-                "<https://example.invalid/a/b>", "[https://example.invalid/a/b]", "siehe https://example.invalid/a/b.")) {
+                "<https://example.invalid/a/b>", "[https://example.invalid/a/b]",
+                "siehe https://example.invalid/a/b.")) {
             List<Finding> f = scan(text);
             assertEquals(1, f.size(), text);
             assertEquals(FindingType.URL, f.get(0).type(), text);
@@ -646,9 +655,9 @@ class PathRecognizerUnixTest {
 
     @Test
     void scannerGewoehnlicherTextOhneFund() {
-        for (String text : List.of("und/oder", "19/11/2026", "01/2026", "1/2", "km/h", "TCP/IP", "n/a", "Mo/Di/Mi", "</b>",
-                "a/b/c", "/s", "/?", " / ", "//", "/* Kommentar */", "s/alt/neu/g", "10.0/8", "\u00C4rzte/\u00C4rztinnen",
-                "19.11.2026", "11/19/2026")) {
+        for (String text : List.of("und/oder", "19/11/2026", "01/2026", "1/2", "km/h", "TCP/IP", "n/a", "Mo/Di/Mi",
+                "</b>", "a/b/c", "/s", "/?", " / ", "//", "/* Kommentar */", "s/alt/neu/g", "10.0/8",
+                "\u00C4rzte/\u00C4rztinnen", "19.11.2026", "11/19/2026")) {
             assertEquals(List.of(), scan(text), text);
         }
     }
@@ -676,7 +685,7 @@ class PathRecognizerUnixTest {
 
     @Test
     void auflage1AusgeglichenerKlammerSegmentZaehltZuMindestsegmenten() {
-        // pessimistisch (vor dem Kuerzen) ein Segment, tatsaechlich zwei ("opt(" und ")"): kein Fund darf verloren gehen
+        // pessimistisch (vor dem Kuerzen) ein Segment, tatsaechlich zwei ("opt(" und ")"): kein Fund geht verloren
         assertFund("/opt(/)", "/opt(/)", "pfad-unix", 0.80);
         assertFund("Datei /opt(/) ok", "/opt(/)", "pfad-unix", 0.80);
         assertFund("/a[/]", "/a[/]", "pfad-unix", 0.80);
@@ -797,12 +806,30 @@ class PathRecognizerUnixTest {
         assertEquals("/opt/\uD83D\uDE00/\uD83D\uDE00", f.get(0).originalValue());
     }
 
-    // ================================================================== Grenzlast (AK-49), je < 2 s
+    // ================================================================== Grenzlast (AK-49), Zeitvergleich
 
+    /** Zuschlag auf die Grenze gegen Rauschen bei sehr kurzen Laeufen (Millisekunden). */
+    private static final long ZUSCHLAG_MS = 50;
+
+    private static List<Finding> zeitErkenner(String text) {
+        return Laufzeitvergleich.gegenKalibrierung("Erkenner, " + text.length() + " Zeichen", text, R::detect,
+                Laufzeitvergleich.K_PFAD_ERKENNER, ZUSCHLAG_MS);
+    }
+
+    private static List<Finding> zeitScanner(String text) {
+        return Laufzeitvergleich.gegenKalibrierung("Scanner, " + text.length() + " Zeichen", text, SCANNER::scan,
+                Laufzeitvergleich.K_PFAD_SCANNER, ZUSCHLAG_MS);
+    }
+
+    /**
+     * Zeitprueung ueber den Laufzeitvergleich (einsatzreife T-3): Erkenner und Scanner brauchen hoechstens das
+     * {@code K}-fache der Kalibrierung auf demselben Rechner (Faktoren mit Messung in {@link Laufzeitvergleich}); jeder
+     * Lauf ist nur gegen Endlosschleifen auf 60 Sekunden begrenzt.
+     */
     private static void laufzeit(String text, int erwartet) {
-        List<Finding> r = assertTimeoutPreemptively(LIMIT, () -> R.detect(text));
+        List<Finding> r = zeitErkenner(text);
         pruefe(text, r);
-        List<Finding> s = assertTimeoutPreemptively(LIMIT, () -> SCANNER.scan(text));
+        List<Finding> s = zeitScanner(text);
         int vorigesEnde = 0;
         for (Finding f : s) {
             assertTrue(f.start() >= vorigesEnde, "Scanner: sortiert, ueberlappungsfrei");
@@ -880,10 +907,10 @@ class PathRecognizerUnixTest {
     void ak49ZitatMitUnixKopfNieGeschlossen() {
         // "\"/a/b c" x n: Anfuehrungszeichen in jedem Wort; je Paar ein Zitatfund, dazu der Fund hinter dem letzten
         String text = "\"/a/b c".repeat(100_000);
-        List<Finding> r = assertTimeoutPreemptively(LIMIT, () -> R.detect(text));
+        List<Finding> r = zeitErkenner(text);
         pruefe(text, r);
         assertEquals(100_000, r.size());
-        assertTimeoutPreemptively(LIMIT, () -> SCANNER.scan(text));
+        zeitScanner(text);
     }
 
     @Test
@@ -902,22 +929,15 @@ class PathRecognizerUnixTest {
 
     @Test
     void ak49DreizehnAnfuehrungszeichenArtenMitUnixKoepfen() {
-        String[] zeichen = {"\"", "\u201C", "\u201D", "\u201E", "\u00AB", "\u00BB", "'", "\u2018", "\u2019", "\u201A",
-                "\u2039", "\u203A", "`"};
+        String[] zeichen = Anfuehrungszeichen.ZEICHEN;
         assertEquals(13, zeichen.length);
         for (String q : zeichen) {
             laufzeit((q + "/a/b c").repeat(40_000), -1);
             laufzeit((q + "/a/b c" + q + " ").repeat(40_000), -1);
             laufzeit((q + "~/a b").repeat(40_000), -1);
         }
-        // alle Arten gemischt in einem Text
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < 40_000; i++) {
-            for (String q : zeichen) {
-                sb.append(q).append("/a/b c ");
-            }
-        }
-        laufzeit(sb.toString(), -1);
+        // alle Arten gemischt in einem Text (gemeinsame Quelle mit LaufzeitUnterLastTest)
+        laufzeit(Anfuehrungszeichen.gemischt(40_000), -1);
     }
 
     @Test
@@ -959,7 +979,77 @@ class PathRecognizerUnixTest {
         assertEquals("/a/b", R.detect(text).get(0).originalValue());
     }
 
-    // ================================================================== NACHTRAG 20.11.2026 Punkt 1: Startgrenzen , ; |
+    /** Bauarten mit Verdacht auf quadratisches Verhalten: Einheit und Zahl der Wiederholungen (rund 1 Mio. Zeichen). */
+    private static List<Object[]> wachstumsBauarten() {
+        return List.of(
+                new Object[] {"/a/b ", 200_000},
+                new Object[] {"/a", 500_000},
+                new Object[] {"\"/a/b c", 100_000},
+                new Object[] {"\"/a/b c\" ", 100_000},
+                new Object[] {"~/a ", 250_000},
+                new Object[] {"=/", 500_000},
+                new Object[] {"x=/a(/)", 150_000},
+                new Object[] {"/a/)", 250_000},
+                new Object[] {"und/oder ", 100_000},
+                new Object[] {Anfuehrungszeichen.einheit(), 10_000});
+    }
+
+    /**
+     * Wachstum je Bauart. Aufwaermlaeufe und Paare sind hier 1 und 3 statt 2 und 5, um die Laufzeit zu begrenzen
+     * (angenommene Abweichung, siehe architektur.md, Nachtrag der Hauptsitzung zu T-3).
+     */
+    @Test
+    void ak49WachstumJeBauartUeberLaufzeitvergleich() {
+        List<Object[]> bauarten = wachstumsBauarten();
+        for (Object[] bauart : bauarten) {
+            String einheit = (String) bauart[0];
+            int n = (Integer) bauart[1];
+            String fall = "Bauart mit Einheit von " + einheit.length() + " Zeichen, n=" + n;
+            Laufzeitvergleich.linear("Erkenner, " + fall, k -> einheit.repeat(k), n, R::detect, 1, 3);
+        }
+        // der Scanner (alle Erkenner) fuer drei Bauarten mit Zitat-Pfaden
+        for (int i : new int[] {0, 2, 9}) {
+            Object[] bauart = bauarten.get(i);
+            String einheit = (String) bauart[0];
+            Laufzeitvergleich.linear("Scanner, Bauart " + i, k -> einheit.repeat(k), (Integer) bauart[1],
+                    SCANNER::scan, 1, 3);
+        }
+    }
+
+    @Test
+    void ak49GegenprobeEinAchtmalLangsamererErkennerScheitertAnDerKalibrierung() {
+        // Acht Laeufe statt einem. Ein Faktor 4 faellt in einer frischen JVM (Verhaeltnis dort etwa halb so gross wie
+        // im vollen Lauf des Moduls) nicht sicher durch; Faktor 8 scheitert in beiden Zustaenden.
+        String text = Anfuehrungszeichen.gemischt(40_000);
+        pruefe(text, zeitErkenner(text));
+        AssertionError fehler = assertThrows(AssertionError.class, () -> Laufzeitvergleich.gegenKalibrierung(
+                "Gegenprobe Erkenner x8", text, t -> {
+                    for (int i = 0; i < 7; i++) {
+                        R.detect(t);
+                    }
+                    return R.detect(t);
+                }, Laufzeitvergleich.K_PFAD_ERKENNER, ZUSCHLAG_MS));
+        assertTrue(fehler.getMessage().startsWith("Gegenprobe Erkenner x8"), "Meldung nennt den Fall");
+    }
+
+    @Test
+    void ak49GegenprobeEinKuenstlichQuadratischerSchrittScheitertAmWachstum() {
+        // Erkenner plus ein Schritt mit n * n Rechenschritten (n = Laenge / 20): quadratisch in der Laenge
+        AssertionError fehler = assertThrows(AssertionError.class, () -> Laufzeitvergleich.linear(
+                "Gegenprobe quadratisch", k -> "/a/b ".repeat(k), 160_000, t -> {
+                    long summe = 0;
+                    int n = t.length() / 20;
+                    for (int i = 0; i < n; i++) {
+                        for (int j = 0; j < n; j++) {
+                            summe = summe * 31 + (t.charAt(i) ^ t.charAt(j));
+                        }
+                    }
+                    return R.detect(t).size() + summe;
+                }, 1, 3));
+        assertTrue(fehler.getMessage().startsWith("Gegenprobe quadratisch"), "Meldung nennt den Fall");
+    }
+
+    // ============================================ NACHTRAG 20.11.2026 Punkt 1: Startgrenzen , ; |
 
     @Test
     void nachtragStartgrenzeKommaSemikolonUndSenkrechterStrichUnix() {

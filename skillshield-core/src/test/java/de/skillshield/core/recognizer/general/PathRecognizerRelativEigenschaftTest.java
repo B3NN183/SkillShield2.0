@@ -34,9 +34,9 @@ import org.junit.jupiter.api.Test;
  * Durchlauf nur mit den fuenf Formen des Stands T-13 bzw. den sieben Formen von Durchlauf 1 (ohne die beiden
  * Wurzel-Formen) abdeckt, mit und ohne Anfuehrungszeichenregel, mit und ohne Anfuehrungszeichen im Text. Zusaetzlich
  * wird gemessen (und ausgegeben), wie viele bestehende Funde eine niedrigere Konfidenz bekommen: bei gleichen Grenzen
- * (ohne Anfuehrungszeichen im Text muss es 0 sein; mit Anfuehrungszeichen hat jeder Fall die Ursache, dass ein Fund einer
- * neuen Form im Zitat-Durchlauf die niedrigere Konfidenz traegt) und bei groesseren Grenzen (Plan Nachtrag T-12 Punkt
- * 7a (ii), T-14 Nachtrag 5 (c)).
+ * (ohne Anfuehrungszeichen im Text muss es 0 sein; mit Anfuehrungszeichen hat jeder Fall die Ursache, dass ein Fund
+ * einer neuen Form im Zitat-Durchlauf die niedrigere Konfidenz traegt) und bei groesseren Grenzen (Plan Nachtrag T-12
+ * Punkt 7a (ii), T-14 Nachtrag 5 (c)).
  * (2) Orakel: Je einzelne Form (alle elf, seit T-16 mit FILE_URI) deckt sich der Durchlauf mit einer unabhaengigen,
  *     naiven Referenz mit eigenen, woertlich ausgeschriebenen Zeichenlisten (nicht {@code PathChars}, kein {@code
  *     PathForm.headEnd}), einschliesslich Quelle und Konfidenz. Auf Gesamtebene (Durchlauf mit allen elf Formen) wird
@@ -50,6 +50,9 @@ import org.junit.jupiter.api.Test;
  * (4) T-16: Die Form FILE_URI steht im Orakel (eigene woertliche Regel {@code KOPF_FILE}) und im Gesamtorakel; der
  * Host-Kopf des Orakels schliesst den Lauf {@code file} aus. Zwei Tests messen gegen den Stand T-15 (zehn Formen, Host
  * ohne den Ausschluss): Obermenge und Konfidenz, getrennt fuer {@code file:/...}-Ausdruecke.
+ *
+ * <p>Umgestellt durch einsatzreife T-3: Die ungenutzte Ueberladung von {@code kopf} ohne {@code hostT15} ist entfernt
+ * (IDE-Warnung, AK-8 d); die Pruefungen sind unveraendert.
  */
 class PathRecognizerRelativEigenschaftTest {
 
@@ -562,13 +565,9 @@ class PathRecognizerRelativEigenschaftTest {
     /**
      * Kopfende laut Referenz (Regex bzw. Zeichenvergleich, ohne {@code PathForm.headEnd}), -1 wenn kein Kopf. Fuer
      * UMGEBUNG gilt das Muster {@code umgebung} (aktuell {@link #KOPF_UMGEBUNG} oder, fuer den Vergleich mit
-     * Durchlauf 1, {@link #KOPF_UMGEBUNG_DURCHLAUF1}).
+     * Durchlauf 1, {@link #KOPF_UMGEBUNG_DURCHLAUF1}); {@code hostT15} schaltet den Host-Kopf von T-15 ein (auch der
+     * Lauf {@code file} ist ein Kopf).
      */
-    private static int kopf(String text, int pos, PathForm form, Pattern umgebung) {
-        return kopf(text, pos, form, umgebung, false);
-    }
-
-    /** Wie oben; {@code hostT15} schaltet den Host-Kopf von T-15 ein (auch der Lauf {@code file} ist ein Kopf). */
     private static int kopf(String text, int pos, PathForm form, Pattern umgebung, boolean hostT15) {
         int n = text.length();
         switch (form) {

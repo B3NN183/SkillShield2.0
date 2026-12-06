@@ -4,6 +4,7 @@ import static de.skillshield.core.SynthetischeKvNummern.IK_GUELTIG;
 import static de.skillshield.core.SynthetischeKvNummern.LANR_GUELTIG;
 import static de.skillshield.core.recognizer.kv.KvTestHilfen.ZWSP;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -11,6 +12,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import de.skillshield.core.model.Finding;
 import de.skillshield.core.recognizer.Recognizer;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -18,6 +21,10 @@ import org.junit.jupiter.api.Test;
  * T-2 (kvnr-bsnr-erkennung): Das Fenster des Scanners ist auf 28 Zeichen vergroessert. Fuer LANR und IK darf sich
  * nichts aendern; jedes Ergebnis wird mit der eingefrorenen Kopie {@link KvStandTrenner} verglichen. Vorbereitung auf
  * die Kontextwoerter mit bis zu 27 Buchstaben (AK-2, AK-25).
+ *
+ * <p>Umgestellt durch einsatzreife T-3: Die Zusicherung zu {@code MAX_KONTEXTWORT} vergleicht nicht mehr eine
+ * Konstante mit einem Literal (IDE-Warnung, AK-8 c), sondern mit der aus den Kontext- und Vorwoertern aller Arten
+ * berechneten Laenge des laengsten Worts; eine Gegenprobe zeigt, dass eine veraenderte Wortliste sie scheitern laesst.
  */
 class KvFensterTest {
 
@@ -30,6 +37,8 @@ class KvFensterTest {
     private static final String[] ENDEN_LANR = {"lanr", "arztnummer"};
     private static final String[] ENDEN_IK = {"ik"};
     private static final Duration GRENZE = Duration.ofSeconds(2);
+    /** Laengstes Kontext- oder Vorwort laut Plan kvnr-bsnr-erkennung (AK-2, AK-25). */
+    private static final int PLAN_MAX_KONTEXTWORT = 27;
 
     private static void gleichWieStand(Recognizer neu, Recognizer alt, String text, String fall) {
         List<Finding> ist = neu.detect(text);
@@ -259,7 +268,48 @@ class KvFensterTest {
             }
             assertTrue(KvNumberScanner.detect(art, "x").isEmpty(), "Scanner baut sich nicht fuer Art " + art);
         }
-        assertTrue(KvNumberScanner.MAX_KONTEXTWORT == 27, "MAX_KONTEXTWORT weicht vom Plan (27) ab");
+        int laengstes = laengstesWort(woerterAllerArten());
+        assertEquals(PLAN_MAX_KONTEXTWORT, laengstes, "das laengste Kontext- oder Vorwort weicht vom Plan ab");
+        assertEquals(laengstes, KvNumberScanner.MAX_KONTEXTWORT,
+                "MAX_KONTEXTWORT ist nicht die Laenge des laengsten Kontext- oder Vorworts");
+    }
+
+    /** Alle Kontext- und Vorwoerter aller Arten (einsatzreife T-3: Quelle der berechneten Zusicherung). */
+    private static List<Collection<String>> woerterAllerArten() {
+        List<Collection<String>> alle = new ArrayList<>();
+        for (KvArt art : KvArt.values()) {
+            alle.add(art.kontextwoerter());
+            alle.add(art.vorwoerter());
+        }
+        return alle;
+    }
+
+    /** Laenge des laengsten Worts in den Sammlungen (0, wenn keine Woerter vorhanden sind). */
+    private static int laengstesWort(List<Collection<String>> sammlungen) {
+        int laengstes = 0;
+        for (Collection<String> sammlung : sammlungen) {
+            for (String wort : sammlung) {
+                laengstes = Math.max(laengstes, wort.length());
+            }
+        }
+        return laengstes;
+    }
+
+    @Test
+    void gegenprobe_veraenderteWortliste_laesstDieBerechneteZusicherungScheitern() {
+        List<Collection<String>> echt = woerterAllerArten();
+        assertEquals(KvNumberScanner.MAX_KONTEXTWORT, laengstesWort(echt), "Ausgangslage");
+        // ein Wort, das ein Zeichen laenger ist als MAX_KONTEXTWORT, macht das berechnete Maximum groesser
+        List<Collection<String>> laenger = new ArrayList<>(echt);
+        laenger.add(List.of(wiederholt("q", KvNumberScanner.MAX_KONTEXTWORT + 1)));
+        assertNotEquals(KvNumberScanner.MAX_KONTEXTWORT, laengstesWort(laenger), "laengeres Wort unbemerkt");
+        // fehlen die laengsten Woerter, ist das berechnete Maximum kleiner
+        List<Collection<String>> kuerzer = new ArrayList<>();
+        for (Collection<String> sammlung : echt) {
+            kuerzer.add(sammlung.stream().filter(w -> w.length() < KvNumberScanner.MAX_KONTEXTWORT).toList());
+        }
+        assertNotEquals(KvNumberScanner.MAX_KONTEXTWORT, laengstesWort(kuerzer), "fehlendes laengstes Wort unbemerkt");
+        assertEquals(0, laengstesWort(List.of()), "leere Wortliste");
     }
 
     @Test

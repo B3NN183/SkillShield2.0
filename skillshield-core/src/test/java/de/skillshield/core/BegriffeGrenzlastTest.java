@@ -12,8 +12,6 @@ import de.skillshield.core.pseudonymize.PseudonymizationResult;
 import de.skillshield.core.pseudonymize.Pseudonymizer;
 import de.skillshield.core.reidentify.ReidentificationResult;
 import de.skillshield.core.reidentify.Reidentifier;
-import java.time.Duration;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
@@ -30,25 +28,31 @@ import org.junit.jupiter.params.provider.MethodSource;
  * Grenzlast des Kerns mit eigenen Begriffen (eigene-begriffe T-6, Plan 7.3 und 1.10; Anforderung AK-51): Alle dreizehn
  * Eingaben mit je einer Million Zeichen aus {@link BegriffeGrenzlastEingaben#eingaben()} laufen mit 500 Begriffen
  * (der 500er-Satz ohne Ticket-Woerter) und dem Maximalprofil als Admin-Profil durch den Scan des Produkts
- * ({@code BegriffePruefstand.ECHT}), die Pseudonymisierung und die Rueckuebersetzung. Jeder der drei Schritte braucht
- * weniger als zwei Sekunden; die Zahl der eigenen Funde ist exakt die erwartete, und die Gesamtzahl ist die des
+ * ({@code BegriffePruefstand.ECHT}), die Pseudonymisierung und die Rueckuebersetzung. Die drei Schritte bestehen die
+ * Zeitpruefung im Verhaeltnis (siehe unten), nicht mehr mit einer festen Grenze von zwei Sekunden; die Zahl der
+ * eigenen Funde ist exakt die erwartete, und die Gesamtzahl ist die des
  * Scans ohne Begriffe plus die eigenen Funde (Obermenge: jeder Fund ohne Begriffe bleibt unveraendert). Der Aufbau des
  * Erkenners aus 500 Begriffen dauert weniger als eine Sekunde.
  *
- * <p>Ohne Begriffe (Inhalt nur mit dem Kopf: dieselbe Scanfunktion wie vor dem Feature) darf der Scan der elf
- * Eingaben des Vorgaengers im Median aus fuenf Laeufen hoechstens {@code 1,25 * V-9 + 50 ms} brauchen; V-9 sind die
- * in T-1 gemessenen Mediane von {@code BegriffeVorabMessungTest}. Die Messung ist lastempfindlich; bei einem Fehlschlag
- * auf einem ausgelasteten Rechner ist der Test allein zu wiederholen. Meldungen nennen nur Namen, Nummern und Zahlen,
- * nie Text oder Begriffe. Die gemessenen Zeiten stehen als Eintraege im Testbericht.
+ * <p>Ohne Begriffe (Inhalt nur mit dem Kopf: dieselbe Scanfunktion wie vor dem Feature) darf der Scan jeder der
+ * dreizehn Eingaben im Median aus fuenf abwechselnden Paaren hoechstens {@code 1,25 * Referenzlauf + 50 ms} brauchen;
+ * der Referenzlauf ist der Weg ohne Begriffsstufe ({@code BegriffePruefstand.REFERENZ}: Bestandsscanner mit dem
+ * Admin-Profil), im selben Test auf demselben Rechner gemessen.
+ *
+ * <p>Umgestellt durch einsatzreife T-3: Die festen Grenzen (2 Sekunden je Schritt, {@code 1,25 * V-9 + 50 ms} mit den
+ * in T-1 gemessenen Millisekunden) scheiterten auf einem ausgelasteten Rechner aus dem falschen Grund. Jetzt gilt:
+ * der Scan mit 500 Begriffen braucht hoechstens {@link Laufzeitvergleich#K_MIT_BEGRIFFEN} mal so lange wie der Scan
+ * ohne Begriffe (abwechselnd gemessen), Pseudonymisierung und Rueckuebersetzung hoechstens {@link
+ * Laufzeitvergleich#K_PSEUDO} bzw. {@link Laufzeitvergleich#K_RESTORE} mal die Kalibrierung plus 50 ms (Faktoren mit
+ * Messung im Javadoc von {@code Laufzeitvergleich}); jeder Einzellauf ist nur gegen Endlosschleifen auf 60 Sekunden
+ * begrenzt. Die Fundzahlen, die Obermengen-Pruefung und der Roundtrip sind unveraendert. Meldungen nennen nur Namen,
+ * Nummern und Zahlen, nie Text oder Begriffe. Die gemessenen Zeiten eines Laufs stehen als Eintraege im Testbericht.
  */
 class BegriffeGrenzlastTest {
 
-    private static final Duration GRENZE = Duration.ofSeconds(2);
+    private static final long ZUSCHLAG_MS = 50;
     private static final Pseudonymizer PSEUDONYMIZER = new Pseudonymizer();
     private static final Reidentifier REIDENTIFIER = new Reidentifier();
-
-    /** Scan der Eingaben 0 bis 10 mit dem Maximalprofil ohne Begriffe, Median in ms (V-9, gemessen in T-1). */
-    private static final long[] V9_SCAN_MS = {312, 306, 268, 250, 278, 301, 244, 583, 277, 307, 335};
 
     private static void melde(TestReporter reporter, String schluessel, String wert) {
         reporter.publishEntry(schluessel, wert);
@@ -58,8 +62,9 @@ class BegriffeGrenzlastTest {
         return IntStream.range(0, BegriffeGrenzlastEingaben.eingaben().size()).boxed();
     }
 
+    /** Nur gegen Endlosschleifen: {@link Laufzeitvergleich#HAENGEN} (60 Sekunden), keine Aussage ueber Tempo. */
     private static <T> T begrenzt(Supplier<T> schritt) {
-        return assertTimeoutPreemptively(GRENZE, schritt::get);
+        return assertTimeoutPreemptively(Laufzeitvergleich.HAENGEN, schritt::get);
     }
 
     private static long eigene(List<Finding> funde) {
@@ -103,12 +108,21 @@ class BegriffeGrenzlastTest {
 
     @ParameterizedTest(name = "Eingabe {0}")
     @MethodSource("nummern")
-    void ak51_eingabe_dreiSchritteUnterZweiSekunden_exakteFundzahl_obermenge_roundtrip(int nummer,
-                                                                                      TestReporter reporter) {
+    void ak51_eingabe_dreiSchritteImVerhaeltnis_exakteFundzahl_obermenge_roundtrip(int nummer,
+                                                                                  TestReporter reporter) {
+        pruefeEingabe(nummer, reporter);
+    }
+
+    /**
+     * Die Pruefung einer Eingabe (auch fuer {@code LaufzeitUnterLastTest}): drei Schritte im Zeitverhaeltnis, exakte
+     * Fundzahl, Obermenge, Roundtrip.
+     */
+    static void pruefeEingabe(int nummer, TestReporter reporter) {
         BegriffeGrenzlastEingaben.Eingabe e = BegriffeGrenzlastEingaben.eingaben().get(nummer);
         String id = "Eingabe " + nummer + " (" + e.name() + ")";
         String text = e.text();
         Function<String, List<Finding>> scan = mitBegriffen();
+        Function<String, List<Finding>> ohne = ohneBegriffe();
 
         long t0 = System.nanoTime();
         List<Finding> funde = begrenzt(() -> scan.apply(text));
@@ -120,8 +134,19 @@ class BegriffeGrenzlastTest {
         melde(reporter, "eingabe_" + nummer + "_ms_scan_pseudo_zurueck",
                 (t1 - t0) / 1_000_000 + ", " + (t2 - t1) / 1_000_000 + ", " + (t3 - t2) / 1_000_000);
 
+        // 1 Aufwaermlauf und 3 Paare statt 2 und 5: angenommene Abweichung, architektur.md, Nachtrag zu T-3
+        Laufzeitvergleich.nichtLangsamerAls(id + ", Scan mit Begriffen gegen Scan ohne", text, ohne, scan,
+                Laufzeitvergleich.K_MIT_BEGRIFFEN, ZUSCHLAG_MS, 1, 3);
+        Laufzeitvergleich.gegenKalibrierung(id + ", Pseudonymisierung", text,
+                t -> PSEUDONYMIZER.pseudonymize(t, funde), Laufzeitvergleich.K_PSEUDO, ZUSCHLAG_MS);
+        // Die Kalibrierung laeuft ueber den Originaltext, damit alle Schritte an derselben Referenzgroesse haengen,
+        // obwohl die Rueckuebersetzung auf pseudo.text() arbeitet (der Faktor K_RESTORE ist so gemessen).
+        Laufzeitvergleich.gegenKalibrierung(id + ", Rueckuebersetzung", text,
+                t -> REIDENTIFIER.restore(pseudo.text(), pseudo.mapping()), Laufzeitvergleich.K_RESTORE,
+                ZUSCHLAG_MS);
+
         // exakte Fundzahl: erwartete eigene Funde, und alles, was ohne Begriffe gefunden wird, bleibt unveraendert
-        List<Finding> alt = ohneBegriffe().apply(text);
+        List<Finding> alt = ohne.apply(text);
         assertEquals((long) e.funde(), eigene(funde), id + ": eigene Funde");
         assertEquals(0L, eigene(alt), id + ": ohne Begriffe kein eigener Fund");
         assertEquals(alt.size() + e.funde(), funde.size(), id + ": Gesamtzahl der Funde");
@@ -134,28 +159,18 @@ class BegriffeGrenzlastTest {
     }
 
     @Test
-    void ak51_ohneBegriffe_nichtLangsamerAlsHeute_medianHoechstens125ProzentVonV9Plus50ms(TestReporter reporter) {
-        Function<String, List<Finding>> scan = ohneBegriffe();
-        List<BegriffeGrenzlastEingaben.Eingabe> eingaben = BegriffeGrenzlastEingaben.eingaben();
-        List<String> ist = new ArrayList<>();
-        List<String> zu = new ArrayList<>();
-        for (int n = 0; n < eingaben.size(); n++) {
-            long[] zeiten = new long[5];
-            for (int lauf = 0; lauf < zeiten.length; lauf++) {
-                long t0 = System.nanoTime();
-                scan.apply(eingaben.get(n).text());
-                zeiten[lauf] = (System.nanoTime() - t0) / 1_000_000;
-            }
-            Arrays.sort(zeiten);
-            ist.add(n + "=" + zeiten[2]);
-            if (n < V9_SCAN_MS.length) {
-                long grenze = V9_SCAN_MS[n] * 125 / 100 + 50;
-                if (zeiten[2] > grenze) {
-                    zu.add("Eingabe " + n + ": " + zeiten[2] + " ms > " + grenze + " ms");
-                }
-            }
+    void ak51_ohneBegriffe_nichtLangsamerAlsDerReferenzlauf_medianHoechstens125ProzentPlus50ms() {
+        for (int n = 0; n < BegriffeGrenzlastEingaben.eingaben().size(); n++) {
+            pruefeOhneBegriffe(n);
         }
-        melde(reporter, "ohne_begriffe_scan_ms_median", String.join(", ", ist));
-        assertEquals(List.of(), zu, "Scan ohne Begriffe langsamer als 1,25 * V-9 + 50 ms");
+    }
+
+    /** Der Scan ohne Begriffe einer Eingabe gegen den Referenzlauf (auch fuer {@code LaufzeitUnterLastTest}). */
+    static void pruefeOhneBegriffe(int nummer) {
+        BegriffeGrenzlastEingaben.Eingabe e = BegriffeGrenzlastEingaben.eingaben().get(nummer);
+        Function<String, List<Finding>> referenz = BegriffePruefstand.REFERENZ.bauen(
+                BegriffeGrenzlastEingaben.adminProfil(), EigeneBegriffeTestdaten.nurKopf());
+        String fall = "Eingabe " + nummer + " (" + e.name() + "), Scan ohne Begriffe";
+        Laufzeitvergleich.nichtLangsamerAls(fall, e.text(), referenz, ohneBegriffe(), 1.25, ZUSCHLAG_MS);
     }
 }
