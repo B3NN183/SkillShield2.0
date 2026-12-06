@@ -1,0 +1,147 @@
+package de.skillshield.app.paket;
+
+import de.skillshield.app.HeimSicherung;
+import java.io.IOException;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
+import java.util.Locale;
+import java.util.Properties;
+
+/**
+ * Probe-Agent (einsatzreife T-1, nur Testcode; Plan 1.3): wird mit {@code -javaagent:agent.jar=<Auftragsdatei>} vor
+ * {@code SkillShieldApp.main} geladen. Er steht nur im Testcode und in der eigens gebauten {@code agent.jar} unter
+ * {@code target/hauptprobe}, nie im Produkt und nie im Paket.
+ *
+ * <p>Ablauf von {@link #premain}: Auftrag lesen (Schluessel {@code szenario}, {@code heim}, {@code echt},
+ * {@code ergebnis}, optional {@code bild}); dann, <b>bevor das Produkt irgendetwas liest</b>, die Sicherung gegen den
+ * echten Benutzerbereich ({@link HeimSicherung}): stimmt {@code user.home} nicht, endet der Prozess mit
+ * {@code Runtime.halt(3)}. Danach laeuft das Szenario. In T-1 gibt es nur {@code START_OHNE_FENSTER}: Ein
+ * Abschlusshaken belegt beim Prozessende, dass im Wegwerf-Heim kein Tresor entstanden ist.
+ *
+ * <p>In die Ergebnisdatei kommen nur Zeilen {@code ok <schritt>}, {@code fehler <schritt>} und
+ * {@code abbruch <schritt>} (Schrittnamen, feste Woerter und die Nummer des eigenen Prozesses), nie ein Wert aus
+ * Eingaben, Pfad oder Text. Kein Netz, kein {@code Robot}.
+ */
+public final class ProbeAgent {
+
+    /** Szenario dieses Tasks: Start ohne Fenster (das Programm endet mit Code 2). */
+    static final String START_OHNE_FENSTER = "START_OHNE_FENSTER";
+
+    /** Dieselben Rueckgabewerte wie {@code TresorProbe} (Konstanten, ohne {@code TresorProbe} zu laden). */
+    private static final int CODE_ABBRUCH = HeimSicherung.CODE_ABBRUCH;
+
+    private static final int CODE_FEHLER = HeimSicherung.CODE_FEHLER;
+
+    private ProbeAgent() {
+    }
+
+    /**
+     * Einsprung der JVM. Ohne Programm ({@code sun.java.command} fehlt, etwa bei {@code java -version}, das
+     * {@code SkillShield.cmd} zur Versionspruefung mit den Optionen des Laufzeitbildes aufruft) tut der Agent
+     * ausser einer Pruefung nichts: Das Programm waere nicht auf dem Klassenpfad ({@code TresorProbe} liesse sich
+     * nicht laden), und es laeuft keines. Die Pruefung ist klein und ohne Produktklassen: {@code user.home} muss das
+     * erwartete Heim des Auftrags und darf nicht das echte Heim sein, sonst {@code Runtime.halt(3)} ohne Zeile in
+     * der Ergebnisdatei; ein unlesbarer Auftrag gilt als Abweichung.
+     */
+    public static void premain(String auftragsdatei) {
+        String javaBefehl = System.getProperty("sun.java.command");
+        if (javaBefehl == null || javaBefehl.isBlank()) {
+            heimOhneProgrammPruefen(auftragsdatei);
+            return;
+        }
+        Path ergebnis = null;
+        try {
+            if (auftragsdatei == null || auftragsdatei.isBlank()) {
+                Runtime.getRuntime().halt(CODE_ABBRUCH);
+                return;
+            }
+            Properties auftrag = lesen(Path.of(auftragsdatei));
+            ergebnis = Path.of(auftrag.getProperty("ergebnis"));
+            String heim = auftrag.getProperty("heim");
+            if (!HeimSicherung.darfLaufen(System.getProperty("user.home"), heim, auftrag.getProperty("echt"))) {
+                schreibe(ergebnis, "abbruch heim");
+                Runtime.getRuntime().halt(CODE_ABBRUCH);
+                return;
+            }
+            schreibe(ergebnis, "ok heim");
+            schreibe(ergebnis, "ok geladen");
+            schreibe(ergebnis, "ok prozess " + ProcessHandle.current().pid());
+            String programm = ProcessHandle.current().info().command().orElse("").toLowerCase(Locale.ROOT);
+            schreibe(ergebnis, programm.endsWith("javaw.exe") ? "ok launcher-javaw" : "ok launcher-java");
+            String bild = auftrag.getProperty("bild");
+            if (bild != null) {
+                schreibe(ergebnis, gleicherOrt(Path.of(System.getProperty("java.home")), Path.of(bild))
+                        ? "ok bild" : "fehler bild");
+            }
+            if (START_OHNE_FENSTER.equals(auftrag.getProperty("szenario"))) {
+                Path ziel = ergebnis;
+                Path heimPfad = Path.of(heim);
+                Runtime.getRuntime().addShutdownHook(new Thread(() -> abschluss(ziel, heimPfad)));
+            } else {
+                schreibe(ergebnis, "fehler szenario");
+                Runtime.getRuntime().halt(CODE_FEHLER);
+            }
+        } catch (Throwable e) {
+            try {
+                if (ergebnis != null) {
+                    schreibe(ergebnis, "fehler agent " + e.getClass().getSimpleName());
+                }
+            } catch (Throwable ignoriert) {
+                // nichts mehr zu melden
+            }
+            Runtime.getRuntime().halt(CODE_FEHLER);
+        }
+    }
+
+    private static void heimOhneProgrammPruefen(String auftragsdatei) {
+        boolean ok = false;
+        try {
+            if (auftragsdatei != null && !auftragsdatei.isBlank()) {
+                Properties auftrag = lesen(Path.of(auftragsdatei));
+                String heim = System.getProperty("user.home");
+                ok = heim != null && heim.equals(auftrag.getProperty("heim"))
+                        && !heim.equals(auftrag.getProperty("echt"));
+            }
+        } catch (IOException | RuntimeException e) {
+            ok = false;
+        }
+        if (!ok) {
+            Runtime.getRuntime().halt(CODE_ABBRUCH);
+        }
+    }
+
+    private static Properties lesen(Path datei) throws IOException {
+        Properties p = new Properties();
+        try (Reader leser = Files.newBufferedReader(datei, StandardCharsets.UTF_8)) {
+            p.load(leser);
+        }
+        return p;
+    }
+
+    private static boolean gleicherOrt(Path a, Path b) {
+        try {
+            return Files.isSameFile(a, b);
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    /** Beim Prozessende: im Wegwerf-Heim darf kein Tresorordner entstanden sein. */
+    private static void abschluss(Path ergebnis, Path heim) {
+        try {
+            boolean keinTresor = !Files.exists(Probenumgebung.tresorordner(heim));
+            schreibe(ergebnis, keinTresor ? "ok kein-tresor" : "fehler kein-tresor");
+            schreibe(ergebnis, "ok ende");
+        } catch (Throwable e) {
+            // Prozessende laeuft schon; ohne Zeile "ok ende" scheitert die Probe
+        }
+    }
+
+    private static void schreibe(Path ergebnis, String zeile) throws IOException {
+        Files.writeString(ergebnis, zeile + "\n", StandardCharsets.UTF_8, StandardOpenOption.CREATE,
+                StandardOpenOption.APPEND);
+    }
+}

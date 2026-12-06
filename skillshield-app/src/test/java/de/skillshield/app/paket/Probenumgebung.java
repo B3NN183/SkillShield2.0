@@ -1,0 +1,219 @@
+package de.skillshield.app.paket;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.FileVisitResult;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
+import java.nio.file.SimpleFileVisitor;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.BasicFileAttributes;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.stream.Stream;
+
+/**
+ * Wegwerf-Umgebung einer Probe in der zweiten JVM (einsatzreife T-1, nur Testcode; Plan 1.3). Alles liegt unter
+ * {@code <Elternordner des Pakets>/hauptprobe/<name>/}: der Probeordner {@code Test Ordner äöü} (hier liegen
+ * {@code skillshield.jar} und {@code SkillShield.cmd}), das Wegwerf-Heim, der Temp-Ordner, die Fallenordner fuer
+ * {@code LOCALAPPDATA} und {@code APPDATA} und der Ausgabeordner (ausserhalb des Probeordners; dort stehen Auftrag,
+ * Ergebnisdatei und die Ausgaben der Prozesse). Der Name des Ordners besteht nur aus Buchstaben, Ziffern, Unterstrich
+ * und Bindestrich; geloescht wird nur unterhalb von {@code hauptprobe}.
+ *
+ * <p>{@link #echterBereich()} liest ausschliesslich Metadaten (Namen, Groessen, Aenderungszeiten) des echten
+ * Tresorordners des Benutzers, nie einen Inhalt, und legt nichts an (AK-19). Meldungen enthalten keine Inhalte.
+ */
+final class Probenumgebung implements AutoCloseable {
+
+    /** Metadaten eines Ordners: ob er besteht und je Eintrag {@code relativ|Art|Groesse|Aenderungszeit}. */
+    record Schnappschuss(boolean vorhanden, List<String> eintraege) {
+        /** Nur Zahlen, nie ein Name, eine Groesse oder eine Zeit des echten Bereichs. */
+        @Override
+        public String toString() {
+            return "Schnappschuss[vorhanden=" + vorhanden + ", eintraege=" + eintraege.size() + "]";
+        }
+    }
+
+    private static final String UMLAUTE = "" + (char) 0xE4 + (char) 0xF6 + (char) 0xFC;
+
+    /** Name des Probeordners; er enthaelt Leerzeichen und Umlaute (AK-18). */
+    static final String PROBEORDNER_NAME = "Test Ordner " + UMLAUTE;
+
+    private final Path wurzel;
+    private final Path probeordner;
+    private final Path heim;
+    private final Path temp;
+    private final Path ausgaben;
+    private final Path fallenLokal;
+    private final Path fallenRoaming;
+
+    private Probenumgebung(Path wurzel) throws IOException {
+        this.wurzel = wurzel;
+        this.probeordner = Files.createDirectories(wurzel.resolve(PROBEORDNER_NAME));
+        this.heim = Files.createDirectories(wurzel.resolve("heim"));
+        this.temp = Files.createDirectories(wurzel.resolve("temp"));
+        this.ausgaben = Files.createDirectories(wurzel.resolve("ausgaben"));
+        this.fallenLokal = Files.createDirectories(wurzel.resolve("fallen").resolve("lokal"));
+        this.fallenRoaming = Files.createDirectories(wurzel.resolve("fallen").resolve("roaming"));
+    }
+
+    /**
+     * Legt die Umgebung neu an (eine vorhandene gleichen Namens wird vorher geloescht). Gibt es den Ordner
+     * {@code paket}, werden seine Dateien in den Probeordner kopiert.
+     *
+     * @param paket der Auslieferungsordner ({@code target/SkillShield}); seine Elternordner bestimmen den Ort
+     * @param name  Name der Umgebung (Buchstaben, Ziffern, {@code _}, {@code -})
+     */
+    static Probenumgebung anlegen(Path paket, String name) throws IOException {
+        if (name == null || !name.matches("[A-Za-z0-9_-]{1,40}")) {
+            throw new IllegalArgumentException("name");
+        }
+        Path basis = paket.toAbsolutePath().normalize().getParent().resolve("hauptprobe");
+        Path wurzel = basis.resolve(name).normalize();
+        if (!wurzel.startsWith(basis) || wurzel.equals(basis)) {
+            throw new IllegalArgumentException("name");
+        }
+        loeschen(wurzel);
+        Files.createDirectories(wurzel);
+        Probenumgebung umgebung = new Probenumgebung(wurzel);
+        if (Files.isDirectory(paket)) {
+            try (Stream<Path> dateien = Files.list(paket)) {
+                for (Path datei : dateien.filter(Files::isRegularFile).toList()) {
+                    umgebung.kopiere(datei);
+                }
+            }
+        }
+        return umgebung;
+    }
+
+    /** Wurzel der Umgebung ({@code target/hauptprobe/<name>}). */
+    Path wurzel() {
+        return wurzel;
+    }
+
+    /** Der Probeordner {@code Test Ordner äöü}. */
+    Path probeordner() {
+        return probeordner;
+    }
+
+    /** Das Wegwerf-Heim ({@code user.home} der zweiten JVM). */
+    Path heim() {
+        return heim;
+    }
+
+    /** Der Temp-Ordner der zweiten JVM ({@code TEMP}, {@code TMP}, {@code java.io.tmpdir}). */
+    Path temp() {
+        return temp;
+    }
+
+    /** Ausgabeordner (Auftrag, Ergebnisdatei, Standard- und Fehlerausgabe); liegt ausserhalb des Probeordners. */
+    Path ausgaben() {
+        return ausgaben;
+    }
+
+    /** Fallenordner fuer {@code LOCALAPPDATA}; bleibt leer, wenn nichts dorthin schreibt. */
+    Path fallenLokal() {
+        return fallenLokal;
+    }
+
+    /** Fallenordner fuer {@code APPDATA}; bleibt leer, wenn nichts dorthin schreibt. */
+    Path fallenRoaming() {
+        return fallenRoaming;
+    }
+
+    /** Ort der Tresordatei im Wegwerf-Heim (sie entsteht nur, wenn das Programm einen Tresor einrichtet). */
+    Path tresordatei() {
+        return tresorordner(heim).resolve("skillshield-tresor.bin");
+    }
+
+    /** Der Tresorordner unter einem Heim: {@code AppData\Local\SkillShield} (Windows), sonst {@code .local/share}. */
+    static Path tresorordner(Path heimOrdner) {
+        boolean windows = "\\".equals(heimOrdner.getFileSystem().getSeparator());
+        return windows ? heimOrdner.resolve("AppData").resolve("Local").resolve("SkillShield")
+                : heimOrdner.resolve(".local").resolve("share").resolve("skillshield");
+    }
+
+    /**
+     * Kopiert eine Datei byte-gleich in den Probeordner und liefert das Ziel. Ein gleichnamiges Ziel wird ersetzt
+     * (auch wenn {@link #anlegen} es schon aus dem Paket kopiert hat).
+     */
+    Path kopiere(Path quelle) throws IOException {
+        return Files.copy(quelle, probeordner.resolve(quelle.getFileName().toString()),
+                StandardCopyOption.REPLACE_EXISTING);
+    }
+
+    /** Ob alle Pfade der Umgebung ohne Leerzeichen sind (Voraussetzung fuer {@code jlink --add-options}). */
+    boolean leerzeichenfrei() {
+        return !wurzel.toString().contains(" ");
+    }
+
+    /**
+     * Metadaten des echten Tresorordners des Benutzers ({@code user.home} der Test-JVM), nach AK-19 vor und nach
+     * dem Lauf. Liest nur Namen, Groessen und Aenderungszeiten (keine Inhalte), folgt keinen Verweisen und legt
+     * nichts an.
+     */
+    static Schnappschuss echterBereich() {
+        String echtesHeim = System.getProperty("user.home");
+        if (echtesHeim == null || echtesHeim.isBlank()) {
+            throw new IllegalStateException("user.home fehlt");
+        }
+        Path ordner = tresorordner(Path.of(echtesHeim));
+        if (!Files.exists(ordner, LinkOption.NOFOLLOW_LINKS)) {
+            return new Schnappschuss(false, List.of());
+        }
+        List<String> eintraege = new ArrayList<>();
+        try (Stream<Path> alle = Files.walk(ordner)) {
+            for (Path p : alle.toList()) {
+                BasicFileAttributes a = Files.readAttributes(p, BasicFileAttributes.class,
+                        LinkOption.NOFOLLOW_LINKS);
+                eintraege.add(ordner.relativize(p) + "|" + (a.isDirectory() ? "Ordner" : "Datei") + "|" + a.size()
+                        + "|" + a.lastModifiedTime().toMillis());
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        Collections.sort(eintraege);
+        return new Schnappschuss(true, List.copyOf(eintraege));
+    }
+
+    /** Loescht die Umgebung vollstaendig (auch das Wegwerf-Heim und den Temp-Ordner). */
+    @Override
+    public void close() throws IOException {
+        loeschen(wurzel);
+    }
+
+    /** Loescht eine Datei oder einen Ordner samt Inhalt, ohne Verweisen zu folgen; fehlt sie, geschieht nichts. */
+    private static void loeschen(Path pfad) throws IOException {
+        if (!Files.exists(pfad, LinkOption.NOFOLLOW_LINKS)) {
+            return;
+        }
+        Files.walkFileTree(pfad, new SimpleFileVisitor<>() {
+            /** Verweise (symbolische Links, Junctions): nur der Eintrag selbst wird entfernt, nie das Ziel. */
+            @Override
+            public FileVisitResult preVisitDirectory(Path ordner, BasicFileAttributes a) throws IOException {
+                if (a.isOther() || a.isSymbolicLink()) {
+                    Files.delete(ordner);
+                    return FileVisitResult.SKIP_SUBTREE;
+                }
+                return FileVisitResult.CONTINUE;
+            }
+
+            @Override
+            public FileVisitResult visitFile(Path datei, BasicFileAttributes a) throws IOException {
+                Files.delete(datei);
+                return FileVisitResult.CONTINUE;
+            }
+
+            @Override
+            public FileVisitResult postVisitDirectory(Path ordner, IOException e) throws IOException {
+                if (e != null) {
+                    throw e;
+                }
+                Files.delete(ordner);
+                return FileVisitResult.CONTINUE;
+            }
+        });
+    }
+}
