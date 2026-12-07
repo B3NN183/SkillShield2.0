@@ -184,8 +184,12 @@ final class Probenumgebung implements AutoCloseable {
         loeschen(wurzel);
     }
 
-    /** Loescht eine Datei oder einen Ordner samt Inhalt, ohne Verweisen zu folgen; fehlt sie, geschieht nichts. */
-    private static void loeschen(Path pfad) throws IOException {
+    /**
+     * Loescht eine Datei oder einen Ordner samt Inhalt, ohne Verweisen zu folgen; fehlt sie, geschieht nichts.
+     * Umgestellt durch einsatzreife T-4: von private auf paketintern, damit der Paketbau ({@code PaketBauSchritt})
+     * dieselbe Loeschung ohne Folgen von Verknuepfungen nutzt, statt sie zu kopieren.
+     */
+    static void loeschen(Path pfad) throws IOException {
         if (!Files.exists(pfad, LinkOption.NOFOLLOW_LINKS)) {
             return;
         }

@@ -46,7 +46,8 @@ class StartketteIT {
     private static final List<String> SKRIPT_OPTIONEN = List.of("-XX:-UsePerfData", "-XX:+DisableAttachMechanism",
             "-XX:ErrorFile=NUL", "-XX:-CreateCoredumpOnCrash");
 
-    private record Lauf(int code, Path aus, Path fehler) { }
+    /** Umgestellt durch einsatzreife T-4: von private auf paketintern (StartskriptOhneJavaIT nutzt {@link #starte}). */
+    record Lauf(int code, Path aus, Path fehler) { }
 
     @BeforeAll
     static void voraussetzungen() {
@@ -126,8 +127,12 @@ class StartketteIT {
         return Files.exists(ergebnis) ? Files.readAllLines(ergebnis, StandardCharsets.UTF_8) : List.of();
     }
 
-    /** Startet einen Prozess in der Wegwerf-Umgebung: leere Eingabe, Ausgaben in Dateien, Zeitgrenze. */
-    private static Lauf starte(Probenumgebung umgebung, String name, List<String> befehl,
+    /**
+     * Startet einen Prozess in der Wegwerf-Umgebung: leere Eingabe, Ausgaben in Dateien, Zeitgrenze.
+     * Umgestellt durch einsatzreife T-4: von private auf paketintern (Wiederverwendung in StartskriptOhneJavaIT); bei
+     * Zeitueberschreitung werden vor dem Prozess auch seine Kindprozesse beendet.
+     */
+    static Lauf starte(Probenumgebung umgebung, String name, List<String> befehl,
                                Map<String, String> umgebungsvariablen, Duration frist)
             throws IOException, InterruptedException {
         Path aus = umgebung.ausgaben().resolve(name + ".aus.txt");
@@ -148,6 +153,8 @@ class StartketteIT {
         bauer.environment().putAll(umgebungsvariablen);
         Process prozess = bauer.start();
         if (!prozess.waitFor(frist.toMillis(), TimeUnit.MILLISECONDS)) {
+            // Umgestellt durch einsatzreife T-4: auch die Kindprozesse beenden (cmd.exe startet z. B. javaw).
+            prozess.descendants().forEach(ProcessHandle::destroyForcibly);
             prozess.destroyForcibly();
             prozess.waitFor(10, TimeUnit.SECONDS);
             throw new IllegalStateException("Prozess " + name + " hat die Zeitgrenze ueberschritten");

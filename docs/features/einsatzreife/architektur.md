@@ -859,3 +859,17 @@ entscheidet dazu:
    scheitert“. Für den Bericht in T-7: Die Schwellen aus Punkt 3 gelten für den vollen Build
    (`mvn verify`); in einem Einzellauf ist die Prüfung etwa halb so empfindlich. **Angenommen**, weil der
    volle Build die maßgebliche Prüfung ist.
+
+## Nachtrag der Hauptsitzung zu T-4 (07.12.2026)
+
+1. **pom-Änderung eingetragen:** Die Hauptsitzung hat die Ergänzung aus Kap. 1.2 unverändert in
+   `skillshield-app/pom.xml` eingetragen (Ausführung `paket-bauen`, eine Zeile in `jar-tests`).
+2. **Änderungen an T-1-Dateien, ausdrücklich bestätigt:** `Probenumgebung.loeschen` sowie
+   `StartketteIT.Lauf` und `StartketteIT.starte` sind jetzt paketintern statt privat (nur Sichtbarkeit),
+   damit Löschlogik und Prozessstart wiederverwendet statt kopiert werden. Härtungen an diesen beiden
+   Stellen, die security verlangt (z. B. Kindprozesse bei Zeitüberschreitung beenden), sind ebenfalls
+   erlaubt.
+3. **Angenommene Abweichungen:** zusätzliche Testklasse `PaketBauTest`; Wächter-Aufruf in
+   `BeispielprofilWaechterTest` statt in `PaketInhaltIT`; `Stand.txt` mit vier Zeilen (`SkillShield`,
+   `Version:`, `Stand:`, `SHA-256 skillshield.jar:`); Pflichtwert-Prüfung nicht für die drei Anleitungen
+   (dort gilt S-1).

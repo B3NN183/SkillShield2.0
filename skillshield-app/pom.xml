@@ -73,6 +73,27 @@
               </excludes>
             </configuration>
           </execution>
+          <!-- Paketbau nach "package": baut target/SkillShield (einsatzreife T-4); kein eigenes Plugin. -->
+          <execution>
+            <id>paket-bauen</id>
+            <phase>pre-integration-test</phase>
+            <goals>
+              <goal>test</goal>
+            </goals>
+            <configuration>
+              <includes>
+                <include>**/PaketBauSchritt.java</include>
+              </includes>
+              <systemPropertyVariables>
+                <java.awt.headless>true</java.awt.headless>
+                <skillshield.paketbau>ja</skillshield.paketbau>
+                <skillshield.jar>${project.build.directory}/skillshield.jar</skillshield.jar>
+                <skillshield.cmd>${project.build.directory}/SkillShield.cmd</skillshield.cmd>
+                <skillshield.paket>${project.build.directory}/SkillShield</skillshield.paket>
+                <skillshield.version>${project.version}</skillshield.version>
+              </systemPropertyVariables>
+            </configuration>
+          </execution>
           <!-- Zweiter Lauf nach "package": Tests, die skillshield.jar in einer zweiten JVM starten (AK-1, AK-44, AK-51). -->
           <execution>
             <id>jar-tests</id>
@@ -89,6 +110,7 @@
                 <skillshield.jar>${project.build.directory}/skillshield.jar</skillshield.jar>
                 <skillshield.cmd>${project.build.directory}/SkillShield.cmd</skillshield.cmd>
                 <skillshield.testclasses>${project.build.testOutputDirectory}</skillshield.testclasses>
+                <skillshield.paket>${project.build.directory}/SkillShield</skillshield.paket>
               </systemPropertyVariables>
             </configuration>
           </execution>

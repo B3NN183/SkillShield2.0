@@ -64,6 +64,41 @@ Aus `mvn verify` entsteht außerdem die startbare Datei `skillshield-app\target\
 „Programm starten“). Die Tests, die diese JAR in einer zweiten JVM prüfen (Klassen `*IT`), laufen in einem zweiten
 Surefire-Lauf (`jar-tests`, Phase `integration-test`) nach dem Packen; dafür gibt es kein zusätzliches Plugin.
 
+## Auslieferung
+
+Der Ordner zum Weitergeben entsteht mit **einem** Befehl im Wurzelverzeichnis des Projekts:
+
+```
+mvn clean verify
+```
+
+Danach liegt der fertige Ordner unter `skillshield-app\target\SkillShield\`. Er enthält genau diese acht Dateien und
+nichts anderes:
+
+| Datei | Inhalt |
+|-------|--------|
+| `skillshield.jar` | das Programm (byte-gleich zu `skillshield-app\target\skillshield.jar`) |
+| `SkillShield.cmd` | Startdatei, Doppelklick (unverändert aus `skillshield-app\src\main\start`) |
+| `Beispiel-Profil.txt` | Vorlage für ein Profil (alle Namen erfunden); wirkt erst nach Kopieren und Umbenennen in `skillshield-profil.txt` neben `skillshield.jar` |
+| `Anleitung-Tresor.txt`, `Anleitung-Eigene-Begriffe.txt`, `Anleitung-Profil-fuer-Administratoren.txt` | die Anleitungen, byte-gleich zu `docs\betrieb\tresor-anleitung.md`, `eigene-begriffe-anleitung.md` und `profil-anleitung.md` (die Endung `.txt` öffnet überall den Editor) |
+| `Lizenz-FlatLaf.txt` | Lizenz von FlatLaf, byte-gleich aus `META-INF/LICENSE` der JAR |
+| `Stand.txt` | Version, Datum des Baus und die SHA-256-Prüfsumme der `skillshield.jar` (Kleinbuchstaben) |
+
+(Die kurze Anleitung „Erste Schritte“ kommt als neunte Datei hinzu, sobald sie geschrieben ist.)
+
+Gebaut wird der Ordner von dem Test `PaketBauSchritt`, der in einer eigenen Ausführung des vorhandenen
+Surefire-Plugins (`paket-bauen`, nach dem Packen) läuft; es gibt dafür kein zusätzliches Plugin. Der Schritt löscht und
+schreibt nur `skillshield-app\target\SkillShield`. Daraus folgt: **Ein Paket gibt es nur aus einem geprüften Build.**
+Mit `-DskipTests` entsteht kein Ordner. Der Test
+`PaketInhaltIT` prüft den fertigen Ordner gegen die Liste oben, auf nichts Gefährliches (kein aktives Profil, keine
+Tresordatei, kein Quelltext, kein Referenz-Ticket), auf die Prüfsumme und auf die Gleichheit mit den Quellen;
+`StartskriptOhneJavaIT` prüft `SkillShield.cmd` ohne Java 21.
+
+Weitergeben: den Ordner als Ganzes kopieren, auf einen lokalen Laufwerksordner (nicht in einen synchronisierten
+Ordner und möglichst nicht auf eine Netzfreigabe). Eine ZIP-Datei erzeugt der Build nicht; wer eine braucht, nimmt im
+Explorer „Senden an, ZIP-komprimierter Ordner“. Wer das Paket erhält, kann die Prüfsumme in `Stand.txt` mit der der
+`skillshield.jar` vergleichen (`certutil -hashfile skillshield.jar SHA256`).
+
 ## Programm starten
 
 **Voraussetzung:** Java 21 oder neuer, empfohlen Eclipse Temurin 21 (die JRE genügt):
@@ -203,7 +238,8 @@ Platte entpackt wird; der Fensterrahmen kommt vom Betriebssystem.
 
 Alle Plugin-Versionen stehen in der Wurzel-`pom.xml` und sind fest gepinnt. Für die startbare JAR kam das
 **maven-shade-plugin 3.6.0** (Apache License 2.0) hinzu; es läuft nur im Build und ist nicht Teil des Produkts. Für die
-`*IT`-Tests wird das bereits vorhandene maven-surefire-plugin ein zweites Mal ausgeführt, `SkillShield.cmd` kopiert das
+`*IT`-Tests wird das bereits vorhandene maven-surefire-plugin ein zweites Mal ausgeführt (und ein weiteres Mal, vorher,
+für den Auslieferungsordner, siehe „Auslieferung“), `SkillShield.cmd` kopiert das
 maven-resources-plugin neben die JAR. Neben `skillshield.jar` legt Shade die unveränderte Fassung als
 `original-skillshield.jar` ab; weitergegeben wird nur `skillshield.jar`. Für die Weitergabe bauen Sie mit
 `mvn clean verify`: Nur nach `clean` ist sicher, dass keine Reste eines früheren Builds im Ordner `target` liegen.
