@@ -38,7 +38,10 @@ final class AgentJar {
             "de/skillshield/app/TresorProbe", "de/skillshield/app/paket/Szenarien",
             "de/skillshield/app/paket/Bedienung", "de/skillshield/app/paket/Auftrag",
             "de/skillshield/app/paket/Szenario", "de/skillshield/app/paket/Protokoll",
-            "de/skillshield/app/paket/Klartextsuche", "de/skillshield/app/paket/ReferenzTicketStand");
+            "de/skillshield/app/paket/Klartextsuche", "de/skillshield/app/paket/ReferenzTicketStand",
+            // Umgestellt durch einsatzreife T-6: die Klassen der Fehlerfaelle und Ersatzpruefungen
+            "de/skillshield/app/paket/Fehlerdaten", "de/skillshield/app/paket/Statuszeilenpruefung",
+            "de/skillshield/app/paket/Ersatzmessung");
 
     /** Klassen, die nicht im Klassenordner der Testklassen liegen, sondern auf dem Klassenpfad (Tresor-Test-JAR). */
     private static final List<Class<?>> VOM_KLASSENPFAD = List.of(TresorTestdaten.class,

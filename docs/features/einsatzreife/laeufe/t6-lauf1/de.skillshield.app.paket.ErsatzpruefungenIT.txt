@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: de.skillshield.app.paket.ErsatzpruefungenIT
+-------------------------------------------------------------------------------
+Tests run: 6, Failures: 0, Errors: 0, Skipped: 2, Time elapsed: 84.36 s -- in de.skillshield.app.paket.ErsatzpruefungenIT

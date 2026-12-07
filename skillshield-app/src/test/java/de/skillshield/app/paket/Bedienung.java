@@ -1,8 +1,14 @@
 package de.skillshield.app.paket;
 
+import java.awt.AWTException;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.EventQueue;
+import java.awt.Insets;
+import java.awt.MouseInfo;
+import java.awt.Point;
+import java.awt.PointerInfo;
+import java.awt.Robot;
 import java.awt.Window;
 import java.awt.datatransfer.Clipboard;
 import java.awt.datatransfer.DataFlavor;
@@ -180,6 +186,86 @@ final class Bedienung {
             }
             pause(schritt, 50);
         }
+    }
+
+    /**
+     * Macht das Hauptfenster zum aktiven Fenster (einsatzreife T-6, AK-35, AK-36; nur im Bildschirmlauf): Es wird nach
+     * vorn geholt; ist es nach 3 Sekunden nicht aktiv, folgt ein einziger Mausklick auf die eigene Titelleiste. Damit
+     * er kein fremdes Fenster trifft, das das eigene verdeckt, steht das Fenster fuer den Klick "immer oben" (der alte
+     * Wert wird danach wiederhergestellt; es wird kein Bildschirmfoto gemacht). Laesst sich "immer oben" nicht setzen,
+     * wird nicht geklickt, sondern {@code false} geliefert (der Schritt ist dann "nicht geprueft"). Der Mauszeiger
+     * kehrt danach an die vorherige Stelle zurueck, soweit {@code MouseInfo} sie kennt. Tasten werden nie ueber
+     * {@code Robot} gesendet.
+     *
+     * @return ob das Fenster danach aktiv ist
+     */
+    boolean fensterAktivieren(String schritt, JFrame fenster) {
+        edt(schritt, () -> {
+            fenster.toFront();
+            fenster.requestFocus();
+        });
+        if (wartet(schritt, fenster::isActive, Duration.ofSeconds(3))) {
+            return true;
+        }
+        Point ziel = edt(schritt, () -> titelleistenpunkt(fenster));
+        boolean unterstuetzt = edt(schritt, () -> fenster.isAlwaysOnTopSupported());
+        if (ziel == null || !unterstuetzt) {
+            return false;
+        }
+        boolean vorher = edt(schritt, () -> fenster.isAlwaysOnTop());
+        try {
+            boolean oben = edt(schritt, () -> immerObenSetzen(fenster));
+            if (!klickErlaubt(unterstuetzt, oben, ziel)) {
+                return false;
+            }
+            klickeAuf(ziel);
+        } catch (AWTException | SecurityException e) {
+            return false;
+        } finally {
+            edt(schritt, () -> fenster.setAlwaysOnTop(vorher));
+        }
+        return wartet(schritt, fenster::isActive, Duration.ofSeconds(3));
+    }
+
+    /** Setzt "immer oben"; {@code false}, wenn das nicht geht (Ausnahme oder Wert bleibt aus). */
+    private static boolean immerObenSetzen(JFrame fenster) {
+        try {
+            fenster.setAlwaysOnTop(true);
+            return fenster.isAlwaysOnTop();
+        } catch (SecurityException e) {
+            return false;
+        }
+    }
+
+    /** Ob geklickt werden darf: "immer oben" wird unterstuetzt und ist gesetzt, und es gibt einen Zielpunkt. */
+    static boolean klickErlaubt(boolean immerObenUnterstuetzt, boolean immerObenGesetzt, Point ziel) {
+        return immerObenUnterstuetzt && immerObenGesetzt && ziel != null;
+    }
+
+    /** Ein Linksklick an dieser Stelle; der Mauszeiger kehrt an die vorherige Stelle zurueck, soweit bekannt. */
+    private static void klickeAuf(Point ziel) throws AWTException {
+        PointerInfo info = MouseInfo.getPointerInfo();
+        Point vorher = info == null ? null : info.getLocation();
+        Robot maus = new Robot();
+        maus.mouseMove(ziel.x, ziel.y);
+        maus.mousePress(InputEvent.BUTTON1_DOWN_MASK);
+        maus.mouseRelease(InputEvent.BUTTON1_DOWN_MASK);
+        if (vorher != null) {
+            maus.mouseMove(vorher.x, vorher.y);
+        }
+    }
+
+    /** Hoehe, ab der der Fensterrand eine Titelleiste ist (kleinere Raender sind nur Rahmen), in Pixeln. */
+    static final int MIN_TITELLEISTE = 8;
+
+    /** Ein Punkt in der Mitte der Titelleiste des Fensters (Bildschirmkoordinaten); {@code null} ohne Titelleiste. */
+    static Point titelleistenpunkt(JFrame fenster) {
+        Insets rand = fenster.getInsets();
+        if (rand.top < MIN_TITELLEISTE || !fenster.isShowing()) {
+            return null;
+        }
+        Point ort = fenster.getLocationOnScreen();
+        return new Point(ort.x + fenster.getWidth() / 2, ort.y + rand.top / 2);
     }
 
     /** Wartet, bis die Bedingung gilt, sonst scheitert der Schritt mit dem festen Grund. */
@@ -367,8 +453,17 @@ final class Bedienung {
      * ausgeloest (dieselbe Aktion, die auch Strg+V ruft).
      */
     void einfuegen(String schritt, JTextComponent feld, String text) {
+        einfuegen(schritt, feld, text, tastenFrist);
+    }
+
+    /**
+     * Wie {@link #einfuegen(String, JTextComponent, String)}, mit eigener Frist fuer die Wirkung der Taste.
+     * Umgestellt durch einsatzreife T-6: Ein Text mit einer Million Zeichen braucht laenger als die 3 Sekunden der
+     * Tasten (AK-32 c); das Verhalten der bisherigen Aufrufe ist unveraendert.
+     */
+    void einfuegen(String schritt, JTextComponent feld, String text, Duration wirkungsFrist) {
         zwischenablageSetzen(schritt, text);
-        einfuegenAusZwischenablage(schritt, feld, text);
+        einfuegenAusZwischenablage(schritt, feld, text, wirkungsFrist);
     }
 
     /**
@@ -376,12 +471,16 @@ final class Bedienung {
      * dort abgelegt hat): Das Feld ersetzt seinen Inhalt durch die Zwischenablage; erwartet wird genau {@code text}.
      */
     void einfuegenAusZwischenablage(String schritt, JTextComponent feld, String text) {
+        einfuegenAusZwischenablage(schritt, feld, text, tastenFrist);
+    }
+
+    private void einfuegenAusZwischenablage(String schritt, JTextComponent feld, String text, Duration wirkungsFrist) {
         edt(schritt, () -> {
             feld.requestFocusInWindow();
             feld.selectAll();
         });
         taste(feld, KeyEvent.VK_V, InputEvent.CTRL_DOWN_MASK, 'v');
-        if (wartet(schritt, () -> text.equals(feld.getText()), tastenFrist)) {
+        if (wartet(schritt, () -> text.equals(feld.getText()), wirkungsFrist)) {
             return;
         }
         if (!ersatzweg) {

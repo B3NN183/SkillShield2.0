@@ -1,0 +1,16 @@
+  <testcase name="zwischenablageGesperrt_nichtGeprueft" classname="de.skillshield.app.paket.FehlerfaelleIT" time="0.0">
+    <skipped message="nicht geprueft (AK-32 j): gesperrte Zwischenablage nicht aus Java herstellbar; Logik mit Attrappe"/>
+  <testcase name="tresordateiImLaufGeloescht_begriffMerken_stelleGeschuetzt_nichtsGemerkt_keineDateiEntsteht" classname="de.skillshield.app.paket.FehlerfaelleIT" time="4.799">
+  <testcase name="profilMitTippfehler_scanGesperrt_fehlerlisteOhneInhalt_ohneProfilFortfahrenGibtScanFrei" classname="de.skillshield.app.paket.FehlerfaelleIT" time="5.109">
+  <testcase name="eingaben_leerLeerraumZuLangOhneFund_beendenUndZuruecksetzenMitAbbrechenUndEsc" classname="de.skillshield.app.paket.FehlerfaelleIT" time="4.567">
+  <testcase name="tresordateiHalbiert_meldungNichtLesbar_dateiByteGleich_programmLaeuftOhneTresor" classname="de.skillshield.app.paket.FehlerfaelleIT" time="5.362">
+  <testcase name="datentraegerVoll_dieAttrappeNenntDenFall" classname="de.skillshield.app.paket.ErsatzpruefungenIT" time="0.025"/>
+  <testcase name="ersatzSkaliert_150Prozent_statuszeileUndHinweisBeiMindestgroesse" classname="de.skillshield.app.paket.ErsatzpruefungenIT" time="32.624">
+  <testcase name="datentraegerVoll_nurMitAttrappe_nichtGeprueft" classname="de.skillshield.app.paket.ErsatzpruefungenIT" time="0.0">
+    <skipped message="nicht geprueft (AK-37): volles Ziel nur mit Administratorrechten; Fehlerweg nur mit Attrappe"/>
+  <testcase name="ersatz_100Prozent_rueckfrageLage_statuszeile_fokusrahmen_altKuerzel_hinweis" classname="de.skillshield.app.paket.ErsatzpruefungenIT" time="26.435">
+  <testcase name="ersatzSkaliert_125Prozent_statuszeileUndHinweisBeiMindestgroesse" classname="de.skillshield.app.paket.ErsatzpruefungenIT" time="25.233">
+  <testcase name="symbolischeLinks_weistNurAus_obSieAnlegbarSind" classname="de.skillshield.app.paket.ErsatzpruefungenIT" time="0.0">
+    <skipped type="org.opentest4j.TestAbortedException"><![CDATA[org.opentest4j.TestAbortedException: Assumption failed: nicht geprueft (AK-38): Links nicht anlegbar, 10 Tests in skillshield-io
+  <testcase name="paketBauen" classname="de.skillshield.app.paket.PaketBauSchritt" time="0.0">
+    <skipped type="org.opentest4j.TestAbortedException"><![CDATA[org.opentest4j.TestAbortedException: Assumption failed: nur in der Ausfuehrung paket-bauen (skillshield.paketbau=ja)

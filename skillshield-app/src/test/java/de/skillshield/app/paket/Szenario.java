@@ -50,7 +50,42 @@ enum Szenario {
     BEISPIELPROFIL(true,
             "fenster-titel", "ohne-tresor-gewaehlt", "profil-geladen", "einfuegen-zeichengleich",
             "scan-fundliste", "handarbeit", "kein-pflichtwert-im-ki-text", "fachbegriffe-bleiben",
-            "rueckuebersetzung-zeichengleich", "beenden-angefordert");
+            "rueckuebersetzung-zeichengleich", "beenden-angefordert"),
+
+    /** Fehler- und Randfaelle der Eingabe und der Rueckfragen, ohne Tresor (einsatzreife T-6, AK-32 a bis f). */
+    FEHLER_EINGABEN(true,
+            "fenster-titel", "startdialog-knoepfe", "ohne-tresor-gewaehlt", "leere-eingabe", "text-ohne-fund",
+            "nur-leerraum", "zu-lang", "scan-nach-zu-lang", "beenden-abbrechen", "zuruecksetzen-abbrechen",
+            "zuruecksetzen-esc", "beenden-angefordert"),
+
+    /** Profil mit einem Tippfehler im Probeordner (einsatzreife T-6, AK-32 g, AK-36 Alt+P). */
+    PROFIL_FEHLER(true,
+            "fenster-titel", "startdialog-knoepfe", "ohne-tresor-gewaehlt", "profil-fehlerhaft", "scan-gesperrt",
+            "kuerzel-profilfehler", "fehlerliste-ohne-inhalt", "ohne-profil-fortfahren", "scan-mit-hinweis",
+            "beenden-angefordert"),
+
+    /** Tresordatei auf die Haelfte gekuerzt, vor dem Start vom Test (einsatzreife T-6, AK-32 h). */
+    TRESOR_BESCHAEDIGT(true,
+            "fenster-titel", "tresor-nicht-lesbar", "ohne-tresor-fortgefahren", "tresordatei-unveraendert",
+            "scan-ohne-tresor", "beenden-angefordert"),
+
+    /** Tresordatei im laufenden Programm geloescht, dann "Begriff merken" (einsatzreife T-6, AK-32 i). */
+    TRESOR_FEHLT(true,
+            "fenster-titel", "tresor-eingerichtet", "scan-ticket", "begriff-markiert", "tresordatei-geloescht",
+            "begriff-merken-ohne-datei", "stelle-geschuetzt", "keine-datei-entstanden", "beenden-angefordert"),
+
+    /** Ersatzpruefungen bei 100 Prozent: Fokusrahmen, Statusleiste, Hinweis, Rueckfrage, Alt-Kuerzel (T-6). */
+    ERSATZ(true,
+            "fenster-titel", "tresor-eingerichtet", "scan-ticket", "kopieren-nur-text",
+            "rueckuebersetzung-zeichengleich", "unbekannter-platzhalter", "fokusrahmen", "statuszeile-breite",
+            "hinweis-bereich-3", "begriff-merken", "fundliste-nach-merken", "rueckfrage-lage-standard",
+            "rueckfrage-lage-mindestgroesse", "alt-kuerzel-struktur", "alt-kuerzel-ausloesen",
+            "beenden-angefordert"),
+
+    /** Statusleiste und Hinweis bei Bildschirmskalierung 125 und 150 Prozent (einsatzreife T-6, AK-34, AK-44). */
+    ERSATZ_SKALIERT(true,
+            "fenster-titel", "startdialog-knoepfe", "ohne-tresor-gewaehlt", "statuszeile-breite",
+            "hinweis-bereich-3", "scan-ticket", "hinweis-nach-scan", "beenden-angefordert");
 
     private final boolean mitFenster;
     private final List<String> schritte;

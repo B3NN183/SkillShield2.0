@@ -166,6 +166,24 @@ final class Probestart {
      */
     static void kontrollschritt(Probenumgebung u, Path java, List<String> optionen)
             throws IOException, InterruptedException {
+        tresorEinrichten(u, java, optionen);
+        Probenumgebung.loeschen(Probenumgebung.tresorordner(u.heim()));
+    }
+
+    /**
+     * Legt im Wegwerf-Heim der Umgebung einen gueltigen Tresor an (mit den Pruefungen des Kontrollschritts) und laesst
+     * ihn liegen (einsatzreife T-6: Vorbereitung des Fehlerfalls "Tresordatei beschaedigt", AK-32 h).
+     */
+    static void tresorAnlegen(Probenumgebung u) throws IOException, InterruptedException {
+        tresorEinrichten(u, javaProgramm(), List.of("-Duser.home=" + u.heim()));
+    }
+
+    /**
+     * Der Kern des Kontrollschritts (umgestellt durch einsatzreife T-6: ohne das Loeschen am Ende, das jetzt
+     * {@link #kontrollschritt} macht).
+     */
+    private static void tresorEinrichten(Probenumgebung u, Path java, List<String> optionen)
+            throws IOException, InterruptedException {
         String heim = optionen.stream().filter(o -> o.startsWith("-Duser.home=")).map(o -> o.substring(12))
                 .findFirst().orElse(mitSchraegstrich(u.heim()));
         Probenumgebung.Schnappschuss vorher = Probenumgebung.echterBereich();
@@ -195,7 +213,6 @@ final class Probestart {
             throw new IllegalStateException("Kontrollschritt: echter Bereich veraendert (Eintraege vorher "
                     + vorher.eintraege().size() + ", nachher " + nachher.eintraege().size() + ")");
         }
-        Probenumgebung.loeschen(Probenumgebung.tresorordner(u.heim()));
     }
 
     // ------------------------------------------------------------------ Szenarien starten

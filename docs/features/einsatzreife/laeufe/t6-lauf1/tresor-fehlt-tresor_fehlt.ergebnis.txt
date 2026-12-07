@@ -1,0 +1,14 @@
+ok heim
+ok geladen
+ok prozess 35016
+ok launcher-java
+ok fenster-titel
+ok tresor-eingerichtet
+ok scan-ticket
+ok begriff-markiert
+ok tresordatei-geloescht
+ok begriff-merken-ohne-datei
+ok stelle-geschuetzt
+ok keine-datei-entstanden
+ok beenden-angefordert
+ok ende

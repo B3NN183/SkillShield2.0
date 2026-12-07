@@ -25,7 +25,10 @@ import java.util.Properties;
  *
  * <p>In die Ergebnisdatei kommen nur Zeilen {@code ok <schritt>}, {@code fehler <schritt>} und
  * {@code abbruch <schritt>} (Schrittnamen, feste Woerter und die Nummer des eigenen Prozesses), nie ein Wert aus
- * Eingaben, Pfad oder Text. Kein Netz, kein {@code Robot}.
+ * Eingaben, Pfad oder Text. Kein Netz, kein {@code Robot} fuer Tasten. Die einzige Ausnahme (einsatzreife T-6,
+ * {@code Bedienung#fensterAktivieren}): ein einziger Mausklick auf die Titelleiste des eigenen Fensters, und nur wenn
+ * das Fenster nicht aktiv wird; dazu steht es fuer den Klick "immer oben" (sonst kein Klick, der Schritt ist "nicht
+ * geprueft"), der Mauszeiger kehrt zurueck, es wird kein Bildschirmfoto gemacht.
  */
 public final class ProbeAgent {
 

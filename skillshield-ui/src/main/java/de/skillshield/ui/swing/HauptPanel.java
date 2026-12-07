@@ -36,9 +36,10 @@ import javax.swing.JPopupMenu;
 
 /**
  * Hauptpanel der Oberfläche: die vier Bereiche (1 Eingabe, 2 Funde, 3 Text für die KI, 4 Rückübersetzung), die
- * Fußleiste mit "Zurücksetzen" und "Beenden" und die Statusleiste (links Profil, Tresorstatus und der Knopf
- * "Tresor …" mit seinem Menü, in der zweiten Zeile der Status der eigenen Begriffe und "Eigene Begriffe …"
- * (eigene-begriffe T-5), Mitte Meldung, rechts Zuordnung; tresor-grundlage T-6). Das Panel ist
+ * Fußleiste mit "Zurücksetzen" und "Beenden" und die Statusleiste (links in drei Zeilen: der Profilstatus als
+ * umbrechender Text, Tresorstatus mit dem Knopf "Tresor …" und seinem Menü, der Status der eigenen Begriffe mit
+ * "Eigene Begriffe …"; Mitte Meldung, rechts Zuordnung; tresor-grundlage T-6, eigene-begriffe T-5, einsatzreife T-6).
+ * Das Panel ist
  * eine dünne Ansicht: Jedes Ereignis geht an die {@link Sitzung}, und nach jeder Benachrichtigung der Sitzung
  * zeichnet {@link #aktualisieren()} den Zustand neu. Es erzeugt kein Fenster; ein {@code JFrame} und die
  * System-Zwischenablage kommen erst mit dem Startprogramm (T-8) und werden von außen hereingereicht.
@@ -50,6 +51,13 @@ public final class HauptPanel extends JPanel {
 
     /** Mindestgröße des Hauptfensters; das Layout überlappt auch bei dieser Größe nicht (AK-3). */
     public static final Dimension MINDESTGROESSE = new Dimension(900, 640);
+
+    /**
+     * Größte bevorzugte Breite des Profilstatus in Pixeln (einsatzreife T-6): so breit wie die Zeile der eigenen
+     * Begriffe im längsten Zustand ("Eigene Begriffe werden nicht angewendet: …" mit Knopf, gemessen 494 Pixel).
+     * Ein längerer Profilstatus bricht um; die Mitte der Statusleiste verliert dadurch nie mehr Platz als heute.
+     */
+    static final int PROFIL_HOECHSTBREITE = 480;
 
     private final Kontext kontext;
     private final Sitzung sitzung;
@@ -63,7 +71,12 @@ public final class HauptPanel extends JPanel {
     private final JButton beendenKnopf;
     private final JLabel statusMeldung = Bausteine.etikett(Texte.BEREIT, "statusMeldung");
     private final JLabel statusZuordnung = Bausteine.etikett(Texte.KEINE_ZUORDNUNG, "statusZuordnung");
-    private final JLabel statusProfil = Bausteine.etikett(Texte.PROFIL_KEIN, "statusProfil");
+    /**
+     * Profilstatus (einsatzreife T-6): ein umbrechender Text in eigener Zeile (derselbe {@link Hinweistext} wie der
+     * Hinweis in Bereich 3). Ein Profilname mit 60 breiten Zeichen passt auch allein in einer Zeile nicht neben die
+     * Zuordnungsanzeige; er wird deshalb umbrochen, nie gekürzt.
+     */
+    private final Hinweistext statusProfil;
     private final JLabel statusTresor = Bausteine.etikett(Texte.TRESOR_KEIN, "statusTresor");
     /** "Tresor …": öffnet das Menü der Handlungen (Alt+O); in jedem Zustand bedienbar (tresor-grundlage T-6). */
     private final JButton tresorKnopf;
@@ -95,6 +108,8 @@ public final class HauptPanel extends JPanel {
         this.sitzung = Objects.requireNonNull(sitzung, "sitzung");
         this.beenden = Objects.requireNonNull(beenden, "beenden");
         this.kontext = new Kontext(sitzung, zwischenablage, dialoge);
+        this.statusProfil = new Hinweistext("statusProfil", Texte.PROFIL_KEIN, Texte.NAME_PROFILSTATUS, kontext, 1,
+                PROFIL_HOECHSTBREITE);
         this.starter = scanStarter != null ? scanStarter : ScanStarter.imHintergrund(kontext::melden);
         setName("hauptPanel");
         setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
@@ -128,12 +143,22 @@ public final class HauptPanel extends JPanel {
         JPanel status = new JPanel(new BorderLayout(8, 0));
         status.setName("statusleiste");
         status.setBorder(BorderFactory.createEmptyBorder(2, 4, 2, 4));
-        // Zwei Zeilen (Profil und Tresor; eigene Begriffe): der Hinweis "werden nicht angewendet: <Grund>" ist lang und
-        // passt mit dem Rest bei der Mindestgröße nicht in eine Zeile. Alle fünf Teile bleiben Kinder von statusLinks.
+        // Drei Zeilen (einsatzreife T-6): Profil (umbrechender Text über die ganze Breite des linken Teils), Tresor
+        // mit Knopf, eigene Begriffe mit Knopf. Der Hinweis "werden nicht angewendet: <Grund>" ist lang und passt mit
+        // dem Rest bei der Mindestgröße nicht in eine Zeile, ein langer Profilname erst recht nicht. Alle fünf Teile
+        // bleiben Kinder von statusLinks, in der Reihenfolge Profil, Tresor, Tresorknopf, Begriffe, Begriffeknopf.
         JPanel statusLinks = new JPanel(new GridBagLayout());
         statusLinks.setName("statusLinks");
-        statusZeile(statusLinks, 0, statusProfil, statusTresor, tresorKnopf);
-        statusZeile(statusLinks, 1, statusBegriffe, begriffeKnopf);
+        GridBagConstraints profilZeile = new GridBagConstraints();
+        profilZeile.gridy = 0;
+        profilZeile.gridwidth = 2;
+        profilZeile.weightx = 1;
+        profilZeile.fill = GridBagConstraints.HORIZONTAL;
+        profilZeile.anchor = GridBagConstraints.WEST;
+        profilZeile.insets = new Insets(0, 0, 0, 8);
+        statusLinks.add(statusProfil, profilZeile);
+        statusZeile(statusLinks, 1, statusTresor, tresorKnopf);
+        statusZeile(statusLinks, 2, statusBegriffe, begriffeKnopf);
         status.add(statusLinks, BorderLayout.WEST);
         status.add(statusMeldung, BorderLayout.CENTER);
         status.add(statusZuordnung, BorderLayout.EAST);
@@ -447,7 +472,9 @@ public final class HauptPanel extends JPanel {
         Bausteine.sperrgrund(begriffeKnopf, zustand, Funktion.BEGRIFFE_VERWALTEN);
         statusBegriffe.setText(sitzung.begriffeanzeige());
         statusTresor.setText(sitzung.tresorbedienung().statustext());
-        statusProfil.setText(profil.text());
+        if (!profil.text().equals(statusProfil.getText())) {
+            statusProfil.setText(profil.text());
+        }
         statusProfil.setToolTipText(kurzinfo);
         statusProfil.getAccessibleContext().setAccessibleDescription(kurzinfo);
         if (profilfehler != null) {
@@ -478,7 +505,7 @@ public final class HauptPanel extends JPanel {
         return profilfehler;
     }
 
-    JLabel profilStatusEtikett() {
+    Hinweistext profilStatusEtikett() {
         return statusProfil;
     }
 

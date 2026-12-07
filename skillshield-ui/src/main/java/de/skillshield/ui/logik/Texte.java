@@ -101,6 +101,17 @@ public final class Texte {
     /** Dauerhinweis in Bereich 4 (AK-40, D-5). */
     public static final String HINWEIS_ZUORDNUNG = "Die Rückübersetzung ist nur möglich, solange dieses Programm "
             + "geöffnet ist und kein neuer Scan gestartet wurde. Die Zuordnung wird nicht gespeichert.";
+    /**
+     * Dauerhinweis in Bereich 3 (einsatzreife AK-44): immer sichtbar, auch solange der Bereich leer ist. Nennt die
+     * Grenze der Erkennung, die die Anwenderin selbst prüfen muss.
+     */
+    public static final String HINWEIS_VOR_KOPIEREN = "Prüfen Sie den Text vor dem Kopieren. Namen und "
+            + "Telefonnummern werden nicht automatisch erkannt.";
+    /**
+     * Zugänglicher Name des Dauerhinweises in Bereich 3 (einsatzreife AK-44). Nicht "Hinweis zum Text für die KI": Der
+     * Name des Leer-Hinweises derselben Karte ist {@link #NAME_LEER_TEXT_FUER_KI}, und die Namen sind eindeutig.
+     */
+    public static final String NAME_HINWEIS_VOR_KOPIEREN = "Hinweis vor dem Kopieren";
     /** Leer-Text von Bereich 3 (AK-5). */
     public static final String LEER_BEREICH_3 = "Hier erscheint der Text für die KI, sobald gescannt wurde.";
     /** Leer-Text von Bereich 4 (AK-5). */

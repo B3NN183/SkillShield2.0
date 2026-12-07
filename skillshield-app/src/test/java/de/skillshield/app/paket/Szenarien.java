@@ -3,6 +3,7 @@ package de.skillshield.app.paket;
 import de.skillshield.app.HeimSicherung;
 import de.skillshield.app.paket.Bedienung.ProbeFehler;
 import de.skillshield.core.model.Finding;
+import de.skillshield.core.profil.ProfilZustand;
 import de.skillshield.ui.logik.Begriffsart;
 import de.skillshield.ui.logik.FundZeile;
 import de.skillshield.ui.logik.ScanZustand;
@@ -10,10 +11,15 @@ import de.skillshield.ui.logik.Sitzung;
 import de.skillshield.ui.logik.Texte;
 import de.skillshield.ui.swing.HauptPanel;
 import de.skillshield.vault.TresorTestdaten;
+import java.awt.Component;
+import java.awt.Dimension;
 import java.awt.GraphicsEnvironment;
+import java.awt.KeyboardFocusManager;
 import java.awt.datatransfer.DataFlavor;
 import java.awt.event.ActionEvent;
+import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.lang.reflect.Field;
 import java.nio.file.Files;
@@ -22,9 +28,14 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Supplier;
+import java.util.stream.Stream;
 import javax.swing.AbstractButton;
 import javax.swing.Action;
 import javax.swing.JComponent;
@@ -37,6 +48,7 @@ import javax.swing.JPasswordField;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.MenuSelectionManager;
+import javax.swing.text.JTextComponent;
 
 /**
  * Die Szenarien der zweiten JVM (einsatzreife T-5, Plan Kap. 9; nur Testcode, steht in der {@code agent.jar}): Sie
@@ -53,6 +65,12 @@ import javax.swing.MenuSelectionManager;
  *
  * <p>Ohne Bildschirm tut {@link #starten} nichts ausser der Zeile {@code nicht-geprueft szenario: kein Bildschirm}
  * (das Programm endet dann selbst mit Code 2): Ein Szenario mit Fenster ist ohne Bildschirm nie bestanden.
+ *
+ * <p>Einsatzreife T-6: Dazu kommen die Fehlerfaelle ({@code FEHLER_EINGABEN}, {@code PROFIL_FEHLER},
+ * {@code TRESOR_BESCHAEDIGT}, {@code TRESOR_FEHLT}, AK-32) und die Ersatzpruefungen ({@code ERSATZ},
+ * {@code ERSATZ_SKALIERT}, AK-33 bis AK-36, AK-44). Ein Schritt, den das Fenster nicht zulaesst (der Fokusrahmen und
+ * die Alt-Kuerzel brauchen ein aktives Fenster), steht als {@code nicht-geprueft <schritt>: <Grund>} in der
+ * Ergebnisdatei und gilt fuer die Vollstaendigkeit als erledigt, nie als bestanden.
  *
  * <p>Die Sitzung des Programms wird ueber das Feld {@code sitzung} des {@code HauptPanel} gelesen (Reflexion, nur im
  * Testcode; das Produkt bekommt dafuer nichts): Nur so sind Typ, Bereich, Konfidenz und Quelle der Funde zu
@@ -75,10 +93,12 @@ final class Szenarien {
     private final Bedienung b;
     private final String ticket = ReferenzTicketStand.ticket();
     private final Set<String> erledigt = new HashSet<>();
+    private final Set<String> nichtGeprueft = new HashSet<>();
     private volatile boolean beendenAngefordert;
     private final AtomicBoolean fehlerGemeldet = new AtomicBoolean();
 
     private JFrame fenster;
+    private HauptPanel hauptPanel;
     private Sitzung sitzung;
     private JTextArea eingabe;
     private JTextArea antwort;
@@ -94,9 +114,15 @@ final class Szenarien {
     private AbstractButton beendenKnopf;
     private AbstractButton tresorKnopf;
     private AbstractButton begriffeKnopf;
-    private JLabel statusProfil;
+    private AbstractButton zuruecksetzenKnopf;
+    /** Nur bei fehlerhaftem Profil vorhanden, sonst {@code null}. */
+    private AbstractButton profilfehlerKnopf;
+    private JTextComponent leerFunde;
+    /** Umgestellt durch einsatzreife T-6: der Profilstatus ist ein umbrechender Text, kein JLabel mehr (Plan 1.7). */
+    private JTextComponent statusProfil;
     private JLabel statusTresor;
     private JLabel statusMeldung;
+    private JLabel statusZuordnung;
 
     /** {@code false}: Rueckfragen erscheinen nicht als Dialog (ein Test ohne Fenster antwortet in der Attrappe). */
     private final boolean rueckfragenAlsDialog;
@@ -178,6 +204,12 @@ final class Szenarien {
                 case OHNE_TRESOR_KNOPF -> ohneTresor(false);
                 case OHNE_TRESOR_ESC -> ohneTresor(true);
                 case BEISPIELPROFIL -> beispielprofil();
+                case FEHLER_EINGABEN -> fehlerEingaben();
+                case PROFIL_FEHLER -> profilFehler();
+                case TRESOR_BESCHAEDIGT -> tresorBeschaedigt();
+                case TRESOR_FEHLT -> tresorFehlt();
+                case ERSATZ -> ersatz();
+                case ERSATZ_SKALIERT -> ersatzSkaliert();
                 default -> throw new ProbeFehler("szenario", "Szenario ohne Ablauf");
             }
             // Nach "Beenden" endet der Prozess von selbst; tut er es nicht, ist das ein Fehler.
@@ -209,7 +241,11 @@ final class Szenarien {
             if (!beendenAngefordert || fehlerGemeldet.get()) {
                 return;
             }
-            if (!erledigt.containsAll(szenario.schritte())) {
+            // Umgestellt durch einsatzreife T-6: ein Schritt, der als nicht geprueft gemeldet ist, gilt als erledigt
+            // (er steht als eigene Zeile in der Ergebnisdatei und ist nie "ok").
+            Set<String> gemeldet = new HashSet<>(erledigt);
+            gemeldet.addAll(nichtGeprueft);
+            if (!gemeldet.containsAll(szenario.schritte())) {
                 Protokoll.schreibe(ergebnis, Protokoll.fehler("vollstaendigkeit", "Schritte fehlen"));
                 return;
             }
@@ -236,6 +272,24 @@ final class Szenarien {
         }
         erledigt.add(schritt);
         schreibe(Protokoll.ok(schritt));
+    }
+
+    /**
+     * Meldet einen Schritt als nicht geprueft (einsatzreife T-6): feste Zeile mit festem Grund, nie "ok". Nur fuer
+     * Schritte, die das Szenario nennt.
+     */
+    void nichtGeprueft(String schritt, String grund) {
+        if (!szenario.schritte().contains(schritt)) {
+            throw new ProbeFehler("szenario", "Schritt nicht im Szenario: " + schritt);
+        }
+        nichtGeprueft.add(schritt);
+        schreibe(Protokoll.nichtGeprueft(schritt, grund));
+    }
+
+    /** Ein Mangel als fester Grund fuer die Ergebnisdatei: nur erlaubte Zeichen, hoechstens 110 Zeichen. */
+    static String kurz(String mangel) {
+        String sauber = mangel.replaceAll("[^A-Za-z0-9 .,:;()/_-]", "_");
+        return sauber.length() > 110 ? sauber.substring(0, 110) : sauber;
     }
 
     private static void pruefe(String schritt, String grund, boolean bedingung) {
@@ -288,9 +342,14 @@ final class Szenarien {
         beendenKnopf = komponente(panel, "beenden", AbstractButton.class);
         tresorKnopf = komponente(panel, "tresor", AbstractButton.class);
         begriffeKnopf = komponente(panel, "begriffe", AbstractButton.class);
-        statusProfil = komponente(panel, "statusProfil", JLabel.class);
+        zuruecksetzenKnopf = komponente(panel, "zuruecksetzen", AbstractButton.class);
+        leerFunde = komponente(panel, "leerFunde", JTextComponent.class);
+        profilfehlerKnopf = Bedienung.suche(panel, "profilfehler", AbstractButton.class);
+        statusProfil = komponente(panel, "statusProfil", JTextComponent.class);
         statusTresor = komponente(panel, "statusTresor", JLabel.class);
         statusMeldung = komponente(panel, "statusMeldung", JLabel.class);
+        statusZuordnung = komponente(panel, "statusZuordnung", JLabel.class);
+        hauptPanel = panel;
     }
 
     /** Wartet auf das Hauptfenster, prueft den Titel und holt die Komponenten (Schritt {@code fenster-titel}). */
@@ -308,6 +367,10 @@ final class Szenarien {
 
     private String text(JLabel etikett) {
         return b.edt("anzeige", () -> etikett.getText());
+    }
+
+    private String text(JTextComponent feld) {
+        return b.edt("anzeige", () -> feld.getText());
     }
 
     private List<String> fundliste() {
@@ -891,5 +954,663 @@ final class Szenarien {
         rueckuebersetze("rueckuebersetzung-zeichengleich", kiText, true, ticket);
         ok("rueckuebersetzung-zeichengleich");
         beenden();
+    }
+
+    // ================================================================== einsatzreife T-6: Hilfen
+
+    private static final String KEIN_FUND_TEXT = "Guten Tag, das Wetter ist sch" + (char) 0xF6 + "n.";
+    private static final String NUR_LEERRAUM = "   \n\t  \n ";
+    private static final Duration FRIST_LANG = Duration.ofSeconds(25);
+    private static final Duration FRIST_KUERZEL = Duration.ofSeconds(3);
+
+    /** Ein Text genau dieser Laenge: Zeilen zu 1000 Zeichen aus Woertern und ein Rest (nie ein Wert des Tickets). */
+    static String langerText(int laenge) {
+        String zeile = "abcdefgh ".repeat(111) + "\n";
+        StringBuilder text = new StringBuilder(laenge);
+        while (text.length() + zeile.length() <= laenge) {
+            text.append(zeile);
+        }
+        while (text.length() < laenge) {
+            text.append('x');
+        }
+        return text.toString();
+    }
+
+    /** Leerraum zusammengezogen: Der Text eines Dialogs ist mit Zeilenumbruechen umbrochen, der feste Text nicht. */
+    static String normal(String text) {
+        return text.replaceAll("\\s+", " ").trim();
+    }
+
+    /** Der Zustand der Ansicht, der sich durch eine abgebrochene Rueckfrage nicht aendern darf (nie ausgegeben). */
+    private record Stand(String eingabe, String kiText, List<String> funde, String zuordnung, String ablage) {
+        @Override
+        public String toString() {
+            return "Stand";
+        }
+    }
+
+    private Stand stand(String schritt) {
+        return new Stand(b.edt(schritt, () -> eingabe.getText()), ki(), fundliste(), text(statusZuordnung),
+                b.zwischenablageText(schritt).orElse(null));
+    }
+
+    /** Das Fenster zeigt sich und bleibt bedienbar, und die Meldung enthaelt keinen Wert aus AK-26 (AK-32). */
+    private void meldungSauber(String schritt, boolean scanBedienbar) {
+        String meldung = b.edt(schritt, () -> statusMeldung.getText() + "\n" + statusZuordnung.getText());
+        long treffer = ReferenzTicketStand.PFLICHT_SCHUTZ.stream().filter(meldung::contains).count();
+        pruefe(schritt, "Werte in der Meldung: " + treffer, treffer == 0);
+        // Ohne Fenster (nur im Test ohne Bildschirm, wo es keinen Rahmen gibt) gilt nur der Zustand der Bedienelemente.
+        boolean bedienbar = b.edt(schritt, () -> (fenster == null || fenster.isShowing()) && eingabe.isEnabled()
+                && (!scanBedienbar || scannen.isEnabled()));
+        pruefe(schritt, "Fenster nicht bedienbar", bedienbar);
+    }
+
+    /** "Scannen" klicken und die Ablehnung mit dieser Meldung erwarten; Funde und Zuordnung bleiben gleich. */
+    private void scanAbgelehnt(String schritt, String meldung) {
+        String zuordnungVorher = text(statusZuordnung);
+        List<String> fundeVorher = fundliste();
+        b.klick(schritt, scannen);
+        b.warteBis(schritt, "Meldung der Ablehnung fehlt", () -> meldung.equals(statusMeldung.getText()),
+                Bedienung.FRIST);
+        pruefe(schritt, "Fundliste hat sich geaendert", fundeVorher.equals(fundliste()));
+        pruefe(schritt, "Zuordnung hat sich geaendert", zuordnungVorher.equals(text(statusZuordnung)));
+        meldungSauber(schritt, true);
+    }
+
+    /** Das Tresor-Formular beim Start (kein Tresor): einrichten mit 12 Zeichen, danach "Tresor entsperrt". */
+    private void startdialogEinrichten(String schritt) {
+        JDialog dialog = b.dialog(schritt, Texte.TRESOR_EINRICHTEN);
+        passwortSetzen(schritt, dialog, "tresorFeld1", tresorPasswort());
+        passwortSetzen(schritt, dialog, "tresorFeld2", tresorPasswort());
+        AbstractButton haupt = b.findeIn(schritt, dialog, "tresorHauptKnopf", AbstractButton.class);
+        b.klick(schritt, haupt);
+        b.warteBis(schritt, "Startdialog bleibt offen", () -> !dialog.isShowing(), Bedienung.FRIST);
+        b.warteBis(schritt, "Tresor nicht entsperrt", () -> Texte.TRESOR_ENTSPERRT.equals(statusTresor.getText()),
+                Bedienung.FRIST);
+        pruefe(schritt, "Tresordatei fehlt im Probeheim", Files.isRegularFile(tresordatei()));
+        ok(schritt);
+    }
+
+    /** Das Ticket einfuegen, scannen und die Fundliste ohne Profil und ohne Begriffe pruefen. */
+    private void ticketScannen(String schritt) {
+        ticketEinfuegen(schritt);
+        scanne(schritt, false);
+        vergleicheFundliste(schritt, ReferenzTicketStand.OHNE_PROFIL);
+        ok(schritt);
+    }
+
+    /** Beenden ohne Zuordnung: keine Rueckfrage, der Prozess endet (der Abschlusshaken schreibt "ok ende"). */
+    private void beendenOhneZuordnung() {
+        beendenAngefordert = true;
+        ok("beenden-angefordert");
+        b.klick("beenden-angefordert", beendenKnopf);
+    }
+
+    /** Waehlt in "Begriff merken" die Art Programm und klickt "Merken". */
+    private void artProgrammMerken(String schritt, JDialog dialog) {
+        JList<?> arten = b.findeIn(schritt, dialog, "begriffMerkenArten", JList.class);
+        AbstractButton merken = b.findeIn(schritt, dialog, "begriffMerkenHauptKnopf", AbstractButton.class);
+        b.edt(schritt, () -> {
+            for (int i = 0; i < arten.getModel().getSize(); i++) {
+                if (arten.getModel().getElementAt(i) instanceof Begriffsart a && "Programm".equals(a.anzeige())) {
+                    arten.setSelectedIndex(i);
+                    return;
+                }
+            }
+            throw new ProbeFehler(schritt, "Art Programm fehlt");
+        });
+        b.klick(schritt, merken);
+    }
+
+    // ================================================================== FEHLER_EINGABEN (AK-32 a bis f)
+
+    private void fehlerEingaben() {
+        fensterBereit();
+        startdialogOhneTresor(Texte.TRESOR_EINRICHTEN, "Tresor einrichten", false, "startdialog-knoepfe",
+                "ohne-tresor-gewaehlt");
+        leereEingabe();
+        textOhneFund();
+        nurLeerraum();
+        zuLang();
+        scanNachZuLang();
+        beendenAbbrechen();
+        zuruecksetzenAbbrechen();
+        zuruecksetzenEsc();
+        beenden();
+    }
+
+    /** (a) Leere Eingabe: der Hinweis, dass nichts zu scannen ist; keine Zuordnung entsteht. */
+    void leereEingabe() {
+        String schritt = "leere-eingabe";
+        pruefe(schritt, "Eingabefeld ist nicht leer", b.edt(schritt, () -> eingabe.getText().isEmpty()));
+        scanAbgelehnt(schritt, Texte.TEXT_FEHLT);
+        pruefe(schritt, "Zuordnung entstanden", Texte.KEINE_ZUORDNUNG.equals(text(statusZuordnung)));
+        pruefe(schritt, "Scan ist nicht mehr im Ausgangszustand",
+                b.edt(schritt, () -> sitzung.scanZustand() == ScanZustand.KEIN_SCAN));
+        ok(schritt);
+    }
+
+    /** (d) Text ohne Fund: der Hinweis, dass keine Fundstelle erkannt wurde und das nicht "unbedenklich" heisst. */
+    void textOhneFund() {
+        String schritt = "text-ohne-fund";
+        textEinfuegen(schritt, KEIN_FUND_TEXT);
+        b.klick(schritt, scannen);
+        b.warteBis(schritt, "Scan wird nicht gueltig", () -> sitzung.scanZustand() == ScanZustand.GUELTIG,
+                Bedienung.FRIST);
+        pruefe(schritt, "Fundliste ist nicht leer", fundliste().isEmpty());
+        b.warteBis(schritt, "Hinweis ohne Fund fehlt", () -> Texte.LEER_NACH_SCAN.equals(leerFunde.getText())
+                && leerFunde.isVisible(), Bedienung.FRIST);
+        String nicht = "hei" + (char) 0xDF + "t nicht";
+        pruefe(schritt, "Hinweis sagt nicht, dass es nicht unbedenklich heisst", text(leerFunde).contains(nicht));
+        meldungSauber(schritt, true);
+        ok(schritt);
+    }
+
+    /** (b) Nur Leerraum: wie (a), und die Zuordnung des vorigen Scans bleibt unveraendert. */
+    void nurLeerraum() {
+        String schritt = "nur-leerraum";
+        textEinfuegen(schritt, NUR_LEERRAUM);
+        b.warteBis(schritt, "Meldung Text geaendert fehlt", () -> Texte.NEUER_SCAN_NOETIG.equals(
+                statusMeldung.getText()), Bedienung.FRIST);
+        scanAbgelehnt(schritt, Texte.TEXT_FEHLT);
+        ok(schritt);
+    }
+
+    /** (c) Eingabe ueber 1.000.000 Zeichen: Meldung, das Programm bleibt bedienbar. */
+    void zuLang() {
+        String schritt = "zu-lang";
+        String lang = langerText(Sitzung.MAX_ZEICHEN + 1);
+        // Im Programm braucht das Einfuegen von einer Million Zeichen mehr als die 3 Sekunden der Tasten; im Test ohne
+        // Fenster wirkt die Taste nie, dort gilt gleich der Ersatzweg des Feldes.
+        b.einfuegen(schritt, eingabe, lang, b.ersatzwegErlaubt() ? Duration.ofMillis(200) : FRIST_LANG);
+        scanAbgelehnt(schritt, Texte.zuLang(Sitzung.MAX_ZEICHEN));
+        ok(schritt);
+    }
+
+    /** (c) danach: ein kleiner Scan gelingt, die Fundliste ist die des Referenz-Tickets. */
+    void scanNachZuLang() {
+        String schritt = "scan-nach-zu-lang";
+        ticketEinfuegen(schritt);
+        scanne(schritt, false);
+        vergleicheFundliste(schritt, ReferenzTicketStand.OHNE_PROFIL);
+        meldungSauber(schritt, true);
+        ok(schritt);
+    }
+
+    /** (e) Beenden mit "Abbrechen": Fenster, Zuordnung und Zwischenablage bleiben unveraendert. */
+    private void beendenAbbrechen() {
+        String schritt = "beenden-abbrechen";
+        kopiere(schritt);
+        Stand vorher = stand(schritt);
+        b.klick(schritt, beendenKnopf);
+        b.antworte(schritt, Texte.TITEL_RUECKFRAGE, Texte.ABBRECHEN);
+        pruefe(schritt, "Fenster nicht mehr sichtbar", b.edt(schritt, () -> fenster.isShowing()));
+        pruefe(schritt, "Ansicht oder Zwischenablage hat sich geaendert", vorher.equals(stand(schritt)));
+        meldungSauber(schritt, true);
+        ok(schritt);
+    }
+
+    /** (f) Zuruecksetzen mit "Abbrechen": nichts wird geloescht. */
+    private void zuruecksetzenAbbrechen() {
+        String schritt = "zuruecksetzen-abbrechen";
+        Stand vorher = stand(schritt);
+        b.klick(schritt, zuruecksetzenKnopf);
+        b.antworte(schritt, Texte.TITEL_RUECKFRAGE, Texte.ABBRECHEN);
+        pruefe(schritt, "Ansicht oder Zwischenablage hat sich geaendert", vorher.equals(stand(schritt)));
+        meldungSauber(schritt, true);
+        ok(schritt);
+    }
+
+    /** (f) Zuruecksetzen mit Esc: nichts wird geloescht. */
+    private void zuruecksetzenEsc() {
+        String schritt = "zuruecksetzen-esc";
+        Stand vorher = stand(schritt);
+        b.klick(schritt, zuruecksetzenKnopf);
+        JDialog dialog = b.dialog(schritt, Texte.TITEL_RUECKFRAGE);
+        AbstractButton abbrechen = b.edt(schritt, () -> Bedienung.knopfMitText(dialog, Texte.ABBRECHEN));
+        pruefe(schritt, "Knopf im Dialog nicht gefunden", abbrechen != null);
+        b.taste(abbrechen, KeyEvent.VK_ESCAPE, 0, (char) 27);
+        pruefe(schritt, "Esc schliesst die Rueckfrage nicht", b.wartet(schritt, () -> !dialog.isShowing(),
+                Duration.ofSeconds(3)));
+        pruefe(schritt, "Ansicht oder Zwischenablage hat sich geaendert", vorher.equals(stand(schritt)));
+        meldungSauber(schritt, true);
+        ok(schritt);
+    }
+
+    // ================================================================== PROFIL_FEHLER (AK-32 g)
+
+    private void profilFehler() {
+        fensterBereit();
+        startdialogOhneTresor(Texte.TRESOR_EINRICHTEN, "Tresor einrichten", false, "startdialog-knoepfe",
+                "ohne-tresor-gewaehlt");
+        ProfilZustand profil = Fehlerdaten.profilZustand();
+        pruefe("profil-fehlerhaft", "Testprofil ist nicht fehlerhaft", profil.art() == ProfilZustand.Art.FEHLERHAFT);
+        String liste = normal(Texte.profilFehlerliste(profil.fehler(), profil.weitereFehler()));
+
+        String status = "profil-fehlerhaft";
+        String erwartet = Texte.profilFehlerhaft(profil.fehler().size(), profil.weitereFehler());
+        b.warteBis(status, "Profilstatus weicht ab", () -> erwartet.equals(statusProfil.getText()), Bedienung.FRIST);
+        pruefe(status, "Knopf Profilfehler fehlt", profilfehlerKnopf != null && b.edt(status,
+                () -> profilfehlerKnopf.isShowing()));
+        ok(status);
+
+        scanGesperrt();
+        kuerzelProfilfehler();
+
+        String schritt = "fehlerliste-ohne-inhalt";
+        b.klick(schritt, profilfehlerKnopf);
+        JDialog dialog = b.dialog(schritt, Texte.TITEL_PROFILFEHLER);
+        JOptionPane tafel = b.edt(schritt, () -> Bedienung.sucheTyp(dialog, JOptionPane.class));
+        pruefe(schritt, "Dialog hat keine Optionstafel", tafel != null);
+        String angezeigt = normal(String.valueOf(b.edt(schritt, () -> tafel.getMessage())));
+        pruefe(schritt, "Text der Fehlerliste weicht ab", liste.equals(angezeigt));
+        pruefe(schritt, "Zeilennummer fehlt", angezeigt.contains("Zeile " + Fehlerdaten.FEHLERZEILE_NUMMER + ": "));
+        pruefe(schritt, "Zeileninhalt in der Fehlerliste", !angezeigt.contains("wrot")
+                && !angezeigt.contains(Fehlerdaten.FEHLERZEILE) && !angezeigt.contains("Zweitwort")
+                && !angezeigt.contains("Beispielwort"));
+        pruefe(schritt, "Vorgabe ist nicht Abbrechen", Texte.ABBRECHEN.equals(b.edt(schritt,
+                () -> tafel.getInitialValue())));
+        b.antworte(schritt, Texte.TITEL_PROFILFEHLER, Texte.ABBRECHEN);
+        pruefe(schritt, "Profilstatus hat sich geaendert", erwartet.equals(text(statusProfil)));
+        pruefe(schritt, "Scan nicht mehr gesperrt", !b.edt(schritt, () -> scannen.isEnabled()));
+        ok(schritt);
+
+        schritt = "ohne-profil-fortfahren";
+        b.klick(schritt, profilfehlerKnopf);
+        b.antworte(schritt, Texte.TITEL_PROFILFEHLER, Texte.OHNE_PROFIL_FORTFAHREN);
+        b.warteBis(schritt, "Profilstatus nicht Ohne Profil fortgefahren",
+                () -> Texte.PROFIL_OHNE_FORTGEFAHREN.equals(statusProfil.getText()), Bedienung.FRIST);
+        b.warteBis(schritt, "Scan bleibt gesperrt", () -> scannen.isEnabled(), Bedienung.FRIST);
+        pruefe(schritt, "Knopf Profilfehler noch sichtbar", !b.edt(schritt, () -> profilfehlerKnopf.isVisible()));
+        ok(schritt);
+
+        schritt = "scan-mit-hinweis";
+        ticketEinfuegen(schritt);
+        scanne(schritt, false);
+        vergleicheFundliste(schritt, ReferenzTicketStand.OHNE_PROFIL);
+        pruefe(schritt, "Profilstatus zeigt den Hinweis nicht",
+                Texte.PROFIL_OHNE_FORTGEFAHREN.equals(text(statusProfil)));
+        pruefe(schritt, "Meldung ohne Hinweis", text(statusMeldung).contains(Texte.SCAN_OHNE_BEGRIFFE));
+        ok(schritt);
+        beenden();
+    }
+
+    /** Bei fehlerhaftem Profil ist "Scannen" gesperrt: Schaltflaeche, Sperrgrund und das Kuerzel Strg+Enter. */
+    private void scanGesperrt() {
+        String schritt = "scan-gesperrt";
+        pruefe(schritt, "Scannen ist nicht gesperrt", !b.edt(schritt, () -> scannen.isEnabled()));
+        pruefe(schritt, "Sperrgrund weicht ab", Texte.PROFIL_GESPERRT.equals(b.edt(schritt,
+                () -> scannen.getToolTipText())));
+        ticketEinfuegen(schritt);
+        String meldung = text(statusMeldung);
+        b.taste(eingabe, KeyEvent.VK_ENTER, InputEvent.CTRL_DOWN_MASK, '\n');
+        b.wartet(schritt, () -> false, Duration.ofMillis(600));
+        pruefe(schritt, "Strg+Enter hat gescannt", b.edt(schritt, () -> sitzung.scanZustand() == ScanZustand.KEIN_SCAN
+                && sitzung.zeilen().isEmpty()) && meldung.equals(text(statusMeldung)));
+        ok(schritt);
+    }
+
+    /** Alt+P oeffnet die Fehlerliste (AK-36), "Abbrechen" laesst alles. Ohne aktives Fenster: nicht geprueft. */
+    private void kuerzelProfilfehler() {
+        String schritt = "kuerzel-profilfehler";
+        if (!b.fensterAktivieren(schritt, fenster)) {
+            nichtGeprueft(schritt, "Fenster nicht aktiv");
+            return;
+        }
+        List<String> struktur = b.edt(schritt, () -> Ersatzmessung.kuerzelStruktur(hauptPanel));
+        pruefe(schritt, "Kuerzelstruktur: " + kurz(struktur.isEmpty() ? "" : struktur.get(0)), struktur.isEmpty());
+        AtomicInteger zaehler = ausloeseZaehler(schritt, profilfehlerKnopf);
+        b.edt(schritt, () -> eingabe.requestFocusInWindow());
+        altDruecken(schritt, profilfehlerKnopf, zaehler, true);
+        b.antworte(schritt, Texte.TITEL_PROFILFEHLER, Texte.ABBRECHEN);
+        pruefe(schritt, "Scan nicht mehr gesperrt", !b.edt(schritt, () -> scannen.isEnabled()));
+        ok(schritt);
+    }
+
+    // ================================================================== TRESOR_BESCHAEDIGT (AK-32 h)
+
+    private void tresorBeschaedigt() {
+        fensterBereit();
+        byte[] vorher = tresordateiLesen("tresor-nicht-lesbar");
+        String schritt = "tresor-nicht-lesbar";
+        b.warteBis(schritt, "Tresorstatus weicht ab", () -> Texte.TRESOR_NICHT_LESBAR_STATUS.equals(
+                statusTresor.getText()), Bedienung.FRIST);
+        JDialog dialog = b.dialog(schritt, Texte.TRESOR_TITEL);
+        JOptionPane tafel = b.edt(schritt, () -> Bedienung.sucheTyp(dialog, JOptionPane.class));
+        pruefe(schritt, "Dialog hat keine Optionstafel", tafel != null);
+        pruefe(schritt, "Meldung weicht ab", normal(Texte.TRESOR_NICHT_LESBAR).equals(normal(String.valueOf(
+                b.edt(schritt, () -> tafel.getMessage())))));
+        pruefe(schritt, "Vorgabe ist nicht Ohne Tresor fortfahren", Texte.OHNE_TRESOR_FORTFAHREN.equals(b.edt(
+                schritt, () -> tafel.getInitialValue())));
+        ok(schritt);
+
+        schritt = "ohne-tresor-fortgefahren";
+        b.antworte(schritt, Texte.TRESOR_TITEL, Texte.OHNE_TRESOR_FORTFAHREN);
+        b.warteBis(schritt, "Tresorstatus nicht Ohne Tresor", () -> Texte.TRESOR_OHNE_FORTGEFAHREN.equals(
+                statusTresor.getText()), Bedienung.FRIST);
+        ok(schritt);
+
+        schritt = "tresordatei-unveraendert";
+        pruefe(schritt, "Tresordatei hat sich geaendert", Arrays.equals(vorher, tresordateiLesen(schritt)));
+        ok(schritt);
+
+        schritt = "scan-ohne-tresor";
+        ticketEinfuegen(schritt);
+        scanne(schritt, false);
+        vergleicheFundliste(schritt, ReferenzTicketStand.OHNE_PROFIL);
+        pruefe(schritt, "Meldung ohne Hinweis", text(statusMeldung).contains(Texte.SCAN_OHNE_BEGRIFFE));
+        meldungSauber(schritt, true);
+        ok(schritt);
+        beenden();
+    }
+
+    // ================================================================== TRESOR_FEHLT (AK-32 i)
+
+    private void tresorFehlt() {
+        fensterBereit();
+        startdialogEinrichten("tresor-eingerichtet");
+        ticketScannen("scan-ticket");
+
+        String schritt = "begriff-markiert";
+        int von = ticket.indexOf("ArvisPro");
+        pruefe(schritt, "Wort steht nicht im Ticket", von >= 0);
+        int bis = von + "ArvisPro".length();
+        b.edt(schritt, () -> eingabe.select(von, bis));
+        pruefe(schritt, "Begriff merken ist nicht bedienbar", b.edt(schritt, () -> begriffMerken.isEnabled()));
+        String kiVorher = ki();
+        ok(schritt);
+
+        schritt = "tresordatei-geloescht";
+        try {
+            Files.delete(tresordatei());
+        } catch (IOException e) {
+            throw new ProbeFehler(schritt, "Tresordatei nicht loeschbar");
+        }
+        pruefe(schritt, "Tresordatei besteht noch", !Files.exists(tresordatei()));
+        ok(schritt);
+
+        schritt = "begriff-merken-ohne-datei";
+        b.klick(schritt, begriffMerken);
+        JDialog dialog = b.dialog(schritt, Texte.TITEL_BEGRIFF_MERKEN);
+        artProgrammMerken(schritt, dialog);
+        b.antworte(schritt, Texte.TITEL_FEHLER, Texte.OK);
+        String nichts = Texte.NICHTS_GEMERKT.strip();
+        b.warteBis(schritt, "Meldung Nichts gemerkt fehlt", () -> statusMeldung.getText().contains(nichts),
+                Bedienung.FRIST);
+        pruefe(schritt, "Fenster nicht bedienbar", b.edt(schritt, () -> fenster.isShowing() && eingabe.isEnabled()));
+        ok(schritt);
+
+        schritt = "stelle-geschuetzt";
+        List<String> ist = fundliste();
+        List<String> zusaetzlich = ist.stream().filter(s -> !ReferenzTicketStand.OHNE_PROFIL.contains(s)).toList();
+        pruefe(schritt, "Zusaetzlicher Fund ist nicht genau ein manueller: " + zusaetzlich.size(),
+                ist.containsAll(ReferenzTicketStand.OHNE_PROFIL) && zusaetzlich.size() == 1
+                        && zusaetzlich.get(0).startsWith("TEXT["));
+        pruefe(schritt, "Die markierte Stelle steht noch im Text fuer die KI", !kiVorher.equals(ki()));
+        // Schutz geht vor: Der markierte Wert steht nirgends mehr im Text fuer die KI (jedes Vorkommen ist geschuetzt).
+        pruefe(schritt, "Der geschuetzte Wert steht noch im Text fuer die KI", !ki().contains("ArvisPro"));
+        ok(schritt);
+
+        schritt = "keine-datei-entstanden";
+        pruefe(schritt, "Tresordatei ist wieder da", dateienImTresorordner(schritt) == 0);
+        ok(schritt);
+        beenden();
+    }
+
+    /** Die Zahl der Dateien im Tresorordner des Probeheims (0, wenn es ihn nicht gibt). */
+    private long dateienImTresorordner(String schritt) {
+        Path ordner = Probenumgebung.tresorordner(heim);
+        if (!Files.exists(ordner)) {
+            return 0;
+        }
+        try (Stream<Path> baum = Files.walk(ordner)) {
+            return baum.filter(Files::isRegularFile).count();
+        } catch (IOException e) {
+            throw new ProbeFehler(schritt, "Tresorordner nicht lesbar");
+        }
+    }
+
+    // ============================================================ ERSATZ, ERSATZ_SKALIERT (AK-33 bis AK-36, AK-44)
+
+    private void ersatz() {
+        fensterBereit();
+        startdialogEinrichten("tresor-eingerichtet");
+        ticketScannen("scan-ticket");
+        kopierenUndRueckuebersetzen();
+        fokusrahmen();
+        statuszeileBreite("statuszeile-breite");
+        hinweisBereich3("hinweis-bereich-3");
+        begriffMerkenAblauf();
+        rueckfrageLage("rueckfrage-lage-standard", false);
+        rueckfrageLage("rueckfrage-lage-mindestgroesse", true);
+        altKuerzel();
+    }
+
+    private void ersatzSkaliert() {
+        fensterBereit();
+        startdialogOhneTresor(Texte.TRESOR_EINRICHTEN, "Tresor einrichten", false, "startdialog-knoepfe",
+                "ohne-tresor-gewaehlt");
+        statuszeileBreite("statuszeile-breite");
+        hinweisBereich3("hinweis-bereich-3");
+        ticketScannen("scan-ticket");
+        hinweisBereich3("hinweis-nach-scan");
+        beenden();
+    }
+
+    /** Fuehrt die Pruefung bei der Mindestgroesse des Fensters aus und stellt die Groesse danach wieder her. */
+    private <T> T beiMindestgroesse(String schritt, Supplier<T> messung) {
+        Dimension vorher = b.edt(schritt, () -> fenster.getSize());
+        try {
+            return b.edt(schritt, () -> {
+                fenster.setSize(HauptPanel.MINDESTGROESSE);
+                fenster.validate();
+                return messung.get();
+            });
+        } finally {
+            b.edt(schritt, () -> {
+                fenster.setSize(vorher);
+                fenster.validate();
+            });
+        }
+    }
+
+    /** AK-34: Jeder Zustand der Statusleiste ist bei der Mindestgroesse des Fensters vollstaendig sichtbar. */
+    private void statuszeileBreite(String schritt) {
+        List<String> maengel = beiMindestgroesse(schritt, () -> Statuszeilenpruefung.pruefe(hauptPanel, () -> {
+            fenster.validate();
+        }));
+        pruefe(schritt, "Statusleiste: " + maengel.size() + " Maengel, erster: "
+                + kurz(maengel.isEmpty() ? "" : maengel.get(0)), maengel.isEmpty());
+        ok(schritt);
+    }
+
+    /** AK-44: Der Hinweis in Bereich 3 ist sichtbar, vollstaendig, nicht fokussierbar und ohne Tab-Halt. */
+    private void hinweisBereich3(String schritt) {
+        JTextComponent hinweis = b.findeIn(schritt, hauptPanel, "hinweisVorKopieren", JTextComponent.class);
+        List<String> maengel = beiMindestgroesse(schritt, () -> {
+            List<String> m = new ArrayList<>(Statuszeilenpruefung.hinweisPruefen("hinweis", hinweis,
+                    Texte.HINWEIS_VOR_KOPIEREN));
+            if (!hinweis.isShowing()) {
+                m.add("hinweis nicht sichtbar");
+            }
+            if (hinweis.isFocusable() || Ersatzmessung.tabFolge(hauptPanel).contains(hinweis)) {
+                m.add("hinweis ist ein Tab-Halt");
+            }
+            if (!Texte.NAME_HINWEIS_VOR_KOPIEREN.equals(hinweis.getAccessibleContext().getAccessibleName())) {
+                m.add("hinweis ohne zugaenglichen Namen");
+            }
+            fenster.validate();
+            return m;
+        });
+        pruefe(schritt, "Hinweis: " + maengel.size() + " Maengel, erster: " + kurz(maengel.isEmpty() ? ""
+                : maengel.get(0)), maengel.isEmpty());
+        ok(schritt);
+    }
+
+    /**
+     * AK-35: Fuer jedes bedienbare Element der Tab-Folge unterscheidet sich das gezeichnete Bild mit Fokus von dem ohne
+     * Fokus im Randstreifen. Der Rahmen erscheint nur im aktiven Fenster; wird es nicht aktiv, ist der Schritt nicht
+     * geprueft.
+     */
+    private void fokusrahmen() {
+        String schritt = "fokusrahmen";
+        if (!b.fensterAktivieren(schritt, fenster)) {
+            nichtGeprueft(schritt, "Fenster nicht aktiv");
+            return;
+        }
+        List<Component> folge = b.edt(schritt, () -> Ersatzmessung.tabFolge(hauptPanel).stream()
+                .filter(c -> c.isEnabled() && c.isShowing() && c.isFocusable()).toList());
+        pruefe(schritt, "Tab-Folge zu kurz: " + folge.size(), folge.size() >= 10);
+        List<String> ohneRahmen = new ArrayList<>();
+        for (int i = 0; i < folge.size(); i++) {
+            Component element = folge.get(i);
+            Component anderes = folge.get((i + 1) % folge.size());
+            BufferedImage mit = fokusUndZeichne(schritt, element, element);
+            BufferedImage ohne = fokusUndZeichne(schritt, anderes, element);
+            if (mit == null || ohne == null) {
+                nichtGeprueft(schritt, "Fokus nicht erhalten");
+                return;
+            }
+            if (!Ersatzmessung.randUnterschied(mit, ohne)) {
+                ohneRahmen.add(element.getName());
+            }
+        }
+        b.edt(schritt, () -> eingabe.requestFocusInWindow());
+        pruefe(schritt, "Elemente ohne Fokusrahmen: " + kurz(String.join(" ", ohneRahmen)), ohneRahmen.isEmpty());
+        ok(schritt);
+    }
+
+    /** Holt den Fokus auf das Ziel und zeichnet das Bauteil; {@code null}, wenn der Fokus nicht ankommt. */
+    private BufferedImage fokusUndZeichne(String schritt, Component fokusZiel, Component gezeichnet) {
+        b.edt(schritt, () -> fokusZiel.requestFocusInWindow());
+        boolean hat = b.wartet(schritt, () -> KeyboardFocusManager.getCurrentKeyboardFocusManager()
+                .getPermanentFocusOwner() == fokusZiel, Duration.ofSeconds(3));
+        if (!hat) {
+            return null;
+        }
+        return b.edt(schritt, () -> Ersatzmessung.zeichne(Ersatzmessung.rahmenZiel(gezeichnet)));
+    }
+
+    /**
+     * AK-33: Die Rueckfrage zum Entfernen liegt vor dem Dialog "Eigene Begriffe", sichtbar, modal und im sichtbaren
+     * Bildschirmbereich; der Dialog bleibt dahinter sichtbar. Bei Standardgroesse und bei Mindestgroesse des Dialogs.
+     */
+    private void rueckfrageLage(String schritt, boolean mindestgroesse) {
+        b.klick(schritt, begriffeKnopf);
+        JDialog dialog = b.dialog(schritt, Texte.TITEL_BEGRIFFE);
+        JList<?> liste = b.findeIn(schritt, dialog, "begriffeListe", JList.class);
+        AbstractButton entfernen = b.findeIn(schritt, dialog, "begriffeEntfernen", AbstractButton.class);
+        b.warteBis(schritt, "Liste hat nicht genau einen Begriff", () -> liste.getModel().getSize() == 1,
+                Bedienung.FRIST);
+        if (mindestgroesse) {
+            b.edt(schritt, () -> {
+                dialog.setSize(dialog.getMinimumSize());
+                dialog.validate();
+            });
+        }
+        b.edt(schritt, () -> liste.setSelectedIndex(0));
+        b.klick(schritt, entfernen);
+        JDialog frage = b.dialog(schritt, Texte.TITEL_BEGRIFF_ENTFERNEN);
+        List<String> maengel = b.edt(schritt, () -> Ersatzmessung.lageDerRueckfrage(frage.getBounds(),
+                dialog.getBounds(), Ersatzmessung.sichtbarerBereich(frage), frage.isShowing(), frage.isModal(),
+                frage.getOwner() == dialog, dialog.isShowing()));
+        b.antworte(schritt, Texte.TITEL_BEGRIFF_ENTFERNEN, Texte.ABBRECHEN);
+        b.warteBis(schritt, "Begriff wurde trotz Abbrechen entfernt", () -> liste.getModel().getSize() == 1,
+                Bedienung.FRIST);
+        AbstractButton schliessen = b.findeIn(schritt, dialog, "begriffeSchliessen", AbstractButton.class);
+        b.klick(schritt, schliessen);
+        b.warteBis(schritt, "Dialog bleibt offen", () -> !dialog.isShowing(), Bedienung.FRIST);
+        pruefe(schritt, "Lage der Rueckfrage: " + kurz(maengel.isEmpty() ? "" : maengel.get(0)), maengel.isEmpty());
+        ok(schritt);
+    }
+
+    private static final List<String> KUERZEL_NAMEN = List.of("scannen", "alleAnwaehlen", "markieren", "begriffMerken",
+            "fuerKiKopieren", "zurueckuebersetzen", "ergebnisKopieren", "zuruecksetzen", "beenden", "tresor",
+            "begriffe");
+
+    private AtomicInteger ausloeseZaehler(String schritt, AbstractButton knopf) {
+        AtomicInteger zaehler = new AtomicInteger();
+        b.edt(schritt, () -> knopf.addActionListener(e -> zaehler.incrementAndGet()));
+        return zaehler;
+    }
+
+    /** Sendet Alt+Kuerzel (als Ereignis, nie ueber Robot) an das Eingabefeld und wartet auf die Ausloesung. */
+    private void altDruecken(String schritt, AbstractButton knopf, AtomicInteger zaehler, boolean warten) {
+        int vorher = zaehler.get();
+        int taste = b.edt(schritt, () -> knopf.getMnemonic());
+        b.taste(eingabe, taste, InputEvent.ALT_DOWN_MASK, Character.toLowerCase((char) taste));
+        if (warten) {
+            b.warteBis(schritt, "Alt-Kuerzel loest nicht aus: " + knopf.getName(), () -> zaehler.get() > vorher,
+                    FRIST_KUERZEL);
+        }
+    }
+
+    /**
+     * AK-36: Jede Schaltflaeche mit Alt-Kuerzel hat den Buchstaben in ihrer Beschriftung und einen gesetzten
+     * Unterstreichungsindex (Struktur); Alt+Kuerzel loest sie aus (Ereignis). Handlungen mit Rueckfrage werden mit
+     * "Abbrechen" beantwortet, ausser "Zuruecksetzen" ("Ja", damit am Ende keine Zuordnung mehr besteht); Alt+E
+     * ("Beenden") kommt zuletzt und beendet das Programm. Ohne aktives Fenster ist das Ausloesen nicht geprueft.
+     */
+    private void altKuerzel() {
+        String struktur = "alt-kuerzel-struktur";
+        List<AbstractButton> knoepfe = b.edt(struktur, () -> Ersatzmessung.kuerzelKnoepfe(hauptPanel));
+        List<String> maengel = b.edt(struktur, () -> Ersatzmessung.kuerzelStruktur(hauptPanel));
+        Map<String, AbstractButton> nachName = new LinkedHashMap<>();
+        for (AbstractButton knopf : knoepfe) {
+            nachName.put(knopf.getName(), knopf);
+        }
+        pruefe(struktur, "Schaltflaeche ohne Kuerzel: " + KUERZEL_NAMEN.stream().filter(n -> !nachName.containsKey(n))
+                .toList(), nachName.keySet().containsAll(KUERZEL_NAMEN));
+        pruefe(struktur, "Kuerzel nicht eindeutig", knoepfe.stream().map(AbstractButton::getMnemonic).distinct()
+                .count() == knoepfe.size());
+        pruefe(struktur, "Kuerzelstruktur: " + kurz(maengel.isEmpty() ? "" : maengel.get(0)), maengel.isEmpty());
+        ok(struktur);
+
+        String schritt = "alt-kuerzel-ausloesen";
+        if (!b.fensterAktivieren(schritt, fenster)) {
+            nichtGeprueft(schritt, "Fenster nicht aktiv");
+            beenden();
+            return;
+        }
+        Map<String, AtomicInteger> zaehler = new LinkedHashMap<>();
+        for (String name : KUERZEL_NAMEN) {
+            zaehler.put(name, ausloeseZaehler(schritt, nachName.get(name)));
+        }
+        b.edt(schritt, () -> {
+            eingabe.requestFocusInWindow();
+            eingabe.select(0, 0);
+        });
+        alt(schritt, nachName, zaehler, "alleAnwaehlen");
+        alt(schritt, nachName, zaehler, "markieren");
+        alt(schritt, nachName, zaehler, "begriffMerken");
+        alt(schritt, nachName, zaehler, "fuerKiKopieren");
+        String kiText = ki();
+        b.einfuegen(schritt, antwort, kiText);
+        alt(schritt, nachName, zaehler, "zurueckuebersetzen");
+        b.warteBis(schritt, "Rueckuebersetzung bleibt leer", () -> !ergebnisFeld.getText().isEmpty(),
+                Bedienung.FRIST);
+        alt(schritt, nachName, zaehler, "ergebnisKopieren");
+        alt(schritt, nachName, zaehler, "scannen");
+        b.antworte(schritt, Texte.TITEL_RUECKFRAGE, Texte.ABBRECHEN);
+        alt(schritt, nachName, zaehler, "tresor");
+        b.edt(schritt, () -> MenuSelectionManager.defaultManager().clearSelectedPath());
+        alt(schritt, nachName, zaehler, "begriffe");
+        b.antworte(schritt, Texte.TITEL_BEGRIFFE, Texte.SCHLIESSEN);
+        alt(schritt, nachName, zaehler, "zuruecksetzen");
+        b.antworte(schritt, Texte.TITEL_RUECKFRAGE, Texte.JA);
+        b.warteBis(schritt, "Zuruecksetzen leert die Eingabe nicht", () -> eingabe.getText().isEmpty(),
+                Bedienung.FRIST);
+        ok(schritt);
+
+        // Alt+E beendet das Programm; ohne Zuordnung gibt es keine Rueckfrage. Dass die Taste wirkt, zeigt das Ende des
+        // Prozesses (sonst scheitert "beenden-angefordert" nach der Frist).
+        beendenAngefordert = true;
+        ok("beenden-angefordert");
+        altDruecken("beenden-angefordert", nachName.get("beenden"), zaehler.get("beenden"), false);
+    }
+
+    private void alt(String schritt, Map<String, AbstractButton> knoepfe, Map<String, AtomicInteger> zaehler,
+                     String name) {
+        altDruecken(schritt, knoepfe.get(name), zaehler.get(name), true);
     }
 }

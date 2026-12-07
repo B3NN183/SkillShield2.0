@@ -88,6 +88,12 @@ class HauptPanelAufbauTest {
             assertSame(a.panel.antwortBereich().antwort(), name(a, "ueberschrift4", JLabel.class).getLabelFor());
             assertEquals(Texte.HINWEIS_ERKENNUNG, name(a, "hinweisErkennung", TextBereich.class).getText());
             assertEquals(Texte.HINWEIS_ZUORDNUNG, name(a, "hinweisZuordnung", TextBereich.class).getText());
+            // Umgestellt durch einsatzreife T-6: der Dauerhinweis in Bereich 3 (AK-44), immer da, auch ohne Text
+            TextBereich vorKopieren = name(a, "hinweisVorKopieren", TextBereich.class);
+            assertEquals(Texte.HINWEIS_VOR_KOPIEREN, vorKopieren.getText());
+            assertTrue(vorKopieren.getText().contains("Namen") && vorKopieren.getText().contains("Telefon"));
+            assertEquals(Texte.NAME_HINWEIS_VOR_KOPIEREN, vorKopieren.getAccessibleContext().getAccessibleName());
+            assertFalse(vorKopieren.isFocusable());
         });
     }
 

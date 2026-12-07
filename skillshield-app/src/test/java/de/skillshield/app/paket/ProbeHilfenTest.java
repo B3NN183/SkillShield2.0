@@ -51,8 +51,10 @@ class ProbeHilfenTest {
         }
         assertFalse(Szenario.START_OHNE_FENSTER.mitFenster());
         assertFalse(Szenario.KONTROLLE.mitFenster());
+        // Umgestellt durch einsatzreife T-6: fuenf -> elf Szenarien mit Fenster (Fehlerfaelle, Ersatzpruefungen)
         assertEquals(List.of(Szenario.HAUPTWEG, Szenario.NEUSTART, Szenario.OHNE_TRESOR_KNOPF,
-                Szenario.OHNE_TRESOR_ESC, Szenario.BEISPIELPROFIL),
+                Szenario.OHNE_TRESOR_ESC, Szenario.BEISPIELPROFIL, Szenario.FEHLER_EINGABEN, Szenario.PROFIL_FEHLER,
+                Szenario.TRESOR_BESCHAEDIGT, Szenario.TRESOR_FEHLT, Szenario.ERSATZ, Szenario.ERSATZ_SKALIERT),
                 List.of(Szenario.values()).stream().filter(Szenario::mitFenster).toList());
     }
 

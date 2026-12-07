@@ -22,6 +22,7 @@ import java.awt.datatransfer.Clipboard;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import javax.swing.JLabel;
+import javax.swing.text.JTextComponent;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -105,7 +106,7 @@ class StatuszeileBreiteMessungTest {
     }
 
     /** Das breiteste Zeichen, das ein Profilname haben darf (Buchstabe, Ziffer, Leerzeichen, Bindestrich). */
-    private static int breitestesZeichen(JLabel etikett) {
+    private static int breitestesZeichen(Component etikett) {
         FontMetrics metrik = etikett.getFontMetrics(etikett.getFont());
         int bestesZeichen = 'W';
         int beste = metrik.stringWidth("W");
@@ -142,7 +143,8 @@ class StatuszeileBreiteMessungTest {
     /** Misst die erste Zeile (Profil, Tresor, Knopf) mit den gegebenen Texten bei der gegebenen Breite. */
     private static Messwert zeile1(String profil, String tresor, int breite) {
         HauptPanel panel = panel();
-        JLabel profilEtikett = (JLabel) suche(panel, "statusProfil");
+        // Umgestellt durch einsatzreife T-6: JLabel -> JTextComponent (der Profilstatus ist ein umbrechender Text)
+        JTextComponent profilEtikett = (JTextComponent) suche(panel, "statusProfil");
         JLabel tresorEtikett = (JLabel) suche(panel, "statusTresor");
         profilEtikett.setText(profil);
         tresorEtikett.setText(tresor);
@@ -177,7 +179,7 @@ class StatuszeileBreiteMessungTest {
     /** Wie viele Zeichen {@code zeichen} ein Profilname hoechstens hat, damit die Profilzeile allein passt. */
     private static int hoechsteNamenslaenge(int zeichen, int breite) {
         HauptPanel panel = panel();
-        JLabel etikett = (JLabel) suche(panel, "statusProfil");
+        JTextComponent etikett = (JTextComponent) suche(panel, "statusProfil");
         panel.setSize(breite, HOEHE);
         layout(panel);
         Component leiste = suche(panel, "statusleiste");
@@ -223,7 +225,7 @@ class StatuszeileBreiteMessungTest {
     void messungProfilnameUndStatuszeile_V6() {
         HauptPanel vorlage = panel();
         legen(vorlage, BREITE);
-        JLabel etikett = (JLabel) suche(vorlage, "statusProfil");
+        JTextComponent etikett = (JTextComponent) suche(vorlage, "statusProfil");
         assertNotNull(etikett, "Etikett statusProfil");
         int breitestes = breitestesZeichen(etikett);
         String name = wiederholt(breitestes, 60);
@@ -259,12 +261,13 @@ class StatuszeileBreiteMessungTest {
                     Messwert zeile = zeile1(profil.text(), tresor.text(), breite);
                     System.out.println("MESSUNG V6 breite=" + breite + " zeile=1 profil=" + profil.bezeichnung()
                             + " tresor=" + tresor.bezeichnung() + " " + zeile.text());
-                    // Befund V-6 (Ausgangsstand): nur die Profilnamen mit 60 breiten Zeichen passen nicht.
-                    // T-6 ersetzt diese Zusicherung durch StatuszeileBreiteTest, wenn die Zeile umgebaut wird.
-                    boolean langerName = profil.bezeichnung().startsWith("geladenW60")
-                            || profil.bezeichnung().startsWith("geladenBreit60");
-                    assertEquals(!langerName, zeile.passt(), "Zeile 1 bei " + breite + " px: Profil "
-                            + profil.bezeichnung() + ", Tresor " + tresor.bezeichnung());
+                    // Befund V-6 (Ausgangsstand, messung-t1.md Kap. 4): nur die Profilnamen mit 60 breiten Zeichen
+                    // passten nicht (Zeile 1 ueberlappte die Zuordnungsanzeige).
+                    // Umgestellt durch einsatzreife T-6: Der Profilstatus hat eine eigene Zeile und ist ein
+                    // umbrechender Text (Entscheidung der Hauptsitzung); jetzt passt jeder Zustand. Die vollstaendige
+                    // Pruefung (Texte, Zeichen, Lage, Bereiche) steht in StatuszeileBreiteTest.
+                    assertTrue(zeile.passt(), "Zeile 1 bei " + breite + " px: Profil " + profil.bezeichnung()
+                            + ", Tresor " + tresor.bezeichnung());
                 }
             }
         }
@@ -291,8 +294,8 @@ class StatuszeileBreiteMessungTest {
 
     @Test
     void messungHinweisBereich3_V7() {
-        String hinweis = "Pr" + Character.toString(0xFC) + "fen Sie den Text vor dem Kopieren. Namen und "
-                + "Telefonnummern werden nicht automatisch erkannt.";
+        // Umgestellt durch einsatzreife T-6: der Wortlaut kommt aus Texte statt als Textkopie
+        String hinweis = Texte.HINWEIS_VOR_KOPIEREN;
         for (int breite : new int[] {BREITE, BREITE_MIT_RAHMEN}) {
             HauptPanel p = panel();
             p.setSize(breite, HOEHE);
@@ -302,7 +305,7 @@ class StatuszeileBreiteMessungTest {
             Insets r = ((Container) b3).getInsets();
             int innen = b3.getWidth() - r.left - r.right;
             assertTrue(innen > 0, "Bereich 3 hat Platz fuer Text");
-            JLabel schriftquelle = (JLabel) suche(p, "statusProfil");
+            JTextComponent schriftquelle = (JTextComponent) suche(p, "statusProfil");
             FontMetrics metrik = schriftquelle.getFontMetrics(schriftquelle.getFont());
             int zeilen = umbruchZeilen(hinweis, metrik, innen);
             int zeilenKnapp = umbruchZeilen(hinweis, metrik, innen - 16);

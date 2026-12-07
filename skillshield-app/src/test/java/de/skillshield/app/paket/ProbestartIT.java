@@ -93,6 +93,9 @@ class ProbestartIT {
                         "de.skillshield.app.paket.Auftrag", "de.skillshield.app.paket.Szenario",
                         "de.skillshield.app.paket.Protokoll", "de.skillshield.app.paket.Klartextsuche",
                         "de.skillshield.app.paket.ReferenzTicketStand", "de.skillshield.app.paket.Probenumgebung",
+                        // Umgestellt durch einsatzreife T-6: die Klassen der Fehlerfaelle und Ersatzpruefungen
+                        "de.skillshield.app.paket.Fehlerdaten", "de.skillshield.app.paket.Statuszeilenpruefung",
+                        "de.skillshield.app.paket.Ersatzmessung",
                         "de.skillshield.app.HeimSicherung", "de.skillshield.app.TresorProbe",
                         "de.skillshield.vault.TresorTestdaten")) {
                     assertNotNull(Class.forName(name, true, lader), name);

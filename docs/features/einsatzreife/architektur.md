@@ -913,3 +913,25 @@ entscheidet dazu:
    Ergebnisdateien) und Heim, (d) die gesamte Umgebungsprüfung für das Szenario `BEISPIELPROFIL`.
    Vor dem Abbruch gelaufen und bestanden: Paketdateien byte-gleich, Dateiliste des Probeordners, Schritt
    `tresordatei-ohne-klartext`, Vergleich des echten Bereichs (`@AfterAll`).
+
+### Nachtrag der Hauptsitzung zu T-6 (07.12.2026)
+
+1. **Statusleiste (Kap. 1.7):** Der Profilstatus steht in einer eigenen Zeile und ist ein umbrechender Text
+   (Baustein `Hinweistext`), ohne HTML, ohne Kürzen, ohne Längenobergrenze. Name `statusProfil` und Tab-Folge
+   bleiben. `PROFIL_HOECHSTBREITE = 480` ist ein fester Pixelwert; bei 125 und 150 Prozent bricht der Text nur
+   früher um.
+2. **Name des Hinweises (Kap. 1.9), Abweichung angenommen:** Der zugängliche Name ist „Hinweis vor dem
+   Kopieren“, weil „Hinweis zum Text für die KI“ schon dem Leer-Hinweis derselben Karte gehört und
+   `ZugaenglichkeitTest` eindeutige Namen verlangt.
+3. **Geänderte Bestandstests (Kap. 8), Ergänzung:** `FokusreihenfolgeTest.keinHinweistextIstEinTabHalt` zählt
+   7 statt 5 Hinweistexte (Aussage „kein Tab-Halt“ unverändert). `StatuszeileBreiteMessungTest`: „60 breite
+   Zeichen passen nicht“ ersetzt durch „alle Zustände passen“ (strenger).
+4. **„Bereiche behalten nutzbare Größe“:** Breite mindestens 400 und Höhe mindestens 80 Prozent des
+   Ausgangszustands, keine Überlappung. Die Schwellen sind von der Hauptsitzung bestätigt; `getMinimumSize`
+   taugt bei umbrechenden Texten nicht.
+5. **Durchlauf 1:** reviewer FAIL (Gegenprobe für die Messung umbrechender Texte fehlt), security PASS mit
+   zwei niedrigen Funden (Titelleisten-Klick kann ein fremdes Fenster treffen; Symlink-Versuch im echten
+   Temp-Ordner). Entscheidung: Klick nur mit „immer oben“, sonst „nicht geprüft“; Symlink-Ordner unter
+   `target/`. Alles geht in Durchlauf 2.
+6. **Merkposten für später:** `Szenarien.java` (ca. 1600 Zeilen) aufteilen; `Laufpruefung` und
+   `HauptprobeIT.pruefeUmgebung` zusammenführen.

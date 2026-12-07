@@ -110,7 +110,9 @@ class ZugaenglichkeitTest {
             // Umgestellt durch tresor-grundlage T-6: 14 -> 15 Bedienelemente (Knopf "tresor", Plan 8.2)
             // Umgestellt durch eigene-begriffe T-5: 15 -> 17 Bedienelemente (Knoepfe "begriffMerken" und "begriffe",
             // Plan 8.2)
-            assertEquals(17 + 4 + 4 + 1 + 5, bedien.size());
+            // Umgestellt durch einsatzreife T-6: 5 -> 7 Hinweistexte (neuer Hinweis in Bereich 3, AK-44; der
+            // Profilstatus der Statusleiste ist jetzt derselbe Baustein)
+            assertEquals(17 + 4 + 4 + 1 + 7, bedien.size());
             for (Component k : bedien) {
                 assertNotNull(k, "Bedienelement fehlt");
                 String name = ((Accessible) k).getAccessibleContext().getAccessibleName();
@@ -429,7 +431,8 @@ class ZugaenglichkeitTest {
     void imGeladenenZustandIstDieKurzinfoDieVollePruefsummeUndKeinProfilinhalt() {
         ProfilAufbau a = new ProfilAufbau(de.skillshield.ui.ProfilTestdaten.profilA());
         edt(() -> {
-            JLabel etikett = a.panel.profilStatusEtikett();
+            // Umgestellt durch einsatzreife T-6: JLabel -> Hinweistext (umbrechender Text, gleiche Aussage)
+            Hinweistext etikett = a.panel.profilStatusEtikett();
             String summe = a.sitzung.profilanzeige().kurzinfo();
             assertTrue(summe.startsWith("Prüfsumme (SHA-256) der Profildatei: "));
             assertEquals(summe, etikett.getToolTipText());

@@ -12,7 +12,9 @@ import javax.swing.JPanel;
 /**
  * Bereich 3 "Für KI kopieren": der pseudonymisierte Text (nur lesbar) und die Schaltfläche "Für KI kopieren". Jedes
  * Kopieren aus dem Feld, auch Strg+C, ist "Für KI kopieren" mit Rückfrage bei null angewählten Funden; Ausschneiden
- * gibt es hier nicht. Ohne Inhalt zeigt der Bereich einen erklärenden Text (AK-5).
+ * gibt es hier nicht. Ohne Inhalt zeigt der Bereich einen erklärenden Text (AK-5). Unter dem Text steht dauerhaft der
+ * Hinweis "Prüfen Sie den Text vor dem Kopieren …" ({@link Texte#HINWEIS_VOR_KOPIEREN}, einsatzreife AK-44): ein
+ * {@link Hinweistext} ohne Tab-Halt und ohne Kürzel, auch solange der Bereich leer ist.
  */
 final class KiTextBereich extends JPanel {
 
@@ -44,6 +46,9 @@ final class KiTextBereich extends JPanel {
                 KARTE_LEER);
         kartenFlaeche.add(Bausteine.scroll(text, "scrollFuerKi"), KARTE_TEXT);
         add(kartenFlaeche, BorderLayout.CENTER);
+        // einsatzreife AK-44: dauerhaft sichtbar, auch solange der Bereich leer ist; kein Tab-Halt, kein Kürzel
+        add(new Hinweistext("hinweisVorKopieren", Texte.HINWEIS_VOR_KOPIEREN, Texte.NAME_HINWEIS_VOR_KOPIEREN, kontext),
+                BorderLayout.SOUTH);
         karten.show(kartenFlaeche, KARTE_LEER);
     }
 

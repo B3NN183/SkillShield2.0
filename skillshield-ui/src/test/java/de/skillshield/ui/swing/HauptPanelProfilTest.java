@@ -44,8 +44,9 @@ class HauptPanelProfilTest {
     private static final String PROGRAMM_TEXT = "Das Programm ArvisPro stuerzt auf Server 192.0.2.10 ab.";
     private static final KeyStroke STRG_ENTER = KeyStroke.getKeyStroke("ctrl ENTER");
 
-    private static JLabel statusProfil(ProfilAufbau a) {
-        return (JLabel) edt(() -> a.panel.komponente("statusProfil"));
+    // Umgestellt durch einsatzreife T-6: JLabel -> Hinweistext (der Profilstatus ist ein umbrechender Text, Plan 1.7)
+    private static Hinweistext statusProfil(ProfilAufbau a) {
+        return (Hinweistext) edt(() -> a.panel.komponente("statusProfil"));
     }
 
     private static Component knopf(ProfilAufbau a) {
@@ -67,7 +68,7 @@ class HauptPanelProfilTest {
         ProfilAufbau a = new ProfilAufbau(ProfilTestdaten.profilA());
 
         edt(() -> {
-            JLabel etikett = statusProfil(a);
+            Hinweistext etikett = statusProfil(a);
             assertEquals(Boolean.TRUE, etikett.getClientProperty("html.disable"));
             assertNull(etikett.getClientProperty(BasicHTML.propertyKey), "keine HTML-Ansicht");
             assertNotNull(etikett.getToolTipText(), "Kurzinfo mit der Pruefsumme");
@@ -130,7 +131,7 @@ class HauptPanelProfilTest {
     void dasEtikettDeutetKeinHtml() {
         ProfilAufbau a = new ProfilAufbau(ProfilTestdaten.profilA());
         edt(() -> {
-            JLabel etikett = statusProfil(a);
+            Hinweistext etikett = statusProfil(a);
             assertEquals(Boolean.TRUE, etikett.getClientProperty("html.disable"));
             etikett.setText("<html><img src=\"http://example.org/bild.png\">");
             assertNull(etikett.getClientProperty(BasicHTML.propertyKey));

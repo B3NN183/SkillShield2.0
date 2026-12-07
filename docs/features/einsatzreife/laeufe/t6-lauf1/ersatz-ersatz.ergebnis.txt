@@ -1,0 +1,21 @@
+ok heim
+ok geladen
+ok prozess 2536
+ok launcher-java
+ok fenster-titel
+ok tresor-eingerichtet
+ok scan-ticket
+ok kopieren-nur-text
+ok rueckuebersetzung-zeichengleich
+ok unbekannter-platzhalter
+ok fokusrahmen
+ok statuszeile-breite
+ok hinweis-bereich-3
+ok begriff-merken
+ok fundliste-nach-merken
+ok rueckfrage-lage-standard
+ok rueckfrage-lage-mindestgroesse
+ok alt-kuerzel-struktur
+ok alt-kuerzel-ausloesen
+ok beenden-angefordert
+ok ende

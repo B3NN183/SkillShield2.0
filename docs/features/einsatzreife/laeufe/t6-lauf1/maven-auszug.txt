@@ -1,0 +1,44 @@
+[INFO] --- surefire:3.6.1:test (default-test) @ skillshield-core ---
+[INFO] --- surefire:3.6.1:test (default-test) @ skillshield-io ---
+[INFO] --- surefire:3.6.1:test (default-test) @ skillshield-vault ---
+[INFO] --- surefire:3.6.1:test (default-test) @ skillshield-ui ---
+[INFO] --- surefire:3.6.1:test (default-test) @ skillshield-app ---
+[INFO] Running de.skillshield.app.paket.ErsatzpruefungenIT
+[WARNING] Tests run: 6, Failures: 0, Errors: 0, Skipped: 5, Time elapsed: 0.093 s -- in de.skillshield.app.paket.ErsatzpruefungenIT
+[INFO] Running de.skillshield.app.paket.FehlerfaelleIT
+[WARNING] Tests run: 5, Failures: 0, Errors: 0, Skipped: 5, Time elapsed: 0.012 s -- in de.skillshield.app.paket.FehlerfaelleIT
+[INFO] Running de.skillshield.app.paket.PaketBauSchritt
+[WARNING] Tests run: 1, Failures: 0, Errors: 0, Skipped: 1, Time elapsed: 0.003 s -- in de.skillshield.app.paket.PaketBauSchritt
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 11
+[INFO] --- surefire:3.6.1:test (paket-bauen) @ skillshield-app ---
+[INFO] Running de.skillshield.app.paket.ErsatzpruefungenIT
+[WARNING] Tests run: 6, Failures: 0, Errors: 0, Skipped: 5, Time elapsed: 0.087 s -- in de.skillshield.app.paket.ErsatzpruefungenIT
+[INFO] Running de.skillshield.app.paket.FehlerfaelleIT
+[WARNING] Tests run: 5, Failures: 0, Errors: 0, Skipped: 5, Time elapsed: 0.014 s -- in de.skillshield.app.paket.FehlerfaelleIT
+[INFO] Running de.skillshield.app.paket.PaketBauSchritt
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.080 s -- in de.skillshield.app.paket.PaketBauSchritt
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 10
+[INFO] --- surefire:3.6.1:test (jar-tests) @ skillshield-app ---
+[INFO] Running de.skillshield.app.paket.ErsatzpruefungenIT
+HINWEIS ersatz-150: fremde Dateien im Wegwerf-Heim und in den Fallenordnern: 1 (werden in der Klartextsuche mit durchsucht)
+HINWEIS ersatz: fremde Dateien im Wegwerf-Heim und in den Fallenordnern: 1 (werden in der Klartextsuche mit durchsucht)
+HINWEIS ersatz-125: fremde Dateien im Wegwerf-Heim und in den Fallenordnern: 1 (werden in der Klartextsuche mit durchsucht)
+[WARNING] Tests run: 6, Failures: 0, Errors: 0, Skipped: 2, Time elapsed: 84.36 s -- in de.skillshield.app.paket.ErsatzpruefungenIT
+[INFO] Running de.skillshield.app.paket.FehlerfaelleIT
+HINWEIS tresor-fehlt: fremde Dateien im Wegwerf-Heim und in den Fallenordnern: 1 (werden in der Klartextsuche mit durchsucht)
+HINWEIS profil-fehler: fremde Dateien im Wegwerf-Heim und in den Fallenordnern: 1 (werden in der Klartextsuche mit durchsucht)
+HINWEIS fehler-eingaben: fremde Dateien im Wegwerf-Heim und in den Fallenordnern: 1 (werden in der Klartextsuche mit durchsucht)
+HINWEIS tresor-beschaedigt: fremde Dateien im Wegwerf-Heim und in den Fallenordnern: 1 (werden in der Klartextsuche mit durchsucht)
+[WARNING] Tests run: 5, Failures: 0, Errors: 0, Skipped: 1, Time elapsed: 19.84 s -- in de.skillshield.app.paket.FehlerfaelleIT
+[INFO] Running de.skillshield.app.paket.PaketBauSchritt
+[WARNING] Tests run: 1, Failures: 0, Errors: 0, Skipped: 1, Time elapsed: 0.005 s -- in de.skillshield.app.paket.PaketBauSchritt
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 4
+[INFO] Reactor Summary for SkillShield Parent 0.1.0-SNAPSHOT:
+[INFO] SkillShield Parent ................................. SUCCESS [  0.330 s]
+[INFO] SkillShield Core ................................... SUCCESS [  1.223 s]
+[INFO] SkillShield IO ..................................... SUCCESS [  0.078 s]
+[INFO] SkillShield Vault .................................. SUCCESS [  0.083 s]
+[INFO] SkillShield UI ..................................... SUCCESS [  0.102 s]
+[INFO] SkillShield App .................................... SUCCESS [01:46 min]
+[INFO] BUILD SUCCESS
+[INFO] Total time:  01:48 min

@@ -270,7 +270,9 @@ class FokusreihenfolgeTest {
                     assertFalse(politik(a).reihenfolge().contains(hinweis), hinweis.getName());
                 }
             }
-            assertEquals(5, hinweise, "zwei Dauerhinweise und drei Leer-Texte");
+            // Umgestellt durch einsatzreife T-6: 5 -> 7 Hinweistexte (neuer Dauerhinweis in Bereich 3, AK-44, und der
+            // Profilstatus der Statusleiste, derselbe Baustein); jeder ist weiter kein Tab-Halt (Pruefung oben)
+            assertEquals(7, hinweise, "drei Dauerhinweise, drei Leer-Texte und der Profilstatus");
         });
     }
 

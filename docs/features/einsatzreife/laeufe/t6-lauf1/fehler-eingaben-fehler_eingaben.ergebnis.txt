@@ -1,0 +1,17 @@
+ok heim
+ok geladen
+ok prozess 33032
+ok launcher-java
+ok fenster-titel
+ok startdialog-knoepfe
+ok ohne-tresor-gewaehlt
+ok leere-eingabe
+ok text-ohne-fund
+ok nur-leerraum
+ok zu-lang
+ok scan-nach-zu-lang
+ok beenden-abbrechen
+ok zuruecksetzen-abbrechen
+ok zuruecksetzen-esc
+ok beenden-angefordert
+ok ende
