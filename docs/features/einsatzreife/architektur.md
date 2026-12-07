@@ -873,3 +873,43 @@ entscheidet dazu:
    `BeispielprofilWaechterTest` statt in `PaketInhaltIT`; `Stand.txt` mit vier Zeilen (`SkillShield`,
    `Version:`, `Stand:`, `SHA-256 skillshield.jar:`); Pflichtwert-Prüfung nicht für die drei Anleitungen
    (dort gilt S-1).
+
+## Nachtrag der Hauptsitzung zu T-5 (07.12.2026)
+
+1. **Kein Bildschirmlauf vor PASS von security.** In Durchlauf 1 hat security den Lauf nicht freigegeben
+   (Kontrollschritt mit dem Laufzeitbild belegte das Wegwerf-Heim nicht). Die Hauptsitzung startet den
+   Lauf erst nach ausdrücklicher Freigabe durch security.
+2. **Referenz-Ticket in der `agent.jar`:** bleibt wie in Kap. 1.3 geplant (Ressource in der `agent.jar`,
+   Arbeitsordner der zweiten JVM ist der Probeordner, nicht der Entwicklerordner). `ReferenzTicketStand`
+   darf dafür eine zusätzliche Lesemöglichkeit bekommen; seine eingefrorenen Listen ändern sich nicht.
+3. **Angenommene Präzisierungen:** AK-30 „Fundliste unverändert“ nach „Begriff merken“ heißt: alle
+   bisherigen Funde unverändert, genau ein manueller `TEXT`-Fund kommt dazu (Produktverhalten seit
+   eigene-begriffe P-3). AK-24: abgewählt wird der letzte Fund, weil Platzhalter nach Position
+   durchnummeriert sind. Die Szenarien lesen das private Feld `sitzung` des `HauptPanel` per Reflexion,
+   nur im Testcode, ohne Öffnung im Produkt.
+4. **Zeitgrenze:** `HauptprobeIT` und `ProbestartIT` tragen die 60 s an der Klasse und überschreiben sie
+   je Methode mit höchstens 15 min (OF-10).
+5. **Bildschirmlauf 1 von T-5 (07.12.2026), nach PASS von reviewer und security in Durchlauf 3:**
+   `HauptprobeIT` 7 Tests, 6 bestanden, 1 gescheitert; `StartketteIT` 6 bestanden. Berichte unter
+   `laeufe/t5-lauf1/`. Gescheitert ist
+   `nachAllenSzenarien_keinKlartextAusserhalb_nurDieTresordateiNeu_paketUndEchterBereichUnveraendert`:
+   Im Wegwerf-Heim lagen neben der Tresordatei zwei Dateien `AppData/Local/AMD/DX9Cache/*.parc`
+   (Zwischenspeicher des Grafiktreibers, entsteht beim Öffnen eines Fensters, nicht vom Produkt). Die
+   Prüfung brach dort ab; die nachfolgenden Teilprüfungen dieses Tests (u. a. Klartextsuche im Heim) sind
+   in diesem Lauf nicht gelaufen.
+6. **Entscheidung des Nutzers (07.12.2026): „So abnehmen, als Grenze“.** Die drei Durchläufe waren
+   verbraucht. T-5 gilt mit diesem offenen Punkt als fertig; es gibt keinen vierten Durchlauf. Für den
+   Bericht in T-7: AK-31 „neu entstanden ist nur die Tresordatei“ ist auf diesem Rechner **nicht belegt**
+   (Grafiktreiber legt eigene Dateien im umgelenkten `LOCALAPPDATA` an); der Test bleibt unverändert und
+   scheitert in jedem Lauf mit Bildschirm auf diesem Rechner an derselben Stelle, auch im vollen
+   Bildschirmlauf am Ende. Der Test wird nicht abgeschwächt und nicht abgeschaltet.
+7. **Abnahme durch qa (07.12.2026): Gesamtergebnis FAIL, zweigeteilt.** Teil 1 (alles außer dem
+   angenommenen Punkt): PASS, Build ohne Bildschirm grün (9077 Tests, 0 Fehler, 23 übersprungen), alle
+   übrigen AK von T-5 erfüllt. Teil 2 (AK-31): nicht erfüllt, Teile nicht geprüft. Das FAIL wird nicht
+   umgedeutet; T-5 ist nur wegen der Entscheidung des Nutzers (Punkt 6) abgeschlossen.
+   Wegen des Abbruchs in `pruefeUmgebung` **nicht gelaufen und damit nicht geprüft** (für T-7):
+   (a) Fallenordner leer, (b) kein `hs_err`-Absturzprotokoll, (c) Klartextsuche (Pflichtwerte und
+   gemerkte Begriffe, UTF-8 und UTF-16) in Probeordner, Temp, Ausgaben (Standard- und Fehlerausgabe,
+   Ergebnisdateien) und Heim, (d) die gesamte Umgebungsprüfung für das Szenario `BEISPIELPROFIL`.
+   Vor dem Abbruch gelaufen und bestanden: Paketdateien byte-gleich, Dateiliste des Probeordners, Schritt
+   `tresordatei-ohne-klartext`, Vergleich des echten Bereichs (`@AfterAll`).

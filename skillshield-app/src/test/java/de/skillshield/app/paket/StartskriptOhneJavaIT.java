@@ -99,7 +99,7 @@ class StartskriptOhneJavaIT {
         }
     }
 
-    /** Die {@code JAVA_VERSION} aus der Datei {@code release} neben dem {@code bin}-Ordner; leer, wenn es keine gibt. */
+    /** Die {@code JAVA_VERSION} aus {@code release} neben dem {@code bin}-Ordner; leer, wenn es keine gibt. */
     static Optional<String> versionAusRelease(Path bin) throws IOException {
         Path release = bin.getParent() == null ? null : bin.getParent().resolve("release");
         if (release == null || !Files.isRegularFile(release)) {

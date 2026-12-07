@@ -16,7 +16,7 @@ import java.util.stream.Stream;
 
 /**
  * Wegwerf-Umgebung einer Probe in der zweiten JVM (einsatzreife T-1, nur Testcode; Plan 1.3). Alles liegt unter
- * {@code <Elternordner des Pakets>/hauptprobe/<name>/}: der Probeordner {@code Test Ordner äöü} (hier liegen
+ * {@code <Elternordner des Pakets>/hauptprobe/<name>/}: der Probeordner {@code Test Ordner} mit Umlauten (hier liegen
  * {@code skillshield.jar} und {@code SkillShield.cmd}), das Wegwerf-Heim, der Temp-Ordner, die Fallenordner fuer
  * {@code LOCALAPPDATA} und {@code APPDATA} und der Ausgabeordner (ausserhalb des Probeordners; dort stehen Auftrag,
  * Ergebnisdatei und die Ausgaben der Prozesse). Der Name des Ordners besteht nur aus Buchstaben, Ziffern, Unterstrich
@@ -78,6 +78,9 @@ final class Probenumgebung implements AutoCloseable {
         loeschen(wurzel);
         Files.createDirectories(wurzel);
         Probenumgebung umgebung = new Probenumgebung(wurzel);
+        // Umgestellt durch einsatzreife T-5: Der Elternordner des Tresorordners (AppData\Local) besteht im Wegwerf-Heim
+        // schon, wie auf einem echten Rechner; das Programm legt nur den Ordner SkillShield darin an (AK-31).
+        Files.createDirectories(tresorordner(umgebung.heim).getParent());
         if (Files.isDirectory(paket)) {
             try (Stream<Path> dateien = Files.list(paket)) {
                 for (Path datei : dateien.filter(Files::isRegularFile).toList()) {
@@ -93,7 +96,7 @@ final class Probenumgebung implements AutoCloseable {
         return wurzel;
     }
 
-    /** Der Probeordner {@code Test Ordner äöü}. */
+    /** Der Probeordner {@code Test Ordner} mit Umlauten (Name siehe {@link #PROBEORDNER_NAME}). */
     Path probeordner() {
         return probeordner;
     }
@@ -176,6 +179,20 @@ final class Probenumgebung implements AutoCloseable {
         }
         Collections.sort(eintraege);
         return new Schnappschuss(true, List.copyOf(eintraege));
+    }
+
+    /**
+     * Der Kontrollschritt (AK-19, Plan 1.3 Punkt 4): Startet {@code TresorProbe einrichten} mit dem Java-Programm und
+     * den Optionen (darunter {@code -Duser.home=<Wegwerf-Heim>}); die Tresordatei muss danach im Wegwerf-Heim liegen
+     * und der echte Bereich unveraendert sein, sonst scheitert der Aufruf mit {@link IllegalStateException} (Zahlen
+     * statt Namen in der Meldung). Danach ist der Tresorordner im Wegwerf-Heim wieder geleert. Die Arbeit macht
+     * {@link Probestart#kontrollschritt}.
+     *
+     * @param javaProgramm volles {@code java.exe} (die des JDK oder des Laufzeitbildes)
+     * @param optionen     weitere Optionen der JVM, darunter {@code -Duser.home=...}
+     */
+    void kontrollschritt(Path javaProgramm, List<String> optionen) throws IOException, InterruptedException {
+        Probestart.kontrollschritt(this, javaProgramm, optionen);
     }
 
     /** Loescht die Umgebung vollstaendig (auch das Wegwerf-Heim und den Temp-Ordner). */

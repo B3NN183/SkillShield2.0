@@ -1,0 +1,17 @@
+[WARNING] Tests run: 7, Failures: 0, Errors: 0, Skipped: 7, Time elapsed: 0.087 s -- in de.skillshield.app.paket.HauptprobeIT
+[WARNING] Tests run: 1, Failures: 0, Errors: 0, Skipped: 1, Time elapsed: 0.005 s -- in de.skillshield.app.paket.PaketBauSchritt
+[WARNING] Tests run: 6, Failures: 0, Errors: 0, Skipped: 6, Time elapsed: 0.003 s -- in de.skillshield.app.paket.StartketteIT
+[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 14
+[WARNING] Tests run: 7, Failures: 0, Errors: 0, Skipped: 7, Time elapsed: 0.071 s -- in de.skillshield.app.paket.HauptprobeIT
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.075 s -- in de.skillshield.app.paket.PaketBauSchritt
+[WARNING] Tests run: 6, Failures: 0, Errors: 0, Skipped: 6, Time elapsed: 0.003 s -- in de.skillshield.app.paket.StartketteIT
+[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 13
+[ERROR] Tests run: 7, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 20.69 s <<< FAILURE! -- in de.skillshield.app.paket.HauptprobeIT
+[ERROR] de.skillshield.app.paket.HauptprobeIT.nachAllenSzenarien_keinKlartextAusserhalb_nurDieTresordateiNeu_paketUndEchterBereichUnveraendert -- Time elapsed: 0.070 s <<< FAILURE!
+	at de.skillshield.app.paket.HauptprobeIT.pruefeUmgebung(HauptprobeIT.java:332)
+	at de.skillshield.app.paket.HauptprobeIT.nachAllenSzenarien_keinKlartextAusserhalb_nurDieTresordateiNeu_paketUndEchterBereichUnveraendert(HauptprobeIT.java:266)
+[WARNING] Tests run: 1, Failures: 0, Errors: 0, Skipped: 1, Time elapsed: 0.004 s -- in de.skillshield.app.paket.PaketBauSchritt
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.183 s -- in de.skillshield.app.paket.StartketteIT
+[ERROR]   HauptprobeIT.nachAllenSzenarien_keinKlartextAusserhalb_nurDieTresordateiNeu_paketUndEchterBereichUnveraendert:266->pruefeUmgebung:332 hauptweg: Dateien im Wegwerf-Heim ==> expected: <[AppData/Local/SkillShield/skillshield-tresor.bin]> but was: <[AppData/Local/AMD/DX9Cache/67382eb3ff3e2271.efa8c110a8d54f2.d1b2dbce.2e8b3bbc.0.parc, AppData/Local/AMD/DX9Cache/7e25ca581b6a69eb.efa8c110a8d54f2.d1b2dbce.2e8b3bbc.0.parc, AppData/Local/SkillShield/skillshield-tresor.bin]>
+[ERROR] Tests run: 14, Failures: 1, Errors: 0, Skipped: 1
+[INFO] BUILD FAILURE

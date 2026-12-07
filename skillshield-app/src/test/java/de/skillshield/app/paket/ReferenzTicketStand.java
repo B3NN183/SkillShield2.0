@@ -1,6 +1,7 @@
 package de.skillshield.app.paket;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.CodingErrorAction;
@@ -158,6 +159,23 @@ final class ReferenzTicketStand {
     static String ticket() {
         try {
             return lfUtf8(Files.readAllBytes(TICKET));
+        } catch (IOException e) {
+            // Umgestellt durch einsatzreife T-5 (Entscheidung der Hauptsitzung, R5): In der zweiten JVM der
+            // Hauptprobe (Arbeitsordner = Probeordner) gibt es den relativen Pfad nicht; dort liegt das Ticket als
+            // Ressource in der agent.jar. Die Listen und das Verhalten im Modulordner bleiben unveraendert.
+            return ausRessource();
+        }
+    }
+
+    /** Name der Ressource in der {@code agent.jar} (gleicher Inhalt wie die Testfassung, UTF-8, LF). */
+    static final String RESSOURCE = "/referenz-ticket.txt";
+
+    private static String ausRessource() {
+        try (InputStream in = ReferenzTicketStand.class.getResourceAsStream(RESSOURCE)) {
+            if (in == null) {
+                throw new IllegalStateException("Referenz-Ticket nicht lesbar");
+            }
+            return lfUtf8(in.readAllBytes());
         } catch (IOException e) {
             throw new IllegalStateException("Referenz-Ticket nicht lesbar");
         }

@@ -18,8 +18,10 @@ import java.util.Properties;
  * <p>Ablauf von {@link #premain}: Auftrag lesen (Schluessel {@code szenario}, {@code heim}, {@code echt},
  * {@code ergebnis}, optional {@code bild}); dann, <b>bevor das Produkt irgendetwas liest</b>, die Sicherung gegen den
  * echten Benutzerbereich ({@link HeimSicherung}): stimmt {@code user.home} nicht, endet der Prozess mit
- * {@code Runtime.halt(3)}. Danach laeuft das Szenario. In T-1 gibt es nur {@code START_OHNE_FENSTER}: Ein
- * Abschlusshaken belegt beim Prozessende, dass im Wegwerf-Heim kein Tresor entstanden ist.
+ * {@code Runtime.halt(3)}. Danach laeuft das Szenario ({@link Szenario}). {@code START_OHNE_FENSTER}: Ein
+ * Abschlusshaken belegt beim Prozessende, dass im Wegwerf-Heim kein Tresor entstanden ist. {@code KONTROLLE}: nichts
+ * weiter (der Kontrollschritt, AK-19). Alle Szenarien mit Fenster spielt {@link Szenarien} auf einem eigenen Faden
+ * ab (einsatzreife T-5; ohne Bildschirm nur die Zeile {@code nicht-geprueft}).
  *
  * <p>In die Ergebnisdatei kommen nur Zeilen {@code ok <schritt>}, {@code fehler <schritt>} und
  * {@code abbruch <schritt>} (Schrittnamen, feste Woerter und die Nummer des eigenen Prozesses), nie ein Wert aus
@@ -58,10 +60,11 @@ public final class ProbeAgent {
                 Runtime.getRuntime().halt(CODE_ABBRUCH);
                 return;
             }
-            Properties auftrag = lesen(Path.of(auftragsdatei));
-            ergebnis = Path.of(auftrag.getProperty("ergebnis"));
-            String heim = auftrag.getProperty("heim");
-            if (!HeimSicherung.darfLaufen(System.getProperty("user.home"), heim, auftrag.getProperty("echt"))) {
+            // Umgestellt durch einsatzreife T-5: der Auftrag kommt als Auftrag (Szenario, Heim, echtes Heim, ...).
+            Auftrag auftrag = Auftrag.lesen(Path.of(auftragsdatei));
+            ergebnis = Path.of(auftrag.ergebnis());
+            String heim = auftrag.heim();
+            if (!HeimSicherung.darfLaufen(System.getProperty("user.home"), heim, auftrag.echt())) {
                 schreibe(ergebnis, "abbruch heim");
                 Runtime.getRuntime().halt(CODE_ABBRUCH);
                 return;
@@ -71,18 +74,20 @@ public final class ProbeAgent {
             schreibe(ergebnis, "ok prozess " + ProcessHandle.current().pid());
             String programm = ProcessHandle.current().info().command().orElse("").toLowerCase(Locale.ROOT);
             schreibe(ergebnis, programm.endsWith("javaw.exe") ? "ok launcher-javaw" : "ok launcher-java");
-            String bild = auftrag.getProperty("bild");
+            String bild = auftrag.bild();
             if (bild != null) {
                 schreibe(ergebnis, gleicherOrt(Path.of(System.getProperty("java.home")), Path.of(bild))
                         ? "ok bild" : "fehler bild");
             }
-            if (START_OHNE_FENSTER.equals(auftrag.getProperty("szenario"))) {
+            if (auftrag.szenario() == Szenario.START_OHNE_FENSTER) {
                 Path ziel = ergebnis;
                 Path heimPfad = Path.of(heim);
                 Runtime.getRuntime().addShutdownHook(new Thread(() -> abschluss(ziel, heimPfad)));
+            } else if (auftrag.szenario() == Szenario.KONTROLLE) {
+                // Kontrollschritt: nur das Heim ist geprueft; danach laeuft TresorProbe ohne weitere Steuerung.
+                return;
             } else {
-                schreibe(ergebnis, "fehler szenario");
-                Runtime.getRuntime().halt(CODE_FEHLER);
+                Szenarien.starten(auftrag);
             }
         } catch (Throwable e) {
             try {

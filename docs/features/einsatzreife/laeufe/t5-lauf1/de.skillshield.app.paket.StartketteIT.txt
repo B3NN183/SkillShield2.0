@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: de.skillshield.app.paket.StartketteIT
+-------------------------------------------------------------------------------
+Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.183 s -- in de.skillshield.app.paket.StartketteIT

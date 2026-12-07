@@ -135,10 +135,22 @@ class StartketteIT {
     static Lauf starte(Probenumgebung umgebung, String name, List<String> befehl,
                                Map<String, String> umgebungsvariablen, Duration frist)
             throws IOException, InterruptedException {
+        return starte(umgebung, name, befehl, umgebungsvariablen, frist, umgebung.ausgaben());
+    }
+
+    /**
+     * Wie {@link #starte(Probenumgebung, String, List, Map, Duration)}, mit frei waehlbarem Arbeitsordner.
+     * Umgestellt durch einsatzreife T-5: Ueberladung mit Arbeitsordner ({@code Probestart} startet die zweite JVM im
+     * Modulordner, damit {@code ReferenzTicketStand} das Referenz-Ticket relativ lesen kann); das Verhalten der
+     * bisherigen Aufrufe (Arbeitsordner = Ausgabeordner) ist unveraendert.
+     */
+    static Lauf starte(Probenumgebung umgebung, String name, List<String> befehl,
+                       Map<String, String> umgebungsvariablen, Duration frist, Path arbeitsordner)
+            throws IOException, InterruptedException {
         Path aus = umgebung.ausgaben().resolve(name + ".aus.txt");
         Path fehler = umgebung.ausgaben().resolve(name + ".fehler.txt");
         Path leer = Files.writeString(umgebung.ausgaben().resolve(name + ".eingabe.txt"), "");
-        ProcessBuilder bauer = new ProcessBuilder(befehl).directory(umgebung.ausgaben().toFile())
+        ProcessBuilder bauer = new ProcessBuilder(befehl).directory(arbeitsordner.toFile())
                 .redirectInput(ProcessBuilder.Redirect.from(leer.toFile()))
                 .redirectOutput(aus.toFile()).redirectError(fehler.toFile());
         for (String variable : List.of("JAVA_TOOL_OPTIONS", "JDK_JAVA_OPTIONS", "_JAVA_OPTIONS", "JAVA_HOME",
@@ -152,7 +164,16 @@ class StartketteIT {
         bauer.environment().put("APPDATA", umgebung.fallenRoaming().toString());
         bauer.environment().putAll(umgebungsvariablen);
         Process prozess = bauer.start();
-        if (!prozess.waitFor(frist.toMillis(), TimeUnit.MILLISECONDS)) {
+        boolean fertig;
+        try {
+            fertig = prozess.waitFor(frist.toMillis(), TimeUnit.MILLISECONDS);
+        } catch (InterruptedException e) {
+            // Umgestellt durch einsatzreife T-5: Bei Unterbrechung wird der Prozess samt Kindern beendet.
+            prozess.descendants().forEach(ProcessHandle::destroyForcibly);
+            prozess.destroyForcibly();
+            throw e;
+        }
+        if (!fertig) {
             // Umgestellt durch einsatzreife T-4: auch die Kindprozesse beenden (cmd.exe startet z. B. javaw).
             prozess.descendants().forEach(ProcessHandle::destroyForcibly);
             prozess.destroyForcibly();

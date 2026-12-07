@@ -1,7 +1,10 @@
 package de.skillshield.app.paket;
 
+import de.skillshield.vault.TresorTestdaten;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -17,7 +20,12 @@ import java.util.stream.Stream;
  * den uebersetzten Testklassen mit {@code java.util.jar}: Manifest mit {@code Premain-Class}, dazu die Klassen
  * {@code ProbeAgent}, {@code Probenumgebung}, {@code HeimSicherung} und {@code TresorProbe} (samt innerer Klassen).
  * Die Datei entsteht nur unter {@code target/hauptprobe}; sie ist nicht Teil des Produkts und nicht des Pakets.
- * In T-1 gehoert nichts weiter hinein (kein Referenz-Ticket, keine Tresor-Testdaten; das folgt in T-5).
+ * Umgestellt durch einsatzreife T-5: Dazu kommen die Klassen der Szenarien ({@code Szenarien}, {@code Bedienung},
+ * {@code Auftrag}, {@code Szenario}, {@code Protokoll}, {@code Klartextsuche}, {@code ReferenzTicketStand}) und die
+ * Testpasswoerter {@code TresorTestdaten} aus dem Test-JAR des Tresors (als Klassendatei vom Klassenpfad gelesen). Das
+ * Referenz-Ticket liegt als Ressource {@code referenz-ticket.txt} in der Agent-JAR (Plan 1.3);
+ * {@code ReferenzTicketStand} liest es dort, wenn der relative Pfad zur Testfassung fehlt (Arbeitsordner der
+ * zweiten JVM ist der Probeordner).
  */
 final class AgentJar {
 
@@ -27,7 +35,14 @@ final class AgentJar {
     /** Klassendateien (Namensanfang relativ zum Klassenordner) der Agent-JAR. */
     private static final List<String> KLASSEN = List.of("de/skillshield/app/paket/ProbeAgent",
             "de/skillshield/app/paket/Probenumgebung", "de/skillshield/app/HeimSicherung",
-            "de/skillshield/app/TresorProbe");
+            "de/skillshield/app/TresorProbe", "de/skillshield/app/paket/Szenarien",
+            "de/skillshield/app/paket/Bedienung", "de/skillshield/app/paket/Auftrag",
+            "de/skillshield/app/paket/Szenario", "de/skillshield/app/paket/Protokoll",
+            "de/skillshield/app/paket/Klartextsuche", "de/skillshield/app/paket/ReferenzTicketStand");
+
+    /** Klassen, die nicht im Klassenordner der Testklassen liegen, sondern auf dem Klassenpfad (Tresor-Test-JAR). */
+    private static final List<Class<?>> VOM_KLASSENPFAD = List.of(TresorTestdaten.class,
+            TresorTestdaten.SpeicherAblage.class);
 
     private AgentJar() {
     }
@@ -69,6 +84,21 @@ final class AgentJar {
                 jar.putNextEntry(new JarEntry(name));
                 Files.copy(datei, jar);
                 jar.closeEntry();
+            }
+            // Das erfundene Referenz-Ticket als Ressource (UTF-8, LF); es steht nur hier, nie im Paket.
+            jar.putNextEntry(new JarEntry(ReferenzTicketStand.RESSOURCE.substring(1)));
+            jar.write(ReferenzTicketStand.ticket().getBytes(StandardCharsets.UTF_8));
+            jar.closeEntry();
+            for (Class<?> klasse : VOM_KLASSENPFAD) {
+                String name = klasse.getName().replace('.', '/') + ".class";
+                try (InputStream klassendatei = klasse.getClassLoader().getResourceAsStream(name)) {
+                    if (klassendatei == null) {
+                        throw new IllegalStateException("Klasse nicht lesbar: " + klasse.getSimpleName());
+                    }
+                    jar.putNextEntry(new JarEntry(name));
+                    klassendatei.transferTo(jar);
+                    jar.closeEntry();
+                }
             }
         }
         return ziel;

@@ -1,0 +1,14 @@
+  <testcase name="kontrollschritt_vorDemErstenSchritt_tresorImProbeheim_echterBereichUnveraendert" classname="de.skillshield.app.paket.HauptprobeIT" time="7.046"/>
+  <testcase name="hauptweg_ueberSkriptCmdAusDemOrdnerMitUmlauten_amReferenzTicket" classname="de.skillshield.app.paket.HauptprobeIT" time="3.535"/>
+  <testcase name="neustart_direkt_falschesUndRichtigesPasswort_begriffWirkt_entfernen_rueckgabewert0" classname="de.skillshield.app.paket.HauptprobeIT" time="2.618"/>
+  <testcase name="ohneTresorFortfahren_perKnopf_scanOhneEigeneBegriffe_dateiByteGleich" classname="de.skillshield.app.paket.HauptprobeIT" time="2.342"/>
+  <testcase name="ohneTresorFortfahren_mitEsc_scanOhneEigeneBegriffe_dateiByteGleich" classname="de.skillshield.app.paket.HauptprobeIT" time="2.35"/>
+  <testcase name="beispielprofil_ausDemPaket_fundlisteHandarbeitFachbegriffeRoundtrip" classname="de.skillshield.app.paket.HauptprobeIT" time="2.687"/>
+  <testcase name="nachAllenSzenarien_keinKlartextAusserhalb_nurDieTresordateiNeu_paketUndEchterBereichUnveraendert" classname="de.skillshield.app.paket.HauptprobeIT" time="0.07">
+    <failure message="hauptweg: Dateien im Wegwerf-Heim ==&gt; expected: &lt;[AppData/Local/SkillShield/skillshield-tresor.bin]&gt; but was: &lt;[AppData/Local/AMD/DX9Cache/67382eb3ff3e2271.efa8c110a8d54f2.d1b2dbce.2e8b3bbc.0.parc, AppData/Local/AMD/DX9Cache/7e25ca581b6a69eb.efa8c110a8d54f2.d1b2dbce.2e8b3bbc.0.parc, AppData/Local/SkillShield/skillshield-tresor.bin]&gt;" type="org.opentest4j.Assert
+  <testcase name="direkterStart_mitFalschemHeim_endetMitCode3_bevorDasProduktLaeuft" classname="de.skillshield.app.paket.StartketteIT" time="1.152"/>
+  <testcase name="startskriptNenntGenauDieVierOptionen" classname="de.skillshield.app.paket.StartketteIT" time="0.002"/>
+  <testcase name="direkterStart_ohneBildschirm_code2_agentLaedt_heimStimmt_keinTresor_echterBereichUnveraendert" classname="de.skillshield.app.paket.StartketteIT" time="0.198">
+  <testcase name="versionsabfrage_ohneProgramm_richtigesHeimLaeuft_falschesHeimEndetMitCode3_ohneZeileInDerErgebnisdatei" classname="de.skillshield.app.paket.StartketteIT" time="0.214"/>
+  <testcase name="jdepsVerlangtKeinModulAusserhalbDerListeDesBildes" classname="de.skillshield.app.paket.StartketteIT" time="1.181">
+  <testcase name="ueberSkript_findetDieJavawDesBildes_agentSiehtHeim_prozessendeBeobachtet" classname="de.skillshield.app.paket.StartketteIT" time="2.429">
