@@ -1,0 +1,802 @@
+package de.skillshield.core;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import de.skillshield.core.model.Finding;
+import de.skillshield.core.model.FindingType;
+import de.skillshield.core.profil.ProfilLeser;
+import de.skillshield.core.recognizer.ProfilScanner;
+import de.skillshield.core.recognizer.Recognizer;
+import de.skillshield.core.recognizer.ServerStand;
+import de.skillshield.core.recognizer.TelefonStand;
+import de.skillshield.core.recognizer.TextScanner;
+import de.skillshield.core.recognizer.TextScannerStandTelefon;
+import java.util.ArrayList;
+import java.util.BitSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.function.Function;
+import org.junit.jupiter.api.Test;
+
+/**
+ * Differenztest alt gegen neu fuer das Feature telefonnummern-erkennung (Plan Kapitel 7.2, T-1; Anforderung AK-19,
+ * AK-20): Er vergleicht {@code TextScanner.standard()} (neu) mit der eingefrorenen Kopie
+ * {@link TextScannerStandTelefon#ALT} (alt) auf den 22 versiegelten Mengen von {@link ProfilStandSiegelTest}, auf den
+ * Korpora und den Generatoren des Features server-hosts-erkennung und mit Profil A und B den {@link ProfilScanner} mit
+ * {@code standard()} gegen "alt mit Profil" ({@link TelefonStand#altMitProfil(Recognizer)}). Je Text gilt:
+ * <ol>
+ * <li>jeder Fund von alt steht feldgleich in der neuen Liste; ausgenommen ist nur ein Profil-Fund (Quelle
+ * {@code profil-...}), der von einem neuen Fund dieses Features ueberlappt wird: ganz darin entfaellt er, teilweise
+ * ueberlappt bleibt der Teil ausserhalb als Profil-Teilstueck; beides wird einzeln gezaehlt und gemeldet;</li>
+ * <li>jeder weitere Fund hat den Typ {@code TELEFON} mit einer der drei Quellen aus {@link TelefonStand#QUELLEN} und
+ * ueberlappt keinen Fund von alt, der auch neu im Ergebnis steht;</li>
+ * <li>die Abdeckung der neuen Liste ist die von alt vereinigt mit den Positionen der Kandidaten des neuen Erkenners
+ * (Schutzgarantie und nichts darueber hinaus);</li>
+ * <li>kein weiterer Fund hat die Quelle {@code zusammengelegt};</li>
+ * <li>jeder weitere Fund liegt in einer Zeile mit einem Kontextwort aus D-4 oder D-5 oder mit {@code +49} oder
+ * {@code 0049} (unabhaengige Pruefung im Test, AK-19 letzter Satz; die Zeile genuegt, weil ein Reststueck, das die
+ * Lueckenregel aus einer Nummer mit {@code +49} schneidet, nicht selbst mit {@code +49} beginnt).</li>
+ * </ol>
+ * Stand T-1: {@code standard()} ist gleich {@code ALT}; die Tabellen {@link #ZUSAETZLICH_OHNE},
+ * {@link #ZUSAETZLICH_A}, {@link #ZUSAETZLICH_B}, {@link #ENTFALLEN_A} und {@link #ENTFALLEN_B} halten die Zahl der
+ * zusaetzlichen und der entfallenen Profil-Funde je Menge exakt fest; alle sind 0. Spaetere Tasks tragen ihre
+ * gemessenen Zahlen ein (jeder Fund in einer Bestandsmenge steht im Bericht einzeln) und liefern die Kandidaten des
+ * neuen Erkenners ueber {@link #KANDIDATEN}; ab T-2 kommen der Negativ- und der Positivkorpus des Features dazu, ab
+ * T-3 die ersten 20 000 Texte jedes Generators. Der Test hat den Server-Prueffstand als Vorbild; dessen Korpora und
+ * Generatoren laufen hier mit (Generatoren mit den ersten {@link #GENERATOR_TEXTE} Texten). Ausserdem liefert
+ * {@code ALT} ohne die Funde der Server-Erkennung alle 22 Siegel von {@link ProfilStandSiegelTest} (die Siegel
+ * stammen aus der Zeit vor jenem Feature; die Zahl der Server-Funde in {@code ALT} steht in
+ * {@code SERVER_FUNDE_IN_ALT}): Das belegt, dass die Kopie genau der Scanner von heute ist. Meldungen nennen nur
+ * Menge, Textindex, Bereich, Typ und Quelle, nie Text oder Wert. Die Gegenproben belegen, dass der Vergleich
+ * anschlaegt.
+ */
+class TelefonDifferenzTest {
+
+    private static final FindingType TELEFON = new FindingType("TELEFON");
+
+    static final String PROFIL_A = "profil-a.txt";
+    static final String PROFIL_B = "profil-b.txt";
+
+    /** Zusaetzliche Funde je Menge ohne Profil; Stand T-1: alle 0. */
+    static final Map<String, Integer> ZUSAETZLICH_OHNE = nullen();
+    /** Zusaetzliche Funde je Menge mit Profil A; Stand T-1: alle 0. */
+    static final Map<String, Integer> ZUSAETZLICH_A = nullen();
+    /** Zusaetzliche Funde je Menge mit Profil B; Stand T-1: alle 0. */
+    static final Map<String, Integer> ZUSAETZLICH_B = nullen();
+    /** Entfallene Profil-Funde je Menge mit Profil A; Stand T-1: alle 0. */
+    static final Map<String, Integer> ENTFALLEN_A = nullen();
+    /** Entfallene Profil-Funde je Menge mit Profil B; Stand T-1: alle 0. */
+    static final Map<String, Integer> ENTFALLEN_B = nullen();
+
+    private static Map<String, Integer> nullen() {
+        Map<String, Integer> m = new LinkedHashMap<>();
+        for (String name : ProfilStandSiegelTest.NAMEN) {
+            m.put(name, 0);
+        }
+        return m;
+    }
+
+    /** Ergebnis des Vergleichs einer Menge. */
+    record Messung(String menge, int texte, int funde, int zusaetzlich, int entfallen, int teilstuecke,
+            List<String> verstoesse, List<String> zusatzFunde, List<String> entfalleneFunde) {
+
+        String kurz() {
+            return menge + "|texte=" + texte + "|funde=" + funde + "|zusaetzlich=" + zusaetzlich + "|entfallen="
+                    + entfallen + "|teilstuecke=" + teilstuecke;
+        }
+    }
+
+    // ------------------------------------------------------------------ Vergleich
+
+    private static boolean ueberlappt(Finding a, Finding b) {
+        return a.start() < b.end() && b.start() < a.end();
+    }
+
+    private static BitSet abdeckung(List<Finding> funde) {
+        BitSet bits = new BitSet();
+        for (Finding f : funde) {
+            bits.set(f.start(), f.end());
+        }
+        return bits;
+    }
+
+    private static String bereich(Finding f) {
+        return f.type().name() + "[" + f.start() + "," + f.end() + ")" + f.source();
+    }
+
+    private static boolean istProfilFund(Finding f) {
+        return f.source().startsWith("profil-");
+    }
+
+    /** Die Kontextwoerter aus D-4 und D-5 (kleingeschrieben), unabhaengig vom Produkt als Liste im Test. */
+    private static final List<String> KONTEXTWOERTER = List.of("tel", "telefon", "rufnummer", "rufnr.", "fax",
+            "telefax", "mobil", "handy", "r" + (char) 0xFC + "ckruf", "erreichbar unter", "phone", "mobile",
+            "durchwahl", "nebenstelle");
+
+    private static final List<String> LANDESVORWAHLEN = List.of("+" + "49", "00" + "49");
+
+    /**
+     * {@code true}, wenn die Zeile des Fundes ein Kontextwort aus D-4/D-5 (kleingeschrieben verglichen, am Wortanfang,
+     * ohne Pruefung des Wortendes) oder {@code +49}/{@code 0049} enthaelt (Regel 5).
+     */
+    static boolean zeileHatKontextOderLandesvorwahl(String text, Finding f) {
+        int von = f.start();
+        while (von > 0 && !zeilenende(text.charAt(von - 1))) {
+            von--;
+        }
+        int bis = f.start();
+        while (bis < text.length() && !zeilenende(text.charAt(bis))) {
+            bis++;
+        }
+        String zeile = text.substring(von, bis);
+        String klein = zeile.toLowerCase(Locale.ROOT);
+        for (String wort : KONTEXTWOERTER) {
+            for (int p = klein.indexOf(wort); p >= 0; p = klein.indexOf(wort, p + 1)) {
+                if (p == 0 || !(Character.isLetterOrDigit(klein.charAt(p - 1)) || klein.charAt(p - 1) == '_')) {
+                    return true;
+                }
+            }
+        }
+        // +49/0049 muss vor oder an der Startposition des Fundes stehen (hoechstens bis zu deren Ende)
+        for (String vorwahl : LANDESVORWAHLEN) {
+            int p = zeile.indexOf(vorwahl);
+            if (p >= 0 && p <= f.start() - von) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean zeilenende(char c) {
+        return c == '\n' || c == '\r' || c == (char) 0x85 || c == (char) 0x2028 || c == (char) 0x2029;
+    }
+
+    /**
+     * Vergleicht alt und neu auf den Texten einer Menge; {@code kandidaten} liefert die Kandidaten des neuen
+     * Erkenners dieses Features (Stand T-1: keine).
+     */
+    static Messung vergleiche(String menge, List<String> texte, Function<String, List<Finding>> alt,
+            Function<String, List<Finding>> neu, Function<String, List<Finding>> kandidaten) {
+        int funde = 0;
+        int zusaetzlich = 0;
+        int entfallen = 0;
+        int teilstuecke = 0;
+        List<String> verstoesse = new ArrayList<>();
+        List<String> zusatz = new ArrayList<>();
+        List<String> entfallene = new ArrayList<>();
+        for (int i = 0; i < texte.size(); i++) {
+            String text = texte.get(i);
+            String ort = menge + "#" + i + ": ";
+            List<Finding> a = alt.apply(text);
+            List<Finding> n = neu.apply(text);
+            funde += a.size();
+            BitSet telefonAbdeckung = abdeckung(n.stream().filter(TelefonStand::istTelefonFund).toList());
+            BitSet ersetzt = new BitSet();
+            for (Finding f : a) {
+                if (n.contains(f)) {
+                    continue;
+                }
+                BitSet rest = abdeckung(List.of(f));
+                BitSet ganz = (BitSet) rest.clone();
+                rest.andNot(telefonAbdeckung);
+                if (!istProfilFund(f) || rest.equals(ganz)) {
+                    verstoesse.add(ort + "Fund von alt fehlt oder ist veraendert " + bereich(f));
+                    continue;
+                }
+                ersetzt.or(ganz);
+                if (rest.isEmpty()) {
+                    entfallen++;
+                    entfallene.add(ort + bereich(f));
+                }
+            }
+            for (Finding g : n) {
+                if (a.contains(g)) {
+                    continue;
+                }
+                if (TelefonStand.istTelefonFund(g)) {
+                    zusaetzlich++;
+                    zusatz.add(ort + bereich(g));
+                    pruefeTelefonFund(ort, text, g, a, n, verstoesse);
+                } else if (istProfilFund(g) && liegtIn(g, ersetzt)) {
+                    teilstuecke++;
+                    entfallene.add(ort + "Teilstueck " + bereich(g));
+                } else {
+                    String art = Finding.SOURCE_MERGED.equals(g.source()) ? "zusammengelegter Fund"
+                            : "weiterer Fund ohne Quelle dieses Features";
+                    verstoesse.add(ort + art + " " + bereich(g));
+                }
+            }
+            BitSet soll = abdeckung(a);
+            soll.or(abdeckung(kandidaten.apply(text)));
+            if (!soll.equals(abdeckung(n))) {
+                verstoesse.add(ort + "Abdeckung neu ist nicht alt plus Kandidaten");
+            }
+        }
+        return new Messung(menge, texte.size(), funde, zusaetzlich, entfallen, teilstuecke, verstoesse, zusatz,
+                entfallene);
+    }
+
+    private static void pruefeTelefonFund(String ort, String text, Finding g, List<Finding> a, List<Finding> n,
+            List<String> verstoesse) {
+        if (!TELEFON.equals(g.type())) {
+            verstoesse.add(ort + "Typ passt nicht zur Quelle " + bereich(g));
+        }
+        for (Finding f : a) {
+            if (n.contains(f) && ueberlappt(f, g)) {
+                verstoesse.add(ort + "weiterer Fund ueberlappt Fund von alt " + bereich(g));
+                break;
+            }
+        }
+        if (!zeileHatKontextOderLandesvorwahl(text, g)) {
+            verstoesse.add(ort + "weiterer Fund in einer Zeile ohne Kontextwort und ohne Landesvorwahl "
+                    + bereich(g));
+        }
+    }
+
+    private static boolean liegtIn(Finding g, BitSet bits) {
+        for (int p = g.start(); p < g.end(); p++) {
+            if (!bits.get(p)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    // ------------------------------------------------------------------ Scanner und Mengen
+
+    private static Recognizer erkenner(String datei) {
+        return ProfilLeser.lesen(ProfilPruefstand.bytes(datei), "ab".repeat(32)).erkenner();
+    }
+
+    private static List<String> texteDerMenge(String name) {
+        return ProfilStandSiegelTest.texte(name);
+    }
+
+    private static List<String> bestandsmengen() {
+        List<String> namen = new ArrayList<>(DatumMengen.NAMEN);
+        namen.add(ProfilStandSiegelTest.MENGE_1I);
+        return namen;
+    }
+
+    /**
+     * Die Kandidaten des neuen Erkenners dieses Features. Stand T-1: keine (es gibt noch keinen). Die
+     * Abdeckungspruefung verlangt: Abdeckung neu = Abdeckung alt vereinigt mit diesen Kandidaten. Ab T-3 liefert sie
+     * {@code new TelefonRecognizer().detect(text)}.
+     */
+    private static final Function<String, List<Finding>> KANDIDATEN = text -> List.of();
+
+    /** Misst eine Menge ohne Profil und prueft Zahlen und Siegel von alt. */
+    private static Messung messeOhneProfil(String name) {
+        Messung m = vergleiche(name, texteDerMenge(name), TextScannerStandTelefon.ALT::scan,
+                TextScanner.standard()::scan, KANDIDATEN);
+        pruefeZahlenGegenSiegel(name, m);
+        return m;
+    }
+
+    /** Misst eine Menge mit einem Profil: {@code ProfilScanner(standard(), P)} gegen "alt mit Profil". */
+    private static Messung messeMitProfil(String name, String profilDatei) {
+        Recognizer profil = erkenner(profilDatei);
+        ProfilScanner neu = new ProfilScanner(TextScanner.standard(), profil);
+        return vergleiche(name, texteDerMenge(name), TelefonStand.altMitProfil(profil), neu::scan, KANDIDATEN);
+    }
+
+    /**
+     * Funde der sechs Quellen der Server-Erkennung, die {@code ALT} (anders als die Scanner, gegen die die 22 Siegel
+     * entstanden sind) schon liefert: Positivkorpus 13, Referenz-Ticket 2, Mischmenge 11 929 (siehe
+     * {@code ServerDifferenzTest}); in allen anderen Mengen 0.
+     */
+    private static final Map<String, Integer> SERVER_FUNDE_IN_ALT = Map.of(ProfilStandSiegelTest.POSITIVKORPUS, 13,
+            ProfilStandSiegelTest.REFERENZ_TICKET, 2, ProfilStandSiegelTest.MISCHMENGE, 11929);
+
+    private static void pruefeZahlenGegenSiegel(String name, Messung m) {
+        String siegel = ProfilStandSiegelTest.SIEGEL.get(name);
+        String ohneSiegel = siegel.substring(0, siegel.indexOf("|siegel="));
+        int serverFunde = SERVER_FUNDE_IN_ALT.getOrDefault(name, 0);
+        int siegelFunde = Integer.parseInt(ohneSiegel.substring(ohneSiegel.indexOf("|funde=") + 7));
+        assertEquals(ohneSiegel.substring(0, ohneSiegel.indexOf("|funde=")) + "|funde=" + (siegelFunde + serverFunde),
+                "texte=" + m.texte() + "|funde=" + m.funde(), name + ": Zahlen gegen das Siegel");
+    }
+
+    /** {@code ALT} ohne die Funde der Server-Erkennung: die Scanfunktion, gegen die die 22 Siegel gelten. */
+    private static Function<String, List<Finding>> altOhneServerFunde() {
+        return ServerStand.ohneServerFunde(TextScannerStandTelefon.ALT::scan);
+    }
+
+    private static void pruefe(Messung m, Map<String, Integer> zusaetzlich, Map<String, Integer> entfallen) {
+        assertEquals(List.of(), m.verstoesse(), m.menge() + ": Verstoesse");
+        assertEquals(zusaetzlich.get(m.menge()), m.zusaetzlich(), m.menge() + ": zusaetzliche Funde, Liste: "
+                + m.zusatzFunde().subList(0, Math.min(300, m.zusatzFunde().size())));
+        if (entfallen != null) {
+            assertEquals(entfallen.get(m.menge()), m.entfallen(), m.menge() + ": entfallene Profil-Funde, Liste: "
+                    + m.entfalleneFunde().subList(0, Math.min(300, m.entfalleneFunde().size())));
+        }
+    }
+
+    private static void pruefeOhneProfil(List<String> namen) {
+        for (String name : namen) {
+            pruefe(messeOhneProfil(name), ZUSAETZLICH_OHNE, null);
+        }
+    }
+
+    private static void pruefeMitProfil(List<String> namen, String datei, Map<String, Integer> zusaetzlich,
+            Map<String, Integer> entfallen) {
+        for (String name : namen) {
+            pruefe(messeMitProfil(name, datei), zusaetzlich, entfallen);
+        }
+    }
+
+    private static final List<String> KORPORA = List.of(ProfilStandSiegelTest.NEGATIVKORPUS,
+            ProfilStandSiegelTest.POSITIVKORPUS, ProfilStandSiegelTest.REFERENZ_TICKET);
+    private static final List<String> GENERATOREN = List.of(ProfilStandSiegelTest.NEGATIV_GENERATOR,
+            ProfilStandSiegelTest.POSITIV_GENERATOR, ProfilStandSiegelTest.VERLETZEND_GENERATOR);
+    private static final List<String> MISCHMENGE = List.of(ProfilStandSiegelTest.MISCHMENGE);
+
+    // ------------------------------------------------------------------ Ohne Profil (AK-19)
+
+    @Test
+    void ohneProfil_bestandsmengen_keinVerstoss_keineZusaetzlichenFunde() {
+        pruefeOhneProfil(bestandsmengen());
+    }
+
+    @Test
+    void ohneProfil_korporaUndReferenzTicket_keinVerstoss_keineZusaetzlichenFunde() {
+        pruefeOhneProfil(KORPORA);
+    }
+
+    @Test
+    void ohneProfil_generatoren_keinVerstoss_keineZusaetzlichenFunde() {
+        pruefeOhneProfil(GENERATOREN);
+    }
+
+    @Test
+    void ohneProfil_mischmenge_keinVerstoss_keineZusaetzlichenFunde() {
+        pruefeOhneProfil(MISCHMENGE);
+    }
+
+    // ------------------------------------------------------------------ Mit Profil A (AK-20)
+
+    @Test
+    void mitProfilA_bestandsmengen_keinVerstoss_zahlenExakt() {
+        pruefeMitProfil(bestandsmengen(), PROFIL_A, ZUSAETZLICH_A, ENTFALLEN_A);
+    }
+
+    @Test
+    void mitProfilA_korporaUndReferenzTicket_keinVerstoss_zahlenExakt() {
+        pruefeMitProfil(KORPORA, PROFIL_A, ZUSAETZLICH_A, ENTFALLEN_A);
+    }
+
+    @Test
+    void mitProfilA_generatoren_keinVerstoss_zahlenExakt() {
+        pruefeMitProfil(GENERATOREN, PROFIL_A, ZUSAETZLICH_A, ENTFALLEN_A);
+    }
+
+    @Test
+    void mitProfilA_mischmenge_keinVerstoss_zahlenExakt() {
+        pruefeMitProfil(MISCHMENGE, PROFIL_A, ZUSAETZLICH_A, ENTFALLEN_A);
+    }
+
+    // ------------------------------------------------------------------ Mit Profil B (AK-20)
+
+    @Test
+    void mitProfilB_bestandsmengen_keinVerstoss_zahlenExakt() {
+        pruefeMitProfil(bestandsmengen(), PROFIL_B, ZUSAETZLICH_B, ENTFALLEN_B);
+    }
+
+    @Test
+    void mitProfilB_korporaUndReferenzTicket_keinVerstoss_zahlenExakt() {
+        pruefeMitProfil(KORPORA, PROFIL_B, ZUSAETZLICH_B, ENTFALLEN_B);
+    }
+
+    @Test
+    void mitProfilB_generatoren_keinVerstoss_zahlenExakt() {
+        pruefeMitProfil(GENERATOREN, PROFIL_B, ZUSAETZLICH_B, ENTFALLEN_B);
+    }
+
+    @Test
+    void mitProfilB_mischmenge_keinVerstoss_zahlenExakt() {
+        pruefeMitProfil(MISCHMENGE, PROFIL_B, ZUSAETZLICH_B, ENTFALLEN_B);
+    }
+
+    @Test
+    void zahlen_alleMengenSindErfasst() {
+        for (Map<String, Integer> tabelle : List.of(ZUSAETZLICH_OHNE, ZUSAETZLICH_A, ZUSAETZLICH_B, ENTFALLEN_A,
+                ENTFALLEN_B)) {
+            assertEquals(22, tabelle.size());
+            assertEquals(List.copyOf(ProfilStandSiegelTest.NAMEN), List.copyOf(tabelle.keySet()));
+        }
+    }
+
+    // ------------------------------------------------------------------ Korpora und Generatoren der Server-Erkennung
+
+    /**
+     * Zahl der Texte je Generator der Server-Erkennung im Differenztest (Stand T-1: die ersten 20 000; die
+     * Telefon-Generatoren kommen ab T-3 mit ihren ersten 20 000 Texten dazu, vollstaendig in T-5).
+     * Verkuerzt; der vollstaendige Lauf mit 100 000 folgt im Gesamtnachweis T-5.
+     */
+    static final int GENERATOR_TEXTE = 20_000;
+
+    static final String SERVER_NEGATIVKORPUS = "server-negativkorpus";
+    static final String SERVER_POSITIVKORPUS = "server-positivkorpus";
+    static final String SERVER_GRENZFAELLE = "server-grenzfaelle";
+    static final String SERVER_GEN_NEGATIV = "server-gen-negativ";
+    static final String SERVER_GEN_FQDN = "server-gen-fqdn";
+    static final String SERVER_GEN_VERBINDUNG = "server-gen-verbindung";
+    static final String SERVER_GEN_IPV6 = "server-gen-ipv6";
+    static final String SERVER_GEN_VERLETZEND = "server-gen-verletzend";
+
+    private static final List<String> SERVER_MENGEN = List.of(SERVER_NEGATIVKORPUS, SERVER_POSITIVKORPUS,
+            SERVER_GRENZFAELLE, SERVER_GEN_NEGATIV, SERVER_GEN_FQDN, SERVER_GEN_VERBINDUNG, SERVER_GEN_IPV6,
+            SERVER_GEN_VERLETZEND);
+
+    private static List<String> ersteTexte(List<String> texte) {
+        assertTrue(texte.size() >= GENERATOR_TEXTE, "Generator liefert zu wenige Texte");
+        return texte.subList(0, GENERATOR_TEXTE);
+    }
+
+    private static List<String> textwerte(List<ServerPositivGenerator.Text> texte) {
+        List<String> liste = new ArrayList<>(texte.size());
+        for (ServerPositivGenerator.Text t : texte) {
+            liste.add(t.text());
+        }
+        return liste;
+    }
+
+    private static List<String> serverTexte(String name) {
+        switch (name) {
+            case SERVER_NEGATIVKORPUS:
+                return ServerPruefstand.negativSaetze();
+            case SERVER_POSITIVKORPUS:
+                return ServerPositivKorpus.faelle().stream().map(ServerPositivKorpus.Fall::text).toList();
+            case SERVER_GRENZFAELLE:
+                return ServerPruefstand.grenzfaelle();
+            case SERVER_GEN_NEGATIV:
+                return ersteTexte(ServerNegativGenerator.lauf().texte());
+            case SERVER_GEN_FQDN:
+                return ersteTexte(textwerte(ServerPositivGenerator.fqdn().texte()));
+            case SERVER_GEN_VERBINDUNG:
+                return ersteTexte(textwerte(ServerPositivGenerator.oracleOdbc().texte()));
+            case SERVER_GEN_IPV6:
+                return ersteTexte(textwerte(ServerPositivGenerator.ipv6().texte()));
+            case SERVER_GEN_VERLETZEND:
+                return ersteTexte(textwerte(ServerPositivGenerator.verletzend().texte()));
+            default:
+                throw new IllegalArgumentException("unbekannte Menge");
+        }
+    }
+
+    private static void pruefeServerMengen(Recognizer profil) {
+        for (String name : SERVER_MENGEN) {
+            List<String> texte = serverTexte(name);
+            Messung m;
+            if (profil == null) {
+                m = vergleiche(name, texte, TextScannerStandTelefon.ALT::scan, TextScanner.standard()::scan,
+                        KANDIDATEN);
+            } else {
+                m = vergleiche(name, texte, TelefonStand.altMitProfil(profil),
+                        new ProfilScanner(TextScanner.standard(), profil)::scan, KANDIDATEN);
+            }
+            assertEquals(List.of(), m.verstoesse(), name + ": Verstoesse");
+            assertEquals(0, m.zusaetzlich(), name + ": zusaetzliche Funde (Stand T-1), Liste: "
+                    + m.zusatzFunde().subList(0, Math.min(300, m.zusatzFunde().size())));
+            assertEquals(0, m.entfallen(), name + ": entfallene Profil-Funde (Stand T-1)");
+            assertEquals(0, m.teilstuecke(), name + ": Teilstuecke (Stand T-1)");
+        }
+    }
+
+    @Test
+    void serverMengen_ohneProfil_keinVerstoss_keineZusaetzlichenFunde() {
+        pruefeServerMengen(null);
+    }
+
+    @Test
+    void serverMengen_mitProfilA_keinVerstoss_keineZusaetzlichenFunde() {
+        pruefeServerMengen(erkenner(PROFIL_A));
+    }
+
+    @Test
+    void serverMengen_mitProfilB_keinVerstoss_keineZusaetzlichenFunde() {
+        pruefeServerMengen(erkenner(PROFIL_B));
+    }
+
+    @Test
+    void serverMengen_sindErfasst_achtMengen() {
+        assertEquals(8, SERVER_MENGEN.size());
+        assertEquals(GENERATOR_TEXTE, serverTexte(SERVER_GEN_IPV6).size());
+    }
+
+    // ------------------------------------------------------------------ Die Kopie ist der Scanner von heute
+
+    // ALT enthaelt seit dem Feature server-hosts-erkennung die Erkenner fuer IPv6 und Server; die 22 Siegel gelten
+    // fuer den Scan davor. Deshalb laufen die Siegelpruefungen ueber ALT ohne die Funde der sechs Quellen der
+    // Server-Erkennung (wie ProfilStandSiegelTest, Plan 6.4); die Zahl dieser Funde steht in SERVER_FUNDE_IN_ALT.
+
+    @Test
+    void alt_bestandsmengen_liefertDasSiegel() {
+        assertEquals(List.of(), ProfilStandSiegelTest.abweichungen(bestandsmengen(), altOhneServerFunde()));
+    }
+
+    @Test
+    void alt_pruefstandMengenUndGeneratoren_liefertDasSiegel_ohneDieServerFunde() {
+        List<String> namen = new ArrayList<>(KORPORA);
+        namen.addAll(GENERATOREN);
+        assertEquals(List.of(), ProfilStandSiegelTest.abweichungen(namen, altOhneServerFunde()));
+    }
+
+    @Test
+    void alt_mischmenge_liefertDasSiegel_ohneDieServerFunde() {
+        assertEquals(List.of(), ProfilStandSiegelTest.abweichungen(MISCHMENGE, altOhneServerFunde()));
+    }
+
+    @Test
+    void alt_serverFundeInAlt_zahlenStimmen() {
+        for (String name : List.of(ProfilStandSiegelTest.POSITIVKORPUS, ProfilStandSiegelTest.REFERENZ_TICKET,
+                ProfilStandSiegelTest.MISCHMENGE)) {
+            int zahl = 0;
+            for (String text : texteDerMenge(name)) {
+                zahl += (int) TextScannerStandTelefon.ALT.scan(text).stream().filter(ServerStand::istServerFund)
+                        .count();
+            }
+            assertEquals(SERVER_FUNDE_IN_ALT.get(name), zahl, name + ": Funde der Server-Erkennung in ALT");
+        }
+    }
+
+    @Test
+    void alt_hatDieErkennerlisteVonStandard_zwoelfErkenner() {
+        List<String> altKlassen = TextScannerStandTelefon.ALT.recognizers().stream()
+                .map(r -> r.getClass().getName()).toList();
+        List<String> standardKlassen = TextScanner.standard().recognizers().stream()
+                .map(r -> r.getClass().getName()).toList();
+        assertEquals(12, altKlassen.size());
+        // Stand T-1: standard() ist ALT; ab T-3 steht dahinter der TelefonRecognizer an Index 12 (Umstellung dann
+        // mit Kommentar "Umgestellt durch telefonnummern-erkennung T-3").
+        assertEquals(altKlassen, standardKlassen, "standard() hat genau die Erkenner von ALT");
+    }
+
+    // ------------------------------------------------------------------ TelefonStand
+
+    @Test
+    void telefonStand_filterEntferntNurDieDreiQuellen_nichtProfilFundeVomTypTelefon() {
+        Finding kontext = new Finding(TELEFON, "abc", 0, 3, 0.9, "telefon-kontext");
+        Finding durchwahl = new Finding(TELEFON, "abc", 4, 7, 0.85, "telefon-durchwahl");
+        Finding vorwahl = new Finding(TELEFON, "abc", 8, 11, 0.9, "telefon-landesvorwahl");
+        Finding profil = new Finding(TELEFON, "def", 12, 15, 0.8, "profil-praefix");
+        Finding ipv4 = new Finding(FindingType.IP, "jkl", 16, 19, 0.85, "ipv4");
+        List<Finding> alle = List.of(kontext, durchwahl, vorwahl, profil, ipv4);
+        assertEquals(List.of(profil, ipv4), TelefonStand.ohneTelefonFunde(alle));
+        assertEquals(List.of(profil, ipv4), TelefonStand.ohneTelefonFunde(text -> alle).apply("x"));
+        for (String quelle : TelefonStand.QUELLEN) {
+            assertTrue(TelefonStand.istTelefonFund(new Finding(TELEFON, "a", 0, 1, 0.9, quelle)), quelle);
+        }
+        assertEquals(3, TelefonStand.QUELLEN.size());
+        assertFalse(TelefonStand.istTelefonFund(profil));
+    }
+
+    @Test
+    void telefonStand_altMitProfil_legtDieProfilKandidatenInDieLueckenVonAlt() {
+        String text = "Mail t.krueger" + SynthetischeServer.AT + "kv-beispiel.example und ArvisPro";
+        List<Finding> alt = TelefonStand.altMitProfil(erkenner(PROFIL_A)).apply(text);
+        List<Finding> ohne = TextScannerStandTelefon.ALT.scan(text);
+        assertEquals(ohne.size() + 1, alt.size());
+        assertTrue(alt.containsAll(ohne));
+    }
+
+    // ------------------------------------------------------------------ Gegenproben
+
+    private static final String AT = SynthetischeServer.AT;
+
+    private static final List<String> PROBE = List.of(
+            "Mail a" + AT + "kv-beispiel.example und ArvisPro am Rechner", "Tel. unter hier ok",
+            "nichts Besonderes hier", "Pfad D:\\Apps\\ArvisPro\\logs\\x.log ok");
+
+    private static Function<String, List<Finding>> standard() {
+        return TextScanner.standard()::scan;
+    }
+
+    private static Messung probe(Function<String, List<Finding>> neu, Function<String, List<Finding>> kandidaten) {
+        return vergleiche("Probe", PROBE, standard(), neu, kandidaten);
+    }
+
+    /** Ein Fund dieses Features ueber das erste Vorkommen von {@code hier}. */
+    private static Function<String, List<Finding>> mitFundBeiHier(FindingType typ, String quelle) {
+        return text -> {
+            List<Finding> neu = new ArrayList<>(standard().apply(text));
+            int p = text.indexOf("hier");
+            if (p >= 0) {
+                neu.add(new Finding(typ, "hier", p, p + 4, 0.9, quelle));
+            }
+            return neu;
+        };
+    }
+
+    private static List<Finding> nurDerFundBeiHier(String text) {
+        int p = text.indexOf("hier");
+        return p < 0 ? List.of() : List.of(new Finding(TELEFON, "hier", p, p + 4, 0.9, "telefon-kontext"));
+    }
+
+    @Test
+    void gegenprobe_unveraenderterScanner_keinVerstossKeinZusatz() {
+        Messung m = probe(standard(), text -> List.of());
+        assertEquals(List.of(), m.verstoesse());
+        assertEquals(0, m.zusaetzlich());
+        assertEquals(0, m.entfallen());
+    }
+
+    @Test
+    void gegenprobe_fundDesFeaturesAusserhalbDesBestands_wirdGezaehlt() {
+        // Text 1 hat ein Kontextwort in der Zeile; Text 2 nicht (das ist ein eigener Verstoss, Regel 5)
+        Messung m = probe(mitFundBeiHier(TELEFON, "telefon-kontext"), TelefonDifferenzTest::nurDerFundBeiHier);
+        assertEquals(2, m.zusaetzlich(), "hier steht in zwei Texten");
+        assertEquals(List.of("Probe#1: TELEFON[11,15)telefon-kontext", "Probe#2: TELEFON[18,22)telefon-kontext"),
+                m.zusatzFunde());
+        assertEquals(1, m.verstoesse().size(), "genau der Fund ohne Kontextwort");
+        assertTrue(m.verstoesse().get(0).startsWith("Probe#2: weiterer Fund in einer Zeile ohne Kontextwort"));
+    }
+
+    @Test
+    void gegenprobe_fundMitLandesvorwahlInDerZeile_istOhneKontextwortErlaubt() {
+        String text = "Bitte unter " + "+" + "49 30 hier";
+        Finding f = new Finding(TELEFON, "hier", text.indexOf("hier"), text.length(), 0.9, "telefon-landesvorwahl");
+        assertTrue(zeileHatKontextOderLandesvorwahl(text, f));
+        assertTrue(zeileHatKontextOderLandesvorwahl("a\n" + "00" + "49 hier\nb", new Finding(TELEFON, "hier", 7, 11,
+                0.9, "telefon-landesvorwahl")));
+        assertFalse(zeileHatKontextOderLandesvorwahl("hier " + "+" + "49 30", new Finding(TELEFON, "hier", 0, 4,
+                0.9, "telefon-landesvorwahl")), "die Landesvorwahl steht erst hinter dem Fund");
+        assertTrue(zeileHatKontextOderLandesvorwahl("+" + "49 30", new Finding(TELEFON, "+" + "49", 0, 3,
+                0.9, "telefon-landesvorwahl")), "die Landesvorwahl beginnt am Fund");
+        assertFalse(zeileHatKontextOderLandesvorwahl("Bestellung hier",new Finding(TELEFON, "hier", 11, 15, 0.9,
+                "telefon-kontext")), "tel im Wortinneren ist kein Kontextwort");
+        assertFalse(zeileHatKontextOderLandesvorwahl("Tel. in Zeile eins\nhier", new Finding(TELEFON, "hier", 19, 23,
+                0.9, "telefon-kontext")), "das Kontextwort steht in der anderen Zeile");
+        assertTrue(zeileHatKontextOderLandesvorwahl("TELEFON: hier", new Finding(TELEFON, "hier", 9, 13, 0.9,
+                "telefon-kontext")), "Gross-/Kleinschreibung gleichgueltig");
+    }
+
+    @Test
+    void gegenprobe_pruefeSchlaegtAn_beiFalscherZahlInDenTabellen() {
+        Messung m = vergleiche("Probe", List.of(PROBE.get(1)), standard(),
+                mitFundBeiHier(TELEFON, "telefon-kontext"), TelefonDifferenzTest::nurDerFundBeiHier);
+        assertEquals(1, m.zusaetzlich());
+        assertEquals(List.of(), m.verstoesse());
+        pruefe(m, Map.of("Probe", 1), Map.of("Probe", 0));
+        assertThrows(AssertionError.class, () -> pruefe(m, Map.of("Probe", 0), null), "zusaetzlich");
+        assertThrows(AssertionError.class, () -> pruefe(m, Map.of("Probe", 2), null), "zusaetzlich zu hoch");
+        assertThrows(AssertionError.class, () -> pruefe(m, Map.of("Probe", 1), Map.of("Probe", 1)), "entfallen");
+        Messung mitVerstoss = probe(text -> List.of(), text -> List.of());
+        assertThrows(AssertionError.class, () -> pruefe(mitVerstoss, Map.of("Probe", 0), null), "Verstoss");
+    }
+
+    @Test
+    void gegenprobe_fundImBestand_wirdAlsVerstossGemeldet() {
+        Messung m = probe(text -> {
+            List<Finding> neu = new ArrayList<>(standard().apply(text));
+            List<Finding> alt = standard().apply(text);
+            if (!alt.isEmpty()) {
+                Finding a = alt.get(0);
+                neu.add(new Finding(TELEFON, text.substring(a.start(), a.start() + 2), a.start(), a.start() + 2, 0.9,
+                        "telefon-kontext"));
+            }
+            return neu;
+        }, text -> List.of());
+        assertTrue(m.verstoesse().stream().anyMatch(s -> s.contains("ueberlappt Fund von alt")), "Ueberlappung");
+    }
+
+    @Test
+    void gegenprobe_fehlenderOderVeraenderterFundVonAlt_wirdGemeldet() {
+        Messung fehlt = probe(text -> {
+            List<Finding> a = standard().apply(text);
+            return a.isEmpty() ? a : a.subList(1, a.size());
+        }, text -> List.of());
+        assertTrue(fehlt.verstoesse().stream().anyMatch(s -> s.contains("fehlt oder ist veraendert")));
+        Messung typ = probe(text -> {
+            List<Finding> neu = new ArrayList<>();
+            for (Finding f : standard().apply(text)) {
+                neu.add(new Finding(new FindingType("ANDERS"), f.originalValue(), f.start(), f.end(),
+                        f.confidence(), f.source()));
+            }
+            return neu;
+        }, text -> List.of());
+        assertFalse(typ.verstoesse().isEmpty());
+    }
+
+    @Test
+    void gegenprobe_weitererFundOhneQuelleDesFeatures_oderMitFalschemTyp_oderZusammengelegt_wirdGemeldet() {
+        Messung quelle = probe(mitFundBeiHier(TELEFON, "profil-wort"), TelefonDifferenzTest::nurDerFundBeiHier);
+        assertTrue(quelle.verstoesse().stream().anyMatch(s -> s.contains("ohne Quelle dieses Features")), "Quelle");
+        Messung typ = probe(mitFundBeiHier(FindingType.IP, "telefon-kontext"), text -> List.of());
+        assertTrue(typ.verstoesse().stream().anyMatch(s -> s.contains("Typ passt nicht zur Quelle")), "Typ");
+        Messung merged = probe(mitFundBeiHier(TELEFON, Finding.SOURCE_MERGED),
+                TelefonDifferenzTest::nurDerFundBeiHier);
+        assertTrue(merged.verstoesse().stream().anyMatch(s -> s.contains("zusammengelegter Fund")), "zusammengelegt");
+    }
+
+    @Test
+    void gegenprobe_abdeckungOhneKandidat_wirdGemeldet() {
+        Messung m = probe(mitFundBeiHier(TELEFON, "telefon-kontext"), text -> List.of());
+        assertTrue(m.verstoesse().stream().anyMatch(s -> s.contains("Abdeckung")), "Abdeckung");
+    }
+
+    @Test
+    void gegenprobe_kandidatOhneFund_wirdAlsAbdeckungsverstossGemeldet() {
+        Messung m = probe(standard(), TelefonDifferenzTest::nurDerFundBeiHier);
+        assertTrue(m.verstoesse().stream().anyMatch(s -> s.contains("Abdeckung")), "Schutz geht zurueck");
+    }
+
+    private static final String PROFIL_TEXT = "Dienst ArvisPro.kvbsp.local ok";
+
+    private static Finding programm(int von, int bis) {
+        return new Finding(new FindingType("PROGRAMM"), PROFIL_TEXT.substring(von, bis), von, bis, 0.95,
+                "profil-wort");
+    }
+
+    private static Finding telefon(int von, int bis) {
+        return new Finding(TELEFON, PROFIL_TEXT.substring(von, bis), von, bis, 0.9, "telefon-kontext");
+    }
+
+    private static Messung profilProbe(List<Finding> alt, List<Finding> neu, List<Finding> kandidaten) {
+        return vergleiche("Profilprobe", List.of("Tel. " + PROFIL_TEXT), text -> versetze(alt),
+                text -> versetze(neu), text -> versetze(kandidaten));
+    }
+
+    /** Verschiebt die Funde um fuenf Stellen (das Kontextwort {@code Tel. } steht vor {@link #PROFIL_TEXT}). */
+    private static List<Finding> versetze(List<Finding> funde) {
+        List<Finding> liste = new ArrayList<>();
+        for (Finding f : funde) {
+            liste.add(new Finding(f.type(), f.originalValue(), f.start() + 5, f.end() + 5, f.confidence(),
+                    f.source()));
+        }
+        return liste;
+    }
+
+    @Test
+    void gegenprobe_profilFundGanzImFundDesFeatures_entfaelltUndWirdGezaehlt() {
+        Finding t = telefon(7, 27);
+        Messung m = profilProbe(List.of(programm(7, 15)), List.of(t), List.of(t));
+        assertEquals(List.of(), m.verstoesse());
+        assertEquals(1, m.zusaetzlich());
+        assertEquals(1, m.entfallen());
+        assertEquals(0, m.teilstuecke());
+        assertEquals(List.of("Profilprobe#0: PROGRAMM[12,20)profil-wort"), m.entfalleneFunde());
+    }
+
+    @Test
+    void gegenprobe_profilFundTeilweiseUeberlappt_bleibtAlsTeilstueckUndWirdGemeldet() {
+        Finding t = telefon(12, 27);
+        Messung m = profilProbe(List.of(programm(7, 15)), List.of(programm(7, 12), t), List.of(t));
+        assertEquals(List.of(), m.verstoesse());
+        assertEquals(1, m.zusaetzlich());
+        assertEquals(0, m.entfallen());
+        assertEquals(1, m.teilstuecke());
+        assertEquals(List.of("Profilprobe#0: Teilstueck PROGRAMM[12,17)profil-wort"), m.entfalleneFunde());
+    }
+
+    @Test
+    void gegenprobe_profilFundFehltOhneUeberlappungMitFundDesFeatures_wirdGemeldet() {
+        Finding t = telefon(16, 27);
+        Messung m = profilProbe(List.of(programm(7, 15)), List.of(t), List.of(t));
+        assertTrue(m.verstoesse().stream().anyMatch(s -> s.contains("fehlt oder ist veraendert")), "Profil-Fund");
+        assertEquals(0, m.entfallen());
+    }
+
+    @Test
+    void gegenprobe_profilTeilstueckAusserhalbDesErsetztenFunds_wirdGemeldet() {
+        Finding t = telefon(12, 27);
+        Messung m = profilProbe(List.of(programm(7, 15)), List.of(programm(7, 12), programm(0, 5), t), List.of(t));
+        assertTrue(m.verstoesse().stream().anyMatch(s -> s.contains("ohne Quelle dieses Features")), "Teilstueck");
+    }
+
+    @Test
+    void gegenprobe_meldungenNennenKeinenTextOderWert() {
+        Messung m = probe(text -> List.of(), text -> List.of());
+        assertFalse(m.verstoesse().isEmpty());
+        for (String s : m.verstoesse()) {
+            assertFalse(s.contains("kv-beispiel") || s.contains("ArvisPro") || s.contains("Besonderes"),
+                    "Inhalt in der Meldung");
+        }
+        assertFalse(m.kurz().contains("ArvisPro"));
+    }
+}

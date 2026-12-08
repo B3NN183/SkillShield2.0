@@ -745,3 +745,32 @@ eingeschränkt, wie AK-36.4 es verlangt.
    `HauptprobeIT` und `StatuszeileBreiteTest` bei 125/150 % nach T-5. Ohne Bildschirm decken `BedienungTest`
    (Scan-Fundliste, Handarbeit, zweites Vorkommen) und `StatuszeileBreiteTest` bei 100 % dieselben Aussagen ab.
 7. Keine neue Bibliothek, kein Build-Plugin, kein Netzwerkzugriff – keine Freigabe dafür nötig.
+
+## Nachtrag zu T-1 (09.12.2026, Hauptsitzung)
+
+1. **Verlauf.** Zwei Engineer-Durchläufe. Durchlauf 1: reviewer FAIL (Schlupfloch im Wächter für `+`-Nummern
+   mit Ziffernbeginn 123; doppelte Methode `altMitBegriffen`), security PASS (niedrig). Durchlauf 2: reviewer
+   PASS, security PASS (zwei Hinweise niedrig bleiben: Verstoß-Beispiele der Selbsttests unter echten
+   Ortsvorwahlen, öffentliche Beispiel-IBAN). qa PASS: Kern-Build 7313 Tests, 0 Fehler, 0 übersprungen.
+   Nur `skillshield-core` gebaut.
+2. **Beispielnummern Österreich und Schweiz.** Abweichend von der Anforderung haben die Testwerte eine
+   Teilnehmernummer mit führender 0 (nach bestem Wissen nicht vergeben, offline nicht prüfbar). Alle
+   späteren Tasks nehmen die Konstanten aus `SynthetischeTelefon`, nicht die Werte der Anforderung.
+3. **V-4 (Entscheidung).** Hinter `BSNR/LANR/IK/KVNR <Wert> Tel. <Nummer>` deckt ein bestehender KV-Fund
+   (Konfidenz 0,4, Quelle `*-laenge-abweichend` bzw. `kvnr-form-abweichend`) die Nummer ganz ab. AK-18
+   Satz 2 („zusätzlich genau ein TELEFON-Fund“) ist für diese Fälle nicht erreichbar. Es gilt Satz 3: Der
+   KV-Fund bleibt, der TELEFON-Fund entfällt, die Stelle ist geschützt. Bestand geht vor.
+4. **V-6 (Entscheidung).** Bei einem Windows-Pfad mit Leerzeichen endet der Pfad-Fund am ersten Leerzeichen.
+   Steht dahinter der Rest einer `+49`-Nummer, darf daraus nach der Lückenregel ein TELEFON-Restfund
+   entstehen. Das schützt eher mehr und ändert keinen Bestandsfund. G-5 gilt für diesen Fall nicht; die
+   Grenze wird in T-5 in den Dokumenten so beschrieben.
+5. **V-9 (Entscheidung).** Der Satz mit `Durchwahl 4711` im Profil-Negativkorpus wird künftig zu Recht als
+   TELEFON gefunden. Die Profil-Prüfungen zählen dort weiter nur Profil-Funde; wo sie alle Funde zählen,
+   wird über `TelefonStand.ohneTelefonFunde` gefiltert. Der Korpus selbst bleibt unverändert.
+6. **Stichwortliste (Entscheidung, G-17).** `Fax-Nr.` und `Mobil-Nr.` (auch `Faxnummer`, `Mobilnummer`,
+   `Handynummer`, `Telefonnummer`, soweit nicht schon enthalten) kommen in die geschlossene Liste der
+   Kontextwörter. Korpora in T-2 und Erkenner in T-4 berücksichtigen das.
+7. **Server-Generatoren im Differenztest.** Bis T-4 mit 20 000 Texten je Generator; der vollständige Lauf
+   mit 100 000 ist Pflichtteil des Gesamtnachweises in T-5.
+8. **Vorschlag des reviewers für T-3.** Im Differenztest Regel 5 zählt `+49`/`0049` nur an oder vor dem
+   Fundbeginn (umgesetzt in Durchlauf 2).
