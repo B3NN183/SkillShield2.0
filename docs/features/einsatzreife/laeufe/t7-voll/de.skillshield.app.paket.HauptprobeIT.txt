@@ -1,0 +1,19 @@
+-------------------------------------------------------------------------------
+Test set: de.skillshield.app.paket.HauptprobeIT
+-------------------------------------------------------------------------------
+Tests run: 7, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 22.65 s <<< FAILURE! -- in de.skillshield.app.paket.HauptprobeIT
+de.skillshield.app.paket.HauptprobeIT.nachAllenSzenarien_keinKlartextAusserhalb_nurDieTresordateiNeu_paketUndEchterBereichUnveraendert -- Time elapsed: 0.038 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: hauptweg: Dateien im Wegwerf-Heim ==> expected: <[AppData/Local/SkillShield/skillshield-tresor.bin]> but was: <[AppData/Local/AMD/DX9Cache/67382eb3ff3e2271.efa8c110a8d54f2.d1b2dbce.2e8b3bbc.0.parc, AppData/Local/AMD/DX9Cache/7e25ca581b6a69eb.efa8c110a8d54f2.d1b2dbce.2e8b3bbc.0.parc, AppData/Local/SkillShield/skillshield-tresor.bin]>
+	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+	at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+	at org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:197)
+	at org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:182)
+	at org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:1156)
+	at de.skillshield.app.paket.HauptprobeIT.pruefeUmgebung(HauptprobeIT.java:332)
+	at de.skillshield.app.paket.HauptprobeIT.nachAllenSzenarien_keinKlartextAusserhalb_nurDieTresordateiNeu_paketUndEchterBereichUnveraendert(HauptprobeIT.java:266)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+

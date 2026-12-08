@@ -1,0 +1,14 @@
+  <testcase name="starteInstalliertDenZentralenFehlerHandlerAuchOhneBildschirm" classname="de.skillshield.app.SkillShieldAppTest" time="0.0">
+    <skipped type="org.opentest4j.TestAbortedException"><![CDATA[org.opentest4j.TestAbortedException: Assumption failed: nur ohne Bildschirm
+  <testcase name="starteOhneBildschirmLiefertCode2UndGenauDenFestenText" classname="de.skillshield.app.SkillShieldAppTest" time="0.0">
+    <skipped type="org.opentest4j.TestAbortedException"><![CDATA[org.opentest4j.TestAbortedException: Assumption failed: nur ohne Bildschirm
+  <testcase name="auslieferungsordnerEnthaeltKeineTresordateiUndKeineZwischendatei" classname="de.skillshield.app.StartbareJarIT" time="0.004">
+    <failure message="expected: &lt;[]&gt; but was: &lt;[D:\SkillShield2.0\skillshield-app\target\hauptprobe\ersatz\heim\AppData\Local\SkillShield\skillshield-tresor.bin, D:\SkillShield2.0\skillshield-app\target\hauptprobe\hauptweg\heim\AppData\Local\SkillShield\skillshield-tresor.bin, D:\SkillShiel
+  <testcase name="datentraegerVoll_nurMitAttrappe_nichtGeprueft" classname="de.skillshield.app.paket.ErsatzpruefungenIT" time="0.0">
+    <skipped message="nicht geprueft (AK-37): volles Ziel nur mit Administratorrechten; Fehlerweg nur mit Attrappe"/>
+  <testcase name="symbolischeLinks_weistNurAus_obSieAnlegbarSind" classname="de.skillshield.app.paket.ErsatzpruefungenIT" time="0.0">
+    <skipped type="org.opentest4j.TestAbortedException"><![CDATA[org.opentest4j.TestAbortedException: Assumption failed: nicht geprueft (AK-38): Links nicht anlegbar, 10 Tests in skillshield-io
+  <testcase name="zwischenablageGesperrt_nichtGeprueft" classname="de.skillshield.app.paket.FehlerfaelleIT" time="0.0">
+    <skipped message="nicht geprueft (AK-32 j): gesperrte Zwischenablage nicht aus Java herstellbar; Logik mit Attrappe"/>
+  <testcase name="nachAllenSzenarien_keinKlartextAusserhalb_nurDieTresordateiNeu_paketUndEchterBereichUnveraendert" classname="de.skillshield.app.paket.HauptprobeIT" time="0.038">
+    <failure message="hauptweg: Dateien im Wegwerf-Heim ==&gt; expected: &lt;[AppData/Local/SkillShield/skillshield-tresor.bin]&gt; but was: &lt;[AppData/Local/AMD/DX9Cache/67382eb3ff3e2271.efa8c110a8d54f2.d1b2dbce.2e8b3bbc.0.parc, AppData/Local/AMD/DX9Cache/7e25ca581b6a69eb.efa8c110a8d54f2.d1b2dbce

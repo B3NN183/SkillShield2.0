@@ -1,0 +1,11 @@
+ok heim
+ok geladen
+ok prozess 10156
+ok launcher-java
+ok fenster-titel
+ok tresor-nicht-lesbar
+ok ohne-tresor-fortgefahren
+ok tresordatei-unveraendert
+ok scan-ohne-tresor
+ok beenden-angefordert
+ok ende

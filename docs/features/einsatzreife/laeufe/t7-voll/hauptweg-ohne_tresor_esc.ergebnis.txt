@@ -1,0 +1,11 @@
+ok heim
+ok geladen
+ok prozess 14884
+ok launcher-java
+ok fenster-titel
+ok entsperren-dialog
+ok ohne-tresor-gewaehlt
+ok scan-meldung-ohne-begriffe
+ok tresordatei-unveraendert
+ok beenden-angefordert
+ok ende

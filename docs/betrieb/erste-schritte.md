@@ -1,0 +1,87 @@
+# Erste Schritte mit SkillShield
+
+SkillShield ersetzt vertrauliche Angaben in einem Text durch Platzhalter, bevor Sie ihn an eine KI (künstliche Intelligenz) geben. Die Antwort übersetzt es zurück. Das Programm arbeitet ohne Netz. Alle Beispiele sind erfunden.
+
+## Voraussetzungen
+
+- Windows. Linux wird nicht unterstützt.
+- Java 21 oder neuer. Die JRE (die Laufzeit ohne Entwicklerwerkzeuge) genügt. Installieren Sie sie mit: `winget install EclipseAdoptium.Temurin.21.JRE`
+- Ein Bildschirm. Eine Netzverbindung brauchen Sie nicht.
+- Der Programmordner liegt auf Ihrem Rechner, nicht in einem synchronisierten Ordner und möglichst nicht auf einer Netzfreigabe.
+- Das Programm schreibt nur eine Datei: den Tresor in `%LOCALAPPDATA%\SkillShield`. Beim Speichern liegt kurz eine Zwischendatei im selben Ordner.
+
+## Start
+
+Doppelklicken Sie `SkillShield.cmd`. Die schwarze Eingabeaufforderung schließt sich sofort wieder. Dann öffnet sich das Fenster „SkillShield“. Fehlt Java 21, erklärt ein Textfenster, wie Sie es installieren. Zeigt Windows eine Sicherheitswarnung, fragen Sie Ihren Ansprechpartner.
+
+## Tresor beim Start
+
+Beim Start fragt ein Fenster nach dem Tresor. Der Tresor merkt sich Ihre eigenen Begriffe, zum Beispiel Programmnamen. Ihre Texte speichert er nie.
+
+- „Tresor einrichten“: Sie wählen ein Passwort mit mindestens 12 Zeichen. Bei jedem Start geben Sie es ein.
+- „Ohne Tresor fortfahren“ (oder Esc): Das Programm läuft ohne eigene Begriffe und schreibt nichts.
+
+Vergessen Sie das Passwort, sind die gemerkten Begriffe verloren. Es gibt keine Wiederherstellung. Der Tresor sperrt sich nicht von selbst.
+
+## Die fünf Schritte
+
+Das Programm ersetzt zum Beispiel E-Mail-Adressen, IP-Adressen (Nummern von Rechnern im Netz), Servernamen, Pfade, Webadressen und Passwörter mit Stichwort davor.
+
+1. Text einfügen: Fügen Sie den Text mit Strg+V in das große Feld ein.
+2. Scannen: Wählen Sie „Scannen“ (Strg+Enter).
+3. Funde prüfen: Ein angewählter Fund wird ersetzt. Fehlt eine Stelle, markieren Sie sie und wählen „Markierung als Fund hinzufügen“ (Strg+M).
+4. Für KI kopieren: Lesen Sie zuerst den Text für die KI und gehen Sie die Prüfliste durch. Dann wählen Sie „Für KI kopieren“.
+5. Antwort zurückübersetzen: Fügen Sie die Antwort der KI unten ein und wählen Sie „Zurückübersetzen“. Das klappt nur zum zuletzt kopierten Text.
+
+Beispiel: `Server 192.0.2.58 antwortet nicht.` → `Server [[IP_1]] antwortet nicht.`
+
+Beim Beenden leert das Programm die Zwischenablage. Danach ist die Zuordnung der Platzhalter weg.
+
+## Was das Programm nicht für Sie erledigt
+
+Das Programm erkennt nicht alles. Diese Dinge bleiben stehen, wenn Sie sie nicht von Hand markieren:
+
+1. **Namen von Personen** (Melder, Bearbeiter, Ansprechpartner).
+   Beispiel: `Der Nutzer meldet: Anna Beispielfrau hat sich ausgesperrt.` → `Der Nutzer meldet: Anna Beispielfrau hat sich ausgesperrt.`
+2. **Telefon-, Fax- und Mobilnummern.**
+   Beispiel: `Bitte um Rückruf unter 23125 123.` → `Bitte um Rückruf unter 23125 123.`
+3. **Postanschriften, Geburtsdaten, Arzt-, Patienten- und Praxisnamen, ICD-10-Codes (Diagnoseschlüssel).**
+   Beispiel: `Berta Muster, Beispielstraße 5, geboren am 14.03.1958, Diagnose J45.0.` → `Berta Muster, Beispielstraße 5, geboren am 14.03.1958, Diagnose J45.0.`
+4. **Passwörter ohne Stichwort davor**, solche nur aus Buchstaben oder nur aus Ziffern, und das Oracle-Passwort bei `sqlplus` mit drei oder mehr Optionen oder in einer ganz in Anführungszeichen gesetzten Angabe.
+   Beispiel: `Anmeldung mit svc_x und Kaffeetasse47!` → `Anmeldung mit svc_x und Kaffeetasse47!`
+   Beispiel: `sqlplus -S -L -M scott/Kaffeetasse47@dbx:1521/ABRX` → `sqlplus -S -L -M scott/Kaffeetasse47@dbx:1521/ABRX`
+5. **Derselbe Wert an einer zweiten Stelle** ohne Stichwort. Von Hand markiert wird dagegen jedes Vorkommen.
+   Beispiel: `Passwort: Kaffeetasse47! Später wieder Kaffeetasse47! eingegeben.` → `Passwort: [[PASSWORT_1]] Später wieder Kaffeetasse47! eingegeben.`
+6. **Konten, Rollen, Gruppen, Datenbankobjekte und Servernamen** ohne internes Suffix: nur mit Profil oder gemerkten Begriffen. Ein Profil ist eine Textdatei Ihres Administrators. Benutzerkennungen in Verbindungen (`User Id=`) werden ohne Profil nie ersetzt.
+   Beispiel: `Verbindung: Server=db01.kvbsp.local;Database=Demo;User Id=svc_demo` → `Verbindung: Server=[[HOST_1]];Database=[[DBDIENST_2]];User Id=svc_demo`
+7. **Dateien (Word, Excel, PDF) und Screenshots:** Nur Text, den Sie einfügen, wird bearbeitet.
+8. **Der Zwischenablageverlauf von Windows (Win+V)** wird nicht geleert. Der Tresor sperrt nicht von selbst.
+9. **Nur Windows.**
+
+## Prüfliste vor dem Weitergeben
+
+Beantworten Sie diese Fragen, bevor Sie „Für KI kopieren“ wählen:
+
+1. Habe ich den ganzen Text für die KI gelesen?
+2. Stehen noch Namen von Personen darin?
+3. Stehen noch Telefonnummern darin?
+4. Stehen Passwörter, Zugangsdaten oder Schlüssel darin, auch ohne Stichwort davor?
+5. Kommt ein ersetzter Wert an anderer Stelle noch einmal im Klartext vor?
+6. Ist eine Rufnummer, Anschrift oder Kennung dabei, die nur ich kenne?
+7. Darf dieser Text überhaupt an die KI gegeben werden?
+
+## Häufige Meldungen
+
+- „Passwort falsch oder Tresordatei verändert.“ Das Passwort stimmt nicht, oder die Datei wurde verändert. Tippen Sie das Passwort neu.
+- „Tresordatei nicht lesbar.“ Die Datei ist beschädigt. Das Programm läuft ohne Tresor weiter. Fragen Sie Ihren Ansprechpartner.
+- „Profil fehlerhaft, Scan gesperrt“: Die Profildatei hat einen Fehler. Wählen Sie „Profilfehler …“ und geben Sie die Meldung weiter. Mit „Ohne Profil fortfahren“ scannen Sie trotzdem.
+- „Scan ohne eigene Begriffe.“ Der Tresor ist nicht entsperrt. Entsperren Sie ihn und scannen Sie neu.
+- „Nichts gemerkt.“ Der Begriff wurde nicht im Tresor gespeichert. Der Grund steht davor in der Meldung.
+- „Nicht zurückübersetzt“: Die Antwort der KI enthält Platzhalter, die das Programm nicht kennt. Prüfen Sie den Text selbst.
+- „Der Text ist zu lang (höchstens 1.000.000 Zeichen). Es wurde nicht gescannt.“ Der Text hat zu viele Zeichen. Teilen Sie ihn in kleinere Stücke.
+
+## Fragen
+
+Bei Fragen oder wenn etwas nicht erkannt wurde, wenden Sie sich an: [Name oder Postfach des Ansprechpartners hier eintragen]. Schicken Sie nie den Originaltext mit.
+
+Weitere Anleitungen zum Nachschlagen liegen im Ordner: `Anleitung-Tresor.txt`, `Anleitung-Eigene-Begriffe.txt` und `Anleitung-Profil-fuer-Administratoren.txt` (für Administratoren).

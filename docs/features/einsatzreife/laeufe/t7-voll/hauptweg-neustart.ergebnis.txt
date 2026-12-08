@@ -1,0 +1,16 @@
+ok heim
+ok geladen
+ok prozess 32132
+ok launcher-java
+ok fenster-titel
+ok tresordatei-ohne-klartext
+ok entsperren-dialog
+ok falsches-passwort
+ok richtiges-passwort
+ok scan-mit-programm
+ok begriffe-dialog
+ok entfernen-vorgabe-abbrechen
+ok entfernen
+ok scan-ohne-programm
+ok beenden-angefordert
+ok ende

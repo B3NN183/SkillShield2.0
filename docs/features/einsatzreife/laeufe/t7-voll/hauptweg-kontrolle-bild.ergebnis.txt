@@ -1,0 +1,5 @@
+ok heim
+ok geladen
+ok prozess 21144
+ok launcher-java
+ok bild

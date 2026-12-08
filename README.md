@@ -8,10 +8,22 @@ Agentensteuerung: [CLAUDE.md](CLAUDE.md)). Diese Datei beschreibt, was zum Bauen
 - **Einsatzzweck:** Der Schwerpunkt liegt auf internen IT-Tickets und Betriebsdokumentation. Sie werden
   pseudonymisiert, damit eine KI an Beispielen lernt, wie Tickets und Dokumentation geschrieben werden.
   Abrechnungsfälle sind vorerst nachrangig.
-- **Was heute erkannt wird:** Pfade, Webadressen, E-Mail-Adressen, IPv4-Adressen sowie die KV-Nummern
-  LANR, IK, KVNR und BSNR. Alles andere markiert der Anwender von Hand.
-- **Was noch nicht erkannt wird:** Passwörter und Tokens, Servernamen ohne Pfad, Datenbank-Verbindungen,
-  IPv6, Konten, Rollen und Gruppen, Datenbankobjekte, Telefonnummern, Personennamen, Programmnamen.
+- **Was heute erkannt wird (Stand 07.12.2026):** Pfade, Webadressen, E-Mail-Adressen, IPv4- und IPv6-Adressen,
+  Passwörter, Tokens und Schlüssel mit Kontextwort davor (und wenige eindeutige Formen ohne Kontext), Servernamen
+  mit internem Suffix (`.local`, `.intern`, `.lan`, `.corp`, `.internal`), Host und Dienstname in Datenbank-
+  Verbindungen (Oracle, ODBC) sowie die KV-Nummern LANR, IK, KVNR und BSNR. Mit einer **Profildatei** dazu Programme,
+  Konten, Rollen, Gruppen, kurze Servernamen, Schemas und Tabellen nach der Namenskonvention der Einrichtung; mit
+  **eigenen Begriffen** (im Tresor gemerkt) einzelne Wörter, die der Anwender selbst bestimmt. Alles andere markiert
+  der Anwender von Hand.
+- **Was noch nicht erkannt wird:** Personennamen, Telefon-, Fax- und Mobilnummern, Postanschriften,
+  Geburtsdaten, Arzt-, Patienten- und Praxisnamen, ICD-10-Codes, Passwörter ohne Kontextwort, derselbe erkannte Wert
+  an einer zweiten Stelle ohne Kontext, das Oracle-Passwort bei `sqlplus` mit drei oder mehr Optionen (es bleibt
+  stehen), Benutzerkennungen in Verbindungen, Konten, Rollen, Gruppen und
+  Datenbankobjekte ohne Profil, Dateien und Screenshots (nur eingefügter Text). Die vollständige Liste für Anwender
+  steht in `docs/betrieb/erste-schritte.md` (Abschnitt „Was das Programm nicht für Sie erledigt“), die für
+  Administratoren in `docs/betrieb/profil-anleitung.md`.
+- **Prüfbericht:** Was am ausgelieferten Paket geprüft ist und was nicht, steht in
+  [docs/features/einsatzreife/pruefbericht.md](docs/features/einsatzreife/pruefbericht.md).
 - **Geplante Reihenfolge und Zielbild:** siehe
   [docs/features/uebersicht-it-infrastruktur.md](docs/features/uebersicht-it-infrastruktur.md).
   Die KV-Erkenner bleiben bestehen und werden vorerst nicht weiterentwickelt.
@@ -72,7 +84,7 @@ Der Ordner zum Weitergeben entsteht mit **einem** Befehl im Wurzelverzeichnis de
 mvn clean verify
 ```
 
-Danach liegt der fertige Ordner unter `skillshield-app\target\SkillShield\`. Er enthält genau diese acht Dateien und
+Danach liegt der fertige Ordner unter `skillshield-app\target\SkillShield\`. Er enthält genau diese neun Dateien und
 nichts anderes:
 
 | Datei | Inhalt |
@@ -80,11 +92,10 @@ nichts anderes:
 | `skillshield.jar` | das Programm (byte-gleich zu `skillshield-app\target\skillshield.jar`) |
 | `SkillShield.cmd` | Startdatei, Doppelklick (unverändert aus `skillshield-app\src\main\start`) |
 | `Beispiel-Profil.txt` | Vorlage für ein Profil (alle Namen erfunden); wirkt erst nach Kopieren und Umbenennen in `skillshield-profil.txt` neben `skillshield.jar` |
-| `Anleitung-Tresor.txt`, `Anleitung-Eigene-Begriffe.txt`, `Anleitung-Profil-fuer-Administratoren.txt` | die Anleitungen, byte-gleich zu `docs\betrieb\tresor-anleitung.md`, `eigene-begriffe-anleitung.md` und `profil-anleitung.md` (die Endung `.txt` öffnet überall den Editor) |
+| `Erste-Schritte.txt` | die kurze Anleitung für Anwender (Einstieg, Einsatzgrenzen, Prüfliste), byte-gleich zu `docs\betrieb\erste-schritte.md` |
+| `Anleitung-Tresor.txt`, `Anleitung-Eigene-Begriffe.txt`, `Anleitung-Profil-fuer-Administratoren.txt` | die langen Anleitungen zum Nachschlagen, byte-gleich zu `docs\betrieb\tresor-anleitung.md`, `eigene-begriffe-anleitung.md` und `profil-anleitung.md` (die Endung `.txt` öffnet überall den Editor) |
 | `Lizenz-FlatLaf.txt` | Lizenz von FlatLaf, byte-gleich aus `META-INF/LICENSE` der JAR |
 | `Stand.txt` | Version, Datum des Baus und die SHA-256-Prüfsumme der `skillshield.jar` (Kleinbuchstaben) |
-
-(Die kurze Anleitung „Erste Schritte“ kommt als neunte Datei hinzu, sobald sie geschrieben ist.)
 
 Gebaut wird der Ordner von dem Test `PaketBauSchritt`, der in einer eigenen Ausführung des vorhandenen
 Surefire-Plugins (`paket-bauen`, nach dem Packen) läuft; es gibt dafür kein zusätzliches Plugin. Der Schritt löscht und
@@ -128,9 +139,12 @@ Ist Java älter als 21, meldet die JVM selbst einen Fehler (englisch, vor dem St
 SkillShield nicht abfangen). Ohne Bildschirm (z. B. auf einem Server oder in einem Prüfprozess) beendet sich das
 Programm mit Exit-Code 2 und der einzigen Zeile „SkillShield benötigt eine grafische Oberfläche.“.
 
-Das Programm selbst legt keine Dateien an und speichert keine Einstellungen (auch nicht die Fenstergröße), führt kein
-Protokoll und entpackt keine Bibliotheken; auf die Konsole schreibt es nichts. Alles, was es sich merkt, liegt im
-Arbeitsspeicher. Unabhängig davon können Java und Windows Spuren hinterlassen: Die JVM legt beim Start sonst einen
+Das Programm hat **genau eine Schreibstelle**: die Tresordatei `skillshield-tresor.bin` im Ordner
+`%LOCALAPPDATA%\SkillShield` (Windows), und es schreibt sie nur nach einer ausdrücklichen Handlung (Tresor einrichten,
+Begriff merken oder entfernen, Passwort ändern, Tresor zurücksetzen); beim Speichern liegt kurz eine Zwischendatei im
+selben Ordner. Ohne Tresor schreibt es nichts. Es speichert keine Einstellungen (auch nicht die Fenstergröße), führt kein
+Protokoll und entpackt keine Bibliotheken; auf die Konsole schreibt es nichts. Der Text, die Funde und die Zuordnung
+liegen nur im Arbeitsspeicher (Näheres zum Tresor: `docs\betrieb\tresor-anleitung.md`). Unabhängig davon können Java und Windows Spuren hinterlassen: Die JVM legt beim Start sonst einen
 Ordner `hsperfdata_<Benutzer>` im Temp-Ordner an (die Option `-XX:-UsePerfData` verhindert das), und Windows kann
 Teile des Arbeitsspeichers in Auslagerungs- und Ruhezustandsdatei schreiben (siehe Grenzen).
 Plattform ist Windows. Unter Linux/X11 schreibt Swing jede Markierung eines Textfeldes in die Systemauswahl (PRIMARY);
@@ -172,9 +186,9 @@ Gesperrte Schaltflächen nennen den Grund als Hinweis, wenn Sie mit der Maus dar
 
 **Was geschützt wird und was nicht**
 
-- Das Programm erkennt, was seine Regeln kennen: E-Mail-Adressen, IP-Adressen, Pfade, Versicherten-, Betriebsstätten-
-  und Arztnummern und Ähnliches. **Es erkennt nicht alles.** Namen, Adressen, Geburtsdaten und ICD-10-Codes werden noch
-  nicht erkannt. Nummern mit ungewöhnlichen Trennzeichen oder Zeilenumbrüchen mittendrin und Nummern ohne passendes
+- Das Programm erkennt, was seine Regeln kennen: E-Mail-Adressen, IP-Adressen, Pfade, Servernamen, Passwörter mit
+  Stichwort, Versicherten-, Betriebsstätten- und Arztnummern und Ähnliches. **Es erkennt nicht alles.** Namen,
+  Telefonnummern, Postanschriften, Geburtsdaten und ICD-10-Codes werden nicht erkannt. Nummern mit ungewöhnlichen Trennzeichen oder Zeilenumbrüchen mittendrin und Nummern ohne passendes
   Kontextwort können unerkannt bleiben. Ein Wert, der an einer nicht erkannten Stelle steht, bleibt im Klartext, auch wenn
   derselbe Wert an anderer Stelle ersetzt wird. **Lesen Sie deshalb vor dem Kopieren immer den Text für die KI (Bereich 3)
   und markieren Sie fehlende Stellen von Hand.**

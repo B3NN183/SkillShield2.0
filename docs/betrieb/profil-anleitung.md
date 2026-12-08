@@ -414,6 +414,11 @@ Die Mittel lassen sich kombinieren. Je enger das Muster, desto weniger Fehlalarm
 - Kein Nachladen: Änderungen wirken erst nach einem Neustart.
 - Jeder Fehler sperrt den Scan.
 - Das Profil wirkt nur auf Text, nicht auf Dateien oder Bilder.
+- Kurze IPv6-Formen sind kein Fund: `::1`, `::`, `1::`, `a::b` und `dead::beef` bleiben stehen (Näheres zu IPv6 in
+  Abschnitt 13, Grenze G-8).
+- Benutzerkennungen in Verbindungen bleiben stehen: In `Server=…;User Id=svc_demo` (und mit `Uid=`) wird nur der Host
+  ersetzt, nie die Kennung hinter `User Id=` oder `Uid=`. Ein Profil kann sie schützen, wenn sie dort als Konto
+  eingetragen ist (zum Beispiel mit `praefix = svc_` im Abschnitt `[KONTO]`).
 - Eine absichtlich bösartig gebaute Profildatei kann einen Scan stark verlangsamen; wer die Datei schreiben kann, kann
   auch zusätzliche Funde erzeugen. Schützen Sie den Anwendungsordner vor Schreibzugriff.
 - Die Prüfsumme belegt die Version der Datei, nicht ihre Herkunft; es gibt keine Signatur.

@@ -98,6 +98,23 @@ Administratoren ist `docs/betrieb/tresor-anleitung.md`.
   Feature `eigene-begriffe`. Die Zuordnungstabellen der Pseudonymisierungen (Kap. 7 und 11) werden nicht im Tresor
   gespeichert.
 
+## Nachtrag vom 07.12.2026: Stand der Umsetzung (Feature `einsatzreife`)
+
+Dieser Abschnitt geht dem Text darüber vor, wo beide sich widersprechen (insbesondere die Zeilen „Stand der
+Umsetzung“ der Nachträge vom 24.11.2026 und 04.12.2026). Grundlage sind `docs/features/einsatzreife/anforderung.md`,
+`architektur.md` und der Prüfbericht `docs/features/einsatzreife/pruefbericht.md`.
+
+- **Umgesetzt (zu Kap. 14):** Tresor (Feature `tresor-grundlage`), Profile als Textdatei `skillshield-profil.txt`
+  (Feature `profil-grundlage` und Folgefeatures) und eigene Begriffe, die im Tresor gespeichert werden (Feature
+  `eigene-begriffe`). Dazu wie bisher: Erkennungskern, Pseudonymisierung und Rückübersetzung, Oberfläche, startbare
+  JAR mit Startskript.
+- **Auslieferung:** Der Build erzeugt den Auslieferungsordner `skillshield-app/target/SkillShield` aus dem geprüften
+  Stand. Java 21 wird auf dem Zielrechner vorausgesetzt; ein Installationspaket gibt es nicht.
+- **Weiterhin nicht umgesetzt:** Leak-Check, Datei-Import und -Export, Screenshots/OCR, Installationspaket, Sperre
+  nach Zeit, Erkennung von Personennamen und Telefonnummern. Das Programm weist im Bereich „Text für die KI“ darauf
+  hin, dass Namen und Telefonnummern nicht automatisch erkannt werden.
+- **Offene und nicht geprüfte Punkte** stehen mit je einem Zustand im Prüfbericht von `einsatzreife`.
+
 ## Verifikation
 - Dokument einmal komplett gegenlesen: alle 15 Kapitel vorhanden, keine Python-Reste.
 - Java-Codeskizzen syntaktisch plausibel (records, Interfaces).

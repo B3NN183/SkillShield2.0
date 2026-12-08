@@ -1,5 +1,11 @@
 # Sichtprüfung Oberfläche (MVP)
 
+> **Überholt (Vermerk vom 07.12.2026):** Diese Liste stammt aus dem Stand vor Tresor, Profil und eigenen Begriffen. Sie
+> wird durch den Prüfbericht von `einsatzreife` ersetzt (`docs/features/einsatzreife/pruefbericht.md`); dort steht zu jedem
+> der Punkte S-1 bis S-18 ein Zustand (automatisiert geprüft, von einem Menschen geprüft oder nicht geprüft) und was
+> offen ist. Sie müssen diese Liste nicht abarbeiten. Wer es trotzdem tut, beachte: Seit dem Tresor ist die Tresordatei
+> die einzige erlaubte Spur auf der Platte (S-14), und der Startdialog fragt zuerst nach dem Tresor.
+
 Diese Liste ist für Sie, nicht für ein Werkzeug: Alles hier lässt sich nur am echten Bildschirm mit echter Tastatur und
 Maus beurteilen. Planen Sie etwa 45 Minuten für die 18 Punkte ein. Haken Sie jeden Punkt ab, wenn Sie gesehen haben, was dort steht. Wenn
 etwas **anders** aussieht oder sich anders verhält, notieren Sie die Nummer und was Sie gesehen haben (ein Foto vom
@@ -164,7 +170,10 @@ Beenden, es wird **keine** Markierung als Fund hinzugefügt und der Fokus spring
 
 ## S-14 Spuren auf der Platte (Ordnervergleich)
 
-Ziel: Nach einer Sitzung darf nichts Neues von SkillShield oder Java auf dem Rechner liegen.
+Ziel: Nach einer Sitzung darf nichts Neues von SkillShield oder Java auf dem Rechner liegen. **Einzige erlaubte Spur
+(seit dem Tresor):** die Datei `skillshield-tresor.bin` im Ordner `%LOCALAPPDATA%\SkillShield`, und nur, wenn Sie in der
+Sitzung einen Tresor eingerichtet oder Begriffe gemerkt oder entfernt haben. Wählen Sie für diese Prüfung „Ohne Tresor
+fortfahren“, dann darf auch diese Datei nicht neu entstehen.
 
 - [ ] **Vorher** (vor dem Start): Öffnen Sie im Explorer nacheinander den Temp-Ordner (tippen Sie `%TEMP%` in die
   Adresszeile), Ihren Benutzerordner (auch die Unterordner `AppData\Local` und `AppData\Roaming`; ggf. „Ausgeblendete

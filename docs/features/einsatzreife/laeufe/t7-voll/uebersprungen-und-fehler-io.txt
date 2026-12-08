@@ -1,0 +1,20 @@
+  <testcase name="symbolischerLink_insLeere_keineNormaleDatei_nichtKeinProfil" classname="de.skillshield.io.ProfilDateiTest" time="0.0">
+    <skipped type="org.opentest4j.TestAbortedException"><![CDATA[org.opentest4j.TestAbortedException: symbolische Links auf diesem System nicht anlegbar: nicht geprueft
+  <testcase name="symbolischerLink_aufEineGueltigeDatei_keineNormaleDatei_ohneOeffnen" classname="de.skillshield.io.ProfilDateiTest" time="0.0">
+    <skipped type="org.opentest4j.TestAbortedException"><![CDATA[org.opentest4j.TestAbortedException: symbolische Links auf diesem System nicht anlegbar: nicht geprueft
+  <testcase name="symbolischerLinkAlsDatei_keinZugriff_nurMitAnnahme" classname="de.skillshield.io.TresorLesestelleTest" time="0.0">
+    <skipped type="org.opentest4j.TestAbortedException"><![CDATA[org.opentest4j.TestAbortedException: symbolischer Link nicht anlegbar: nicht geprueft
+  <testcase name="symbolischerLinkAlsOrdner_keinZugriff_nurMitAnnahme" classname="de.skillshield.io.TresorLesestelleTest" time="0.0">
+    <skipped type="org.opentest4j.TestAbortedException"><![CDATA[org.opentest4j.TestAbortedException: symbolischer Link nicht anlegbar: nicht geprueft
+  <testcase name="v4_createNew_aufSymbolischenLink_aufVorhandeneDatei_scheitert_dateiUnveraendert" classname="de.skillshield.io.TresorPlattformMessungTest" time="0.0">
+    <skipped type="org.opentest4j.TestAbortedException"><![CDATA[org.opentest4j.TestAbortedException: symbolischer Link nicht anlegbar: nicht geprueft
+  <testcase name="v4_createNew_aufSymbolischenLink_insLeere_scheitert_nichtsAngelegt" classname="de.skillshield.io.TresorPlattformMessungTest" time="0.0">
+    <skipped type="org.opentest4j.TestAbortedException"><![CDATA[org.opentest4j.TestAbortedException: symbolischer Link nicht anlegbar: nicht geprueft
+  <testcase name="tresorordnerIstEinSymbolischerLink_ausnahme_nurMitAnnahme" classname="de.skillshield.io.TresorSchreibstelleTest" time="0.0">
+    <skipped type="org.opentest4j.TestAbortedException"><![CDATA[org.opentest4j.TestAbortedException: symbolischer Link nicht anlegbar: nicht geprueft
+  <testcase name="zielIstEinSymbolischerLink_ausnahme_dasZielDesLinksBleibtUnveraendert_nurMitAnnahme" classname="de.skillshield.io.TresorSchreibstelleTest" time="0.0">
+    <skipped type="org.opentest4j.TestAbortedException"><![CDATA[org.opentest4j.TestAbortedException: symbolischer Link nicht anlegbar: nicht geprueft
+  <testcase name="reste_symbolischerLinkMitMusterBleibtUnberuehrt_nurMitAnnahme" classname="de.skillshield.io.TresorSchreibstelleTest" time="0.0">
+    <skipped type="org.opentest4j.TestAbortedException"><![CDATA[org.opentest4j.TestAbortedException: symbolischer Link nicht anlegbar: nicht geprueft
+  <testcase name="elternordnerIstEinSymbolischerLink_ausnahme_nurMitAnnahme" classname="de.skillshield.io.TresorSchreibstelleTest" time="0.0">
+    <skipped type="org.opentest4j.TestAbortedException"><![CDATA[org.opentest4j.TestAbortedException: symbolischer Link nicht anlegbar: nicht geprueft

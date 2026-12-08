@@ -935,3 +935,28 @@ entscheidet dazu:
    `target/`. Alles geht in Durchlauf 2.
 6. **Merkposten für später:** `Szenarien.java` (ca. 1600 Zeilen) aufteilen; `Laufpruefung` und
    `HauptprobeIT.pruefeUmgebung` zusammenführen.
+
+### Nachtrag der Hauptsitzung zu T-7 (08.12.2026)
+
+1. **Plan.md:** Nachtrag „Stand der Umsetzung“ vom 07.12.2026 von der Hauptsitzung vor dem Prüferlauf ergänzt.
+2. **Zusätzlich zum Plan angenommen:** `DokumenteWiderspruchsfreiTest` (Beleg zu AK-46) und
+   `ErsteSchritteWaechterTest` im Paket `de.skillshield.app` (Wächter-Methode ist paketintern).
+3. **Durchläufe:** D1 reviewer FAIL (gemischte Zustände im Prüfbericht, Liste der Übersprungenen, Widerspruch
+   `User Id=` zwischen den Anleitungen), security PASS (niedrig: Telefonbeispiel, Zwischendatei, Oracle-Lücke im
+   README, Hilfsdatei im Temp-Ordner). D2 reviewer FAIL (veraltete Zahlen, Zeilen ohne gültigen Zustand), security
+   PASS. D3 reviewer PASS, security PASS. Entscheidungen: Aussage zu `User Id=` mit Test belegt; Vorentscheidungen und
+   AK-53/54 als „kein Prüfpunkt“ gekennzeichnet.
+4. **Zeittest:** `LaufzeitUnterLastTest` scheiterte in einem von vier Vollläufen von T-7 (905 ms gegen 879 ms),
+   Ursache ungeklärt, Test unverändert; im Prüfbericht „nicht geprüft“.
+5. **Voller Bildschirmlauf (07.12.2026, mit Ja des Nutzers):** 9147 Tests, 2 Failures, 19 übersprungen,
+   `BUILD FAILURE` in app. Erwartet: `HauptprobeIT.nachAllenSzenarien_…` (AK-31). **Neu:**
+   `StartbareJarIT.auslieferungsordnerEnthaeltKeineTresordateiUndKeineZwischendatei` findet die Tresordateien der
+   Probeläufe unter `target/hauptprobe`. Die drei Durchläufe waren verbraucht; **Nutzerentscheidung: „So abnehmen, als
+   Grenze“.** Die Hauptsitzung hat Zahlen und den neuen Punkt (Kap. 4 m) in den Prüfbericht eingetragen. Belege:
+   `laeufe/t7-voll/`.
+6. **qa (08.12.2026): PASS, zweigeteilt.** Teil 1 (alles übrige) PASS, eigener Build ohne Bildschirm 9147 Tests,
+   0 Fehler, 33 übersprungen. Teil 2 bleibt nicht erfüllt bzw. nicht geprüft: AK-31, der Lauf mit Bildschirm
+   (AK-21 b, AK-51 mit Bildschirm) wegen der beiden angenommenen Fehlschläge. qa nannte acht Unstimmigkeiten im
+   Prüfbericht, die durch den Eintrag des Bildschirmlaufs entstanden oder Zeitangaben betrafen; die Hauptsitzung hat
+   sie berichtigt (nur Prüfbericht). Der Zeittest scheiterte damit in einem von fünf Vollläufen (Punkt 4 nannte vier,
+   vor dem Lauf von qa).

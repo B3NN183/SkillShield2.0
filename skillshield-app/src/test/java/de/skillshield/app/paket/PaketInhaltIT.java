@@ -50,13 +50,17 @@ import org.junit.jupiter.api.io.TempDir;
  */
 class PaketInhaltIT {
 
-    /** Eigene Positivliste (AK-11); bis T-7 acht Dateien, T-7 ergaenzt {@code Erste-Schritte.txt}. */
+    /**
+     * Eigene Positivliste (AK-11): neun Dateien. Umgestellt durch einsatzreife T-7: 8 -> 9 Dateien (neu:
+     * {@code Erste-Schritte.txt}).
+     */
     static final Set<String> POSITIVLISTE = Set.of("skillshield.jar", "SkillShield.cmd", "Beispiel-Profil.txt",
-            "Anleitung-Tresor.txt", "Anleitung-Eigene-Begriffe.txt", "Anleitung-Profil-fuer-Administratoren.txt",
-            "Lizenz-FlatLaf.txt", "Stand.txt");
+            "Erste-Schritte.txt", "Anleitung-Tresor.txt", "Anleitung-Eigene-Begriffe.txt",
+            "Anleitung-Profil-fuer-Administratoren.txt", "Lizenz-FlatLaf.txt", "Stand.txt");
 
     /** Eigene Zuordnung Paketname zu Quelle unter {@code docs/betrieb} (AK-47), unabhaengig vom Bauschritt. */
     static final Map<String, String> QUELLEN = Map.of(
+            "Erste-Schritte.txt", "erste-schritte.md",
             "Anleitung-Tresor.txt", "tresor-anleitung.md",
             "Anleitung-Eigene-Begriffe.txt", "eigene-begriffe-anleitung.md",
             "Anleitung-Profil-fuer-Administratoren.txt", "profil-anleitung.md",
@@ -190,10 +194,12 @@ class PaketInhaltIT {
     }
 
     @Test
-    void ausserDenAnleitungen_enthaeltKeineDateiEinenPflichtwert_dasBeispielprofilNurSeineRegelwoerter()
+    void ausserDenDreiLangenAnleitungen_enthaeltKeineDateiEinenPflichtwert_dasBeispielprofilNurSeineRegelwoerter()
             throws IOException {
         Path paket = paket();
-        for (String name : List.of("Beispiel-Profil.txt", "Lizenz-FlatLaf.txt", "Stand.txt", "SkillShield.cmd")) {
+        // Umgestellt durch einsatzreife T-7: dazu Erste-Schritte.txt (neue Anleitung, strenge Pruefung AK-12, P-2).
+        for (String name : List.of("Beispiel-Profil.txt", "Erste-Schritte.txt", "Lizenz-FlatLaf.txt", "Stand.txt",
+                "SkillShield.cmd")) {
             String inhalt = text(paket.resolve(name));
             List<String> pflicht = ReferenzTicketStand.PFLICHT_SCHUTZ;
             for (int i = 0; i < pflicht.size(); i++) {
@@ -214,7 +220,7 @@ class PaketInhaltIT {
     @Test
     void anleitungenUndBeispielprofil_sindByteGleichZuIhrerQuelle_keineZweiteFassung() throws IOException {
         Path paket = paket();
-        assertEquals(4, QUELLEN.size());
+        assertEquals(5, QUELLEN.size()); // Umgestellt durch einsatzreife T-7: 4 -> 5 (Erste-Schritte.txt)
         for (Map.Entry<String, String> e : QUELLEN.entrySet()) {
             assertTrue(Files.isRegularFile(DOCS.resolve(e.getValue())), "Quelle fehlt: " + e.getValue());
             assertArrayEquals(Files.readAllBytes(DOCS.resolve(e.getValue())),
@@ -309,7 +315,9 @@ class PaketInhaltIT {
         mitExtra.add("Zusatz.txt");
         mitExtra.remove("Stand.txt");
         assertEquals(List.of("fehlt: Stand.txt", "unerwartet: Zusatz.txt"), abweichungen(POSITIVLISTE, mitExtra));
-        assertEquals(8, POSITIVLISTE.size(), "bis T-7 acht Dateien");
+        // Umgestellt durch einsatzreife T-7: 8 -> 9 Dateien
+        assertEquals(9, POSITIVLISTE.size(), "neun Dateien");
+        assertTrue(POSITIVLISTE.contains("Erste-Schritte.txt"));
     }
 
     @Test

@@ -1,0 +1,8 @@
+  <testcase name="ohneBildschirm_werfenBeideAnzeigenEineHeadlessException" classname="de.skillshield.ui.swing.BegriffDialogTest" time="0.0">
+    <skipped type="org.opentest4j.TestAbortedException"><![CDATA[org.opentest4j.TestAbortedException: Assumption failed: nur ohne Bildschirm
+  <testcase name="ohneBildschirmWirftDieEchteAnzeigeEineHeadlessException" classname="de.skillshield.ui.swing.SwingDialogeTest" time="0.0">
+    <skipped type="org.opentest4j.TestAbortedException"><![CDATA[org.opentest4j.TestAbortedException: Assumption failed: nur ohne Bildschirm
+  <testcase name="ohneBildschirmWirftDieEchteAnzeigeStattEineAntwortZuGeben" classname="de.skillshield.ui.swing.SwingDialogeTest" time="0.0">
+    <skipped type="org.opentest4j.TestAbortedException"><![CDATA[org.opentest4j.TestAbortedException: Assumption failed: nur ohne Bildschirm
+  <testcase name="ohneBildschirm_wirftDieAnzeige_undDerZustandBleibt" classname="de.skillshield.ui.swing.TresorDialogTest" time="0.0">
+    <skipped type="org.opentest4j.TestAbortedException"><![CDATA[org.opentest4j.TestAbortedException: Assumption failed: nur ohne Bildschirm

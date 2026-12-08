@@ -1,0 +1,15 @@
+ok heim
+ok geladen
+ok prozess 28968
+ok launcher-java
+ok fenster-titel
+ok startdialog-knoepfe
+ok ohne-tresor-gewaehlt
+ok profil-fehlerhaft
+ok scan-gesperrt
+ok kuerzel-profilfehler
+ok fehlerliste-ohne-inhalt
+ok ohne-profil-fortfahren
+ok scan-mit-hinweis
+ok beenden-angefordert
+ok ende

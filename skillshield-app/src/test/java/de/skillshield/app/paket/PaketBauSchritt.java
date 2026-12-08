@@ -31,8 +31,8 @@ import org.junit.jupiter.api.Test;
  * Verweis (symbolischer Link, Junction; {@link Probenumgebung#loeschen}). Kopiert wird byte-gleich: die gebaute
  * {@code skillshield.jar}, das Startskript, die Anleitungen und das Beispielprofil aus {@code docs/betrieb} (Zielnamen
  * siehe {@link #ANLEITUNGEN}) und die Lizenz von FlatLaf aus {@code META-INF/LICENSE} der JAR. {@code Stand.txt}
- * enthaelt Version, Datum des Baus und die SHA-256-Pruefsumme der JAR. Bis T-7 sind es acht Dateien; T-7 ergaenzt
- * {@code Erste-Schritte.txt}. Mit {@code -DskipTests} entsteht kein Paket (ein Paket gibt es nur aus einem
+ * enthaelt Version, Datum des Baus und die SHA-256-Pruefsumme der JAR. Es sind neun Dateien (T-7 hat
+ * {@code Erste-Schritte.txt} ergaenzt). Mit {@code -DskipTests} entsteht kein Paket (ein Paket gibt es nur aus einem
  * geprueften Build).
  */
 final class PaketBauSchritt {
@@ -42,6 +42,7 @@ final class PaketBauSchritt {
 
     /** Die Dateien aus {@code docs/betrieb} und ihre Zielnamen im Paket (Endung {@code .txt}, Inhalt byte-gleich). */
     static final List<Kopie> ANLEITUNGEN = List.of(
+            new Kopie("Erste-Schritte.txt", "erste-schritte.md"),
             new Kopie("Anleitung-Tresor.txt", "tresor-anleitung.md"),
             new Kopie("Anleitung-Eigene-Begriffe.txt", "eigene-begriffe-anleitung.md"),
             new Kopie("Anleitung-Profil-fuer-Administratoren.txt", "profil-anleitung.md"),

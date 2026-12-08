@@ -83,7 +83,7 @@ class PaketBauTest {
         assertFalse(Files.exists(erwartet), "auch der erwartete Ordner wurde nicht angelegt");
         // der erwartete Pfad selbst wird gebaut
         PaketBauSchritt.bauen(jar(), skript(), erwartet, erwartet, quellen(), "1", LocalDate.of(2026, 1, 1));
-        assertEquals(8, namen(erwartet).size());
+        assertEquals(9, namen(erwartet).size()); // Umgestellt durch einsatzreife T-7: 8 -> 9 Dateien
         assertTrue(Files.exists(inhalt), "der fremde Ordner blieb unberuehrt");
     }
 
@@ -107,13 +107,14 @@ class PaketBauTest {
     }
 
     @Test
-    void bauen_erzeugtGenauDieAchtDateien_byteGleich_undStandNenntPruefsummeDerKopierten() throws IOException {
+    void bauen_erzeugtGenauDieNeunDateien_byteGleich_undStandNenntPruefsummeDerKopierten() throws IOException {
         Path jar = jar();
         bauenMit(jar, skript(), ziel(), quellen(), "1.2.3", LocalDate.of(2026, 12, 7));
 
+        // Umgestellt durch einsatzreife T-7: acht -> neun Dateien (neu: Erste-Schritte.txt)
         assertEquals(List.of("Anleitung-Eigene-Begriffe.txt", "Anleitung-Profil-fuer-Administratoren.txt",
-                "Anleitung-Tresor.txt", "Beispiel-Profil.txt", "Lizenz-FlatLaf.txt", "SkillShield.cmd", "Stand.txt",
-                "skillshield.jar"), namen(ziel()));
+                "Anleitung-Tresor.txt", "Beispiel-Profil.txt", "Erste-Schritte.txt", "Lizenz-FlatLaf.txt",
+                "SkillShield.cmd", "Stand.txt", "skillshield.jar"), namen(ziel()));
         assertArrayEquals(Files.readAllBytes(jar), Files.readAllBytes(ziel().resolve("skillshield.jar")));
         assertArrayEquals(Files.readAllBytes(wurzel.resolve("target").resolve("SkillShield.cmd")),
                 Files.readAllBytes(ziel().resolve("SkillShield.cmd")));
@@ -136,7 +137,7 @@ class PaketBauTest {
 
         bauenMit(jar(), skript(), ziel(), quellen(), "1", LocalDate.of(2026, 1, 1));
 
-        assertEquals(8, namen(ziel()).size());
+        assertEquals(9, namen(ziel()).size()); // Umgestellt durch einsatzreife T-7: 8 -> 9
         assertFalse(Files.exists(ziel().resolve("alt.txt")));
         assertFalse(Files.exists(ziel().resolve("unterordner")));
     }
@@ -152,7 +153,7 @@ class PaketBauTest {
 
         assertTrue(Files.exists(datei), "der Inhalt des Ziels der Junction bleibt");
         assertFalse(Files.exists(ziel().resolve("verweis")), "der Verweis selbst ist weg");
-        assertEquals(8, namen(ziel()).size());
+        assertEquals(9, namen(ziel()).size()); // Umgestellt durch einsatzreife T-7: 8 -> 9
     }
 
     @Test
@@ -166,7 +167,7 @@ class PaketBauTest {
 
         assertTrue(Files.exists(datei), "die Datei im Ziel der Junction bleibt");
         assertEquals(List.of("bleibt.txt"), namen(fremd), "in das Ziel der Junction wurde nichts geschrieben");
-        assertEquals(8, namen(ziel()).size());
+        assertEquals(9, namen(ziel()).size()); // Umgestellt durch einsatzreife T-7: 8 -> 9
     }
 
     private static void junction(Path link, Path ziel) throws Exception {
