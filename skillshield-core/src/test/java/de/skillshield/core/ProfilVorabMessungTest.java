@@ -8,6 +8,7 @@ import de.skillshield.core.model.FindingType;
 import de.skillshield.core.pseudonymize.PseudonymizationResult;
 import de.skillshield.core.pseudonymize.Pseudonymizer;
 import de.skillshield.core.recognizer.ServerStand;
+import de.skillshield.core.recognizer.TelefonStand;
 import de.skillshield.core.recognizer.TextScanner;
 import java.util.ArrayList;
 import java.util.List;
@@ -277,7 +278,10 @@ class ProfilVorabMessungTest {
                 + "PASSWORT[673,684)0.95:passwort-kontext URL[691,744)0.95:url";
         // Umgestellt durch server-hosts-erkennung T-5: alt: Funde von standard(); neu: ohne die Funde der sechs
         // Quellen des Features (HOST und DBDIENST der Verbindungszeile), Erwartung unveraendert (Plan 6.4).
-        assertEquals(erwartet, beschreibe(ServerStand.ohneServerFunde(TextScanner.standard().scan(ticket()))));
+        // Umgestellt durch telefonnummern-erkennung T-4 (Regel 1): zusaetzlich ohne die Funde dieses Features (Menge
+        // Referenz-Ticket, 1 Fund: die Rufnummer, Quelle telefon-kontext), Erwartung unveraendert.
+        assertEquals(erwartet, beschreibe(TelefonStand.ohneTelefonFunde(
+                ServerStand.ohneServerFunde(TextScanner.standard().scan(ticket())))));
     }
 
     @Test
@@ -312,7 +316,9 @@ class ProfilVorabMessungTest {
     @Test
     void messung_referenzTicket_platzhalterNummerMitProgrammFund() {
         String ticket = ticket();
-        List<Finding> funde = new ArrayList<>(TextScanner.standard().scan(ticket));
+        // Umgestellt durch telefonnummern-erkennung T-4 (Regel 1): ohne die Funde dieses Features (der Fund der
+        // Rufnummer ginge vor PROGRAMM und schoebe den Platzhalter auf PROGRAMM_3); Erwartung unveraendert.
+        List<Finding> funde = new ArrayList<>(TelefonStand.ohneTelefonFunde(TextScanner.standard().scan(ticket)));
         int von = position(ticket, "ArvisPro", 0);
         funde.add(new Finding(new FindingType("PROGRAMM"), "ArvisPro", von, von + 8, 0.95, "profil-wort"));
         PseudonymizationResult ergebnis = new Pseudonymizer().pseudonymize(ticket, funde);

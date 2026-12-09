@@ -207,6 +207,10 @@ class RufnummerTest {
         gleich("plus-1-stellig", "+1 555", gelesen("+1 555"));
         gleich("einzel-einzel", "+4 5", gelesen("+4 5 6"), "nur die erste Gruppe hinter der Landesvorwahl");
         // weiter hinten gilt wieder: Einzelziffer nur hinter - oder /
+        // Synthetisch: "+43 1 05..." ist Wien mit einem Teilnehmerteil, der mit 0 beginnt (05); solche Teilnehmerteile
+        // gibt es nicht, das ist keine gueltige Rufnummer. Geteilt sind die Literale, weil beide Faelle denselben
+        // Anker "+43 1 05" haben und sich nur im Rest unterscheiden (Leerzeichen gegen Strich vor der Einzelziffer):
+        // Der Unterschied der Erwartung geht so allein auf den Trenner zurueck.
         gleich("hinten", "+43 1 05", gelesen("+43 1 05" + " 2 3"));
         gleich("hinten-strich", "+43 1 05" + "-2", gelesen("+43 1 05" + "-2 3"),
                 "der Strich genuegt, die naechste nicht");

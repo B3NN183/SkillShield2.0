@@ -11,7 +11,9 @@ import java.nio.file.Path;
 import java.util.List;
 
 /**
- * Eingefrorener Stand des Referenz-Tickets (einsatzreife T-1, AK-48; ab Abnahme von T-1 nicht mehr aendern). Die
+ * Eingefrorener Stand des Referenz-Tickets (einsatzreife T-1, AK-48; ab Abnahme von T-1 nicht mehr aendern; einmal
+ * geaendert durch telefonnummern-erkennung T-4 mit ausdruecklicher Freigabe des Nutzers: Fund der Rufnummer
+ * {@code TELEFON[114,127)} in drei Listen, Rufnummer aus den Handarbeitslisten genommen). Die
  * Fundlisten sind aus den eingefrorenen Tests der Vorgaenger abgeleitet ({@code ServerReferenzTicketTest}: sieben
  * Funde von heute, zwei Verbindungsfunde, zehn Profil-Funde; {@code BegriffeReferenzTicketTest}: neun Funde, ein
  * Programm-Fund) und in T-1 gegen das heutige Produkt gemessen ({@code ReferenzTicketStandTest}); jeder Eintrag hat
@@ -31,9 +33,14 @@ final class ReferenzTicketStand {
     private static final Path TICKET = Path.of("..", "skillshield-core", "src", "test", "resources", "de",
             "skillshield", "core", "geheimnis", "referenz-ticket.txt");
 
-    /** Fundliste ohne Profil: die neun Funde des Standard-Scanners (heutiger Stand, Siegel der Vorgaenger). */
+    /**
+     * Fundliste ohne Profil: die neun Funde des Standard-Scanners vor dem Feature telefonnummern-erkennung plus der
+     * Fund der Rufnummer (Umgestellt durch telefonnummern-erkennung T-4 mit ausdruecklicher Freigabe des Nutzers,
+     * Freigabepunkt 2: der Eintrag {@code TELEFON[114,127)} ist neu, die neun anderen sind unveraendert).
+     */
     static final List<String> OHNE_PROFIL = List.of(
             "EMAIL[77,106)0.95:email",
+            "TELEFON[114,127)0.9:telefon-kontext",
             "PFAD[291,334)0.95:pfad-unc",
             "IP[419,429)0.85:ipv4",
             "PFAD[443,475)0.95:pfad-laufwerk",
@@ -44,11 +51,13 @@ final class ReferenzTicketStand {
             "URL[691,744)0.95:url");
 
     /**
-     * Fundliste mit Profil B der Vorgaenger ({@code profil-b.txt}, Regeln des Beispielprofils): neunzehn Funde, die
-     * neun von {@link #OHNE_PROFIL} und zehn Profil-Funde. Das Beispielprofil aus T-4 muss dieselbe Liste liefern.
+     * Fundliste mit Profil B der Vorgaenger ({@code profil-b.txt}, Regeln des Beispielprofils): zwanzig Funde, die
+     * zehn von {@link #OHNE_PROFIL} und zehn Profil-Funde (vor telefonnummern-erkennung T-4: neunzehn, ohne den
+     * TELEFON-Fund; Umgestellt mit Freigabe des Nutzers). Das Beispielprofil aus T-4 muss dieselbe Liste liefern.
      */
     static final List<String> BEISPIELPROFIL = List.of(
             "EMAIL[77,106)0.95:email",
+            "TELEFON[114,127)0.9:telefon-kontext",
             "ROLLE[170,192)0.8:profil-muster",
             "GRUPPE[204,223)0.95:profil-praefix",
             "PROGRAMM[261,269)0.95:profil-wort",
@@ -68,9 +77,13 @@ final class ReferenzTicketStand {
             "URL[691,744)0.95:url",
             "GRUPPE[761,784)0.95:profil-praefix");
 
-    /** Fundliste ohne Profil, nachdem {@link #GEMERKT} gemerkt wurde: die neun Funde plus ein PROGRAMM-Fund. */
+    /**
+     * Fundliste ohne Profil, nachdem {@link #GEMERKT} gemerkt wurde: die zehn Funde von {@link #OHNE_PROFIL} plus ein
+     * PROGRAMM-Fund (vor telefonnummern-erkennung T-4: neun plus einer, ohne den TELEFON-Fund).
+     */
     static final List<String> MIT_ARVISPRO = List.of(
             "EMAIL[77,106)0.95:email",
+            "TELEFON[114,127)0.9:telefon-kontext",
             "PROGRAMM[261,269)0.95:eigener-begriff",
             "PFAD[291,334)0.95:pfad-unc",
             "IP[419,429)0.85:ipv4",
@@ -119,12 +132,13 @@ final class ReferenzTicketStand {
 
     /**
      * Handarbeit ohne Profil (P-6): Diese Pflichtwerte bleiben ohne Profil im Text fuer die KI stehen und muessen vom
-     * Test von Hand markiert werden (Name, Rufnummer, Benutzer, Rolle, zwei Gruppen, Konto, Server, Datenbankserver,
-     * Schema, Tabelle). {@link #GEMERKT} kommt dazu (gemerkt statt markiert). Gemessen in T-1.
+     * Test von Hand markiert werden (Name, Benutzer, Rolle, zwei Gruppen, Konto, Server, Datenbankserver, Schema,
+     * Tabelle). {@link #GEMERKT} kommt dazu (gemerkt statt markiert). Gemessen in T-1; die Rufnummer ist seit
+     * telefonnummern-erkennung T-4 ein Fund und steht nicht mehr in der Liste (Umgestellt mit Freigabe des Nutzers;
+     * vorher stand sie hinter dem Namen).
      */
     static final List<String> HANDARBEIT_OHNE_PROFIL = List.of(
             "Thomas Kr" + (char) 0xFC + "ger",
-            ausTicketRufnummer(),
             "KVBSP\\tkrueger",
             "ABR_Sachbearbeitung_RW",
             "GG-ABR-Export-Lesen",
@@ -135,10 +149,12 @@ final class ReferenzTicketStand {
             "ABR_STAGE",
             "T_EXPORT_QUEUE");
 
-    /** Handarbeit mit dem Beispielprofil (AK-26 b): nur Name, Rufnummer und Benutzer bleiben stehen. */
+    /**
+     * Handarbeit mit dem Beispielprofil (AK-26 b): nur Name und Benutzer bleiben stehen (seit
+     * telefonnummern-erkennung T-4 ohne die Rufnummer, die jetzt ein Fund ist; Umgestellt mit Freigabe des Nutzers).
+     */
     static final List<String> HANDARBEIT_MIT_PROFIL = List.of(
             "Thomas Kr" + (char) 0xFC + "ger",
-            ausTicketRufnummer(),
             "KVBSP\\tkrueger");
 
     /** Zahl der Bytes des Tickets (UTF-8, LF). */

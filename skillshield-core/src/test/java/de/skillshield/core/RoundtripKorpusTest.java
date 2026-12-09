@@ -803,9 +803,13 @@ class RoundtripKorpusTest {
             f.add(ein("ak8-" + f.size(), "IK ", n, "IK", ""));
         }
         // AK-10: ohne Kontextwort kein Fund
-        f.add(kein("ak10-rueckruf", "R\u00FCckruf unter " + LANR_GUELTIG));
+        // Umgestellt durch telefonnummern-erkennung T-4 (Regel 2, Plan 6.4): alte Erwartung "kein Fund" (der Text
+        // bleibt unveraendert); neue Erwartung ein TELEFON-Fund ueber die Nummer, weil hinter dem Kontextwort
+        // (Rueckruf unter, Tel.) mindestens sechs Ziffern stehen (D-4, Quelle telefon-kontext).
+        f.add(kvFall("ak10-rueckruf", "R\u00FCckruf unter " + LANR_GUELTIG, "R\u00FCckruf unter [[TELEFON_1]]",
+                "TELEFON"));
         f.add(kein("ak10-vorgang", "Vorgang " + IK_GUELTIG + " liegt vor"));
-        f.add(kein("ak10-telefon", "Tel. " + TELEFON_PROBE));
+        f.add(kvFall("ak10-telefon", "Tel. " + TELEFON_PROBE, "Tel. [[TELEFON_1]]", "TELEFON"));
         f.add(kein("ak10-allein", LANR_GUELTIG));
         // AK-11: Kontextwort nur als ganzes Wort, abweichende Laengen
         f.add(kein("ak11-technik", "Technik: " + IK_GUELTIG));
@@ -2051,7 +2055,10 @@ class RoundtripKorpusTest {
         // AK-26: Abgrenzung der Woerter und die Nummer allein (E-2), jeweils ohne Fund
         for (String fremd : new String[] {"BSNRX", "Betriebsstaette", "Betriebsst" + ae + "tte", "KV-Nr.", "Betrieb",
             "Rueckruf unter", "Tel."}) {
-            f.add(kein("bn-ak26-fremdwort-" + f.size(), fremd + " " + b));
+            // Umgestellt durch telefonnummern-erkennung T-4 (Regel 2, Plan 6.4): "Tel." ist ein Kontextwort fuer
+            // Telefonnummern; alte Erwartung "kein Fund", neue Erwartung ein TELEFON-Fund ueber die Nummer.
+            f.add("Tel.".equals(fremd) ? kvFall("bn-ak26-fremdwort-" + f.size(), fremd + " " + b,
+                    fremd + " [[TELEFON_1]]", "TELEFON") : kein("bn-ak26-fremdwort-" + f.size(), fremd + " " + b));
         }
         f.add(kein("bn-ak26-nummer-allein", b));
         f.add(kein("bn-ak26-nummer-im-satz", "Der Wert " + b + " steht hier"));

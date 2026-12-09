@@ -44,7 +44,7 @@ Das Programm erkennt nicht alles. Diese Dinge bleiben stehen, wenn Sie sie nicht
 1. **Namen von Personen** (Melder, Bearbeiter, Ansprechpartner).
    Beispiel: `Der Nutzer meldet: Anna Beispielfrau hat sich ausgesperrt.` → `Der Nutzer meldet: Anna Beispielfrau hat sich ausgesperrt.`
 2. **Telefon-, Fax- und Mobilnummern.**
-   Beispiel: `Bitte um Rückruf unter 23125 123.` → `Bitte um Rückruf unter 23125 123.`
+   Beispiel: `Den Kollegen erreichen Sie über 23125 123.` → `Den Kollegen erreichen Sie über 23125 123.`
 3. **Postanschriften, Geburtsdaten, Arzt-, Patienten- und Praxisnamen, ICD-10-Codes (Diagnoseschlüssel).**
    Beispiel: `Berta Muster, Beispielstraße 5, geboren am 14.03.1958, Diagnose J45.0.` → `Berta Muster, Beispielstraße 5, geboren am 14.03.1958, Diagnose J45.0.`
 4. **Passwörter ohne Stichwort davor**, solche nur aus Buchstaben oder nur aus Ziffern, und das Oracle-Passwort bei `sqlplus` mit drei oder mehr Optionen oder in einer ganz in Anführungszeichen gesetzten Angabe.

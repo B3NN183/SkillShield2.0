@@ -1360,6 +1360,40 @@ class KlartextFreiheitTest {
         assertTrue(ausgabe.out().isEmpty() && ausgabe.err().isEmpty(), "Ausgabe auf Standardausgabe oder -fehler");
     }
 
+    /** Ergaenzt durch telefonnummern-erkennung T-4: Kontextwort und Durchwahl (D-4, D-5), gleiche Pruefungen. */
+    @Test
+    void telefonErkenner_kontextwortUndDurchwahl_keineNummerInFundenAusnahmenUndAusgabe() {
+        String text = "Tel. 030 " + NUMMER_MARKE + " und Durchwahl " + NUMMER_MARKE + ", Fax: (0123) " + NUMMER_MARKE
+                + ".";
+        Ausgabe ausgabe = erfasse(() -> {
+            List<Finding> kandidaten = new TelefonRecognizer().detect(text);
+            assertEquals(3, kandidaten.size(), "Zahl der Funde");
+            assertEquals(List.of(TelefonRecognizer.QUELLE_KONTEXT, TelefonRecognizer.QUELLE_DURCHWAHL,
+                    TelefonRecognizer.QUELLE_KONTEXT), kandidaten.stream().map(Finding::source).toList());
+            for (Finding f : kandidaten) {
+                assertFalse(enthaeltNummer(f.toString()), "Finding.toString enthaelt die Nummer");
+                assertFalse(enthaeltNummer(f.source()) || enthaeltNummer(f.type().toString()), "Quelle oder Typ");
+            }
+            assertFalse(enthaeltNummer(String.valueOf(kandidaten)), "toString der Liste");
+            List<Finding> funde = TextScanner.standard().scan(text);
+            assertFalse(enthaeltNummer(String.valueOf(funde)), "toString der Fundliste");
+            PseudonymizationResult pseudo = PSEUDONYMIZER.pseudonymize(text, funde);
+            assertFalse(enthaeltNummer(pseudo.text()), "Nummer im pseudonymisierten Text");
+            assertFalse(enthaeltNummer(String.valueOf(pseudo)), "toString des Ergebnisses");
+            assertFalse(enthaeltNummer(String.valueOf(pseudo.mapping())), "toString der Zuordnung");
+            ReidentificationResult zurueck = REIDENTIFIER.restore(pseudo.text(), pseudo.mapping());
+            assertTrue(text.equals(zurueck.text()), "Roundtrip");
+            Recognizer kaputt = t -> {
+                throw new IllegalArgumentException(t);
+            };
+            IllegalStateException ise = assertThrows(IllegalStateException.class,
+                    () -> new TextScanner(List.of(new TelefonRecognizer(), kaputt)).scan(text));
+            assertFalse(alleTexte(ise).stream().anyMatch(KlartextFreiheitTest::enthaeltNummer),
+                    "Ausnahme des Scanners enthaelt die Nummer");
+        });
+        assertTrue(ausgabe.out().isEmpty() && ausgabe.err().isEmpty(), "Ausgabe auf Standardausgabe oder -fehler");
+    }
+
     @Test
     void telefonErkenner_selbsttest_nummernsucheFindetDieNummer() {
         assertTrue(enthaeltNummer("x " + SynthetischeTelefon.N3));

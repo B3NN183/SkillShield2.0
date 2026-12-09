@@ -16,7 +16,7 @@ Zusammenfassung der 22 Bestandsmengen (ProfilStandSiegelTest.NAMEN):
 
 Telefon-Mengen (ohne Profil, mit A und B gleich), zusaetzliche Funde, alle mit Quelle telefon-landesvorwahl:
 - Negativkorpus: 0, Grenzfaelle (62): 0, Negativ-Lauf Wort (erste 20 000): 0, Negativ-Lauf Kontext: 0
-- Positivkorpus (153 Faelle): 39
+- Positivkorpus (154 Faelle): 39
 - Positiv-Lauf Kontext (erste 20 000): 6614
 - Positiv-Lauf Landesvorwahl (erste 20 000): 20000 (ein Fund je Text)
 - Positiv-Lauf Durchwahl (erste 20 000): 0

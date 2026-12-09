@@ -16,6 +16,7 @@ import de.skillshield.core.pseudonymize.Pseudonymizer;
 import de.skillshield.core.recognizer.BegriffeStufenHilfe;
 import de.skillshield.core.recognizer.ProfilScanner;
 import de.skillshield.core.recognizer.Recognizer;
+import de.skillshield.core.recognizer.TelefonStand;
 import de.skillshield.core.recognizer.TextScanner;
 import de.skillshield.core.reidentify.Reidentifier;
 import java.nio.charset.StandardCharsets;
@@ -196,7 +197,9 @@ class BegriffeVorabMessungTest {
     @Test
     void v1_referenzTicketHeute_dieDreiWoerterUndDerPasswortFund() {
         String ticket = referenzTicket();
-        List<Finding> funde = TextScanner.standard().scan(ticket);
+        // Umgestellt durch telefonnummern-erkennung T-4 (Regel 1, Plan 6.4): Menge Referenz-Ticket, 1 Fund (die
+        // Rufnummer, Quelle telefon-kontext); Erwartung (SOLL_V1) unveraendert.
+        List<Finding> funde = TelefonStand.ohneTelefonFunde(TextScanner.standard().scan(ticket));
         Map<String, String> ist = new LinkedHashMap<>();
         ist.put("v1.anzahl", String.valueOf(funde.size()));
         for (int i = 0; i < funde.size(); i++) {
@@ -245,10 +248,13 @@ class BegriffeVorabMessungTest {
 
     private static void misseProtoyp(Map<String, String> ist, String id, Recognizer profil, String inhalt) {
         String ticket = referenzTicket();
-        List<Finding> alt = profil == null ? TextScanner.standard().scan(ticket)
-                : new ProfilScanner(TextScanner.standard(), profil).scan(ticket);
+        // Umgestellt durch telefonnummern-erkennung T-4 (Regel 1, Plan 6.4): Menge Referenz-Ticket, 1 Fund (die
+        // Rufnummer, Quelle telefon-kontext, schiebt die Platzhalternummern); beide Listen ohne die Funde dieses
+        // Features, Erwartung (SOLL_V2) unveraendert.
+        List<Finding> alt = TelefonStand.ohneTelefonFunde(profil == null ? TextScanner.standard().scan(ticket)
+                : new ProfilScanner(TextScanner.standard(), profil).scan(ticket));
         Function<String, List<Finding>> prototyp = BegriffeStufenHilfe.prototyp(profil, erkenner(inhalt));
-        List<Finding> neu = prototyp.apply(ticket);
+        List<Finding> neu = TelefonStand.ohneTelefonFunde(prototyp.apply(ticket));
         for (Finding f : alt) {
             assertTrue(neu.contains(f), id + ": Fund von alt veraendert");
         }

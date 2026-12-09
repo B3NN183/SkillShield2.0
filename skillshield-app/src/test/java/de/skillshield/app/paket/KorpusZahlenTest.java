@@ -39,6 +39,11 @@ class KorpusZahlenTest {
                 saetze.add(zeile.replace("\\n", "\n").replace("\\t", "\t"));
             }
         }
+        // Umgestellt durch telefonnummern-erkennung T-4 (Regel 1, Plan 6.4; V-9): Gezaehlt wird ohne die Funde des
+        // Telefon-Features (Quellen telefon-*; das Modul app sieht die Testhilfe TelefonStand des Kerns nicht).
+        // Gemessen: ohne Filter schlaegt profilKorpus an, weil der Satz mit "Durchwahl 4711"
+        // (profil/negativkorpus.txt) einen Fund des Features liefert (1 Fund, Quelle telefon-durchwahl; mit Profil A
+        // und B je 1). Alle erwarteten Zahlen bleiben unveraendert.
         ProfilScanner a = scanner("profil/profil-a.txt");
         ProfilScanner b = scanner("profil/profil-b.txt");
         Map<String, Integer> typen = new TreeMap<>();
@@ -47,13 +52,21 @@ class KorpusZahlenTest {
         int mitB = 0;
         for (String satz : saetze) {
             for (Finding f : TextScanner.standard().scan(satz)) {
-                typen.merge(f.type().name(), 1, Integer::sum);
-                standard++;
+                if (!istTelefonFund(f)) {
+                    typen.merge(f.type().name(), 1, Integer::sum);
+                    standard++;
+                }
             }
-            mitA += a.scan(satz).size();
-            mitB += b.scan(satz).size();
+            mitA += (int) a.scan(satz).stream().filter(f -> !istTelefonFund(f)).count();
+            mitB += (int) b.scan(satz).stream().filter(f -> !istTelefonFund(f)).count();
         }
         return saetze.size() + "|" + standard + "|" + typen + "|" + mitA + "|" + mitB;
+    }
+
+    /** Die drei Quellen der Funde des Features telefonnummern-erkennung (D-9). */
+    private static boolean istTelefonFund(Finding f) {
+        return f.source().equals("telefon-kontext") || f.source().equals("telefon-durchwahl")
+                || f.source().equals("telefon-landesvorwahl");
     }
 
     private static ProfilScanner scanner(String profil) throws IOException {

@@ -559,9 +559,13 @@ class TelefonVorabMessungTest {
         assertEquals(erwartet, beschreibeListe(alt));
         assertEquals(10, alt.size());
         assertEquals("FREI", lage(114, 127, alt));
-        // dieselbe Fundliste ueber den ProfilScanner mit dem heutigen standard(): Stand vor Task T-3 gleich ALT
+        // dieselbe Fundliste ueber den ProfilScanner mit dem heutigen standard(): ab Task T-4 gleich ALT ohne die
+        // Funde des Features
         List<Finding> scanner = new ProfilScanner(TextScanner.standard(), text -> List.of(), erkenner).scan(ticket);
-        assertEquals(beschreibeListe(alt), beschreibeListe(scanner));
+        // Umgestellt durch telefonnummern-erkennung T-4 (Regel 1, Plan 6.4): Der ProfilScanner mit standard() liefert
+        // jetzt zusaetzlich den TELEFON-Fund der Rufnummer (Quelle telefon-kontext, Menge Referenz-Ticket, 1 Fund);
+        // verglichen wird ohne die Funde dieses Features. Erwartung (alt) unveraendert.
+        assertEquals(beschreibeListe(alt), beschreibeListe(TelefonStand.ohneTelefonFunde(scanner)));
     }
 
     private static int startVon(String beschrieben) {

@@ -71,16 +71,20 @@ class TelefonKorpusWaechterTest {
     private static final List<String> NAMENS_ANFAENGE = List.of("Telefon");
     // Ergaenzt durch telefonnummern-erkennung T-3 (nur Ergaenzung): die Testklassen des Features ohne Namensanfang
     // Telefon beziehungsweise in Unterpaketen.
+    // Ergaenzt durch telefonnummern-erkennung T-4 (nur Ergaenzung): KontextwoerterTest.
     private static final List<String> ZUSATZ_DATEIEN = List.of("SynthetischeTelefon.java",
             "TextScannerStandTelefon.java", "RufnummerTest.java", "TelefonZeichenTest.java",
-            "TextScannerTelefonStufeTest.java");
+            "TextScannerTelefonStufeTest.java", "KontextwoerterTest.java");
 
-    /** Die 27 Kontextwoerter aus D-4, kleingeschrieben (geschlossene Liste der Anforderung). */
+    /**
+     * Die 27 Kontextwoerter aus D-4, kleingeschrieben (geschlossene Liste der Anforderung), dazu {@code fax-nr.} und
+     * {@code mobil-nr.} (Nachtrag zu T-1 Nr. 6; Ergaenzung durch telefonnummern-erkennung T-4).
+     */
     private static final List<String> KONTEXT_D4 = List.of("tel", "tel.", "tel.-nr.", "tel.nr.", "tel./fax",
             "tel/fax", "telefon", "telefonnummer", "telefonnr.", "rufnummer", "rufnr.", "fax", "telefax", "faxnummer",
             "faxnr.", "mobil", "mobilnummer", "mobilnr.", "mobiltelefon", "handy", "handynummer", "r" + (char) 0xFC
                     + "ckruf", "r" + (char) 0xFC + "ckrufnummer", "r" + (char) 0xFC + "ckruf unter",
-            "erreichbar unter", "phone", "mobile");
+            "erreichbar unter", "phone", "mobile", "fax-nr.", "mobil-nr.");
 
     /** Die Durchwahl-Woerter aus D-5. */
     private static final List<String> KONTEXT_D5 = List.of("durchwahl", "durchwahl-nr.", "nebenstelle");
@@ -527,6 +531,18 @@ class TelefonKorpusWaechterTest {
         assertEquals(List.of(ART_KONTEXT), pruefeZeile(TEL + "0777/" + FREMD_ZIFFERN + " Herr"));
         assertEquals(List.of(ART_KONTEXT, ART_KONTEXT),
                 pruefeZeile(TEL + "0777 " + FREMD_ZIFFERN + ", Fax" + " 0888 " + FREMD_ZIFFERN));
+    }
+
+    /** Ergaenzt durch T-4: die Stichwoerter {@code Fax-Nr.} und {@code Mobil-Nr.} (Nachtrag zu T-1 Nr. 6). */
+    @Test
+    void selbsttest_kontextwort_faxNrUndMobilNr_nummerAusserhalbDerBereiche_wirdGemeldet() {
+        for (String wort : List.of("Fax" + "-Nr" + ". ", "Mobil" + "-Nr" + ". ", "Fax" + "-Nr" + ".: ",
+                "FAX" + "-NR" + ". ")) {
+            assertEquals(List.of(ART_KONTEXT), pruefeZeile(wort + "0777 " + FREMD_ZIFFERN), wort);
+        }
+        // Gegenprobe: ein erlaubter Bereich hinter dem Stichwort wird nicht gemeldet
+        assertEquals(List.of(), pruefeZeile("Fax" + "-Nr" + ". " + SynthetischeTelefon.N1));
+        assertEquals(List.of(), pruefeZeile("Mobil" + "-Nr" + ". " + SynthetischeTelefon.N2));
     }
 
     @Test

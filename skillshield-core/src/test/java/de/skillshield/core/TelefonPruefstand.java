@@ -25,11 +25,11 @@ import java.util.regex.Pattern;
  * Scanfunktion, Freischaltung der Kategorien, Zaehlung der Funde dieses Features, Siegel und eine unabhaengige
  * Referenzlesung der Regeln D-4 bis D-8 (Plan 1.3 bis 1.8).
  *
- * <p>Alle Pruefstandtests laufen gegen eine Scanfunktion {@code Function<String, List<Finding>>}. Stand T-3: Der
- * Erkenner kennt nur die Landesvorwahl; {@link #AKTIVE_KATEGORIEN} enthaelt deshalb nur {@code LANDESVORWAHL}, die
- * Treffer-Pruefungen gegen {@code standard()} verlangen nur deren Faelle (in T-2 war die Menge leer). Die Gegenproben
- * (kuenstliche Funktionen, die Referenzlesung als Attrappe) laufen unabhaengig davon immer. Je Task wird eine
- * Kategorie freigeschaltet: {@code LANDESVORWAHL} (T-3), {@code KONTEXT} und {@code DURCHWAHL} (T-4).
+ * <p>Alle Pruefstandtests laufen gegen eine Scanfunktion {@code Function<String, List<Finding>>}. Stand T-4: Der
+ * Erkenner kennt alle drei Regeln; {@link #AKTIVE_KATEGORIEN} enthaelt alle drei Kategorien, die Treffer-Pruefungen
+ * gegen {@code standard()} verlangen alle Faelle (in T-3 nur {@code LANDESVORWAHL}, in T-2 keine). Die Gegenproben
+ * (kuenstliche Funktionen, die Referenzlesung als Attrappe) laufen unabhaengig davon immer. Freigeschaltet wurde je
+ * Task: {@code LANDESVORWAHL} (T-3), {@code KONTEXT} und {@code DURCHWAHL} (T-4).
  *
  * <p>Ein "Fund dieses Features" im Sinne der Pruefungen: ein Fund vom Typ {@code TELEFON} oder mit einer der drei
  * Quellen aus {@link TelefonStand#QUELLEN}. Meldungen nennen nur Kategorie, Index und Zahlen, nie einen Text.
@@ -64,10 +64,10 @@ final class TelefonPruefstand {
      * Die freigeschalteten Kategorien (Plan 7.3: T-3 {@code LANDESVORWAHL}, T-4 {@code KONTEXT} und
      * {@code DURCHWAHL}). Eine Kategorie darf hier erst stehen, wenn der Task abgenommen ist, der ihren Erkenner
      * liefert. Stand T-2: keine, es gibt noch keinen Telefon-Erkenner. Stand T-3: genau {@code LANDESVORWAHL}
-     * (Freischaltung durch telefonnummern-erkennung T-3, Auflage der Hauptsitzung); T-4 schaltet {@code KONTEXT} und
-     * {@code DURCHWAHL} frei.
+     * (Freischaltung durch telefonnummern-erkennung T-3, Auflage der Hauptsitzung). Stand T-4: alle drei Kategorien
+     * ({@code KONTEXT} und {@code DURCHWAHL} freigeschaltet durch telefonnummern-erkennung T-4).
      */
-    static final Set<String> AKTIVE_KATEGORIEN = Set.of(LANDESVORWAHL);
+    static final Set<String> AKTIVE_KATEGORIEN = Set.of(KONTEXT, DURCHWAHL, LANDESVORWAHL);
 
     /** Die neun Kategorien (a) bis (i) des Negativkorpus (Anforderung AK-23). */
     static final List<String> NEGATIV_KATEGORIEN = List.of("KENNUNGEN", "VERSIONEN", "DATUM_UHRZEIT", "NETZWERK",

@@ -30,9 +30,9 @@ import org.junit.jupiter.params.provider.MethodSource;
  * 15 Eingaben aus {@link TelefonGrenzlastEingaben} mit mindestens einer Million Zeichen. Je Eingabe gilt:
  * <ul>
  * <li>die Zahl der Funde dieses Features ist exakt die Formel der Eingabe, solange die Kategorie der Eingabe in
- * {@link TelefonPruefstand#AKTIVE_KATEGORIEN} steht; die Eingaben der noch nicht freigeschalteten Kategorien
- * ({@code KONTEXT}, {@code DURCHWAHL}) haben bis zur Freischaltung 0 Funde, weil es die Kontextwort-Regeln noch nicht
- * gibt (Stand T-3); der Roundtrip ist zeichengleich, die Funde sind ueberlappungsfrei, und jeder Fund des Scanners
+ * {@link TelefonPruefstand#AKTIVE_KATEGORIEN} steht (Stand T-4: alle drei; in T-3 hatten die Eingaben der damals
+ * nicht freigeschalteten Kategorien {@code KONTEXT} und {@code DURCHWAHL} 0 Funde, weil es die Kontextwort-Regeln
+ * noch nicht gab); der Roundtrip ist zeichengleich, die Funde sind ueberlappungsfrei, und jeder Fund des Scanners
  * vor dem Feature steht feldgleich und geschuetzt im Ergebnis;</li>
  * <li>Scan, Pseudonymisierung und Rueckuebersetzung wachsen linear
  * ({@link Laufzeitvergleich#linear}: {@code t(n) <= 16 * max(t(n/8), 20 ms)}, Eingabe in der Groesse n und als
@@ -157,10 +157,12 @@ class TelefonGrenzlastTest {
         List<String> namen = eingaben().map(Eingabe::name).toList();
         assertEquals(15, namen.size());
         assertTrue(namen.get(0).startsWith("G01") && namen.get(14).startsWith("G15"));
-        // Stand T-3: genau die Eingaben der Kategorie LANDESVORWAHL haben eine aktive Formel (G05 bis G10, G13)
+        // Umgestellt durch telefonnummern-erkennung T-4: alte Erwartung (Stand T-3) genau LANDESVORWAHL und 7 Eingaben
+        // mit aktiver Formel; neue Erwartung alle drei Kategorien und alle 15 Eingaben
         long aktiv = eingaben().filter(e -> TelefonPruefstand.AKTIVE_KATEGORIEN.contains(e.kategorie())).count();
-        assertEquals(7, aktiv, "Eingaben mit aktiver Kategorie (Stand T-3)");
-        assertEquals(Set.of("LANDESVORWAHL"), TelefonPruefstand.AKTIVE_KATEGORIEN, "Freischaltung (Stand T-3)");
+        assertEquals(15, aktiv, "Eingaben mit aktiver Kategorie (Stand T-4)");
+        assertEquals(Set.of("KONTEXT", "DURCHWAHL", "LANDESVORWAHL"), TelefonPruefstand.AKTIVE_KATEGORIEN,
+                "Freischaltung (Stand T-4)");
     }
 
     @Test

@@ -171,7 +171,9 @@ class BedienungTest {
         falsch.remove(3);
         ProbeFehler fehler = assertThrows(ProbeFehler.class, () -> s.vergleicheFundliste("scan-fundliste", falsch));
         assertEquals("scan-fundliste", fehler.schritt());
-        assertEquals("Fundliste weicht ab, Zahl 9 statt 8, erste Abweichung bei 3", fehler.grund());
+        // Umgestellt durch telefonnummern-erkennung T-4 (Freigabe des Nutzers, ReferenzTicketStand): alte Erwartung
+        // "Zahl 9 statt 8" (neun Funde im Ticket); neu zehn Funde, also "Zahl 10 statt 9"; die Stelle bleibt 3.
+        assertEquals("Fundliste weicht ab, Zahl 10 statt 9, erste Abweichung bei 3", fehler.grund());
     }
 
     @Test

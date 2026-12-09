@@ -250,8 +250,11 @@ class ProfilStandSiegelTest {
         // Funktion ohne die Funde der sechs Quellen des Features (Plan 6.6); die Siegelwerte bleiben unveraendert.
         // Betroffen sind zwei Mengen: Positivkorpus (4 neue Funde in den Eintraegen 172, 176 und 178, Oracle-Ziele)
         // und Referenz-Ticket (HOST und DBDIENST der Verbindungszeile).
+        // Umgestellt durch telefonnummern-erkennung T-4 (Regel 1, Plan 6.4): zusaetzlich ohne die Funde der drei
+        // Quellen des Telefon-Features; gemessen: ohne Filter schlaegt der Test an, weil die Menge Referenz-Ticket
+        // 1 Fund liefert (die Rufnummer, Quelle telefon-kontext). Das Siegel bleibt unveraendert.
         assertEquals(List.of(), abweichungen(List.of(NEGATIVKORPUS, POSITIVKORPUS, REFERENZ_TICKET),
-                ServerStand.ohneServerFunde(TextScanner.standard()::scan)));
+                TelefonStand.ohneTelefonFunde(ServerStand.ohneServerFunde(TextScanner.standard()::scan))));
     }
 
     @Test

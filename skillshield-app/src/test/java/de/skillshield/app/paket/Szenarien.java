@@ -801,7 +801,11 @@ final class Szenarien {
     void zweitesVorkommen() {
         String schritt = "zweites-vorkommen";
         String name = ReferenzTicketStand.HANDARBEIT_MIT_PROFIL.get(0);
-        String nummer = ReferenzTicketStand.HANDARBEIT_MIT_PROFIL.get(1);
+        // Umgestellt durch telefonnummern-erkennung T-4 (Freigabe des Nutzers): alte Quelle
+        // HANDARBEIT_MIT_PROFIL.get(1) (die Rufnummer); sie ist seit T-4 ein Fund und steht nicht mehr in der
+        // Handarbeitsliste. Der Ablauf bleibt: das zweite Vorkommen ohne Stichwort wird durch das Markieren
+        // mitgeschuetzt.
+        String nummer = ReferenzTicketStand.PFLICHT_SCHUTZ.get(2);
         textEinfuegen(schritt, ticket + "\n" + name + "\n" + nummer + "\n");
         scanne(schritt, true);
         handmarkieren(schritt, name);

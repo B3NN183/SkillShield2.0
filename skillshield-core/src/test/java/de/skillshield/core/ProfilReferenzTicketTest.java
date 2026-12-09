@@ -10,6 +10,7 @@ import de.skillshield.core.pseudonymize.PseudonymizationResult;
 import de.skillshield.core.pseudonymize.Pseudonymizer;
 import de.skillshield.core.recognizer.ProfilScanner;
 import de.skillshield.core.recognizer.ServerStand;
+import de.skillshield.core.recognizer.TelefonStand;
 import de.skillshield.core.recognizer.TextScanner;
 import de.skillshield.core.reidentify.Reidentifier;
 import java.util.ArrayList;
@@ -32,9 +33,14 @@ class ProfilReferenzTicketTest {
         return SynthetischeGeheimnisse.korpusText("referenz-ticket.txt");
     }
 
+    // Umgestellt durch telefonnummern-erkennung T-4 (Regel 1, Plan 6.4): Die Profil-Scanner dieses Tests (A und B)
+    // und die Vergleichslisten "alt" laufen mit dem Standard-Scanner ohne den Telefon-Erkenner. Mit ihm hat das
+    // Ticket (Menge Referenz-Ticket) einen Fund mehr: die Rufnummer, Quelle telefon-kontext; er schiebt die
+    // Platzhalternummern und zaehlt in sechs Tests mit. Erwartungen, Zahlen und Siegel bleiben unveraendert; die
+    // Abnahme mit dem Fund steht in TelefonReferenzTicketTest.
     private static ProfilScanner scannerA() {
-        return new ProfilScanner(TextScanner.standard(), ProfilLeser.lesen(ProfilPruefstand.bytes("profil-a.txt"),
-                "ab".repeat(32)).erkenner());
+        return new ProfilScanner(TelefonStand.standardOhneTelefon(),
+                ProfilLeser.lesen(ProfilPruefstand.bytes("profil-a.txt"), "ab".repeat(32)).erkenner());
     }
 
     private static String beschreibe(Finding f) {
@@ -70,8 +76,8 @@ class ProfilReferenzTicketTest {
         // und Erwartung HEUTE unveraendert. standard() liefert im Ticket jetzt neun Funde (dazu HOST und DBDIENST
         // der Verbindungszeile, Abnahme in ServerReferenzTicketTest).
         assertEquals(List.of(), ProfilStandSiegelTest.abweichungen(List.of(ProfilStandSiegelTest.REFERENZ_TICKET),
-                ServerStand.ohneServerFunde(TextScanner.standard()::scan)));
-        List<Finding> funde = ServerStand.ohneServerFunde(TextScanner.standard().scan(ticket()));
+                ServerStand.ohneServerFunde(TelefonStand.standardOhneTelefon()::scan)));
+        List<Finding> funde = ServerStand.ohneServerFunde(TelefonStand.standardOhneTelefon().scan(ticket()));
         assertEquals(HEUTE, beschreibe(funde), "sieben Funde von heute");
         assertTrue(frei(261, 269, funde), "ArvisPro im Satz bleibt Klartext");
         assertTrue("ArvisPro".equals(ticket().substring(261, 269)), "Wortlaut an der Stelle des Satzes");
@@ -82,7 +88,7 @@ class ProfilReferenzTicketTest {
     @Test
     void mitProfilA_siebenFundeFeldgleichPlusGenauEinProgrammFund() {
         String text = ticket();
-        List<Finding> alt = TextScanner.standard().scan(text);
+        List<Finding> alt = TelefonStand.standardOhneTelefon().scan(text);
         List<Finding> neu = scannerA().scan(text);
         // Umgestellt durch server-hosts-erkennung T-5: alt: acht Funde (sieben von heute und PROGRAMM); neu: zehn
         // Funde (dazu HOST und DBDIENST der Verbindungszeile aus standard()); alt = standard() enthaelt sie schon,
@@ -166,7 +172,7 @@ class ProfilReferenzTicketTest {
     // ------------------------------------------------------------------ 3. Mit Profil B (T-5, AK-58 Punkt 3)
 
     private static ProfilScanner scannerB() {
-        return new ProfilScanner(TextScanner.standard(), ProfilLeser.lesen(ProfilPruefstand.profilB(),
+        return new ProfilScanner(TelefonStand.standardOhneTelefon(), ProfilLeser.lesen(ProfilPruefstand.profilB(),
                 "ab".repeat(32)).erkenner());
     }
 
@@ -190,7 +196,7 @@ class ProfilReferenzTicketTest {
     @Test
     void mitProfilB_standardFundeFeldgleichPlusGenauZehnProfilFunde() {
         String text = ticket();
-        List<Finding> alt = TextScanner.standard().scan(text);
+        List<Finding> alt = TelefonStand.standardOhneTelefon().scan(text);
         List<Finding> neu = scannerB().scan(text);
         // Umgestellt durch server-hosts-erkennung T-5: alt: achtzehn Funde (sieben von heute und elf Profil-Funde);
         // neu: neunzehn Funde (neun aus standard(), darunter HOST und DBDIENST der Verbindungszeile, und zehn

@@ -16,12 +16,13 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * Bekannte Grenzen des Features telefonnummern-erkennung, soweit sie mit dem Stand T-3 (Landesvorwahl) pruefbar sind
- * (Anforderung G-1, G-4, G-5, G-15; Plan Kapitel 10), und das gemessene Ist-Verhalten bei Wechselwirkung mit dem
+ * Bekannte Grenzen des Features telefonnummern-erkennung (Stand T-4: G-1 bis G-6, G-8 bis G-17; Anforderung, Plan
+ * Kapitel 10; G-7 steht ab T-5 in {@code TelefonGesamtTest}), und das gemessene Ist-Verhalten bei Wechselwirkung mit
+ * dem
  * Bestand (Nachtrag zu T-1, V-4 und V-6; OF-A3): Jede Grenze ist ein Test {@code bekannteGrenze...}, jedes
  * Ist-Verhalten ein Test {@code istVerhalten...}. Die Tests halten fest, was heute passiert, und sagen nicht, dass es
  * so sein soll; wo ein Text nach dem Scan eine Nummer im Klartext laesst, steht das ausdruecklich dabei. Alle Nummern
- * sind erfunden. Ab T-4 kommen G-2, G-3, G-6, G-8 bis G-17 hinzu.
+ * sind erfunden. G-2, G-3, G-6 und G-8 bis G-17 kamen mit T-4 hinzu.
  */
 class TelefonGrenzenTest {
 
@@ -113,6 +114,140 @@ class TelefonGrenzenTest {
         // bleibt der erste Teil unter fuenf Ziffern, ist es kein Fund
         assertEquals(0, telefonFunde("Ruf +49 30\n23125123 ende").size());
         assertEquals(0, telefonFunde("Ruf +49 30\t23125123 ende").size());
+    }
+
+    // ------------------------------------------------------------------ Ergaenzt durch T-4: G-2 bis G-17
+
+    private static final String UE = String.valueOf((char) 0xFC);
+
+    private static void keinFundUndUnveraendert(String fall, String text) {
+        assertEquals(0, telefonFunde(text).size(), fall + ": kein Fund");
+        assertTrue(text.equals(ersetzt(text)), fall + ": der Text bleibt unveraendert");
+    }
+
+    @Test
+    void bekannteGrenze_g2_wortZwischenKontextwortUndNummer_bleibtStehen() {
+        List<String> texte = List.of("Tel. privat: " + N1, "Tel. dienstlich " + N1, "Telefon bitte " + N1,
+                "R" + UE + "ckruf bitte unter " + N1);
+        for (int i = 0; i < texte.size(); i++) {
+            keinFundUndUnveraendert("G-2, Fall " + i, texte.get(i));
+        }
+    }
+
+    @Test
+    void bekannteGrenze_g3_durchwahlUndKurznummerOhneStichwort_bleibenStehen() {
+        List<String> texte = List.of("intern 4567", "-4567", "App. 4567", "Notruf 110", "Notruf 112",
+                "Tel. 12345", "Tel. 1234", "Mobil 4711", "Telefon 110", "Nebenstellenanlage 4567");
+        for (int i = 0; i < texte.size(); i++) {
+            keinFundUndUnveraendert("G-3, Fall " + i, texte.get(i));
+        }
+    }
+
+    @Test
+    void bekannteGrenze_g6_kontextwortAlsTabellenkopfOderAmZeilenende_bleibtStehen() {
+        keinFundUndUnveraendert("G-6 Kopfzeile", "Name\tTelefon\tFax\nBeispiel\t" + N1 + "\t" + N2);
+        keinFundUndUnveraendert("G-6 Zeilenende", "Rufen Sie an unter Fax\n" + N2);
+        keinFundUndUnveraendert("G-6 Doppelpunkt am Zeilenende", "Telefon:\n" + N1);
+    }
+
+    @Test
+    void bekannteGrenze_g8_zweiteNummerHinterEinemKontextwort_bleibtStehen() {
+        String text = "Tel. " + N1 + ", " + N2;
+        List<Finding> funde = telefonFunde(text);
+        assertEquals(1, funde.size());
+        assertTrue(N1.equals(funde.get(0).originalValue()), "nur die erste Nummer");
+        assertTrue(ersetzt(text).endsWith(", " + N2), "die zweite Nummer bleibt im Klartext");
+        // Ausnahme: Trennfolgen bis zu drei Zeichen innerhalb einer Nummer
+        assertEquals(1, telefonFunde("Tel. " + N2 + " / 4").size());
+        assertTrue((N2 + " / 4").equals(telefonFunde("Tel. " + N2 + " / 4").get(0).originalValue()));
+    }
+
+    @Test
+    void bekannteGrenze_g9_punktKommaDoppelpunktAlsTrenner_nurDerTeilDavorKannEinFundSein() {
+        // Der Teil vor dem Zeichen ist ein Fund, wenn er sechs Ziffern erreicht; der Rest bleibt im Klartext.
+        for (String trenner : List.of(".", ",", ":")) {
+            String text = "Tel. 012345" + trenner + "678";
+            List<Finding> funde = telefonFunde(text);
+            assertEquals(1, funde.size(), "G-9 " + trenner + ": ein Fund");
+            assertTrue("012345".equals(funde.get(0).originalValue()), "G-9 " + trenner + ": nur der Teil davor");
+            assertTrue(ersetzt(text).endsWith(trenner + "678"), "G-9 " + trenner + ": Rest bleibt stehen");
+            assertEquals(0, telefonFunde("Tel. 0123" + trenner + "456").size(), "G-9 " + trenner + ": zu kurz");
+        }
+        assertEquals(0, telefonFunde("Tel. 0391.123.4567").size(), "Referenznummer mit Punkten: Teil zu kurz");
+    }
+
+    @Test
+    void bekannteGrenze_g10_datumsformMitLeerzeichen_istEinFund() {
+        List<Finding> funde = telefonFunde("Tel. 12 02 2026");
+        assertEquals(1, funde.size());
+        assertTrue("12 02 2026".equals(funde.get(0).originalValue()));
+        // mit Strich oder Schraegstrich ist es dagegen ein Datum und kein Fund
+        assertEquals(0, telefonFunde("Tel. 12-02-2026").size());
+        assertEquals(0, telefonFunde("Tel. 12/02/2026").size());
+    }
+
+    @Test
+    void bekannteGrenze_g11_ziffernHinterDemFund_einzelneZiffernNicht_zweistelligeSchon() {
+        List<Finding> einzeln = telefonFunde("Tel. " + N2 + " 2 St" + UE + "ck");
+        assertTrue(N2.equals(einzeln.get(0).originalValue()), "die einzelne 2 gehoert nicht dazu");
+        List<Finding> zweistellig = telefonFunde("Tel. " + N2 + " 12");
+        assertTrue((N2 + " 12").equals(zweistellig.get(0).originalValue()), "die zweistellige Zahl gehoert dazu");
+    }
+
+    @Test
+    void bekannteGrenze_g12_nurDeutschUndEnglisch_andereSprachenBleibenStehen() {
+        for (String wort : List.of("Telephone", "Telefono", "Telefone", "Portable", "Num" + (char) 0xE9 + "ro",
+                "T" + (char) 0xE9 + "l" + (char) 0xE9 + "phone", "Celular", "Gsm")) {
+            keinFundUndUnveraendert("G-12 " + wort.length(), wort + " " + N1);
+        }
+    }
+
+    @Test
+    void bekannteGrenze_g13_zahlHinterKontextwortDieKeinTelefonIst_istEinFund() {
+        List<String> texte = List.of("Mobil 123456 Ger" + (char) 0xE4 + "te", "Fax 1234 " + "0815", "Handy 123456");
+        for (int i = 0; i < texte.size(); i++) {
+            assertEquals(1, telefonFunde(texte.get(i)).size(), "G-13, Fall " + i + ": ein Fund (Schutz geht vor)");
+        }
+    }
+
+    @Test
+    void bekannteGrenze_g14_kontextwortInZerlegterSchreibweiseOderMitIMitPunkt_istKeins() {
+        keinFundUndUnveraendert("G-14 zerlegt", "R" + "u" + (char) 0x308 + "ckruf " + N1);
+        keinFundUndUnveraendert("G-14 I mit Punkt", "MOB" + (char) 0x130 + "L " + N1);
+        keinFundUndUnveraendert("G-14 ohne Punkt", "MOB" + (char) 0x131 + "L " + N1);
+        // Gegenprobe: die zusammengesetzte Schreibweise ist ein Kontextwort
+        assertEquals(1, telefonFunde("R" + UE + "ckruf " + N1).size());
+    }
+
+    @Test
+    void bekannteGrenze_g15_tabulatorOderZeilenumbruchInDerNummerBeendetSie_mitKontextwort() {
+        for (String trenner : List.of("\t", "\n", "\r\n")) {
+            List<Finding> funde = telefonFunde("Tel. 0123 456" + trenner + "789 ende");
+            assertEquals(1, funde.size(), "G-15: der erste Teil hat sieben Ziffern");
+            assertTrue("0123 456".equals(funde.get(0).originalValue()), "G-15: nur der Teil vor dem Zeichen");
+            assertEquals(0, telefonFunde("Tel. 0123" + trenner + "456 789").size(), "G-15: erster Teil zu kurz");
+        }
+    }
+
+    @Test
+    void bekannteGrenze_g16_nummerDieMitEinerDatumsformBeginnt_istGanzKeinFund() {
+        // Die Datumsform (4-2-2, plausibler Monat und Tag) gilt unabhaengig vom Jahr; 1231 liegt im erlaubten
+        // Nummernbereich des Waechters (Rest beginnt mit 123)
+        keinFundUndUnveraendert("G-16 Uhrzeit", "Tel. 1231-01-01 10:30");
+        keinFundUndUnveraendert("G-16 Uhrzeit-ziffern", "Handy 1231-01-01 10 30");
+        keinFundUndUnveraendert("G-16 mit-weiterer-gruppe", "Tel. 1231-01-01-3456");
+        // ein unplausibles Datum ist dagegen ein Fund
+        assertEquals(1, telefonFunde("Tel. 2026-13-45").size());
+    }
+
+    @Test
+    void bekannteGrenze_g17_kontextwortMitAnderemBindestrichZusatz_istKeins_faxNrUndMobilNrSindInDerListe() {
+        for (String wort : List.of("Tel-Nr.", "Handy-Nr.", "Fax-Nummer", "Mobil-Nummer", "Telefon-Nr.", "Phone-Nr.")) {
+            keinFundUndUnveraendert("G-17 " + wort.length(), wort + " " + N1);
+        }
+        for (String wort : List.of("Fax-Nr.", "Mobil-Nr.")) {
+            assertEquals(1, telefonFunde(wort + " " + N1).size(), "Nachtrag zu T-1: " + wort.length());
+        }
     }
 
     // ------------------------------------------------------------------ Ist-Verhalten, V-6 (Pfade)

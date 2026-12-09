@@ -18,6 +18,7 @@ import de.skillshield.core.pseudonymize.Pseudonymizer;
 import de.skillshield.core.recognizer.ProfilScanner;
 import de.skillshield.core.recognizer.Recognizer;
 import de.skillshield.core.recognizer.ServerStand;
+import de.skillshield.core.recognizer.TelefonStand;
 import de.skillshield.core.recognizer.TextScanner;
 import de.skillshield.core.recognizer.TextScannerStandServer;
 import de.skillshield.core.reidentify.ReidentificationResult;
@@ -631,7 +632,10 @@ class ServerVorabMessungTest {
         assertEquals(553, ticket.indexOf(FQDN));
         assertEquals(KURZNAME, ticket.substring(553, 564));
         assertEquals("HOST[553,564)0.8:profil-praefix", beschreibe(findeAn(b, 553)));
-        List<Finding> scanner = new ProfilScanner(TextScanner.standard(), profil("profil-b.txt")).scan(ticket);
+        // Umgestellt durch telefonnummern-erkennung T-4 (Regel 1, Plan 6.4): ohne die Funde dieses Features (Menge
+        // Referenz-Ticket, 1 Fund: die Rufnummer, Quelle telefon-kontext); Erwartungen unveraendert.
+        List<Finding> scanner = TelefonStand.ohneTelefonFunde(
+                new ProfilScanner(TextScanner.standard(), profil("profil-b.txt")).scan(ticket));
         // Umgestellt durch server-hosts-erkennung T-5: alt: ProfilScanner mit standard() ist gleich "alt mit Profil";
         // neu: gleich, nachdem (a) die Funde der sechs Quellen des Features entfernt sind und (b) der Profil-Fund
         // HOST[553,564) fehlt, weil er ganz im Fund jdbc-host HOST[553,576) liegt (Vorrang vor dem Profil, AK-32);

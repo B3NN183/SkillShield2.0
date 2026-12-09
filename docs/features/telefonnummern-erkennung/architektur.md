@@ -836,3 +836,36 @@ eingeschränkt, wie AK-36.4 es verlangt.
    `messung-t3-zusatzfunde.txt` nennt 153 statt 154 Fälle (T-4); geteilte Literale in `RufnummerTest`
    (Z. 210–211) bekommen einen Kommentar, warum die Werte synthetisch sind (T-4); die Siegel-Ausnahme
    `recognizer/telefon/` im `KernQuellenSiegelTest` wird in T-5 durch feste Siegelwerte ersetzt.
+
+## Nachtrag zu T-4 (09.12.2026, Hauptsitzung): Entscheidungen vor der Prüfung
+
+1. **Zusatzfunde in den Bestandsmengen sind gewollt.** Gemessen (siehe `messung-t4-zusatzfunde.txt`): 13
+   Zusatzfunde in den 22 Bestandsmengen, davon 12 neu in T-4, alle mit Quelle `telefon-kontext` hinter einem
+   Kontextwort aus D-4 mit mindestens 6 Ziffern (Teil 1h: 8 Texte `Tel.`/`Tel.:` plus Ziffern; Korpus:
+   `ak10-rueckruf`, `ak10-telefon`; BSNR-Korpus: `bn-ak26-fremdwort`; Referenz-Ticket: die Rufnummer). Das ist
+   genau das Ziel des Features, kein Fehlalarm.
+2. **Beispiel in `erste-schritte.md` geändert.** Das Plan-Beispiel mit N1 (10 Ziffern) verletzt den
+   bestehenden Ziffernketten-Wächter der Anleitung. Der Wächter wird nicht gelockert; das Beispiel für „nicht
+   erkannt“ lautet `Den Kollegen erreichen Sie über 23125 123.` (8 Ziffern, ohne Stichwort, bleibt
+   unverändert). Plan und Anforderung gelten an dieser Stelle als entsprechend geändert.
+3. **`KorpusZahlenTest` (Modul app) filtert lokal nach den drei Telefon-Quellen,** weil `TelefonStand` dort
+   nicht sichtbar ist und keine POM geändert wird.
+4. **`Tel. <Nummer>, BSNR <Wert>`:** Der BSNR-Erkenner des Bestands liest sein Kontextwort auch rückwärts und
+   deckt die Nummer mit 0,4 ab; es entsteht kein TELEFON-Fund. Bestand geht vor (wie V-4); die Nummer ist
+   geschützt.
+5. **Verlauf T-4.** Durchlauf 1: reviewer FAIL (Wächter der Testdaten kannte `fax-nr.` und `mobil-nr.`
+   nicht), security PASS (niedrig). Durchlauf 2: Wächter ergänzt, Selbsttest; reviewer FAIL (eine
+   Kommentarzeile über 120 Zeichen), security PASS. Durchlauf 3: Zeile umgebrochen; reviewer PASS, security
+   PASS (niedrig). **qa FAIL:** Der volle Build ist im Kern rot, zweimal reproduziert, nur
+   `LaufzeitUnterLastTest.stellvertreter_…` (Pfad dreizehn Arten: bester Lauf rund 4,9 s gegen Grenze
+   63,8 × Kalibrierung + 50 ms); einzeln ist der Test grün. Alle übrigen 7633 Kerntests grün. IO, Vault, UI
+   und App hat qa deshalb nicht ausgeführt (nicht geprüft); beim engineer liefen sie im Durchlauf 1 grün
+   (IO 186, Vault 360, UI 1018, App 297 plus Integrationstests). Messung security: voller Scan am
+   Eingabetext des Tests rund 10 % langsamer als ohne Telefon-Erkenner (Erkenner allein 132–149 ms von rund
+   1,4 s bei 4,16 Mio. Zeichen), Verhalten linear.
+6. **Entscheidung des Nutzers (09.12.2026): „So abnehmen, als Grenze“.** T-4 wird mit dem qa-FAIL
+   committet. Bekannte Grenze: Der volle Build ohne Bildschirm ist wegen `LaufzeitUnterLastTest` unter
+   Volllast rot, bis `Laufzeitvergleich.K_PFAD_SCANNER` neu kalibriert oder der Erkenner beschleunigt wird.
+   Beides ist nicht beauftragt; der Test und der Grenzwert bleiben unverändert. Folge für T-5: Der
+   Gesamtlauf wird so gefahren, dass die übrigen Module trotzdem laufen, und darf genau diesen einen
+   Fehlschlag haben; jeder andere Fehlschlag ist ein Mangel.

@@ -25,9 +25,8 @@ import org.junit.jupiter.api.Test;
  * Alle Nummern sind erfunden (Bereiche {@code 0123}, {@code 030 23125}); Ziffernfolgen ab neun Stellen entstehen
  * zur Laufzeit ({@link SynthetischeTelefon}). Meldungen nennen nur Fall-Indizes und Zahlen, nie eine Nummer.
  *
- * <p>Stand T-3: Kontextwoerter gibt es noch nicht. Ein Fall mit Kontextwort davor ({@code Tel:+49 ...}) liefert hier
- * die Quelle {@code telefon-landesvorwahl}; mit T-4 gilt dort {@code telefon-kontext} (D-9), und der Fall wird
- * entsprechend umgestellt.
+ * <p>Stand T-4: Ein Fall mit Kontextwort davor ({@code Tel:+49 ...}) liefert die Quelle {@code telefon-kontext}
+ * (D-9); in T-3, vor den Kontextwoertern, war es {@code telefon-landesvorwahl}, und der Fall ist umgestellt.
  */
 class TelefonLandesvorwahlTest {
 
@@ -49,6 +48,11 @@ class TelefonLandesvorwahlTest {
 
     /** Genau ein Fund des Features ueber {@code nummer} (erstes Vorkommen), mit allen Feldern nach D-9. */
     private static void genauEinFund(String fall, String text, String nummer) {
+        genauEinFund(fall, text, nummer, TelefonRecognizer.QUELLE_LANDESVORWAHL);
+    }
+
+    /** Wie {@link #genauEinFund(String, String, String)}, mit der erwarteten Quelle (D-9). */
+    private static void genauEinFund(String fall, String text, String nummer, String quelle) {
         List<Finding> funde = telefonFunde(text);
         assertEquals(1, funde.size(), fall + ": Zahl der Funde");
         Finding f = funde.get(0);
@@ -61,7 +65,7 @@ class TelefonLandesvorwahlTest {
         assertEquals(TelefonTypen.TELEFON, f.type(), fall + ": Typ");
         assertEquals(0.90, f.confidence(), fall + ": Konfidenz");
         assertEquals(ConfidenceLevel.SICHER, ConfidenceLevel.of(f.confidence()), fall + ": Stufe");
-        assertEquals(TelefonRecognizer.QUELLE_LANDESVORWAHL, f.source(), fall + ": Quelle");
+        assertEquals(quelle, f.source(), fall + ": Quelle");
     }
 
     private static void keinFund(String fall, String text) {
@@ -193,7 +197,10 @@ class TelefonLandesvorwahlTest {
     void ak13_umgebendeZeichen_einFundOhneDieZeichen() {
         genauEinFund("klammer", "(" + N3 + ")", N3);
         genauEinFund("anfuehrung", "\"" + N3 + "\"", N3);
-        genauEinFund("doppelpunkt", "Tel:" + N3, N3);
+        // Umgestellt durch telefonnummern-erkennung T-4: alte Erwartung (Stand T-3) Quelle telefon-landesvorwahl; neue
+        // Erwartung telefon-kontext, weil Tel: ein Kontextwort ist (D-9: Kontextwort und +49 gilt telefon-kontext).
+        // Bereich und Konfidenz bleiben gleich.
+        genauEinFund("doppelpunkt", "Tel:" + N3, N3, TelefonRecognizer.QUELLE_KONTEXT);
         genauEinFund("komma", N3 + ",", N3);
         genauEinFund("punkt", "Ruf " + N3 + ".", N3);
         genauEinFund("semikolon", N3 + "; danach", N3);
@@ -362,8 +369,12 @@ class TelefonLandesvorwahlTest {
                 assertTrue(k == 0 || liste.get(k - 1).end() <= f.start(), "Text " + i + ": nicht sortiert/frei");
                 assertTrue(text.substring(f.start(), f.end()).equals(f.originalValue()), "Text " + i + ": Invariante");
                 assertEquals(TelefonTypen.TELEFON, f.type());
-                assertEquals(0.90, f.confidence());
-                assertEquals(TelefonRecognizer.QUELLE_LANDESVORWAHL, f.source());
+                // Umgestellt durch telefonnummern-erkennung T-4: alte Erwartung (Stand T-3) Quelle
+                // telefon-landesvorwahl, Konfidenz 0,90; neue Erwartung eine der drei Quellen, Konfidenz nach D-9
+                boolean durchwahl = TelefonRecognizer.QUELLE_DURCHWAHL.equals(f.source());
+                assertEquals(durchwahl ? 0.85 : 0.90, f.confidence());
+                assertTrue(durchwahl || TelefonRecognizer.QUELLE_KONTEXT.equals(f.source())
+                        || TelefonRecognizer.QUELLE_LANDESVORWAHL.equals(f.source()), "Text " + i + ": Quelle");
             }
         }
         assertTrue(funde > 4000, "die Menge enthaelt Landesvorwahl-Nummern, Zahl " + funde);

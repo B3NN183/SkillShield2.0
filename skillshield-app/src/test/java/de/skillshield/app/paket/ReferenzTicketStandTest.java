@@ -115,28 +115,36 @@ class ReferenzTicketStandTest {
     // ------------------------------------------------------------------ die drei Fassungen
 
     @Test
-    void ohneProfil_neunFunde_feldgleichZumProdukt_undZumVorgaenger() {
+    void ohneProfil_zehnFunde_feldgleichZumProdukt_neunVonHeutePlusDieRufnummer() {
+        // Umgestellt durch telefonnummern-erkennung T-4 (Freigabe des Nutzers): alte Erwartung neun Funde; neue
+        // Erwartung zehn Funde, die neun von heute unveraendert plus TELEFON[114,127) (Rufnummer nach Tel.)
         List<String> ist = beschreibe(TextScanner.standard().scan(ReferenzTicketStand.ticket()));
         assertEquals(ReferenzTicketStand.OHNE_PROFIL, ist, "OHNE_PROFIL gegen Produkt");
-        assertEquals(9, ReferenzTicketStand.OHNE_PROFIL.size(), "neun Funde");
+        assertEquals(10, ReferenzTicketStand.OHNE_PROFIL.size(), "zehn Funde");
+        assertEquals(9, ReferenzTicketStand.OHNE_PROFIL.stream().filter(b -> !b.startsWith("TELEFON[")).count(),
+                "die neun Funde von heute");
     }
 
     @Test
-    void beispielprofil_neunzehnFunde_feldgleichZumProdukt_siebenPlusZweiPlusZehn() throws IOException {
+    void beispielprofil_zwanzigFunde_feldgleichZumProdukt_zehnOhneProfilPlusZehnProfilFunde() throws IOException {
+        // Umgestellt durch telefonnummern-erkennung T-4 (Freigabe des Nutzers): alte Erwartung neunzehn Funde, neue
+        // Erwartung zwanzig (die neunzehn unveraendert plus TELEFON[114,127))
         List<String> ist = beschreibe(scanMitProfilB());
         assertEquals(ReferenzTicketStand.BEISPIELPROFIL, ist, "BEISPIELPROFIL gegen Produkt");
-        assertEquals(19, ReferenzTicketStand.BEISPIELPROFIL.size(), "neunzehn Funde");
+        assertEquals(20, ReferenzTicketStand.BEISPIELPROFIL.size(), "zwanzig Funde");
         long profilFunde = ReferenzTicketStand.BEISPIELPROFIL.stream().filter(b -> b.contains(":profil-")).count();
         assertEquals(10, profilFunde, "zehn Profil-Funde (ServerReferenzTicketTest, BegriffeReferenzTicketTest)");
         assertTrue(ReferenzTicketStand.BEISPIELPROFIL.containsAll(ReferenzTicketStand.OHNE_PROFIL),
-                "die neun Funde ohne Profil bleiben unveraendert enthalten");
+                "die zehn Funde ohne Profil bleiben unveraendert enthalten");
     }
 
     @Test
-    void ohneProfilMitArvisPro_zehnFunde_dieNeunUnveraendertPlusEinProgramm() {
+    void ohneProfilMitArvisPro_elfFunde_dieZehnUnveraendertPlusEinProgramm() {
+        // Umgestellt durch telefonnummern-erkennung T-4: alte Erwartung zehn Funde (neun plus Programm), neue elf
         List<String> ist = beschreibe(scanMitArvisPro());
         assertEquals(ReferenzTicketStand.MIT_ARVISPRO, ist, "MIT_ARVISPRO gegen Produkt");
-        assertTrue(ist.containsAll(ReferenzTicketStand.OHNE_PROFIL), "die neun Funde bleiben unveraendert");
+        assertEquals(11, ReferenzTicketStand.MIT_ARVISPRO.size(), "elf Funde");
+        assertTrue(ist.containsAll(ReferenzTicketStand.OHNE_PROFIL), "die zehn Funde bleiben unveraendert");
         assertEquals(ReferenzTicketStand.OHNE_PROFIL.size() + 1, ist.size(), "genau ein Fund kommt dazu");
         assertEquals(1, ist.stream().filter(b -> b.startsWith("PROGRAMM[")).count(), "ein PROGRAMM-Fund");
     }
@@ -157,7 +165,13 @@ class ReferenzTicketStandTest {
         assertEquals(13, rufnummer.length(), "Laenge der Rufnummer");
         assertTrue(rufnummer.startsWith("0391 ") && rufnummer.chars().allMatch(c -> Character.isDigit(c) || c == ' '
                 || c == '-') && !rufnummer.contains("\n"), "Form der Rufnummer");
-        assertTrue(rufnummer.equals(ReferenzTicketStand.HANDARBEIT_MIT_PROFIL.get(1)), "Rufnummer in Handarbeit");
+        // Umgestellt durch telefonnummern-erkennung T-4: alte Pruefung "Rufnummer steht in der Handarbeit"; neue
+        // Pruefung "Rufnummer ist TELEFON-Fund" (genau der Bereich der Nummer, in keiner Handarbeitsliste)
+        int von = ticket.indexOf(rufnummer);
+        assertTrue(ReferenzTicketStand.OHNE_PROFIL.contains("TELEFON[" + von + "," + (von + rufnummer.length())
+                + ")0.9:telefon-kontext"), "Rufnummer ist TELEFON-Fund");
+        assertFalse(ReferenzTicketStand.HANDARBEIT_MIT_PROFIL.contains(rufnummer), "Rufnummer nicht in Handarbeit");
+        assertFalse(ReferenzTicketStand.HANDARBEIT_OHNE_PROFIL.contains(rufnummer), "Rufnummer nicht in Handarbeit");
         for (int i = 0; i < ReferenzTicketStand.PFLICHT_SCHUTZ.size(); i++) {
             assertTrue(ticket.contains(ReferenzTicketStand.PFLICHT_SCHUTZ.get(i)), "Pflichtwert " + i + " im Ticket");
         }

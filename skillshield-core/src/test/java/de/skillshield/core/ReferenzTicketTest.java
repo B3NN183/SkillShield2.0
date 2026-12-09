@@ -11,6 +11,7 @@ import de.skillshield.core.model.FindingType;
 import de.skillshield.core.pseudonymize.PseudonymizationResult;
 import de.skillshield.core.pseudonymize.Pseudonymizer;
 import de.skillshield.core.recognizer.ServerStand;
+import de.skillshield.core.recognizer.TelefonStand;
 import de.skillshield.core.recognizer.TextScanner;
 import de.skillshield.core.recognizer.TextScannerStandGeheimnis;
 import de.skillshield.core.recognizer.geheimnis.GeheimnisTypen;
@@ -248,7 +249,10 @@ class ReferenzTicketTest {
         // Passwort); neu: standard() liefert neun Funde, dazu HOST und DBDIENST der Verbindungszeile (Quellen
         // jdbc-host und jdbc-dienst). Der Test prueft weiter exakt den alten Teil (ohne die Funde dieses Features);
         // die zwei neuen Funde prueft ServerReferenzTicketTest.
-        List<Finding> neu = ServerStand.ohneServerFunde(TextScanner.standard().scan(text));
+        // Umgestellt durch telefonnummern-erkennung T-4 (Regel 1, Plan 6.4): zusaetzlich ohne die Funde dieses
+        // Features (Menge Referenz-Ticket, 1 Fund: die Rufnummer, Quelle telefon-kontext); Erwartung unveraendert.
+        List<Finding> neu = TelefonStand.ohneTelefonFunde(
+                ServerStand.ohneServerFunde(TextScanner.standard().scan(text)));
         assertEquals(7, neu.size(), "sechs Funde heute und ein neuer");
         assertEquals(neuErwartet(text), neu);
         for (Finding f : TextScannerStandGeheimnis.ALT.scan(text)) {
@@ -278,7 +282,10 @@ class ReferenzTicketTest {
         // Umgestellt durch server-hosts-erkennung T-5: alt: Funde von standard() (sieben); neu: dieselben Funde ohne
         // die zwei neuen der Verbindungszeile (sonst waeren die Platzhalternummern 6 und 7 nicht mehr die des
         // Passworts und der URL); die Platzhalter der neuen Funde prueft ServerReferenzTicketTest.
-        List<Finding> funde = ServerStand.ohneServerFunde(TextScanner.standard().scan(text));
+        // Umgestellt durch telefonnummern-erkennung T-4 (Regel 1, Plan 6.4): zusaetzlich ohne die Funde dieses
+        // Features (Rufnummer, Quelle telefon-kontext; sie schiebt die Platzhalternummern); Erwartung unveraendert.
+        List<Finding> funde = TelefonStand.ohneTelefonFunde(
+                ServerStand.ohneServerFunde(TextScanner.standard().scan(text)));
         PseudonymizationResult p = new Pseudonymizer().pseudonymize(text, funde);
         String ersetzt = p.text();
         assertFalse(ersetzt.contains(P1), "Passwort steht im Klartext");
@@ -304,7 +311,11 @@ class ReferenzTicketTest {
         // Umgestellt durch server-hosts-erkennung T-5: alt: Funde von standard(); neu: dieselben Funde ohne HOST und
         // DBDIENST der Verbindungszeile; die Zeile "jdbc:oracle:thin:@..." gilt in diesem Test weiter als Nicht-Fund
         // des alten Stands (die neuen Funde dort prueft ServerReferenzTicketTest).
-        List<Finding> funde = ServerStand.ohneServerFunde(TextScanner.standard().scan(text));
+        // Umgestellt durch telefonnummern-erkennung T-4 (Regel 1, Plan 6.4): zusaetzlich ohne die Funde dieses
+        // Features; der Test haelt die Aussage "die Rufnummer ist frei" fest (letzte Pruefung), die der alten
+        // Scanfunktion gilt. Seit dem Feature ist die Rufnummer ein TELEFON-Fund (TelefonReferenzTicketTest).
+        List<Finding> funde = TelefonStand.ohneTelefonFunde(
+                ServerStand.ohneServerFunde(TextScanner.standard().scan(text)));
         List<String> abgedeckt = new ArrayList<>();
         List<String> woerter = List.of("Ticket #48213", "Thomas Kr" + (char) 0xFC + "ger", "KVBSP\\tkrueger",
                 "ABR_Sachbearbeitung_RW", "GG-ABR-Export-Lesen", "GG-ABR-Export-Schreiben", "Version 4.2",

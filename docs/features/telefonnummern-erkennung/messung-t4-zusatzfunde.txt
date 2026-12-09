@@ -1,0 +1,42 @@
+Messung T-4: zusaetzliche Funde des TelefonRecognizer in den Bestandsmengen (alt gegen neu)
+Stand: telefonnummern-erkennung T-4 (Kontextwort D-4, Durchwahl D-5, Landesvorwahl D-6 mit den Entscheidungen der
+Hauptsitzung zu T-3). Quelle der Messung: TelefonDifferenzTest (ohne Profil, mit Profil A und mit Profil B liefern in
+jeder Menge dieselben Zahlen; Rohbericht: Test messbericht_schreibtDieZahlenJeMenge_keinVerstoss, Datei
+skillshield-core/target/telefon-messung-t4.txt, ohne Textinhalt).
+
+Spalten je Fund: Menge | Textindex | Bereich [start,ende) | Quelle | Art
+
+Teil 1h | 4   | [62,71)   | telefon-kontext | "Tel.:" und eine neunstellige Zahl (hinter einer IK-Angabe)
+Teil 1h | 27  | [139,149) | telefon-kontext | "Tel.:" und eine Zahl 5-4 mit Bindestrich (neun Ziffern)
+Teil 1h | 93  | [5,16)    | telefon-kontext | "Tel." und eine Zahl 3-3-3 mit Leerzeichen (neun Ziffern)
+Teil 1h | 101 | [99,108)  | telefon-kontext | "Tel.:" und eine neunstellige Zahl (hinter einer IK-Angabe)
+Teil 1h | 129 | [6,15)    | telefon-kontext | "Tel.:" und eine neunstellige Zahl (vor einer BSNR-Angabe)
+Teil 1h | 379 | [132,141) | telefon-kontext | "Tel.:" und eine neunstellige Zahl
+Teil 1h | 658 | [6,17)    | telefon-kontext | "Tel.:" und eine Zahl 2-2-5 mit Bindestrichen (neun Ziffern)
+Teil 1h | 669 | [29,39)   | telefon-kontext | "Tel." und eine Zahl 5-4 mit Bindestrich (neun Ziffern)
+Korpus  | 87  | [14,23)   | telefon-kontext | "Rueckruf unter" und eine neunstellige Zahl (Fall ak10-rueckruf des RoundtripKorpusTest)
+Korpus  | 89  | [5,17)    | telefon-kontext | "Tel." und die Beispielnummer N1 (Fall ak10-telefon des RoundtripKorpusTest)
+Generatoren | 3911 | [81,91) | telefon-landesvorwahl | 0049 mit Trenner (unveraendert seit T-3)
+BSNR-Korpus | 37 | [5,14)  | telefon-kontext | "Tel." und eine neunstellige Zahl (Fall bn-ak26-fremdwort)
+Referenz-Ticket | 0 | [114,127) | telefon-kontext | "Tel." und die Rufnummer des Tickets (gewollt, AK-37)
+
+Alle zwoelf Funde mit der Quelle telefon-kontext stehen hinter einem Kontextwort der Liste D-4 (Tel., Tel.:, Rueckruf
+unter) mit mindestens sechs Ziffern (Regel 5 des Differenztests: jede Zeile hat ein Kontextwort). Kein Fund liegt in
+einer Zeile ohne Kontextwort und ohne +49/0049.
+
+Zusammenfassung der 22 Bestandsmengen (ProfilStandSiegelTest.NAMEN):
+- zusaetzliche Funde gesamt: 13 (Teil 1h 8, Korpus 2, Generatoren 1, BSNR-Korpus 1, Referenz-Ticket 1), in den 17
+  anderen Mengen 0 (davon Teil 1i mit 60 000 Texten, Mischmenge, Positiv-, Negativ- und Verletzend-Generator mit je
+  100 000 Texten)
+- entfallene Profil-Funde: 0, Teilstuecke: 0, Verstoesse gegen die Regeln des Differenztests: 0
+- Vergleich: T-3 hatte genau einen Zusatzfund (Generatoren 3911).
+
+Server-Korpora und Server-Generatoren (8 Mengen, Generatoren je erste 20 000 Texte): zusaetzliche Funde 0.
+
+Telefon-Mengen (ohne Profil, mit A und B gleich), zusaetzliche Funde:
+- Negativkorpus (409 Saetze): 0, Grenzfaelle (62): 0, Negativ-Lauf Wort (erste 20 000): 0, Negativ-Lauf Kontext
+  (erste 20 000): 0
+- Positivkorpus (154 Faelle): 164 Funde (ein Fund je erwarteter Stelle; vorher mit Landesvorwahl allein 39)
+- Positiv-Lauf Kontext (erste 20 000): 20000 (ein Fund je Text, Quelle telefon-kontext)
+- Positiv-Lauf Landesvorwahl (erste 20 000): 20000 (ein Fund je Text, Quelle telefon-landesvorwahl)
+- Positiv-Lauf Durchwahl (erste 20 000): 20000 (ein Fund je Text, Quelle telefon-durchwahl)

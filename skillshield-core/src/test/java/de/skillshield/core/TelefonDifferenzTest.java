@@ -48,7 +48,10 @@ import org.junit.jupiter.api.Test;
  * zusaetzlichen und der entfallenen Profil-Funde je Menge exakt fest; alle sind 0. Stand T-3: der
  * {@code TelefonRecognizer} ist eingebaut; die Tabellen tragen die gemessenen Zahlen (nur Quelle
  * {@code telefon-landesvorwahl}), die Kandidaten kommen von {@code new TelefonRecognizer()}, und die ersten
- * {@link #GENERATOR_TEXTE} Texte der fuenf Telefon-Generatoren laufen mit. Spaetere Tasks tragen ihre
+ * {@link #GENERATOR_TEXTE} Texte der fuenf Telefon-Generatoren laufen mit. Stand T-4: Kontextwort und Durchwahl sind
+ * eingebaut; {@link #ZUSAETZLICH_T4} und {@link #ZUSAETZLICH_TELEFON_MENGEN_T4} tragen die gemessenen Zahlen, und
+ * {@link #messbericht_schreibtDieZahlenJeMenge_keinVerstoss()} schreibt den Rohbericht nach {@link #BERICHT}.
+ * Spaetere Tasks tragen ihre
  * gemessenen Zahlen ein (jeder Fund in einer Bestandsmenge steht im Bericht einzeln) und liefern die Kandidaten des
  * neuen Erkenners ueber {@link #KANDIDATEN}; ab T-2 kommen der Negativ- und der Positivkorpus des Features dazu, ab
  * T-3 die ersten 20 000 Texte jedes Generators. Der Test hat den Server-Prueffstand als Vorbild; dessen Korpora und
@@ -78,15 +81,26 @@ class TelefonDifferenzTest {
      */
     static final Map<String, Integer> ZUSAETZLICH_T3 = Map.of("Generatoren", 1);
 
+    /**
+     * Zusaetzliche Funde je Menge, Stand T-4 (Umgestellt durch telefonnummern-erkennung T-4, gemessen, ohne und mit
+     * Profil A und B gleich; siehe {@code docs/features/telefonnummern-erkennung/messung-t4-zusatzfunde.txt}): zu dem
+     * einen Fund von T-3 ({@code Generatoren}, Quelle {@code telefon-landesvorwahl}) kommen zwoelf Funde mit der
+     * Quelle {@code telefon-kontext} hinter {@code Tel.}, {@code Tel.:} oder {@code Rueckruf unter} und mindestens
+     * sechs Ziffern: {@code Teil 1h} 8, {@code Korpus} 2, {@code BSNR-Korpus} 1 und das {@code Referenz-Ticket} 1
+     * (Rufnummer {@code [114,127)}, AK-37). Jeder Fund liegt in einer Zeile mit Kontextwort (Regel 5).
+     */
+    static final Map<String, Integer> ZUSAETZLICH_T4 = Map.of("Teil 1h", 8, "Korpus", 2, "Generatoren", 1,
+            "BSNR-Korpus", 1, ProfilStandSiegelTest.REFERENZ_TICKET, 1);
+
     /** Zusaetzliche Funde je Menge ohne Profil. */
-    static final Map<String, Integer> ZUSAETZLICH_OHNE = tabelle(ZUSAETZLICH_T3);
-    /** Zusaetzliche Funde je Menge mit Profil A (Stand T-3 wie ohne Profil). */
-    static final Map<String, Integer> ZUSAETZLICH_A = tabelle(ZUSAETZLICH_T3);
-    /** Zusaetzliche Funde je Menge mit Profil B (Stand T-3 wie ohne Profil). */
-    static final Map<String, Integer> ZUSAETZLICH_B = tabelle(ZUSAETZLICH_T3);
-    /** Entfallene Profil-Funde je Menge mit Profil A; Stand T-3: alle 0. */
+    static final Map<String, Integer> ZUSAETZLICH_OHNE = tabelle(ZUSAETZLICH_T4);
+    /** Zusaetzliche Funde je Menge mit Profil A (Stand T-4 wie ohne Profil). */
+    static final Map<String, Integer> ZUSAETZLICH_A = tabelle(ZUSAETZLICH_T4);
+    /** Zusaetzliche Funde je Menge mit Profil B (Stand T-4 wie ohne Profil). */
+    static final Map<String, Integer> ZUSAETZLICH_B = tabelle(ZUSAETZLICH_T4);
+    /** Entfallene Profil-Funde je Menge mit Profil A; Stand T-4: alle 0. */
     static final Map<String, Integer> ENTFALLEN_A = tabelle(Map.of());
-    /** Entfallene Profil-Funde je Menge mit Profil B; Stand T-3: alle 0. */
+    /** Entfallene Profil-Funde je Menge mit Profil B; Stand T-4: alle 0. */
     static final Map<String, Integer> ENTFALLEN_B = tabelle(Map.of());
 
     /** Alle 22 Mengen in der Reihenfolge von {@code ProfilStandSiegelTest.NAMEN}: 0, ausser den genannten. */
@@ -619,6 +633,21 @@ class TelefonDifferenzTest {
     static final Map<String, Integer> ZUSAETZLICH_TELEFON_MENGEN_T3 = Map.of(TELEFON_POSITIVKORPUS, 39,
             TELEFON_GEN_POSITIV_KONTEXT, 6614, TELEFON_GEN_POSITIV_LANDESVORWAHL, GENERATOR_TEXTE);
 
+    /**
+     * Zusaetzliche Funde der Telefon-Mengen, Stand T-4 (gemessen, ohne und mit Profil A und B gleich): der
+     * Positivkorpus hat 164 Funde in 154 Faellen (keine Bestandsfunde in diesen Texten), je ein Fund in jedem der
+     * 20 000 Texte der drei Positiv-Laeufe; Negativkorpus, Grenzfaelle und die beiden Negativ-Laeufe haben keinen.
+     */
+    static final Map<String, Integer> ZUSAETZLICH_TELEFON_MENGEN_T4 = Map.of(TELEFON_POSITIVKORPUS, 164,
+            TELEFON_GEN_POSITIV_KONTEXT, GENERATOR_TEXTE, TELEFON_GEN_POSITIV_LANDESVORWAHL, GENERATOR_TEXTE,
+            TELEFON_GEN_POSITIV_DURCHWAHL, GENERATOR_TEXTE);
+
+    /** Die Quelle, die alle zusaetzlichen Funde einer Positiv-Menge haben (Positivkorpus: gemischt, nicht hier). */
+    private static final Map<String, String> QUELLE_JE_POSITIVLAUF = Map.of(
+            TELEFON_GEN_POSITIV_KONTEXT, TelefonRecognizer.QUELLE_KONTEXT,
+            TELEFON_GEN_POSITIV_LANDESVORWAHL, TelefonRecognizer.QUELLE_LANDESVORWAHL,
+            TELEFON_GEN_POSITIV_DURCHWAHL, TelefonRecognizer.QUELLE_DURCHWAHL);
+
     private static void pruefeTelefonMengen(Recognizer profil) {
         for (String name : TELEFON_MENGEN) {
             List<String> texte = telefonTexte(name);
@@ -631,15 +660,18 @@ class TelefonDifferenzTest {
                         new ProfilScanner(TextScanner.standard(), profil)::scan, KANDIDATEN);
             }
             assertEquals(List.of(), m.verstoesse(), name + ": Verstoesse");
-            // Umgestellt durch telefonnummern-erkennung T-3: alte Erwartung (Stand T-2) 0 zusaetzliche Funde in jeder
-            // Menge; neue Erwartung die gemessenen Zahlen der Tabelle (nur Quelle telefon-landesvorwahl)
-            assertEquals(ZUSAETZLICH_TELEFON_MENGEN_T3.getOrDefault(name, 0), m.zusaetzlich(),
-                    name + ": zusaetzliche Funde (Stand T-3)");
-            assertEquals(0, m.entfallen(), name + ": entfallene Profil-Funde (Stand T-3)");
-            assertEquals(0, m.teilstuecke(), name + ": Teilstuecke (Stand T-3)");
+            // Umgestellt durch telefonnummern-erkennung T-4: alte Erwartung (Stand T-3) die Zahlen der Tabelle
+            // ZUSAETZLICH_TELEFON_MENGEN_T3 (nur Quelle telefon-landesvorwahl); neue Erwartung die gemessenen Zahlen
+            // der Tabelle ZUSAETZLICH_TELEFON_MENGEN_T4 mit den drei Quellen aus D-9
+            assertEquals(ZUSAETZLICH_TELEFON_MENGEN_T4.getOrDefault(name, 0), m.zusaetzlich(),
+                    name + ": zusaetzliche Funde (Stand T-4)");
+            assertEquals(0, m.entfallen(), name + ": entfallene Profil-Funde (Stand T-4)");
+            assertEquals(0, m.teilstuecke(), name + ": Teilstuecke (Stand T-4)");
             for (String zusatz : m.zusatzFunde().subList(0, Math.min(50, m.zusatzFunde().size()))) {
-                assertTrue(zusatz.endsWith(TelefonRecognizer.QUELLE_LANDESVORWAHL),
-                        name + ": zusaetzlicher Fund mit anderer Quelle als telefon-landesvorwahl");
+                String erwartet = QUELLE_JE_POSITIVLAUF.get(name);
+                assertTrue(erwartet != null ? zusatz.endsWith(erwartet)
+                                : TelefonStand.QUELLEN.stream().anyMatch(zusatz::endsWith),
+                        name + ": zusaetzlicher Fund mit unerwarteter Quelle");
             }
         }
     }
@@ -669,6 +701,68 @@ class TelefonDifferenzTest {
         }
         assertTrue(telefonTexte(TELEFON_NEGATIVKORPUS).size() >= 300);
         assertTrue(telefonTexte(TELEFON_POSITIVKORPUS).size() >= 60);
+    }
+
+    // ------------------------------------------------------------------ Messbericht (Ergaenzung durch T-4)
+
+    /** Datei des Messberichts im Zielverzeichnis des Builds (nie im Benutzerordner). */
+    static final String BERICHT = "target/telefon-messung-t4.txt";
+
+    /**
+     * Schreibt den Rohbericht der Messung "alt gegen neu" nach {@link #BERICHT}: je Menge ohne Profil und mit Profil A
+     * und B die Zahlen, bei Mengen mit hoechstens 200 zusaetzlichen Funden jeden Fund einzeln (Menge, Textindex,
+     * Bereich, Quelle); der Bericht enthaelt keinen Textinhalt. Dient dem Nachtrag in
+     * {@code docs/features/telefonnummern-erkennung/messung-t4-zusatzfunde.txt}; der Test prueft nur, dass keine
+     * Regel verletzt ist.
+     */
+    @Test
+    void messbericht_schreibtDieZahlenJeMenge_keinVerstoss() throws java.io.IOException {
+        List<String> alle = new ArrayList<>(bestandsmengen());
+        alle.addAll(KORPORA);
+        alle.addAll(GENERATOREN);
+        alle.addAll(MISCHMENGE);
+        StringBuilder sb = new StringBuilder("Messung T-4 (Rohbericht, ohne Textinhalt)\n");
+        int verstoesse = 0;
+        for (String variante : List.of("ohne", PROFIL_A, PROFIL_B)) {
+            Recognizer profil = "ohne".equals(variante) ? null : erkenner(variante);
+            sb.append("\n== Profil: ").append(variante).append(" ==\n");
+            for (String name : alle) {
+                verstoesse += berichte(sb, messe(name, texteDerMenge(name), profil));
+            }
+            for (String name : SERVER_MENGEN) {
+                verstoesse += berichte(sb, messe(name, serverTexte(name), profil));
+            }
+            for (String name : TELEFON_MENGEN) {
+                verstoesse += berichte(sb, messe(name, telefonTexte(name), profil));
+            }
+        }
+        java.nio.file.Path datei = java.nio.file.Path.of(BERICHT);
+        java.nio.file.Files.createDirectories(datei.getParent());
+        java.nio.file.Files.writeString(datei, sb.toString(), java.nio.charset.StandardCharsets.UTF_8);
+        assertEquals(0, verstoesse, "Verstoesse im Bericht, siehe " + BERICHT);
+    }
+
+    private static Messung messe(String name, List<String> texte, Recognizer profil) {
+        if (profil == null) {
+            return vergleiche(name, texte, TextScannerStandTelefon.ALT::scan, TextScanner.standard()::scan,
+                    KANDIDATEN);
+        }
+        return vergleiche(name, texte, TelefonStand.altMitProfil(profil),
+                new ProfilScanner(TextScanner.standard(), profil)::scan, KANDIDATEN);
+    }
+
+    /** Haengt die Zeilen einer Messung an den Bericht und liefert die Zahl der Verstoesse. */
+    private static int berichte(StringBuilder sb, Messung m) {
+        sb.append(m.kurz()).append("|verstoesse=").append(m.verstoesse().size()).append('\n');
+        if (m.zusatzFunde().size() <= 200) {
+            for (String z : m.zusatzFunde()) {
+                sb.append("  ").append(z).append('\n');
+            }
+        }
+        for (String e : m.entfalleneFunde()) {
+            sb.append("  entfallen ").append(e).append('\n');
+        }
+        return m.verstoesse().size();
     }
 
     // ------------------------------------------------------------------ Die Kopie ist der Scanner von heute
