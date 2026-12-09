@@ -111,9 +111,54 @@ Umsetzung“ der Nachträge vom 24.11.2026 und 04.12.2026). Grundlage sind `docs
 - **Auslieferung:** Der Build erzeugt den Auslieferungsordner `skillshield-app/target/SkillShield` aus dem geprüften
   Stand. Java 21 wird auf dem Zielrechner vorausgesetzt; ein Installationspaket gibt es nicht.
 - **Weiterhin nicht umgesetzt:** Leak-Check, Datei-Import und -Export, Screenshots/OCR, Installationspaket, Sperre
-  nach Zeit, Erkennung von Personennamen und Telefonnummern. Das Programm weist im Bereich „Text für die KI“ darauf
-  hin, dass Namen und Telefonnummern nicht automatisch erkannt werden.
+  nach Zeit, Erkennung von Personennamen. Telefonnummern werden seit dem Nachtrag vom 09.12.2026 nur mit
+  Stichwort oder `+49`/`0049` erkannt (siehe dort). Der Hinweis im Bereich „Text für die KI“ lautete am 07.12.2026,
+  dass Namen und Telefonnummern nicht automatisch erkannt werden; das ist **nicht mehr der Ist-Zustand**, der neue
+  Wortlaut steht im Nachtrag vom 09.12.2026.
 - **Offene und nicht geprüfte Punkte** stehen mit je einem Zustand im Prüfbericht von `einsatzreife`.
+
+## Nachtrag vom 09.12.2026: Telefonnummern (Feature `telefonnummern-erkennung`)
+
+Dieser Abschnitt geht dem Nachtrag vom 07.12.2026 und dem Text darüber vor, wo sie sich widersprechen (insbesondere die
+Aussage „Telefonnummern werden nicht erkannt“ und Kap. 14). Grundlage sind `docs/features/telefonnummern-erkennung/
+anforderung.md` und `architektur.md` (mit den Nachträgen zu T-1 bis T-5).
+
+- **Typ und Erkenner (zu Kap. 4 und 6):** Neuer Typ `TELEFON` (Platzhalter `[[TELEFON_n]]`, Beschriftung
+  „Telefonnummer“) und ein 13. Erkenner im Standard-Scan, als eigene Lückenstufe hinter den bisherigen Erkennern:
+  Bestehende Funde bleiben in jedem Feld unverändert, ein Telefon-Kandidat wird auf die Teile außerhalb aller
+  bisherigen Funde zugeschnitten. Kein regulärer Ausdruck, keine Bibliothek, kein Netz- und Dateizugriff.
+- **Erkannt werden (D-4 bis D-7, D-9):** Telefon-, Fax- und Mobilnummern mit einem Stichwort aus einer festen Liste
+  unmittelbar davor (`Tel.`, `Tel.-Nr.`, `Telefon`, `Telefonnummer`, `Rufnummer`, `Fax`, `Telefax`, `Faxnummer`,
+  `Fax-Nr.`, `Mobil`, `Mobilnummer`, `Mobil-Nr.`, `Handy`, `Handynummer`, `Rückruf`, `Rückruf unter`, `erreichbar
+  unter`, `Phone`, `Mobile` und einige Schreibvarianten): 6 bis 17 Ziffern, Trenner Leerzeichen, `-`, `/` und die
+  Klammerform `(0)`; Konfidenz 0,90, Quelle `telefon-kontext`. Nummern mit `+49` oder `0049` auch ohne Stichwort
+  (5 bis 13 Ziffern nach der Landesvorwahl, 0,90, `telefon-landesvorwahl`). Hinter `Durchwahl` und `Nebenstelle` auch
+  3 bis 17 Ziffern (0,85, `telefon-durchwahl`). Mit Stichwort sind auch andere Landesvorwahlen ein Fund.
+- **Nicht erkannt, Fehlalarmschutz (D-8):** Datum und Uhrzeit hinter einem Stichwort, Ticket-, Incident- und
+  Change-Nummern, Versionen, IP-Adressen, Ports, Fehlercodes, Größen, Beträge, Postleitzahlen und IBAN werden nicht
+  angefasst. Fehlalarme sind fast so schädlich wie fehlende Funde (Nachtrag vom 24.11.2026); Messung an einem
+  Negativkorpus und an 100 000 zufälligen Sätzen je Generator mit 0 Funden.
+- **Bekannte Grenzen (Absicht, je als Test `bekannteGrenze…` festgehalten):**
+  nationale Nummern ohne Stichwort (G-1); ein Wort zwischen Stichwort und Nummer (G-2); Durchwahlen und Kurznummern
+  ohne Stichwort, `110`, `112` (G-3); andere Landesvorwahlen ohne Stichwort (G-4); Nummern in URL, Pfad und
+  E-Mail-Adresse gehen im jeweiligen Fund auf (G-5); Spaltenkopf in einer anderen Zeile (G-6); verschiedene
+  Schreibweisen derselben Nummer haben verschiedene Platzhalter (G-7); nur die erste Nummer hinter einem Stichwort
+  (G-8); Punkt, Komma und Doppelpunkt als Trenner innerhalb der Nummer (G-9); Datum mit Leerzeichen hinter einem
+  Stichwort ist ein Fund (G-10); Ziffern hinter dem Fund (G-11); nur Deutsch und Englisch (G-12); eine Zahl hinter
+  einem Stichwort, die kein Telefon ist, wird ersetzt (G-13); Stichwort in zerlegter Unicode-Schreibweise (G-14);
+  Tabulator oder Zeilenumbruch beendet die Nummer (G-15); Nummer, die mit einer Datumsform beginnt, ist ganz kein Fund
+  (G-16); Stichwort mit anderem Bindestrich-Zusatz als `Fax-Nr.` und `Mobil-Nr.` (G-17). Dazu aus der Umsetzung:
+  `0049` ohne Trennzeichen und ohne Stichwort wird nicht erkannt (Nachtrag T-3 Nr. 1); `+49` direkt hinter einer
+  Ziffer oder einem Buchstaben wird nicht erkannt; bei einem Pfad mit Leerzeichen bleibt der Rest einer Nummer stehen,
+  weil der Pfad-Fund am Leerzeichen endet (Nachtrag T-3 Nr. 3); `Tel. <Nummer>, BSNR <Wert>` wird vom BSNR-Erkenner
+  geschützt und ist kein Fund vom Typ `TELEFON` (Nachtrag T-4 Nr. 4).
+- **Hinweistext (D-13):** `Texte.HINWEIS_VOR_KOPIEREN` lautet: „Prüfen Sie den Text vor dem Kopieren. Namen werden
+  nicht automatisch erkannt, Telefonnummern nur mit Stichwort davor (zum Beispiel Tel.) oder mit +49 beziehungsweise
+  0049.“ Anleitung (`docs/betrieb/erste-schritte.md`) und `README.md` sagen dasselbe.
+- **Stand der Umsetzung (zu Kap. 14):** Telefonnummern mit Stichwort oder `+49`/`0049` sind umgesetzt. Weiterhin nicht
+  umgesetzt: Personennamen, Leak-Check, Datei-Import und -Export, Screenshots/OCR, Installationspaket, Sperre nach
+  Zeit. Bekannte Grenze des Builds: Der volle Build ohne Bildschirm ist wegen `LaufzeitUnterLastTest` unter Volllast
+  rot (Nachtrag zu T-4 in der Architektur, Nr. 6).
 
 ## Verifikation
 - Dokument einmal komplett gegenlesen: alle 15 Kapitel vorhanden, keine Python-Reste.

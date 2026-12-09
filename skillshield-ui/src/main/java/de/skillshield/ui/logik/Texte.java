@@ -105,8 +105,9 @@ public final class Texte {
      * Dauerhinweis in Bereich 3 (einsatzreife AK-44): immer sichtbar, auch solange der Bereich leer ist. Nennt die
      * Grenze der Erkennung, die die Anwenderin selbst prüfen muss.
      */
-    public static final String HINWEIS_VOR_KOPIEREN = "Prüfen Sie den Text vor dem Kopieren. Namen und "
-            + "Telefonnummern werden nicht automatisch erkannt.";
+    public static final String HINWEIS_VOR_KOPIEREN = "Prüfen Sie den Text vor dem Kopieren. Namen werden nicht "
+            + "automatisch erkannt, Telefonnummern nur mit Stichwort davor (zum Beispiel Tel.) oder mit +49 "
+            + "beziehungsweise 0049.";
     /**
      * Zugänglicher Name des Dauerhinweises in Bereich 3 (einsatzreife AK-44). Nicht "Hinweis zum Text für die KI": Der
      * Name des Leer-Hinweises derselben Karte ist {@link #NAME_LEER_TEXT_FUER_KI}, und die Namen sind eindeutig.

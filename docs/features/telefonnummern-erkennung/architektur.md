@@ -869,3 +869,36 @@ eingeschränkt, wie AK-36.4 es verlangt.
    Beides ist nicht beauftragt; der Test und der Grenzwert bleiben unverändert. Folge für T-5: Der
    Gesamtlauf wird so gefahren, dass die übrigen Module trotzdem laufen, und darf genau diesen einen
    Fehlschlag haben; jeder andere Fehlschlag ist ein Mangel.
+
+## Nachtrag zu T-5 (09.12.2026, Hauptsitzung): Entscheidungen vor der Prüfung
+
+1. **Javadoc des Erkenners berichtigt (einzige Produktänderung neben `Texte.java`).** Das Javadoc von
+   `TelefonRecognizer` nannte G-7 nicht und enthielt zu V-6 einen überholten Satz. Berichtigt nach Nachtrag
+   T-3 Nr. 3; keine Codezeile geändert, Siegelwert dieser Datei nachgezogen.
+2. **Hinweis vor dem Kopieren braucht drei statt zwei Zeilen** bei 900 px und 884 px Fensterbreite (Messung:
+   Text 946 px, innen 430 bzw. 422 px). Der Wortlaut bleibt wie in D-13/AK-36, der Hinweis wird vollständig
+   angezeigt, `StatuszeileBreiteTest` ist unverändert grün. Die Erwartung im Messtest
+   `StatuszeileBreiteMessungTest.messungHinweisBereich3_V7` ist von 2 auf 3 umgestellt. Am Bildschirm nicht
+   geprüft.
+3. **Beispiel für eine erkannte Nummer in `erste-schritte.md`:** `Tel.: 23125 123` (8 Ziffern) statt einer
+   Nummer mit Vorwahl, weil der Ziffernketten-Wächter der Anleitung ab 9 Ziffern anschlägt (wie Nachtrag
+   T-4 Nr. 2).
+4. **Abschlusslauf mit `-Dmaven.test.failure.ignore=true`** (Folge von Nachtrag T-4 Nr. 6): erlaubt ist
+   höchstens der Fehlschlag in `LaufzeitUnterLastTest`; jeder andere ist ein Mangel.
+5. **Verlauf T-5.** Durchlauf 1 (ein Engineer-Durchlauf; die Befunde aus dem ersten vollen Lauf – Javadoc
+   G-7, Messtest 2/3 Zeilen – wurden vor der Prüfung nach Nr. 1 und 2 entschieden und eingearbeitet):
+   reviewer PASS, security PASS (niedrig). qa PASS: voller Lauf ohne Bildschirm mit
+   `-Dmaven.test.failure.ignore=true`: Core 7657 (1 Fehlschlag: nur `LaufzeitUnterLastTest`, angenommene
+   Grenze), IO 186 (10 übersprungen), Vault 360, UI 1022 (6 übersprungen), App 303, Integrationstests 63
+   (17 übersprungen). AK-1 bis AK-38 erfüllt, soweit ohne Bildschirm prüfbar.
+6. **Offen nach Abschluss des Features (liegt beim Nutzer, nicht von selbst angestoßen):**
+   - `LaufzeitUnterLastTest` unter Volllast rot; Neukalibrierung von `K_PFAD_SCANNER` oder Beschleunigung.
+   - Darstellung des dreizeiligen Hinweises und alle Bildschirmtests (6 UI, 15 App) nicht geprüft.
+   - security niedrig: Kurzanleitung und Hinweis nennen `0049` ohne Trenner und `+49` hinter Wortzeichen
+     nicht eigens; Prüfliste Frage 3 ist enger als früher (Wortlaut AK-36); gekürzt wurden der Satz
+     „Das Programm arbeitet ohne Netz.“ und ein Passwort-Beispiel.
+   - reviewer: `README.md` Überschrift „Stand 07.12.2026“.
+   - security niedrig aus T-1 bis T-4: AT/CH-Beispielnummern offline nicht prüfbar; Selbsttest-Nummern unter
+     echten Vorwahlen; Beispiel-IBAN mit gültiger Prüfsumme in `TelefonVorabMessungTest` (eingefroren);
+     geteilte Literale in `RufnummerTest`; naive Regex-Gegenprobe nur im Testcode.
+   - Gründe der 10 übersprungenen IO-Tests nicht je Test geklärt.

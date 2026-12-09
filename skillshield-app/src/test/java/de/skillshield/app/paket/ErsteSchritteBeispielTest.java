@@ -168,9 +168,23 @@ class ErsteSchritteBeispielTest {
     @Test
     void positivBeispiel_ausDenFuenfSchritten_zeigtDenPlatzhalter() throws IOException {
         List<Beispiel> liste = beispiele(ErsteSchritteTest.abschnitt(ErsteSchritteTest.quelle(), "Die fuenf Schritte"));
-        assertEquals(1, liste.size());
+        // Umgestellt durch telefonnummern-erkennung T-5 (AK-36.2): ein zweites Beispiel zeigt die Telefonnummer
+        assertEquals(2, liste.size());
         assertEquals("Server [[IP_1]] antwortet nicht.", ergebnis("Server 192.0.2.58 antwortet nicht."));
         assertTrue(liste.get(0).erwartet().contains("[[IP_1]]") && !liste.get(0).eingabe().contains("[["));
+    }
+
+    @Test
+    void telefonBeispiel_ausDenFuenfSchritten_ersetztNurDieNummer_dasStichwortBleibt() throws IOException {
+        List<Beispiel> liste = beispiele(ErsteSchritteTest.abschnitt(ErsteSchritteTest.quelle(), "Die fuenf Schritte"));
+        Beispiel b = liste.get(1);
+        assertTrue(b.eingabe().startsWith("Tel.:"), "das Stichwort steht davor");
+        List<Finding> funde = TextScanner.standard().scan(b.eingabe());
+        assertEquals(1, funde.size(), "genau ein Fund");
+        assertEquals("TELEFON", funde.get(0).type().name());
+        assertEquals("telefon-kontext", funde.get(0).source());
+        assertEquals("Tel.: [[TELEFON_1]]", b.erwartet());
+        assertEquals(b.erwartet(), ergebnis(b.eingabe()));
     }
 
     // ------------------------------------------------------------------ Gegenproben

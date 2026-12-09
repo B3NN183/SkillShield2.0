@@ -32,8 +32,11 @@ import org.junit.jupiter.api.io.TempDir;
  * das Paket {@code de/skillshield/core/recognizer/server/}, und {@code TextScanner.java} hat einen neuen Wert; kein
  * anderer Siegelwert ist veraendert. Siegel-Nachtrag server-hosts-erkennung T-4: {@code TextScanner.java} hat erneut
  * einen neuen Wert (zweiter Eintrag in {@code standard()}). Siegel-Nachtrag telefonnummern-erkennung T-3: Eine
- * vierte Ausnahme ist das Paket {@code de/skillshield/core/recognizer/telefon/}, und {@code TextScanner.java} hat
- * erneut einen neuen Wert (Lueckenstufe TELEFON, Erkenner an Index 12); kein anderer Siegelwert ist veraendert. Ab
+ * vierte Ausnahme war das Paket {@code de/skillshield/core/recognizer/telefon/}, und {@code TextScanner.java} hat
+ * erneut einen neuen Wert (Lueckenstufe TELEFON, Erkenner an Index 12); kein anderer Siegelwert ist veraendert.
+ * Siegel-Nachtrag telefonnummern-erkennung T-5 (Plan Kapitel 6.5): Die Ausnahme fuer {@code telefon/} entfaellt; die
+ * sechs Dateien des Pakets haben feste Siegelwerte, damit ist der Erkenner nach dem Feature genauso versiegelt wie
+ * der Rest des Kerns (es bleiben die Ausnahmen {@code profil/}, {@code ProfilScanner.java} und {@code server/}). Ab
  * Abnahme von T-1 ist dieser Test eingefroren (Plan,
  * Kapitel 6.2): Das Siegel wird nie angepasst (ausser durch genau diese dokumentierten Nachtraege).
  *
@@ -52,7 +55,11 @@ class KernQuellenSiegelTest {
     private static final String PROFIL_SCANNER = "de/skillshield/core/recognizer/ProfilScanner.java";
     /** Siegel-Nachtrag server-hosts-erkennung T-3: das neue Paket der Server-Erkenner (wie {@code profil/}). */
     private static final String SERVER_ORDNER = "de/skillshield/core/recognizer/server/";
-    /** Siegel-Nachtrag telefonnummern-erkennung T-3: das neue Paket der Telefon-Erkenner (wie {@code server/}). */
+    /**
+     * Das Paket der Telefon-Erkenner. Siegel-Nachtrag telefonnummern-erkennung T-3: bis T-4 eine Ausnahme (wie
+     * {@code server/}); Siegel-Nachtrag T-5: keine Ausnahme mehr, die Dateien tragen feste Siegelwerte. Die Konstante
+     * dient nur noch den Selbsttests.
+     */
     private static final String TELEFON_ORDNER = "de/skillshield/core/recognizer/telefon/";
 
     /** Setzt die Gruppen zu einem Hexwert zusammen. */
@@ -159,6 +166,21 @@ class KernQuellenSiegelTest {
             hex("cdba62d2", "06ed2527", "37a47ae6", "f6b7445c", "db222b23", "5e188f44", "4abc6385", "303faa38")),
         Map.entry("de/skillshield/core/recognizer/kv/package-info.java",
             hex("35256691", "87e60de1", "6b6b528f", "4cbd439b", "9a592b31", "f3aa94dc", "2cc2a7f7", "7ad60dcc")),
+        // Siegel-Nachtrag telefonnummern-erkennung T-5 (Plan Kapitel 6.5): Die Ausnahme fuer das Paket
+        // recognizer/telefon/ ist entfallen; seine sechs Dateien sind jetzt wie alle anderen versiegelt.
+        Map.entry("de/skillshield/core/recognizer/telefon/Kontextwoerter.java",
+            hex("ae4f3cde", "852a851b", "efacb697", "df39d321", "bd1d7d4d", "57b1d724", "65882eb1", "1dff4e47")),
+        Map.entry("de/skillshield/core/recognizer/telefon/Rufnummer.java",
+            hex("05f353a3", "63482c23", "e10082e0", "033081c3", "b09a511d", "d55f3b6e", "e5b3a529", "39b646f3")),
+        Map.entry("de/skillshield/core/recognizer/telefon/TelefonRecognizer.java",
+            // Javadoc-Berichtigung zu T-5 (Hauptsitzung): G-7 genannt, Satz zu V-6 berichtigt; nur Kommentare
+            hex("0caa8bfa", "a818c02e", "e5462c25", "cfc589a8", "f0f678e1", "bbc27b06", "7b312a7e", "d7558ee4")),
+        Map.entry("de/skillshield/core/recognizer/telefon/TelefonTypen.java",
+            hex("5b44de56", "a8f2a46a", "ce19aedd", "7563f5c8", "4d7aff1b", "260620e7", "692623bd", "33b41f88")),
+        Map.entry("de/skillshield/core/recognizer/telefon/TelefonZeichen.java",
+            hex("23ff0349", "f69b3b76", "40891d0b", "0213dd91", "905c9788", "7b5b5c11", "f80af3a4", "a633b999")),
+        Map.entry("de/skillshield/core/recognizer/telefon/package-info.java",
+            hex("a8299369", "fd01a182", "a2537647", "06261e39", "348e5fd1", "4809bcc5", "1f979573", "ac60747b")),
         Map.entry("de/skillshield/core/reidentify/ReidentificationResult.java",
             hex("38c31d76", "f874fc7c", "21c734a3", "c3406d2e", "0de1d056", "f8bafcd9", "51624623", "4b052c0c")),
         Map.entry("de/skillshield/core/reidentify/Reidentifier.java",
@@ -170,7 +192,7 @@ class KernQuellenSiegelTest {
 
     private static boolean istAusnahme(String relativ) {
         return relativ.startsWith(PROFIL_ORDNER) || relativ.equals(PROFIL_SCANNER)
-                || relativ.startsWith(SERVER_ORDNER) || relativ.startsWith(TELEFON_ORDNER);
+                || relativ.startsWith(SERVER_ORDNER);
     }
 
     /** Wandelt jedes CR LF in LF; ein einzelnes CR bleibt. */
@@ -254,6 +276,19 @@ class KernQuellenSiegelTest {
         }
     }
 
+    @Test
+    void siegel_enthaeltAlleDateienDesTelefonPakets_keineAusnahmeMehr() throws IOException {
+        List<String> imSiegel = ERWARTET.keySet().stream().filter(p -> p.startsWith(TELEFON_ORDNER)).sorted().toList();
+        List<String> aufPlatte;
+        try (Stream<Path> s = Files.list(QUELLE.resolve(TELEFON_ORDNER))) {
+            aufPlatte = s.map(p -> TELEFON_ORDNER + p.getFileName()).sorted().toList();
+        }
+        assertEquals(6, aufPlatte.size(), "das Paket hat sechs Dateien");
+        assertEquals(aufPlatte, imSiegel, "jede Datei des Pakets ist versiegelt");
+        assertTrue(imSiegel.contains(TELEFON_ORDNER + "Kontextwoerter.java"), "auch die Kontextwoerter");
+        assertTrue(!istAusnahme(TELEFON_ORDNER + "Kontextwoerter.java"), "telefon/ ist keine Ausnahme");
+    }
+
     // ------------------------------------------------------------------ Selbsttests
 
     private static void schreibe(Path wurzel, String relativ, String inhalt) throws IOException {
@@ -306,7 +341,8 @@ class KernQuellenSiegelTest {
     }
 
     @Test
-    void selbsttest_nurDieVierAusnahmenWerdenUebergangen(@TempDir Path ordner) throws IOException {
+    void selbsttest_nurDieDreiAusnahmenWerdenUebergangen_dasTelefonPaketGehoertZumSiegel(@TempDir Path ordner)
+            throws IOException {
         schreibe(ordner, "de/skillshield/core/model/Finding.java", "class Finding {\n}\n");
         Map<String, String> soll = siegel(ordner);
         schreibe(ordner, PROFIL_ORDNER + "ProfilLeser.java", "class ProfilLeser {\n}\n");
@@ -315,10 +351,13 @@ class KernQuellenSiegelTest {
         // Siegel-Nachtrag server-hosts-erkennung T-3: auch das Paket der Server-Erkenner wird uebergangen
         schreibe(ordner, SERVER_ORDNER + "Ipv6Recognizer.java", "class Ipv6Recognizer {\n}\n");
         schreibe(ordner, SERVER_ORDNER + "tief/Neu.java", "class Neu {\n}\n");
-        // Siegel-Nachtrag telefonnummern-erkennung T-3: auch das Paket der Telefon-Erkenner wird uebergangen
-        schreibe(ordner, TELEFON_ORDNER + "TelefonRecognizer.java", "class TelefonRecognizer {\n}\n");
-        schreibe(ordner, TELEFON_ORDNER + "tief/Neu.java", "class Neu {\n}\n");
         assertEquals(List.of(), abweichungen(soll, siegel(ordner)));
+        // Siegel-Nachtrag telefonnummern-erkennung T-5: das Paket der Telefon-Erkenner wird nicht mehr uebergangen;
+        // eine neue Datei darin schlaegt an (bis T-4 war es eine Ausnahme)
+        schreibe(ordner, TELEFON_ORDNER + "TelefonRecognizer.java", "class TelefonRecognizer {\n}\n");
+        assertEquals(List.of("neu: " + TELEFON_ORDNER + "TelefonRecognizer.java"),
+                abweichungen(soll, siegel(ordner)));
+        Files.delete(ordner.resolve(TELEFON_ORDNER + "TelefonRecognizer.java"));
         schreibe(ordner, "de/skillshield/core/recognizer/ProfilScannerX.java", "class ProfilScannerX {\n}\n");
         schreibe(ordner, "de/skillshield/core/profilx/Fremd.java", "class Fremd {\n}\n");
         schreibe(ordner, "de/skillshield/core/recognizer/serverx/Fremd.java", "class Fremd {\n}\n");

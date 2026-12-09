@@ -4,6 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.skillshield.core.model.Finding;
+import de.skillshield.core.recognizer.TextScanner;
+import de.skillshield.ui.logik.Texte;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -107,7 +110,155 @@ class DokumenteWiderspruchsfreiTest {
                 "Benutzerkennungen in Verbindungen bleiben stehen", "User Id=", "Uid=")), "Abschnitt 12");
     }
 
+    // ------------------------------------------------------------------ (e) Telefonnummern (T-5)
+
+    private static final Path ANLEITUNG = Path.of("..", "docs", "betrieb", "erste-schritte.md");
+    private static final Path BETRIEB = Path.of("..", "docs", "betrieb");
+
+    /**
+     * Alte Aussagen ueber Telefonnummern (gefaltet), die nach dem Feature nicht mehr als Ist-Zustand dastehen duerfen
+     * (AK-36 Nr. 5): Telefonnummern werden ohne Einschraenkung nicht erkannt. Leer, wenn keine vorkommt.
+     */
+    static List<String> alteTelefonAussagen(String text) {
+        List<String> treffer = new ArrayList<>();
+        String t = text.replaceAll("\\s+", " ");
+        for (String alt : List.of("Namen und Telefonnummern werden nicht automatisch erkannt",
+                "Telefonnummern werden nicht automatisch erkannt", "Telefonnummern werden nicht erkannt",
+                "Namen und Telefonnummern werden nicht erkannt")) {
+            if (t.contains(alt)) {
+                treffer.add(alt);
+            }
+        }
+        return treffer;
+    }
+
+    private static String lesenOhneFaltung(Path datei) throws IOException {
+        assertTrue(Files.isRegularFile(datei), "Datei fehlt: " + datei.getFileName());
+        return Files.readString(datei, StandardCharsets.UTF_8).replace("\r\n", "\n");
+    }
+
+    @Test
+    void telefon_keinAusgelieferterText_sagtNochDasAlteOhneEinschraenkung() throws IOException {
+        List<Path> dateien = new ArrayList<>(List.of(README, ANLEITUNG));
+        try (var s = Files.list(BETRIEB)) {
+            s.filter(p -> p.toString().endsWith(".md") || p.toString().endsWith(".txt")).sorted()
+                    .forEach(dateien::add);
+        }
+        for (Path datei : dateien) {
+            assertEquals(List.of(), alteTelefonAussagen(lesenOhneFaltung(datei)), datei.getFileName().toString());
+        }
+        assertEquals(List.of(), alteTelefonAussagen(Texte.HINWEIS_VOR_KOPIEREN), "Hinweis");
+        assertEquals(List.of(), alteTelefonAussagen(Texte.HINWEIS_ERKENNUNG), "Hinweis 2");
+    }
+
+    @Test
+    void telefon_hinweisAnleitungUndReadme_nennenDieEinschraenkungStichwortOderPlus49() throws IOException {
+        String hinweis = ErsteSchritteTest.ascii(Texte.HINWEIS_VOR_KOPIEREN);
+        assertEquals(List.of(), ErsteSchritteTest.fehlende(hinweis, List.of("Telefonnummern nur mit Stichwort davor",
+                "+49", "0049")), "Hinweis vor dem Kopieren");
+
+        String anleitung = lesen(ANLEITUNG);
+        String schritte = ErsteSchritteTest.abschnitt(anleitung, "Die fuenf Schritte");
+        assertEquals(List.of(), ErsteSchritteTest.fehlende(schritte, List.of("Telefonnummern mit Stichwort",
+                "+49 oder 0049")), "Was ersetzt wird");
+        String punkt2 = ErsteSchritteTest.punkte(ErsteSchritteTest.abschnitt(anleitung,
+                "Was das Programm nicht fuer Sie erledigt")).get(2);
+        assertEquals(List.of(), ErsteSchritteTest.fehlende(punkt2, List.of("ohne Stichwort davor", "+49 oder 0049")),
+                "Einsatzgrenze 2");
+        assertFalse(ErsteSchritteTest.ascii(anleitung).contains("Bitte um Rueckruf unter"), "altes Beispiel weg");
+
+        String readme = lesen(README);
+        String erkannt = ab(readme, "- **Was heute erkannt wird", "- **");
+        String nicht = ab(readme, "- **Was noch nicht erkannt wird", "- **");
+        assertEquals(List.of(), ErsteSchritteTest.fehlende(erkannt, List.of("Telefon-, Fax- und Mobilnummern mit "
+                + "Stichwort", "+49", "0049")), "README: Was heute erkannt wird");
+        assertEquals(List.of(), ErsteSchritteTest.fehlende(nicht, List.of("Telefon-, Fax- und Mobilnummern ohne "
+                + "Stichwort davor")), "README: Was noch nicht erkannt wird");
+        assertEquals(List.of(), ErsteSchritteTest.fehlende(ab(readme, "**Was geschuetzt wird und was nicht", "**Z"),
+                List.of("Telefonnummern ohne Stichwort davor und ohne `+49`/`0049` bleiben stehen")), "Grenzenliste");
+    }
+
+    /** Stichworte der bekannten Grenzen, die README und Plan.md nennen (Nachtraege zu T-3 und T-4 eingeschlossen). */
+    static final List<String> TELEFON_GRENZEN = List.of("nationale Nummer ohne", "andere Landesvorwahl",
+            "`0049` ohne Trennzeichen", "`+49` direkt hinter", "Pfad mit Leerzeichen", "anderes Wort",
+            "Doppelpunkt", "BSNR", "Zeilenumbruch");
+
+    @Test
+    void telefon_readmeUndPlan_nennenDieBekanntenGrenzen() throws IOException {
+        String readme = ab(lesen(README), "- **Telefonnummern: bekannte Grenzen", "- **");
+        assertFalse(readme.isEmpty(), "der Absatz steht in der README");
+        assertEquals(List.of(), ErsteSchritteTest.fehlende(readme, TELEFON_GRENZEN), "README");
+        String plan = ab(lesen(PLAN), "## Nachtrag vom 09.12.2026: Telefonnummern", "## ");
+        assertFalse(plan.isEmpty(), "der Nachtrag steht in Plan.md");
+        assertEquals(List.of(), ErsteSchritteTest.fehlende(plan, List.of("TELEFON", "geht dem Nachtrag vom 07.12.2026",
+                "Hinweistext", "Stichwort", "+49", "0049", "Kap. 14", "nationale Nummern ohne Stichwort",
+                "andere Landesvorwahlen ohne Stichwort", "`0049` ohne Trennzeichen", "`+49` direkt hinter",
+                "Pfad mit Leerzeichen", "ein Wort zwischen Stichwort und Nummer", "Doppelpunkt als Trenner",
+                "BSNR", "Zeilenumbruch beendet die Nummer")), "Plan.md");
+        String alt = ab(lesen(PLAN), "## Nachtrag vom 07.12.2026: Stand der Umsetzung", "## ");
+        assertEquals(List.of(), ErsteSchritteTest.fehlende(alt, List.of("nicht mehr der Ist-Zustand")),
+                "der Nachtrag vom 07.12.2026 verweist auf die Berichtigung");
+    }
+
+    /**
+     * Jede Aussage der Dokumente ueber Telefonnummern ist durch einen Scan belegt (AK-36): erkannt mit Stichwort und
+     * mit {@code +49}/{@code 0049}; nicht erkannt ohne Stichwort, mit anderer Landesvorwahl ohne Stichwort, mit einem
+     * Wort dazwischen, mit Punkt oder Doppelpunkt als Trenner, am Zeilenumbruch und {@code 0049} ohne Trenner. Die
+     * Nummern sind erfunden und werden zur Laufzeit zusammengesetzt (der Waechter sieht keine Ziffernkette).
+     */
+    @Test
+    void telefon_dieAussagenDerDokumente_sindDurchEinenScanBelegt() {
+        String n1 = "0123" + " " + "456" + " " + "789";
+        String n2 = "030" + " " + "23125" + "-" + "123";
+        String plus49 = "+49" + " " + "30" + " " + "23125" + "123";
+        String null49 = "0049" + "30" + "23125" + "123";
+        List<String> erkannt = List.of("Tel.: " + n2, "Fax " + n1, "Mobil: " + n1, "Telefon " + n2, "Handy " + n1,
+                "R" + (char) 0xFC + "ckruf unter " + n1, "Bitte " + plus49 + " pr" + (char) 0xFC + "fen",
+                "Tel. " + null49, "Ruf " + "0049" + " 30 " + "23125" + " 123", "(" + plus49 + ")", "Mobil 123456");
+        for (int i = 0; i < erkannt.size(); i++) {
+            assertEquals(1, telefonFunde(erkannt.get(i)), "erkannt, Fall " + i);
+        }
+        List<String> nicht = List.of("Der Kollege erreicht Sie " + (char) 0xFC + "ber " + n1 + ".",
+                "Rufen Sie " + n2 + " an.", "Nummer " + "+43" + " 1 " + "0523" + "123", "Tel. privat: " + n1,
+                "Tel." + "\n" + n1, null49, "x" + plus49, "Intern 4567", "Notruf 112");
+        for (int i = 0; i < nicht.size(); i++) {
+            assertEquals(0, telefonFunde(nicht.get(i)), "nicht erkannt, Fall " + i);
+        }
+        // Punkt, Doppelpunkt und Zeilenumbruch beenden die Nummer; nur der Teil davor kann ein Fund sein
+        String teil = "0123" + " " + "456";
+        assertEquals(List.of(teil), telefonWerte("Tel. " + teil + "\n" + "789"), "Zeilenumbruch beendet die Nummer");
+        String vorPunkt = "0123" + "456";
+        assertEquals(List.of(vorPunkt), telefonWerte("Tel. " + vorPunkt + "." + "789"), "Punkt beendet die Nummer");
+        assertEquals(List.of(), telefonWerte("Tel. 03.12.34"), "Punkt als Trenner, zu kurz");
+    }
+
+    private static List<String> telefonWerte(String text) {
+        List<String> werte = new ArrayList<>();
+        for (Finding f : TextScanner.standard().scan(text)) {
+            if ("TELEFON".equals(f.type().name())) {
+                werte.add(f.originalValue());
+            }
+        }
+        return werte;
+    }
+
+    private static int telefonFunde(String text) {
+        return telefonWerte(text).size();
+    }
+
     // ------------------------------------------------------------------ Gegenproben
+
+    @Test
+    void gegenprobe_dieAlteTelefonAussageSchlaegtAn() {
+        // der lange Wortlaut enthaelt den kurzen: beide Aussagen werden gemeldet
+        assertEquals(List.of("Namen und Telefonnummern werden nicht automatisch erkannt",
+                "Telefonnummern werden nicht automatisch erkannt"), alteTelefonAussagen(
+                "Pruefen Sie den Text. Namen und\nTelefonnummern werden nicht automatisch erkannt."));
+        assertEquals(List.of("Telefonnummern werden nicht erkannt"),
+                alteTelefonAussagen("Telefonnummern werden nicht erkannt (Stand 07.12.2026)."));
+        assertEquals(List.of(), alteTelefonAussagen("Telefonnummern nur mit Stichwort davor werden erkannt."));
+        assertEquals(List.of(), alteTelefonAussagen("Namen werden nicht automatisch erkannt."));
+    }
 
     @Test
     void gegenprobe_dieAlteAussageSchlaegtAn_derAbschnittWirdRichtigGeschnitten() {

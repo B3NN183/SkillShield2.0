@@ -312,9 +312,12 @@ class StatuszeileBreiteMessungTest {
             System.out.println("MESSUNG V7 breite=" + breite + " bereich3=" + b3.getWidth() + " innen=" + innen
                     + " textPx=" + metrik.stringWidth(hinweis) + " zeilen=" + zeilen + " zeilenMit16PxRand="
                     + zeilenKnapp + " zeilenhoehe=" + metrik.getHeight());
-            // Befund V-7: Der Hinweis braucht bei 900 und bei 884 px zwei Zeilen, auch mit 16 px mehr Rand.
-            assertEquals(2, zeilen, "Zeilen des Hinweises bei " + breite + " px");
-            assertEquals(2, zeilenKnapp, "Zeilen des Hinweises bei " + breite + " px mit 16 px mehr Rand");
+            // Umgestellt durch telefonnummern-erkennung T-5 (Regel 6.4): Alte Erwartung (Befund V-7, alter Hinweis):
+            // zwei Zeilen bei 900 und bei 884 px, auch mit 16 px mehr Rand. Neue Erwartung: drei Zeilen, weil der
+            // Hinweis laenger ist (neuer Wortlaut D-13/AK-36); er wird weiter vollstaendig angezeigt
+            // (StatuszeileBreiteTest unveraendert gruen).
+            assertEquals(3, zeilen, "Zeilen des Hinweises bei " + breite + " px");
+            assertEquals(3, zeilenKnapp, "Zeilen des Hinweises bei " + breite + " px mit 16 px mehr Rand");
         }
     }
 

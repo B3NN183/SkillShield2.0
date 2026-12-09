@@ -11,11 +11,13 @@ Agentensteuerung: [CLAUDE.md](CLAUDE.md)). Diese Datei beschreibt, was zum Bauen
 - **Was heute erkannt wird (Stand 07.12.2026):** Pfade, Webadressen, E-Mail-Adressen, IPv4- und IPv6-Adressen,
   Passwörter, Tokens und Schlüssel mit Kontextwort davor (und wenige eindeutige Formen ohne Kontext), Servernamen
   mit internem Suffix (`.local`, `.intern`, `.lan`, `.corp`, `.internal`), Host und Dienstname in Datenbank-
-  Verbindungen (Oracle, ODBC) sowie die KV-Nummern LANR, IK, KVNR und BSNR. Mit einer **Profildatei** dazu Programme,
+  Verbindungen (Oracle, ODBC), Telefon-, Fax- und Mobilnummern mit Stichwort davor (zum Beispiel `Tel.`) oder mit
+  `+49` beziehungsweise `0049` sowie die KV-Nummern LANR, IK, KVNR und BSNR. Mit einer **Profildatei** dazu Programme,
   Konten, Rollen, Gruppen, kurze Servernamen, Schemas und Tabellen nach der Namenskonvention der Einrichtung; mit
   **eigenen Begriffen** (im Tresor gemerkt) einzelne Wörter, die der Anwender selbst bestimmt. Alles andere markiert
   der Anwender von Hand.
-- **Was noch nicht erkannt wird:** Personennamen, Telefon-, Fax- und Mobilnummern, Postanschriften,
+- **Was noch nicht erkannt wird:** Personennamen, Telefon-, Fax- und Mobilnummern ohne Stichwort davor und ohne
+  `+49`/`0049` (auch Durchwahlen und Kurznummern ohne Stichwort), Postanschriften,
   Geburtsdaten, Arzt-, Patienten- und Praxisnamen, ICD-10-Codes, Passwörter ohne Kontextwort, derselbe erkannte Wert
   an einer zweiten Stelle ohne Kontext, das Oracle-Passwort bei `sqlplus` mit drei oder mehr Optionen (es bleibt
   stehen), Benutzerkennungen in Verbindungen, Konten, Rollen, Gruppen und
@@ -187,11 +189,28 @@ Gesperrte Schaltflächen nennen den Grund als Hinweis, wenn Sie mit der Maus dar
 **Was geschützt wird und was nicht**
 
 - Das Programm erkennt, was seine Regeln kennen: E-Mail-Adressen, IP-Adressen, Pfade, Servernamen, Passwörter mit
-  Stichwort, Versicherten-, Betriebsstätten- und Arztnummern und Ähnliches. **Es erkennt nicht alles.** Namen,
-  Telefonnummern, Postanschriften, Geburtsdaten und ICD-10-Codes werden nicht erkannt. Nummern mit ungewöhnlichen Trennzeichen oder Zeilenumbrüchen mittendrin und Nummern ohne passendes
+  Stichwort, Telefonnummern mit Stichwort (zum Beispiel `Tel.`) oder mit `+49`/`0049`, Versicherten-, Betriebsstätten-
+  und Arztnummern und Ähnliches. **Es erkennt nicht alles.** Namen, Postanschriften, Geburtsdaten und ICD-10-Codes
+  werden nicht erkannt. Telefonnummern ohne Stichwort davor und ohne `+49`/`0049` bleiben stehen (die Einzelheiten
+  stehen im Absatz „Telefonnummern: bekannte Grenzen“ unten). Nummern mit ungewöhnlichen Trennzeichen oder
+  Zeilenumbrüchen mittendrin und Nummern ohne passendes
   Kontextwort können unerkannt bleiben. Ein Wert, der an einer nicht erkannten Stelle steht, bleibt im Klartext, auch wenn
   derselbe Wert an anderer Stelle ersetzt wird. **Lesen Sie deshalb vor dem Kopieren immer den Text für die KI (Bereich 3)
   und markieren Sie fehlende Stellen von Hand.**
+- **Telefonnummern: bekannte Grenzen.** Erkannt wird eine Nummer nur, wenn unmittelbar davor ein Stichwort aus einer
+  festen Liste steht (`Tel.`, `Telefon`, `Fax`, `Mobil`, `Handy`, `Rückruf unter`, `Durchwahl` und ähnliche, deutsch
+  und englisch) oder wenn sie mit `+49` oder `0049` beginnt. Nicht erkannt werden: eine nationale Nummer ohne
+  Stichwort (`Der Kollege erreicht Sie über 0123 456 789.`); eine andere Landesvorwahl (`+43`, `+41`, `+1`) ohne
+  Stichwort; `0049` ohne Trennzeichen dahinter und ohne Stichwort; `+49` direkt hinter einer Ziffer oder einem
+  Buchstaben; eine Nummer, wenn zwischen Stichwort und Nummer ein anderes Wort steht (`Tel. privat: …`);
+  Durchwahlen und Kurznummern ohne Stichwort sowie `110` und `112`. Ein Punkt, Komma oder Doppelpunkt in der Nummer
+  beendet sie (nur der Teil davor kann ein Fund sein), ebenso ein Zeilenumbruch oder Tabulator; ein Spaltenkopf in
+  einer anderen Zeile zählt nicht als Stichwort. Eine Nummer in einer Webadresse, einem Pfad oder einer
+  E-Mail-Adresse geht in dem jeweiligen Fund auf und bekommt keinen eigenen Platzhalter. Steht der Rest einer
+  `+49`-Nummer hinter einem Pfad mit Leerzeichen, bleibt dieser Rest stehen. Bei `Tel. <Nummer>, BSNR <Wert>` schützt
+  der BSNR-Erkenner die Nummer (kein Fund vom Typ `TELEFON`, aber geschützt). Dieselbe Rufnummer in zwei
+  Schreibweisen bekommt zwei Platzhalter. Umgekehrt wird eine Zahl hinter einem Stichwort mit mindestens sechs Ziffern
+  ersetzt, auch wenn sie kein Telefon ist (`Mobil 123456`).
 - **Markieren von Hand:** Jedes Vorkommen der markierten Zeichenfolge im Text wird geschützt (auch „Meyer“ in
   „Meyerhof“). Schreibvarianten (Groß-/Kleinschreibung, andere Trennzeichen, andere Unicode-Normalform) sind eine eigene
   Zeichenfolge und müssen einzeln markiert werden. Das Hinzufügen kann bereits abgewählte Funde zu einem Fund vom Typ

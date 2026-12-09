@@ -333,7 +333,8 @@ class ErsteSchritteTest {
     /** Stichworte je Punkt (1 bis 9) des Abschnitts "Was das Programm nicht fuer Sie erledigt". */
     static final Map<Integer, List<String>> GRENZEN = Map.of(
             1, List.of("Namen von Personen", "Melder", "Bearbeiter", "Ansprechpartner"),
-            2, List.of("Telefon-", "Fax-", "Mobilnummern"),
+            // Angepasst durch telefonnummern-erkennung T-5: Stichwoerter kommen hinzu (AK-36.2), keines entfaellt
+            2, List.of("Telefon-", "Fax-", "Mobilnummern", "ohne Stichwort davor", "+49", "0049"),
             3, List.of("Postanschriften", "Geburtsdaten", "Arzt-", "Patienten-", "Praxisnamen", "ICD-10-Codes"),
             4, List.of("ohne Stichwort", "nur aus Buchstaben", "nur aus Ziffern", "sqlplus",
                     "drei oder mehr Optionen", "Anfuehrungszeichen"),
@@ -355,7 +356,9 @@ class ErsteSchritteTest {
 
     // ------------------------------------------------------------------ AK-43: Pruefliste
 
-    static final List<String> PRUEFLISTE = List.of("ganzen Text", "Namen von Personen", "Telefonnummern",
+    // Angepasst durch telefonnummern-erkennung T-5 (AK-36.2): Frage 3 nennt jetzt das Stichwort davor
+    static final List<String> PRUEFLISTE = List.of("ganzen Text", "Namen von Personen",
+            "Stehen noch Telefonnummern darin, die ohne Stichwort davor stehen?",
             "Passwoerter, Zugangsdaten oder Schluessel", "ohne Stichwort", "noch einmal im Klartext",
             "Rufnummer, Anschrift oder Kennung", "nur ich kenne");
 

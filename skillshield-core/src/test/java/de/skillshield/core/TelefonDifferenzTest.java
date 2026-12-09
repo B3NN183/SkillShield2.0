@@ -476,11 +476,11 @@ class TelefonDifferenzTest {
     // ------------------------------------------------------------------ Korpora und Generatoren der Server-Erkennung
 
     /**
-     * Zahl der Texte je Generator der Server-Erkennung im Differenztest (Stand T-1: die ersten 20 000; die
-     * Telefon-Generatoren kommen ab T-3 mit ihren ersten 20 000 Texten dazu, vollstaendig in T-5).
-     * Verkuerzt; der vollstaendige Lauf mit 100 000 folgt im Gesamtnachweis T-5.
+     * Zahl der Texte je Generator im Differenztest. Bis T-4 waren es die ersten 20 000 je Generator (Server-Generatoren
+     * ab T-1, Telefon-Generatoren ab T-3); Umgestellt durch telefonnummern-erkennung T-5 (Nachtrag zu T-1 Nr. 7): die
+     * vollstaendigen 100 000 Texte je Generator, die Erwartungen der Telefon-Positivlaeufe folgen dieser Zahl.
      */
-    static final int GENERATOR_TEXTE = 20_000;
+    static final int GENERATOR_TEXTE = 100_000;
 
     static final String SERVER_NEGATIVKORPUS = "server-negativkorpus";
     static final String SERVER_POSITIVKORPUS = "server-positivkorpus";
@@ -574,7 +574,7 @@ class TelefonDifferenzTest {
     // ------------------------------------------------------------------ Korpora des Features (ab T-2)
 
     // Ergaenzt durch telefonnummern-erkennung T-2: der Negativ- und der Positivkorpus und die Laufzeit-Grenzfaelle
-    // des Telefon-Pruefstands; die Generatoren folgen ab T-3 mit ihren ersten 20 000 Texten (vollstaendig in T-5).
+    // des Telefon-Pruefstands; die Generatoren folgen ab T-3 (ab T-5 mit allen 100 000 Texten, GENERATOR_TEXTE).
 
     static final String TELEFON_NEGATIVKORPUS = "telefon-negativkorpus";
     static final String TELEFON_POSITIVKORPUS = "telefon-positivkorpus";
@@ -636,7 +636,8 @@ class TelefonDifferenzTest {
     /**
      * Zusaetzliche Funde der Telefon-Mengen, Stand T-4 (gemessen, ohne und mit Profil A und B gleich): der
      * Positivkorpus hat 164 Funde in 154 Faellen (keine Bestandsfunde in diesen Texten), je ein Fund in jedem der
-     * 20 000 Texte der drei Positiv-Laeufe; Negativkorpus, Grenzfaelle und die beiden Negativ-Laeufe haben keinen.
+     * {@link #GENERATOR_TEXTE} Texte der drei Positiv-Laeufe (T-5: 100 000); Negativkorpus, Grenzfaelle und die
+     * beiden Negativ-Laeufe haben keinen.
      */
     static final Map<String, Integer> ZUSAETZLICH_TELEFON_MENGEN_T4 = Map.of(TELEFON_POSITIVKORPUS, 164,
             TELEFON_GEN_POSITIV_KONTEXT, GENERATOR_TEXTE, TELEFON_GEN_POSITIV_LANDESVORWAHL, GENERATOR_TEXTE,

@@ -70,7 +70,8 @@ import java.util.Objects;
  * nationale Nummer ohne Kontextwort und ohne {@code +49}/{@code 0049} bleibt stehen; G-4 andere Landesvorwahlen ohne
  * Kontextwort bleiben stehen; G-5 eine Nummer in URL, Pfad oder E-Mail-Adresse geht im Bestandsfund auf; in einem
  * Windows-Pfad mit Leerzeichen endet der Pfad-Fund am ersten Leerzeichen, der Rest einer {@code +49}-Nummer dahinter
- * kann ein Fund dieses Erkenners werden (Nachtrag zu T-1, V-6); G-15 ein Tabulator oder Zeilenumbruch in der Nummer
+ * ist kein Fund und bleibt im Klartext (Luecke des Bestands, Nachtrag zu T-3 Nr. 3); G-7 verschiedene Schreibweisen
+ * derselben Nummer haben verschiedene Platzhalter; G-15 ein Tabulator oder Zeilenumbruch in der Nummer
  * beendet sie. Mit dem Kontextwort kommen dazu: G-2 ein Wort zwischen Kontextwort und Nummer; G-3 Durchwahl und
  * Kurznummer ohne Stichwort ({@code 110}, {@code 112}); G-6 Kontextwort und Nummer in verschiedenen Zeilen
  * (Tabellenkopf); G-8 nur die erste Nummer hinter einem Kontextwort; G-9 Punkt, Komma und Doppelpunkt sind keine
