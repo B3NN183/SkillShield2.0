@@ -38,6 +38,8 @@ import de.skillshield.core.recognizer.kv.LanrRecognizer;
 import de.skillshield.core.recognizer.server.Ipv6Recognizer;
 import de.skillshield.core.recognizer.server.ServerRecognizer;
 import de.skillshield.core.recognizer.server.ServerTypen;
+import de.skillshield.core.recognizer.telefon.TelefonRecognizer;
+import de.skillshield.core.recognizer.telefon.TelefonTypen;
 import de.skillshield.core.reidentify.ReidentificationResult;
 import de.skillshield.core.reidentify.Reidentifier;
 import de.skillshield.core.reidentify.UnresolvedPlaceholder;
@@ -1312,6 +1314,56 @@ class KlartextFreiheitTest {
     void serverErkenner_selbsttest_namensucheFindetDenNamen() {
         assertTrue(enthaeltHostnamen("x " + HOST_MARKER.toUpperCase(Locale.ROOT)));
         assertFalse(enthaeltHostnamen("nichts"));
+    }
+
+    // ------------------------------------------------------------------ Telefon-Erkenner (telefonnummern T-3)
+
+    /** Ein Teil der Beispielnummer {@code SynthetischeTelefon.N3}; er darf nirgends ausser im Eingabetext stehen. */
+    private static final String NUMMER_MARKE = SynthetischeTelefon.B_23125 + "123";
+
+    private static boolean enthaeltNummer(String text) {
+        return text != null && text.contains(NUMMER_MARKE);
+    }
+
+    @Test
+    void telefonErkenner_keineNummerInFundenAusnahmenUndAusgabe() {
+        String text = "Bitte unter " + SynthetischeTelefon.N3 + " zurueckrufen und (" + SynthetischeTelefon.NULL49
+                + " 30 " + NUMMER_MARKE + ").";
+        Ausgabe ausgabe = erfasse(() -> {
+            List<Finding> kandidaten = new TelefonRecognizer().detect(text);
+            assertEquals(2, kandidaten.size(), "Zahl der Funde");
+            for (Finding f : kandidaten) {
+                assertFalse(enthaeltNummer(f.toString()), "Finding.toString enthaelt die Nummer");
+                assertFalse(enthaeltNummer(f.source()) || enthaeltNummer(f.type().toString()), "Quelle oder Typ");
+                assertTrue(TelefonTypen.istTelefontyp(f.type()), "Typ TELEFON");
+            }
+            assertFalse(enthaeltNummer(String.valueOf(kandidaten)), "toString der Liste");
+            List<Finding> funde = TextScanner.standard().scan(text);
+            assertFalse(enthaeltNummer(String.valueOf(funde)), "toString der Fundliste");
+            PseudonymizationResult pseudo = PSEUDONYMIZER.pseudonymize(text, funde);
+            assertFalse(enthaeltNummer(pseudo.text()), "Nummer im pseudonymisierten Text");
+            assertFalse(enthaeltNummer(String.valueOf(pseudo)), "toString des Ergebnisses");
+            assertFalse(enthaeltNummer(String.valueOf(pseudo.mapping())), "toString der Zuordnung");
+            ReidentificationResult zurueck = REIDENTIFIER.restore(pseudo.text(), pseudo.mapping());
+            assertTrue(text.equals(zurueck.text()), "Roundtrip");
+            NullPointerException npe = assertThrows(NullPointerException.class,
+                    () -> new TelefonRecognizer().detect(null));
+            assertEquals("text", npe.getMessage());
+            Recognizer kaputt = t -> {
+                throw new IllegalArgumentException(t);
+            };
+            IllegalStateException ise = assertThrows(IllegalStateException.class,
+                    () -> new TextScanner(List.of(new TelefonRecognizer(), kaputt)).scan(text));
+            assertFalse(alleTexte(ise).stream().anyMatch(KlartextFreiheitTest::enthaeltNummer),
+                    "Ausnahme des Scanners enthaelt die Nummer");
+        });
+        assertTrue(ausgabe.out().isEmpty() && ausgabe.err().isEmpty(), "Ausgabe auf Standardausgabe oder -fehler");
+    }
+
+    @Test
+    void telefonErkenner_selbsttest_nummernsucheFindetDieNummer() {
+        assertTrue(enthaeltNummer("x " + SynthetischeTelefon.N3));
+        assertFalse(enthaeltNummer("nichts"));
     }
 
     // ------------------------------------------------------------------ Eigene Begriffe (eigene-begriffe T-3)

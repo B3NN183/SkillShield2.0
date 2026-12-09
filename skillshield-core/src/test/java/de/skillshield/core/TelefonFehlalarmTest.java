@@ -46,18 +46,22 @@ class TelefonFehlalarmTest {
     /** Siegel der Datei {@code negativkorpus.txt} (LF-normalisiert, UTF-8). */
     static final String SIEGEL_NEGATIVKORPUS = "3c2fe50f";
     /** Siegel der Laufzeit-Grenzfaelle (SHA-256 ueber alle Saetze, getrennt durch das Zeichen 1). */
-    static final String SIEGEL_GRENZFAELLE = "00c4c62f";
+    // Nachgezogen durch die Hauptsitzung zu telefonnummern-erkennung T-3 (Aenderung von D-6): 18 Grenzfaelle mit
+    // 0049 ohne Trenner ergaenzt (alt: 00c4c62f, 44 Faelle, 0 Funde von ALT)
+    static final String SIEGEL_GRENZFAELLE = "31b0540c";
 
     /** Zahl der Saetze des Negativkorpus (Istwert). */
     static final int KORPUS_SAETZE_IST = 409;
     /** Zahl der Laufzeit-Grenzfaelle (Istwert). */
-    static final int GRENZFAELLE_IST = 44;
+    static final int GRENZFAELLE_IST = 62;
     /** Saetze je Kategorie (Istwerte, in der Reihenfolge von {@link TelefonPruefstand#NEGATIV_KATEGORIEN}). */
     static final List<Integer> KATEGORIE_SAETZE_IST = List.of(43, 40, 42, 38, 39, 39, 77, 42, 49);
 
     /** Funde von {@code ALT} (alle Typen) auf Korpus und Grenzfaellen (Istwerte, Stand vor dem Feature). */
     static final int ALT_FUNDE_KORPUS_IST = 30;
-    static final int ALT_FUNDE_GRENZFAELLE_IST = 0;
+    // Nachgezogen (T-3, Aenderung von D-6): die neuen Grenzfaelle mit KV-Wort und neun Ziffern liefern vier
+    // Bestandsfunde von ALT (alt: 0); die Funde sind KV-Funde, keine des Features.
+    static final int ALT_FUNDE_GRENZFAELLE_IST = 4;
 
     /** Treffer der naiven Gegenproben auf dem Korpus (Istwerte, Zahl der Saetze). */
     static final int GEGENPROBE_NAIV_ZIFFERN_IST = 159;

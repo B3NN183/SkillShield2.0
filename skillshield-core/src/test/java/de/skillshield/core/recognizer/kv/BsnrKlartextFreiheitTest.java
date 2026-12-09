@@ -166,7 +166,9 @@ class BsnrKlartextFreiheitTest {
         // bleibt der BSNR-Erkenner (neu: Ipv6Recognizer an Index 10)
         // Umgestellt durch server-hosts-erkennung T-4: Zahl der Standard-Erkenner 12 (alter Wert: 11); Index 7
         // bleibt der BSNR-Erkenner (neu: ServerRecognizer an Index 11)
-        assertEquals(12, liste.size(), "Zahl der Standard-Erkenner");
+        // Umgestellt durch telefonnummern-erkennung T-3: Zahl der Standard-Erkenner 13 (alter Wert: 12); Index 7
+        // bleibt der BSNR-Erkenner (neu: TelefonRecognizer an Index 12)
+        assertEquals(13, liste.size(), "Zahl der Standard-Erkenner");
         assertTrue(liste.get(7) instanceof BsnrRecognizer, "Index 7 ist der BSNR-Erkenner");
         assertTrue(liste.get(6) instanceof KvnrRecognizer, "Index 6 ist der KVNR-Erkenner");
         assertEquals(1, liste.stream().filter(r -> r instanceof BsnrRecognizer).count(), "Zahl der BSNR-Erkenner");

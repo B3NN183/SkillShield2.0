@@ -12,6 +12,7 @@ import de.skillshield.core.SynthetischeKvNummern;
 import de.skillshield.core.model.Finding;
 import de.skillshield.core.model.FindingType;
 import de.skillshield.core.recognizer.Recognizer;
+import de.skillshield.core.recognizer.TelefonStand;
 import de.skillshield.core.recognizer.TextScanner;
 import de.skillshield.core.recognizer.geheimnis.PasswortRecognizer;
 import de.skillshield.core.recognizer.geheimnis.TokenRecognizer;
@@ -43,6 +44,7 @@ class KvStandDatumTest {
     private static final int SIEGEL_START = 17;
 
     private static final TextScanner NEU = TextScanner.standard();
+    private static final TextScanner NEU_OHNE_TELEFON = TelefonStand.standardOhneTelefon();
     private static final TextScanner ALT = KvStandDatum.ALT_DATUM;
 
     private static final List<Recognizer> KOPIEN = KvStandDatum.alle();
@@ -111,7 +113,11 @@ class KvStandDatumTest {
                     List<Finding> alt = ALT.scan(text);
                     m.siegelAlt = hash(m.siegelAlt, alt, true);
                     m.altFunde += alt.size();
-                    m.ungleichAltNeu += ohneDatumssegmente(text, alt).equals(NEU.scan(text)) ? 0 : 1;
+                    // Umgestellt durch telefonnummern-erkennung T-3 (Regel 1, Plan 6.4): alt: NEU.scan(text) mit
+                    // standard(); neu: standard() ohne den TelefonRecognizer (gemessen: ohne den Filter schlaegt
+                    // der Test an, die Menge Generatoren, Text 3911, liefert einen Fund des Features); die Erwartung
+                    // bleibt unveraendert.
+                    m.ungleichAltNeu += ohneDatumssegmente(text, alt).equals(NEU_OHNE_TELEFON.scan(text)) ? 0 : 1;
                 }
                 alle.add(m);
             }
@@ -216,9 +222,12 @@ class KvStandDatumTest {
         // Umgestellt durch server-hosts-erkennung T-4: alte Erwartung: drei Erkenner mehr (11), die letzten
         // PasswortRecognizer, TokenRecognizer, Ipv6Recognizer; neue Erwartung: vier mehr (12), dahinter der
         // ServerRecognizer; die ersten acht bleiben unveraendert.
-        assertEquals(alt.size() + 4, neu.size(), "Zahl der Erkenner");
-        assertTrue(neu.get(neu.size() - 4) instanceof PasswortRecognizer, "viertletzter Erkenner von standard()");
-        assertTrue(neu.get(neu.size() - 3) instanceof TokenRecognizer, "drittletzter Erkenner von standard()");
+        // Umgestellt durch telefonnummern-erkennung T-3: alte Erwartung: vier Erkenner mehr (12), die letzten
+        // PasswortRecognizer, TokenRecognizer, Ipv6Recognizer, ServerRecognizer; neue Erwartung: fuenf mehr (13),
+        // dahinter der TelefonRecognizer; die ersten acht bleiben unveraendert.
+        assertEquals(alt.size() + 5, neu.size(), "Zahl der Erkenner");
+        assertTrue(neu.get(neu.size() - 5) instanceof PasswortRecognizer, "fuenftletzter Erkenner von standard()");
+        assertTrue(neu.get(neu.size() - 4) instanceof TokenRecognizer, "viertletzter Erkenner von standard()");
         for (int i = 0; i < 4; i++) {
             assertEquals(neu.get(i).getClass(), alt.get(i).getClass(), "allgemeiner Erkenner " + i);
         }

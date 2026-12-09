@@ -14,6 +14,7 @@ import de.skillshield.core.RoundtripFuzzTest.Fall;
 import de.skillshield.core.model.Finding;
 import de.skillshield.core.model.FindingType;
 import de.skillshield.core.recognizer.Recognizer;
+import de.skillshield.core.recognizer.TelefonStand;
 import de.skillshield.core.recognizer.TextScanner;
 import de.skillshield.core.recognizer.general.EmailRecognizer;
 import de.skillshield.core.recognizer.general.Ipv4Recognizer;
@@ -72,7 +73,10 @@ class KvStandLueckenDifferenzTest {
     /** Siegel ueber die Funde der Kopie auf Fuzz-Teil 1d (hexadezimal, in T-4 gemessen). */
     static final int SIEGEL_LUECKEN_TEIL_1D = 0x8AE75156;
 
-    private static final TextScanner NEU = TextScanner.standard();
+    // Umgestellt durch telefonnummern-erkennung T-3 (Regel 1, Plan 6.4): alt: NEU = TextScanner.standard(); neu:
+    // standard() ohne den TelefonRecognizer. Gemessen: ohne den Filter schlaegt der Test an, weil die
+    // Menge Generatoren (Text 3911) einen Fund des Features liefert (0049 mit Trenner). Erwartungen unveraendert.
+    private static final TextScanner NEU = TelefonStand.standardOhneTelefon();
     private static final TextScanner ALT = new TextScanner(List.of(new EmailRecognizer(), new Ipv4Recognizer(),
             new UrlRecognizer(), new PathRecognizer(), KvStandLuecken.lanr(), KvStandLuecken.ik()));
 

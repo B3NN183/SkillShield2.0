@@ -1,0 +1,23 @@
+Messung T-3: zusaetzliche Funde des TelefonRecognizer in den Bestandsmengen (alt gegen neu)
+Stand: telefonnummern-erkennung T-3, nach den Entscheidungen der Hauptsitzung (A: 0049 braucht einen Trenner,
+B: Reststuecke ohne Ziffer entfallen). Quelle der Messung: TelefonDifferenzTest (ohne Profil, mit Profil A und
+mit Profil B liefern in jeder Menge dieselben Zahlen). Der Rohbericht enthaelt keine Textausschnitte.
+
+Spalten je Fund: Menge | Textindex | Bereich [start,ende) | Quelle | Art
+
+Z | Generatoren | 3911 | [81,91) | telefon-landesvorwahl | 0049 mit Trenner
+
+Zusammenfassung der 22 Bestandsmengen (ProfilStandSiegelTest.NAMEN):
+- zusaetzliche Funde gesamt: 1 (Menge "Generatoren"), in den 21 anderen Mengen 0
+- entfallene Profil-Funde: 0, Teilstuecke: 0, Verstoesse gegen die Regeln des Differenztests: 0
+- Zum Vergleich, vor den beiden Entscheidungen: 106 Funde (Teil 1b 2, 1c 5, 1d 9, 1e 13, 1g 4, Generatoren 36,
+  Teil 1i 31, Mischmenge 6): 81 davon Ziffernfolgen 0049 plus 5 Ziffern ohne Trenner, 4 laengere Ketten, 21
+  Reststuecke neben einem KV-Fund (9 davon nur ein Trennzeichen).
+
+Telefon-Mengen (ohne Profil, mit A und B gleich), zusaetzliche Funde, alle mit Quelle telefon-landesvorwahl:
+- Negativkorpus: 0, Grenzfaelle (62): 0, Negativ-Lauf Wort (erste 20 000): 0, Negativ-Lauf Kontext: 0
+- Positivkorpus (153 Faelle): 39
+- Positiv-Lauf Kontext (erste 20 000): 6614
+- Positiv-Lauf Landesvorwahl (erste 20 000): 20000 (ein Fund je Text)
+- Positiv-Lauf Durchwahl (erste 20 000): 0
+- Server-Korpora und Server-Generatoren (8 Mengen): 0

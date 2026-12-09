@@ -800,3 +800,39 @@ eingeschränkt, wie AK-36.4 es verlangt.
    fehlender AK-13-Fall, drei Zeilen über 120 Zeichen, tote Methode), security PASS (niedrig: IBAN).
    Durchlauf 2: reviewer PASS, security PASS. qa PASS: Kern-Build 7377 Tests, 0 Fehler, 0 übersprungen.
    Nur `skillshield-core` gebaut.
+
+## Nachtrag zu T-3 (09.12.2026, Hauptsitzung): Entscheidungen vor der Prüfung
+
+1. **Änderung von D-6: `0049` ohne Kontextwort braucht ein Trennzeichen.** Direkt hinter `0049` muss ein
+   Trenner (Leerzeichen, auch geschütztes, `-`, `/`) oder die Klammerform `(0)` stehen. `004930…` oder
+   `004912345` sind ohne Kontextwort kein Fund. `+49` bleibt unverändert, auch ohne Trenner. Mit Kontextwort
+   (T-4) bleibt `Tel. 004930…` ein Fund. Grund: Die Messung in T-3 ergab 81 Zusatzfunde an reinen
+   Ziffernfolgen der Bestandsmengen, die zufällig mit `0049` beginnen (KV-artige Nummern, Kennungen).
+   Leitlinie: bei Zielkonflikt fehlalarmärmer. Die Referenzlesung aus T-2 wird dafür mit Zustimmung der
+   Hauptsitzung an genau dieser Stelle geändert. Neue bekannte Grenze: `0049` ohne Trenner und ohne
+   Kontextwort bleibt stehen (in T-5 dokumentieren).
+2. **Reststücke ohne Ziffer entfallen.** Schneidet die Lückenstufe einen TELEFON-Kandidaten an Bestandsfunden
+   zu und enthält ein Reststück keine Ziffer (nur `+`, Leerzeichen, `-`, `/`, Klammern), wird es verworfen.
+   Reststücke mit Ziffer bleiben ungekürzt. Grund: Ein Platzhalter für ein einzelnes Trennzeichen schützt
+   nichts und stört die Strukturerhaltung. Betroffen ist nur die Telefon-Stufe.
+3. **Pfad mit Leerzeichen (Berichtigung von Nachtrag T-1 Nr. 4).** Gemessen: Bei `D:\Tel\+49 30 …` endet der
+   Pfad-Fund am ersten Leerzeichen; vor dem `+` steht `\`, deshalb entsteht kein TELEFON-Fund, der Rest
+   bleibt im Klartext. Das ist eine Lücke des Bestands (Pfade enden am Leerzeichen), kein Eingriff in diesem
+   Feature. In T-5 als Grenze dokumentieren.
+4. **Mehr Umstellungen an Bestandstests als in Kap. 8.1 vorgesehen** (Regel „Liste“ und Regel 1 über
+   `TelefonStand.standardOhneTelefon()` bzw. `ohneTelefonFunde`); Erwartungswerte und Siegel der Bestandstests
+   bleiben unverändert. Die vollständige Liste steht im Bericht des engineers und wird von reviewer und qa
+   geprüft.
+5. **Verlauf T-3.** Durchlauf 1: reviewer FAIL (unnötige Telefon-Filter und überholte Kommentare in
+   umgestellten Bestandstests, eine Zeile über 120 Zeichen), security PASS (niedrig: Siegel-Ausnahme
+   `recognizer/telefon/`, Wächter erfasst drei neue Testdateien nicht). Durchlauf 2: Filter je Stelle gemessen
+   und in sechs Tests zurückgebaut; wo er bleibt, steht der Grund im Kommentar (Menge „Generatoren“,
+   Text 3911, ein Fund `0049` mit Trenner). Neuer Positivfall `Tel. 0049…` ohne Trenner (KONTEXT, ab T-4
+   aktiv; 154 Fälle, 164 Funde). reviewer PASS, security PASS (niedrig). qa: erster Bericht formal FAIL, weil
+   der Build noch lief (kein inhaltlicher Mangel, kein Engineer-Durchlauf); nach Build-Ende PASS: Kern 7547,
+   IO 186 (10 übersprungen), Vault 360, UI 1018 (6 übersprungen), drei App-Tests 32, je 0 Fehler.
+   Freischaltung genau `LANDESVORWAHL`. Genau ein Zusatzfund in den 22 Bestandsmengen.
+6. **Offen für T-4/T-5 (aus den Prüfungen, Schwere niedrig bzw. Anmerkung):**
+   `messung-t3-zusatzfunde.txt` nennt 153 statt 154 Fälle (T-4); geteilte Literale in `RufnummerTest`
+   (Z. 210–211) bekommen einen Kommentar, warum die Werte synthetisch sind (T-4); die Siegel-Ausnahme
+   `recognizer/telefon/` im `KernQuellenSiegelTest` wird in T-5 durch feste Siegelwerte ersetzt.

@@ -14,6 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import de.skillshield.core.model.Finding;
 import de.skillshield.core.recognizer.Recognizer;
 import de.skillshield.core.recognizer.ServerStand;
+import de.skillshield.core.recognizer.TelefonStand;
 import de.skillshield.core.recognizer.TextScanner;
 import de.skillshield.core.recognizer.geheimnis.GeheimnisTypen;
 import de.skillshield.core.recognizer.geheimnis.PasswortRecognizer;
@@ -623,7 +624,10 @@ class VerbindungVergleichT7Test {
             List<Finding> a = t7.scan(text);
             // Umgestellt durch server-hosts-erkennung T-5: alt: alle Funde von standard(); neu: ohne die Funde der
             // sechs Quellen des Features (Plan 6.4); betroffen sind Positivkorpus und Zufallslauf (Oracle-Ziele).
-            List<Finding> n = ServerStand.ohneServerFunde(neu.scan(text));
+            // Umgestellt durch telefonnummern-erkennung T-3 (Regel 1, Plan 6.4): zusaetzlich ohne die Funde der drei
+            // Quellen des Features telefonnummern-erkennung. Gemessen: ohne Filter schlaegt der Test an, weil die
+            // Menge Generatoren (Text 3911) einen Fund des Features liefert (0049 mit Trenner).
+            List<Finding> n = TelefonStand.ohneTelefonFunde(ServerStand.ohneServerFunde(neu.scan(text)));
             List<Finding> kandAlt = new ArrayList<>(P_T7.detect(text));
             kandAlt.addAll(T_T7.detect(text));
             List<Finding> kandNeu = new ArrayList<>(P_NEU.detect(text));

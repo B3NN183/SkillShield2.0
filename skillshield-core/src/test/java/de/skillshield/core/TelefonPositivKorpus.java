@@ -209,6 +209,11 @@ final class TelefonPositivKorpus {
         s.add(KONTEXT, "Tel. ", k("+49 (0) 30 23125123"));
         s.add(KONTEXT, "Tel. ", k("+49(0)30-23125-123"));
         s.add(KONTEXT, "Tel. ", k("0049 30 23125 123"));
+        // Ergaenzt auf Anordnung der Hauptsitzung (T-3, Durchlauf 2): mit Kontextwort bleibt 0049 ohne Trenner ein
+        // Fund ueber die Kontextregel (Quelle telefon-kontext); ohne Kontextwort waere es keiner (D-6). Zur Laufzeit
+        // zusammengesetzt (Ziffernkette). Wird erst mit T-4 scharf (Kategorie KONTEXT).
+        s.add(KONTEXT, "Tel. ", k(SynthetischeTelefon.NULL49 + SynthetischeTelefon.B_030.substring(1)
+                + SynthetischeTelefon.B_23125 + "123"));
         s.add(KONTEXT, "Tel. ", k("+43-1-0523123"));
         s.add(KONTEXT, "Tel. ", k(SynthetischeTelefon.AT_NUMMER));
         s.add(KONTEXT, "Tel. ", k(SynthetischeTelefon.AT_NUMMER_NULL));
@@ -303,6 +308,9 @@ final class TelefonPositivKorpus {
         s.add(LANDESVORWAHL, "Bitte unter ", l(SynthetischeTelefon.landesvorwahl123()), " melden.");
         s.add(LANDESVORWAHL, "Bitte unter ", l("+49 30 231"), " melden.");
         s.add(LANDESVORWAHL, "Bitte unter ", l(SynthetischeTelefon.NULL49 + " " + "12345"), " melden.");
+        // Ergaenzt durch die Hauptsitzung zu telefonnummern-erkennung T-3 (Aenderung von D-6): 0049 mit Trenner
+        s.add(LANDESVORWAHL, "Bitte unter ", l("0049-30-23125123"), " melden.");
+        s.add(LANDESVORWAHL, "Bitte unter ", l("0049 (0) 30 23125123"), " melden.");
         s.add(LANDESVORWAHL, l(N3), " ist die Zentrale.");
         s.add(LANDESVORWAHL, "Die Zentrale ist ", l(N3));
         s.add(LANDESVORWAHL, l(N3));

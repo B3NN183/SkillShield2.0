@@ -161,7 +161,9 @@ class ProfilScannerTest {
         // elf (dahinter der Ipv6Recognizer)
         // Umgestellt durch server-hosts-erkennung T-4: alte Erwartung: Standard hat elf Erkenner; neue Erwartung:
         // zwoelf (dahinter der ServerRecognizer)
-        assertEquals(12, basis.recognizers().size(), "Standard hat zwoelf Erkenner");
+        // Umgestellt durch telefonnummern-erkennung T-3: alte Erwartung: Standard hat zwoelf Erkenner; neue
+        // Erwartung: dreizehn (dahinter der TelefonRecognizer)
+        assertEquals(13, basis.recognizers().size(), "Standard hat dreizehn Erkenner");
     }
 
     // ------------------------------------------------------------------ ohne Profil
@@ -189,7 +191,9 @@ class ProfilScannerTest {
         // jetzt elf Standard-Erkennern)
         // Umgestellt durch server-hosts-erkennung T-4: alter Index 11, neu 12 (der Profil-Erkenner steht hinter den
         // jetzt zwoelf Standard-Erkennern)
-        assertEquals("Erkenner an Index 12 fehlgeschlagen: java.lang.IllegalArgumentException", e.getMessage());
+        // Umgestellt durch telefonnummern-erkennung T-3: alter Index 12, neu 13 (der Profil-Erkenner steht hinter den
+        // jetzt dreizehn Standard-Erkennern)
+        assertEquals("Erkenner an Index 13 fehlgeschlagen: java.lang.IllegalArgumentException", e.getMessage());
         assertEquals(null, e.getCause(), "keine Ursache");
         assertEquals(0, e.getSuppressed().length, "keine unterdrueckten Ausnahmen");
         assertFalse(e.toString().contains(MARKE), "Marke in toString");
@@ -241,7 +245,8 @@ class ProfilScannerTest {
         assertFalse(funde.get(0).toString().contains(MARKE), "Finding.toString");
         // Umgestellt durch server-hosts-erkennung T-3: alter Wert 11, neu 12 (elf Standard-Erkenner plus Profil)
         // Umgestellt durch server-hosts-erkennung T-4: alter Wert 12, neu 13 (zwoelf Standard-Erkenner plus Profil)
-        assertEquals("ProfilScanner[erkenner=13]", s.toString());
+        // Umgestellt durch telefonnummern-erkennung T-3: alter Wert 13, neu 14 (dreizehn Standard-Erkenner plus Profil)
+        assertEquals("ProfilScanner[erkenner=14]", s.toString());
         PseudonymizationResult p = new Pseudonymizer().pseudonymize(text, funde);
         assertFalse(p.text().contains(MARKE), "pseudonymisierter Text");
     }

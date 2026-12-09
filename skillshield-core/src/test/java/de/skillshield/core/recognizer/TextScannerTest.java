@@ -21,6 +21,7 @@ import de.skillshield.core.recognizer.kv.KvnrRecognizer;
 import de.skillshield.core.recognizer.kv.LanrRecognizer;
 import de.skillshield.core.recognizer.server.Ipv6Recognizer;
 import de.skillshield.core.recognizer.server.ServerRecognizer;
+import de.skillshield.core.recognizer.telefon.TelefonRecognizer;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -369,10 +370,12 @@ class TextScannerTest {
         // (Index 9); neue Erwartung: dahinter Ipv6Recognizer (Index 10, Plan Kapitel 8.1).
         // Umgestellt durch server-hosts-erkennung T-4: alte Erwartung: die Liste endete mit Ipv6Recognizer
         // (Index 10); neue Erwartung: dahinter ServerRecognizer (Index 11, Plan Kapitel 8.1).
+        // Umgestellt durch telefonnummern-erkennung T-3: alte Erwartung: die Liste endete mit ServerRecognizer
+        // (Index 11); neue Erwartung: dahinter TelefonRecognizer (Index 12, Plan Kapitel 8.1, Regel Liste).
         assertEquals(List.of(EmailRecognizer.class, Ipv4Recognizer.class, UrlRecognizer.class, PathRecognizer.class,
                 LanrRecognizer.class, IkRecognizer.class, KvnrRecognizer.class, BsnrRecognizer.class,
-                PasswortRecognizer.class, TokenRecognizer.class, Ipv6Recognizer.class, ServerRecognizer.class),
-                klassen);
+                PasswortRecognizer.class, TokenRecognizer.class, Ipv6Recognizer.class, ServerRecognizer.class,
+                TelefonRecognizer.class), klassen);
     }
 
     @Test

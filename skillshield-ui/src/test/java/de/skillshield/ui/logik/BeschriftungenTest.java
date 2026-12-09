@@ -7,6 +7,7 @@ import de.skillshield.core.model.Finding;
 import de.skillshield.core.model.FindingType;
 import de.skillshield.core.recognizer.geheimnis.GeheimnisTypen;
 import de.skillshield.core.recognizer.server.ServerTypen;
+import de.skillshield.core.recognizer.telefon.TelefonTypen;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -59,6 +60,17 @@ class BeschriftungenTest {
         assertEquals("Server", Beschriftungen.typ(fund("HOST"), profilNamen));
         assertEquals("Datenbankdienst", Beschriftungen.typ(fund("DBDIENST"), profilNamen));
         assertEquals("Programm", Beschriftungen.typ(fund("PROGRAMM"), profilNamen));
+    }
+
+    /** telefonnummern-erkennung T-3 (D-13, AK-32): TELEFON heisst Telefonnummer, auch mit Profil-Anzeigename. */
+    @Test
+    void telefonTypHatDieBeschriftungTelefonnummer() {
+        assertEquals("Telefonnummer", Beschriftungen.typ(fund("TELEFON")));
+        assertEquals("Telefonnummer",
+                Beschriftungen.typ(new Finding(TelefonTypen.TELEFON, "x", 0, 1, 0.9, "telefon-landesvorwahl")));
+        assertEquals("Telefonnummer", Beschriftungen.typ(fund("TELEFON"), Map.of()));
+        // die eingebaute Beschriftung gilt vor einem Anzeigenamen aus dem Profil (wie bei HOST, G-11 des Server-Plans)
+        assertEquals("Telefonnummer", Beschriftungen.typ(fund("TELEFON"), Map.of("TELEFON", "Rufnummer")));
     }
 
     @Test

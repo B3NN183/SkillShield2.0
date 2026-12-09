@@ -69,8 +69,11 @@ class TelefonKorpusWaechterTest {
     private static final Path JAVA = Path.of("src", "test", "java");
 
     private static final List<String> NAMENS_ANFAENGE = List.of("Telefon");
+    // Ergaenzt durch telefonnummern-erkennung T-3 (nur Ergaenzung): die Testklassen des Features ohne Namensanfang
+    // Telefon beziehungsweise in Unterpaketen.
     private static final List<String> ZUSATZ_DATEIEN = List.of("SynthetischeTelefon.java",
-            "TextScannerStandTelefon.java");
+            "TextScannerStandTelefon.java", "RufnummerTest.java", "TelefonZeichenTest.java",
+            "TextScannerTelefonStufeTest.java");
 
     /** Die 27 Kontextwoerter aus D-4, kleingeschrieben (geschlossene Liste der Anforderung). */
     private static final List<String> KONTEXT_D4 = List.of("tel", "tel.", "tel.-nr.", "tel.nr.", "tel./fax",

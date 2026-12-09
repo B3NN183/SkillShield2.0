@@ -153,7 +153,9 @@ class BegriffeStandSiegelTest {
     void c_erkennerliste_istDieVonHeute() {
         List<String> klassen = new ArrayList<>();
         TextScanner.standard().recognizers().forEach(r -> klassen.add(r.getClass().getName()));
+        // Umgestellt durch telefonnummern-erkennung T-3 (Regel Liste, Plan 8.1): alte Erwartung: zwoelf Erkenner;
+        // neue Erwartung: dreizehn, dahinter der TelefonRecognizer (Index 12).
         assertEquals(TresorStandSiegelTest.ERKENNER, klassen);
-        assertEquals(12, klassen.size());
+        assertEquals(13, klassen.size());
     }
 }

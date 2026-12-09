@@ -238,7 +238,10 @@ final class TelefonPositivGenerator {
             String s1 = List.of("", " ", "  ").get(r.nextInt(3));
             return entdatiere(kopf + s0 + "(0)" + s1 + gruppiere(r, ziffern, false));
         }
-        List<String> seps = plus ? List.of(" ", "-", "", " ", " - ") : List.of(" ", "", " - ", " ");
+        // Geaendert durch die Hauptsitzung zu telefonnummern-erkennung T-3 (Aenderung von D-6): hinter 0049 steht
+        // immer ein Trenner; der Eintrag "" der Liste fuer 0049 ist durch " " ersetzt (gleiche Zahl der Eintraege,
+        // damit sich die Zufallsfolge nicht verschiebt). +49 bleibt unveraendert, auch ohne Trenner.
+        List<String> seps = plus ? List.of(" ", "-", "", " ", " - ") : List.of(" ", " ", " - ", " ");
         String sep = seps.get(r.nextInt(seps.size()));
         return entdatiere(kopf + sep + gruppiere(r, ziffern, r.nextInt(10) == 0));
     }

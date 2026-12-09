@@ -44,10 +44,13 @@ class TelefonGeneratorTest {
     static final String SIEGEL_NEGATIV_WORT_VOLL = "1dfe5a7c";
     static final String SIEGEL_NEGATIV_KONTEXT_KURZ = "1e9ccf1e";
     static final String SIEGEL_NEGATIV_KONTEXT_VOLL = "069451cb";
-    static final String SIEGEL_POSITIV_KONTEXT_KURZ = "93908b81";
-    static final String SIEGEL_POSITIV_KONTEXT_VOLL = "0f934c90";
-    static final String SIEGEL_POSITIV_LANDESVORWAHL_KURZ = "782d357d";
-    static final String SIEGEL_POSITIV_LANDESVORWAHL_VOLL = "4ef6bcbe";
+    // Nachgezogen durch die Hauptsitzung zu telefonnummern-erkennung T-3 (Aenderung von D-6: hinter 0049 steht immer
+    // ein Trenner, im Generator ist der Trenner "" fuer 0049 durch " " ersetzt). Alte Werte: Kontext 93908b81 und
+    // 0f934c90, Landesvorwahl 782d357d und 4ef6bcbe.
+    static final String SIEGEL_POSITIV_KONTEXT_KURZ = "442070c9";
+    static final String SIEGEL_POSITIV_KONTEXT_VOLL = "913ec34f";
+    static final String SIEGEL_POSITIV_LANDESVORWAHL_KURZ = "6eebf80f";
+    static final String SIEGEL_POSITIV_LANDESVORWAHL_VOLL = "9fa76a0b";
     static final String SIEGEL_POSITIV_DURCHWAHL_KURZ = "00aec91f";
     static final String SIEGEL_POSITIV_DURCHWAHL_VOLL = "139e45c6";
     static final String SIEGEL_GRENZLAST = "c12c6b85";

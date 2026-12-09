@@ -18,6 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import de.skillshield.core.model.Finding;
 import de.skillshield.core.model.FindingType;
 import de.skillshield.core.recognizer.Recognizer;
+import de.skillshield.core.recognizer.TelefonStand;
 import de.skillshield.core.recognizer.TextScanner;
 import de.skillshield.core.recognizer.general.EmailRecognizer;
 import de.skillshield.core.recognizer.general.Ipv4Recognizer;
@@ -95,7 +96,10 @@ class KvStandTrennerDifferenzTest {
     /** Siegel der Kopie auf den Generatoren der Eigenschaftstests (hexadezimal, in T-1 gemessen). */
     static final int SIEGEL_TRENNER_GENERATOREN = 0xAEEA9CA4;
 
-    private static final TextScanner NEU = TextScanner.standard();
+    // Umgestellt durch telefonnummern-erkennung T-3 (Regel 1, Plan 6.4): alt: NEU = TextScanner.standard(); neu:
+    // standard() ohne den TelefonRecognizer. Gemessen: ohne den Filter schlaegt der Test an, weil die
+    // Menge Generatoren (Text 3911) einen Fund des Features liefert (0049 mit Trenner). Erwartungen unveraendert.
+    private static final TextScanner NEU = TelefonStand.standardOhneTelefon();
     private static final TextScanner ALT = KvnrBsnrHilfen.ALT_TRENNER;
 
     private static final String[] NAMEN = {"Teil 1", "Teil 1b", "Teil 1c", "Teil 1d", "Teil 1e", "Korpus",

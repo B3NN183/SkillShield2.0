@@ -54,6 +54,27 @@ public final class TelefonStand {
     }
 
     /**
+     * Ergaenzung durch telefonnummern-erkennung T-3 (Regel 1 aus Plan 6.4 fuer Tests, die ein
+     * {@code TextScanner}-Objekt statt einer Scanfunktion halten): der Standard-Scanner ohne den
+     * {@code TelefonRecognizer}, also die Erkenner von {@code standard()} in unveraenderter Reihenfolge ohne den
+     * Erkenner dieses Features. Er liefert dieselben Listen wie {@code ohneTelefonFunde(standard())}: Der Erkenner
+     * liefert allein Funde mit den Quellen aus {@link #QUELLEN}, und die Lueckenstufe veraendert
+     * keinen anderen Fund (Eigenschaft (a) in {@code TextScanner}; {@code TelefonDifferenzTest} belegt die
+     * Gleichheit auf allen Mengen).
+     *
+     * @return ein neuer Scanner ohne den Telefon-Erkenner
+     */
+    public static TextScanner standardOhneTelefon() {
+        List<Recognizer> liste = new ArrayList<>();
+        for (Recognizer r : TextScanner.standard().recognizers()) {
+            if (!(r instanceof de.skillshield.core.recognizer.telefon.TelefonRecognizer)) {
+                liste.add(r);
+            }
+        }
+        return new TextScanner(liste);
+    }
+
+    /**
      * "Alt mit Profil" (Plan 7.2): der Scan vor dem Feature, die Kandidaten des Profil-Erkenners in den Luecken.
      *
      * @param profil der Profil-Erkenner, nicht {@code null}

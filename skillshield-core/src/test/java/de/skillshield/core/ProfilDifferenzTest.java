@@ -10,6 +10,7 @@ import de.skillshield.core.profil.ProfilLeser;
 import de.skillshield.core.recognizer.ProfilScanner;
 import de.skillshield.core.recognizer.Recognizer;
 import de.skillshield.core.recognizer.ServerStand;
+import de.skillshield.core.recognizer.TelefonStand;
 import de.skillshield.core.recognizer.TextScanner;
 import java.util.ArrayList;
 import java.util.BitSet;
@@ -205,8 +206,11 @@ class ProfilDifferenzTest {
             // Umgestellt durch server-hosts-erkennung T-5: alt: Texte und Funde von standard() gegen das Siegel;
             // neu: standard() ohne die Funde der sechs Quellen des Features gegen dasselbe, unveraenderte Siegel
             // (Plan 6.6). Der Vergleich alt gegen neu (m) bleibt mit standard() einschliesslich dieser Funde.
+            // Umgestellt durch telefonnummern-erkennung T-3 (Regel 1, Plan 6.4): zusaetzlich ohne die Telefon-Funde.
+            // Gemessen: ohne Filter schlaegt der Test an (Menge Generatoren, Text 3911: ein Fund des Features).
             assertEquals(List.of(), ProfilStandSiegelTest.abweichungen(List.of(name),
-                    ServerStand.ohneServerFunde(TextScanner.standard()::scan)), name + ": Siegel");
+                    TelefonStand.ohneTelefonFunde(ServerStand.ohneServerFunde(TextScanner.standard()::scan))),
+                    name + ": Siegel");
         }
         return m;
     }
@@ -304,15 +308,21 @@ class ProfilDifferenzTest {
     void ohneProfil_standardLiefertAlle22Siegel() {
         // Umgestellt durch server-hosts-erkennung T-5: Scanfunktion ohne die Funde der sechs Quellen (Plan 6.6),
         // Siegelwerte unveraendert.
-        assertEquals(List.of(), ProfilStandSiegelTest.abweichungen(
-                ServerStand.ohneServerFunde(TextScanner.standard()::scan)));
+        // Umgestellt durch telefonnummern-erkennung T-3 (Regel 1, Plan 6.4): zusaetzlich ohne die Funde der drei
+        // Quellen des Features telefonnummern-erkennung; die Siegelwerte bleiben unveraendert. Gemessen: ohne Filter
+        // schlaegt der Test an (Menge Generatoren, Text 3911: ein Fund des Features).
+        assertEquals(List.of(), ProfilStandSiegelTest.abweichungen(TelefonStand.ohneTelefonFunde(
+                ServerStand.ohneServerFunde(TextScanner.standard()::scan))));
     }
 
     @Test
     void ohneProfil_profilScannerOhneKandidatenLiefertAlle22Siegel() {
         ProfilScanner leer = new ProfilScanner(TextScanner.standard(), text -> List.of());
         // Umgestellt durch server-hosts-erkennung T-5: wie oben, Scanfunktion ohne die Funde der sechs Quellen.
-        assertEquals(List.of(), ProfilStandSiegelTest.abweichungen(ServerStand.ohneServerFunde(leer::scan)));
+        // Umgestellt durch telefonnummern-erkennung T-3 (Regel 1, Plan 6.4): zusaetzlich ohne die Telefon-Funde
+        // (gemessen: ohne Filter schlaegt der Test an, Menge Generatoren, Text 3911).
+        assertEquals(List.of(), ProfilStandSiegelTest.abweichungen(
+                TelefonStand.ohneTelefonFunde(ServerStand.ohneServerFunde(leer::scan))));
     }
 
     // ------------------------------------------------------------------ Gegenproben

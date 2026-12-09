@@ -14,6 +14,7 @@ import de.skillshield.core.recognizer.ServerStand;
 import de.skillshield.core.recognizer.TelefonStand;
 import de.skillshield.core.recognizer.TextScanner;
 import de.skillshield.core.recognizer.TextScannerStandTelefon;
+import de.skillshield.core.recognizer.telefon.TelefonRecognizer;
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.LinkedHashMap;
@@ -44,7 +45,10 @@ import org.junit.jupiter.api.Test;
  * </ol>
  * Stand T-1: {@code standard()} ist gleich {@code ALT}; die Tabellen {@link #ZUSAETZLICH_OHNE},
  * {@link #ZUSAETZLICH_A}, {@link #ZUSAETZLICH_B}, {@link #ENTFALLEN_A} und {@link #ENTFALLEN_B} halten die Zahl der
- * zusaetzlichen und der entfallenen Profil-Funde je Menge exakt fest; alle sind 0. Spaetere Tasks tragen ihre
+ * zusaetzlichen und der entfallenen Profil-Funde je Menge exakt fest; alle sind 0. Stand T-3: der
+ * {@code TelefonRecognizer} ist eingebaut; die Tabellen tragen die gemessenen Zahlen (nur Quelle
+ * {@code telefon-landesvorwahl}), die Kandidaten kommen von {@code new TelefonRecognizer()}, und die ersten
+ * {@link #GENERATOR_TEXTE} Texte der fuenf Telefon-Generatoren laufen mit. Spaetere Tasks tragen ihre
  * gemessenen Zahlen ein (jeder Fund in einer Bestandsmenge steht im Bericht einzeln) und liefern die Kandidaten des
  * neuen Erkenners ueber {@link #KANDIDATEN}; ab T-2 kommen der Negativ- und der Positivkorpus des Features dazu, ab
  * T-3 die ersten 20 000 Texte jedes Generators. Der Test hat den Server-Prueffstand als Vorbild; dessen Korpora und
@@ -62,21 +66,34 @@ class TelefonDifferenzTest {
     static final String PROFIL_A = "profil-a.txt";
     static final String PROFIL_B = "profil-b.txt";
 
-    /** Zusaetzliche Funde je Menge ohne Profil; Stand T-1: alle 0. */
-    static final Map<String, Integer> ZUSAETZLICH_OHNE = nullen();
-    /** Zusaetzliche Funde je Menge mit Profil A; Stand T-1: alle 0. */
-    static final Map<String, Integer> ZUSAETZLICH_A = nullen();
-    /** Zusaetzliche Funde je Menge mit Profil B; Stand T-1: alle 0. */
-    static final Map<String, Integer> ZUSAETZLICH_B = nullen();
-    /** Entfallene Profil-Funde je Menge mit Profil A; Stand T-1: alle 0. */
-    static final Map<String, Integer> ENTFALLEN_A = nullen();
-    /** Entfallene Profil-Funde je Menge mit Profil B; Stand T-1: alle 0. */
-    static final Map<String, Integer> ENTFALLEN_B = nullen();
+    /**
+     * Zusaetzliche Funde je Menge, Stand T-3 (Umgestellt durch telefonnummern-erkennung T-3, gemessen: alle Funde
+     * mit der Quelle {@code telefon-landesvorwahl}, in jeder Menge ohne und mit Profil A und B gleich). Es sind
+     * Ziffernfolgen, die zufaellig mit {@code 0049} beginnen (die synthetischen KV-Nummern der Zufallsmengen beginnen
+     * mit {@code 00}), und Reststuecke solcher Folgen neben einem Bestandsfund. Stand T-1 war: alle 0.
+     * Nachgezogen durch die Hauptsitzung zu T-3 (D-6: {@code 0049} braucht einen Trenner; Reststuecke ohne Ziffer
+     * entfallen): zuerst gemessen Teil 1b 2, 1c 5, 1d 9, 1e 13, 1g 4, Generatoren 36, Teil 1i 31, Mischmenge 6; jetzt
+     * nur noch ein Fund in "Generatoren" (siehe {@code docs/features/telefonnummern-erkennung/
+     * messung-t3-zusatzfunde.txt}).
+     */
+    static final Map<String, Integer> ZUSAETZLICH_T3 = Map.of("Generatoren", 1);
 
-    private static Map<String, Integer> nullen() {
+    /** Zusaetzliche Funde je Menge ohne Profil. */
+    static final Map<String, Integer> ZUSAETZLICH_OHNE = tabelle(ZUSAETZLICH_T3);
+    /** Zusaetzliche Funde je Menge mit Profil A (Stand T-3 wie ohne Profil). */
+    static final Map<String, Integer> ZUSAETZLICH_A = tabelle(ZUSAETZLICH_T3);
+    /** Zusaetzliche Funde je Menge mit Profil B (Stand T-3 wie ohne Profil). */
+    static final Map<String, Integer> ZUSAETZLICH_B = tabelle(ZUSAETZLICH_T3);
+    /** Entfallene Profil-Funde je Menge mit Profil A; Stand T-3: alle 0. */
+    static final Map<String, Integer> ENTFALLEN_A = tabelle(Map.of());
+    /** Entfallene Profil-Funde je Menge mit Profil B; Stand T-3: alle 0. */
+    static final Map<String, Integer> ENTFALLEN_B = tabelle(Map.of());
+
+    /** Alle 22 Mengen in der Reihenfolge von {@code ProfilStandSiegelTest.NAMEN}: 0, ausser den genannten. */
+    private static Map<String, Integer> tabelle(Map<String, Integer> abweichend) {
         Map<String, Integer> m = new LinkedHashMap<>();
         for (String name : ProfilStandSiegelTest.NAMEN) {
-            m.put(name, 0);
+            m.put(name, abweichend.getOrDefault(name, 0));
         }
         return m;
     }
@@ -95,6 +112,35 @@ class TelefonDifferenzTest {
 
     private static boolean ueberlappt(Finding a, Finding b) {
         return a.start() < b.end() && b.start() < a.end();
+    }
+
+    /**
+     * Die erwartete Abdeckung der Kandidaten: alle Positionen, ausser den Teilen ausserhalb von alt, die keine
+     * einzige ASCII-Ziffer enthalten (Ausnahme der Hauptsitzung zu telefonnummern-erkennung T-3: Reststuecke ohne
+     * Ziffer entfallen). Ein Teil ist ein maximaler Lauf von Positionen des Kandidaten, die alt nicht abdeckt.
+     */
+    static BitSet kandidatenAbdeckung(String text, BitSet alt, List<Finding> kandidaten) {
+        BitSet bits = new BitSet();
+        for (Finding f : kandidaten) {
+            int pos = f.start();
+            while (pos < f.end()) {
+                if (alt.get(pos)) {
+                    bits.set(pos);
+                    pos++;
+                    continue;
+                }
+                int von = pos;
+                boolean ziffer = false;
+                while (pos < f.end() && !alt.get(pos)) {
+                    ziffer |= text.charAt(pos) >= '0' && text.charAt(pos) <= '9';
+                    pos++;
+                }
+                if (ziffer || (von == f.start() && pos == f.end())) {
+                    bits.set(von, pos);
+                }
+            }
+        }
+        return bits;
     }
 
     private static BitSet abdeckung(List<Finding> funde) {
@@ -212,7 +258,9 @@ class TelefonDifferenzTest {
                 }
             }
             BitSet soll = abdeckung(a);
-            soll.or(abdeckung(kandidaten.apply(text)));
+            // Zugeschnitten wird an alt ohne Profil-Funde (die Telefon-Stufe kennt kein Profil)
+            soll.or(kandidatenAbdeckung(text, abdeckung(a.stream().filter(f -> !istProfilFund(f)).toList()),
+                    kandidaten.apply(text)));
             if (!soll.equals(abdeckung(n))) {
                 verstoesse.add(ort + "Abdeckung neu ist nicht alt plus Kandidaten");
             }
@@ -266,9 +314,9 @@ class TelefonDifferenzTest {
     /**
      * Die Kandidaten des neuen Erkenners dieses Features. Stand T-1: keine (es gibt noch keinen). Die
      * Abdeckungspruefung verlangt: Abdeckung neu = Abdeckung alt vereinigt mit diesen Kandidaten. Ab T-3 liefert sie
-     * {@code new TelefonRecognizer().detect(text)}.
+     * {@code new TelefonRecognizer().detect(text)} (Umgestellt durch telefonnummern-erkennung T-3).
      */
-    private static final Function<String, List<Finding>> KANDIDATEN = text -> List.of();
+    private static final Function<String, List<Finding>> KANDIDATEN = new TelefonRecognizer()::detect;
 
     /** Misst eine Menge ohne Profil und prueft Zahlen und Siegel von alt. */
     private static Messung messeOhneProfil(String name) {
@@ -518,8 +566,21 @@ class TelefonDifferenzTest {
     static final String TELEFON_POSITIVKORPUS = "telefon-positivkorpus";
     static final String TELEFON_GRENZFAELLE = "telefon-grenzfaelle";
 
+    // Ergaenzt durch telefonnummern-erkennung T-3: die ersten GENERATOR_TEXTE Texte jedes Telefon-Generators
+    // (zwei Negativ-Laeufe, drei Positiv-Laeufe; vollstaendig in T-5).
+    static final String TELEFON_GEN_NEGATIV_WORT = "telefon-gen-negativ-wort";
+    static final String TELEFON_GEN_NEGATIV_KONTEXT = "telefon-gen-negativ-kontext";
+    static final String TELEFON_GEN_POSITIV_KONTEXT = "telefon-gen-positiv-kontext";
+    static final String TELEFON_GEN_POSITIV_LANDESVORWAHL = "telefon-gen-positiv-landesvorwahl";
+    static final String TELEFON_GEN_POSITIV_DURCHWAHL = "telefon-gen-positiv-durchwahl";
+
     private static final List<String> TELEFON_MENGEN = List.of(TELEFON_NEGATIVKORPUS, TELEFON_POSITIVKORPUS,
-            TELEFON_GRENZFAELLE);
+            TELEFON_GRENZFAELLE, TELEFON_GEN_NEGATIV_WORT, TELEFON_GEN_NEGATIV_KONTEXT, TELEFON_GEN_POSITIV_KONTEXT,
+            TELEFON_GEN_POSITIV_LANDESVORWAHL, TELEFON_GEN_POSITIV_DURCHWAHL);
+
+    private static List<String> positivTexte(TelefonPositivGenerator.Lauf lauf) {
+        return ersteTexte(lauf.texte().stream().map(TelefonPositivGenerator.Text::text).toList());
+    }
 
     private static List<String> telefonTexte(String name) {
         switch (name) {
@@ -529,10 +590,34 @@ class TelefonDifferenzTest {
                 return TelefonPositivKorpus.faelle().stream().map(TelefonPositivKorpus.Fall::text).toList();
             case TELEFON_GRENZFAELLE:
                 return TelefonPruefstand.grenzfaelle();
+            case TELEFON_GEN_NEGATIV_WORT:
+                return ersteTexte(TelefonNegativGenerator.wortlauf(TelefonNegativGenerator.SEED_WORT,
+                        GENERATOR_TEXTE).texte());
+            case TELEFON_GEN_NEGATIV_KONTEXT:
+                return ersteTexte(TelefonNegativGenerator.kontextlauf(TelefonNegativGenerator.SEED_KONTEXT,
+                        GENERATOR_TEXTE).texte());
+            case TELEFON_GEN_POSITIV_KONTEXT:
+                return positivTexte(TelefonPositivGenerator.kontext(TelefonPositivGenerator.SEED_KONTEXT,
+                        GENERATOR_TEXTE));
+            case TELEFON_GEN_POSITIV_LANDESVORWAHL:
+                return positivTexte(TelefonPositivGenerator.landesvorwahl(TelefonPositivGenerator.SEED_LANDESVORWAHL,
+                        GENERATOR_TEXTE));
+            case TELEFON_GEN_POSITIV_DURCHWAHL:
+                return positivTexte(TelefonPositivGenerator.durchwahl(TelefonPositivGenerator.SEED_DURCHWAHL,
+                        GENERATOR_TEXTE));
             default:
                 throw new IllegalArgumentException("unbekannte Menge");
         }
     }
+
+    /**
+     * Zusaetzliche Funde der Telefon-Mengen, Stand T-3 (gemessen, ohne und mit Profil A und B gleich); jede nicht
+     * genannte Menge hat 0. Der Positivkorpus und die beiden Positiv-Laeufe Kontext und Landesvorwahl enthalten
+     * {@code +49} und {@code 0049} (der Landesvorwahl-Lauf in jedem Text genau einmal); Negativkorpus, Grenzfaelle,
+     * beide Negativ-Laeufe und der Durchwahl-Lauf haben keinen Fund. Mit T-4 kommen die Funde der Kontextwoerter dazu.
+     */
+    static final Map<String, Integer> ZUSAETZLICH_TELEFON_MENGEN_T3 = Map.of(TELEFON_POSITIVKORPUS, 39,
+            TELEFON_GEN_POSITIV_KONTEXT, 6614, TELEFON_GEN_POSITIV_LANDESVORWAHL, GENERATOR_TEXTE);
 
     private static void pruefeTelefonMengen(Recognizer profil) {
         for (String name : TELEFON_MENGEN) {
@@ -546,9 +631,16 @@ class TelefonDifferenzTest {
                         new ProfilScanner(TextScanner.standard(), profil)::scan, KANDIDATEN);
             }
             assertEquals(List.of(), m.verstoesse(), name + ": Verstoesse");
-            assertEquals(0, m.zusaetzlich(), name + ": zusaetzliche Funde (Stand T-2)");
-            assertEquals(0, m.entfallen(), name + ": entfallene Profil-Funde (Stand T-2)");
-            assertEquals(0, m.teilstuecke(), name + ": Teilstuecke (Stand T-2)");
+            // Umgestellt durch telefonnummern-erkennung T-3: alte Erwartung (Stand T-2) 0 zusaetzliche Funde in jeder
+            // Menge; neue Erwartung die gemessenen Zahlen der Tabelle (nur Quelle telefon-landesvorwahl)
+            assertEquals(ZUSAETZLICH_TELEFON_MENGEN_T3.getOrDefault(name, 0), m.zusaetzlich(),
+                    name + ": zusaetzliche Funde (Stand T-3)");
+            assertEquals(0, m.entfallen(), name + ": entfallene Profil-Funde (Stand T-3)");
+            assertEquals(0, m.teilstuecke(), name + ": Teilstuecke (Stand T-3)");
+            for (String zusatz : m.zusatzFunde().subList(0, Math.min(50, m.zusatzFunde().size()))) {
+                assertTrue(zusatz.endsWith(TelefonRecognizer.QUELLE_LANDESVORWAHL),
+                        name + ": zusaetzlicher Fund mit anderer Quelle als telefon-landesvorwahl");
+            }
         }
     }
 
@@ -568,8 +660,10 @@ class TelefonDifferenzTest {
     }
 
     @Test
-    void telefonMengen_sindErfasst_dreiMengenMitTexten() {
-        assertEquals(3, TELEFON_MENGEN.size());
+    void telefonMengen_sindErfasst_achtMengenMitTexten() {
+        // Umgestellt durch telefonnummern-erkennung T-3: alte Erwartung drei Mengen; neue Erwartung acht (dazu die
+        // ersten GENERATOR_TEXTE Texte der fuenf Generatoren)
+        assertEquals(8, TELEFON_MENGEN.size());
         for (String name : TELEFON_MENGEN) {
             assertFalse(telefonTexte(name).isEmpty(), name + ": leer");
         }
@@ -614,18 +708,48 @@ class TelefonDifferenzTest {
     }
 
     @Test
-    void alt_hatDieErkennerlisteVonStandard_zwoelfErkenner() {
+    void alt_hatDieErkennerlisteVonStandard_zwoelfErkenner_undStandardHatDenTelefonErkennerDahinter() {
         List<String> altKlassen = TextScannerStandTelefon.ALT.recognizers().stream()
                 .map(r -> r.getClass().getName()).toList();
         List<String> standardKlassen = TextScanner.standard().recognizers().stream()
                 .map(r -> r.getClass().getName()).toList();
         assertEquals(12, altKlassen.size());
-        // Stand T-1: standard() ist ALT; ab T-3 steht dahinter der TelefonRecognizer an Index 12 (Umstellung dann
-        // mit Kommentar "Umgestellt durch telefonnummern-erkennung T-3").
-        assertEquals(altKlassen, standardKlassen, "standard() hat genau die Erkenner von ALT");
+        // Umgestellt durch telefonnummern-erkennung T-3 (Regel Liste, Plan 8.1): standard() hat zusaetzlich den
+        // TelefonRecognizer an Index 12; Stand T-1 war: standard() hat genau die Erkenner von ALT (Zahl 12).
+        assertEquals(13, standardKlassen.size());
+        assertEquals(altKlassen, standardKlassen.subList(0, 12), "standard() beginnt mit den Erkennern von ALT");
+        assertEquals(TelefonRecognizer.class.getName(), standardKlassen.get(12), "TelefonRecognizer an Index 12");
     }
 
     // ------------------------------------------------------------------ TelefonStand
+
+    @Test
+    void standardOhneTelefon_istGleichDemFilterUndGleichAlt_aufBestandsmengenKorporaUndTelefonMengen() {
+        // Ergaenzung durch telefonnummern-erkennung T-3: belegt, dass der Scanner ohne den Telefon-Erkenner, den
+        // umgestellte Bestandstests verwenden (Regel 1), dieselben Listen liefert wie der Filter ueber standard()
+        // und wie die eingefrorene Kopie ALT.
+        TextScanner ohne = TelefonStand.standardOhneTelefon();
+        Function<String, List<Finding>> gefiltert = TelefonStand.ohneTelefonFunde(TextScanner.standard()::scan);
+        assertEquals(12, ohne.recognizers().size());
+        List<String> mengen = new ArrayList<>(bestandsmengen());
+        mengen.addAll(KORPORA);
+        int geprueft = 0;
+        for (String name : mengen) {
+            for (String text : texteDerMenge(name)) {
+                List<Finding> liste = ohne.scan(text);
+                assertTrue(liste.equals(gefiltert.apply(text)), name + ": weicht vom Filter ab");
+                assertTrue(liste.equals(TextScannerStandTelefon.ALT.scan(text)), name + ": weicht von ALT ab");
+                geprueft++;
+            }
+        }
+        for (String name : TELEFON_MENGEN) {
+            for (String text : telefonTexte(name)) {
+                assertTrue(ohne.scan(text).equals(gefiltert.apply(text)), name + ": weicht vom Filter ab");
+                geprueft++;
+            }
+        }
+        assertTrue(geprueft > 100_000, "geprueft: " + geprueft);
+    }
 
     @Test
     void telefonStand_filterEntferntNurDieDreiQuellen_nichtProfilFundeVomTypTelefon() {
@@ -786,6 +910,26 @@ class TelefonDifferenzTest {
     void gegenprobe_abdeckungOhneKandidat_wirdGemeldet() {
         Messung m = probe(mitFundBeiHier(TELEFON, "telefon-kontext"), text -> List.of());
         assertTrue(m.verstoesse().stream().anyMatch(s -> s.contains("Abdeckung")), "Abdeckung");
+    }
+
+    @Test
+    void gegenprobe_reststueckOhneZiffer_darfFehlen_reststueckMitZiffer_nicht() {
+        // Ausnahme der Hauptsitzung zu T-3: Teile eines Kandidaten ausserhalb von alt ohne Ziffer entfallen.
+        String ohne = "A 12345 + -/() Z";
+        Finding kv = new Finding(new FindingType("LANR"), "12345", 2, 7, 0.9, "lanr");
+        Finding kandidatOhneZiffer = new Finding(TELEFON, ohne.substring(2), 2, ohne.length(), 0.9,
+                "telefon-landesvorwahl");
+        Messung ok = vergleiche("Probe", List.of(ohne), t -> List.of(kv), t -> List.of(kv),
+                t -> List.of(kandidatOhneZiffer));
+        assertEquals(List.of(), ok.verstoesse(), "ohne Ziffer darf das Reststueck fehlen");
+        String mit = "A 12345 + 7 Z";
+        Finding kv2 = new Finding(new FindingType("LANR"), "12345", 2, 7, 0.9, "lanr");
+        Finding kandidatMitZiffer = new Finding(TELEFON, mit.substring(2), 2, mit.length(), 0.9,
+                "telefon-landesvorwahl");
+        Messung fehlt = vergleiche("Probe", List.of(mit), t -> List.of(kv2), t -> List.of(kv2),
+                t -> List.of(kandidatMitZiffer));
+        assertTrue(fehlt.verstoesse().stream().anyMatch(s -> s.contains("Abdeckung")),
+                "ein Reststueck mit Ziffer darf nicht fehlen");
     }
 
     @Test

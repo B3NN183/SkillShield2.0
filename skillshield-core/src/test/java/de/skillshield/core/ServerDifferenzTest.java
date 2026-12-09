@@ -11,6 +11,7 @@ import de.skillshield.core.profil.ProfilLeser;
 import de.skillshield.core.recognizer.ProfilScanner;
 import de.skillshield.core.recognizer.Recognizer;
 import de.skillshield.core.recognizer.ServerStand;
+import de.skillshield.core.recognizer.TelefonStand;
 import de.skillshield.core.recognizer.TextScanner;
 import de.skillshield.core.recognizer.TextScannerStandServer;
 import de.skillshield.core.recognizer.server.Ipv6Recognizer;
@@ -65,6 +66,12 @@ class ServerDifferenzTest {
     private static final Map<String, FindingType> TYP_JE_QUELLE = Map.of(
             "fqdn", HOST, "jdbc-host", HOST, "odbc-host", HOST,
             "jdbc-dienst", DBDIENST, "odbc-dienst", DBDIENST, "ipv6", FindingType.IP);
+
+    /**
+     * Ergaenzung durch telefonnummern-erkennung T-3 (Regel 1, Plan 6.4): {@code standard()} ohne den
+     * {@code TelefonRecognizer}, der Stand vor jenem Feature, gegen den dieser Test vergleicht.
+     */
+    private static final TextScanner STANDARD_OHNE_TELEFON = TelefonStand.standardOhneTelefon();
 
     static final String PROFIL_A = "profil-a.txt";
     static final String PROFIL_B = "profil-b.txt";
@@ -247,8 +254,12 @@ class ServerDifferenzTest {
 
     /** Misst eine Menge ohne Profil und prueft Zahlen und Siegel von alt. */
     private static Messung messeOhneProfil(String name) {
+        // Umgestellt durch telefonnummern-erkennung T-3 (Regel 1, Plan 6.4): alt: TextScanner.standard()::scan; neu:
+        // standard() ohne den TelefonRecognizer (STANDARD_OHNE_TELEFON). Gemessen: ohne den Filter
+        // schlagen die Bestandsmengen-Tests an (ohne Profil, A, B), weil die Menge Generatoren (Text 3911) einen
+        // Fund des Features liefert (0049 mit Trenner); die Mischmenge liefert keinen. Erwartungen unveraendert.
         Messung m = vergleiche(name, texteDerMenge(name), TextScannerStandServer.ALT::scan,
-                TextScanner.standard()::scan, KANDIDATEN);
+                STANDARD_OHNE_TELEFON::scan, KANDIDATEN);
         pruefeZahlenGegenSiegel(name, m);
         return m;
     }
@@ -269,7 +280,9 @@ class ServerDifferenzTest {
     /** Misst eine Menge mit einem Profil: {@code ProfilScanner(standard(), P)} gegen "alt mit Profil". */
     private static Messung messeMitProfil(String name, String profilDatei) {
         Recognizer profil = erkenner(profilDatei);
-        ProfilScanner neu = new ProfilScanner(TextScanner.standard(), profil);
+        // Umgestellt durch telefonnummern-erkennung T-3 (Regel 1, Plan 6.4): Basis des ProfilScanners ist
+        // standard() ohne den TelefonRecognizer.
+        ProfilScanner neu = new ProfilScanner(STANDARD_OHNE_TELEFON, profil);
         return vergleiche(name, texteDerMenge(name), ServerStand.altMitProfil(profil), neu::scan, KANDIDATEN);
     }
 
@@ -383,11 +396,13 @@ class ServerDifferenzTest {
             List<String> texte = pruefstandTexte(name);
             Messung m;
             if (profil == null) {
-                m = vergleiche(name, texte, TextScannerStandServer.ALT::scan, TextScanner.standard()::scan,
+                // Umgestellt durch telefonnummern-erkennung T-3 (Regel 1, Plan 6.4): standard() ohne den
+                // TelefonRecognizer (STANDARD_OHNE_TELEFON), auch in der folgenden Zeile mit Profil.
+                m = vergleiche(name, texte, TextScannerStandServer.ALT::scan, STANDARD_OHNE_TELEFON::scan,
                         KANDIDATEN);
             } else {
                 m = vergleiche(name, texte, ServerStand.altMitProfil(profil),
-                        new ProfilScanner(TextScanner.standard(), profil)::scan, KANDIDATEN);
+                        new ProfilScanner(STANDARD_OHNE_TELEFON, profil)::scan, KANDIDATEN);
             }
             pruefe(m, zusaetzlich, entfallen);
         }
@@ -677,9 +692,13 @@ class ServerDifferenzTest {
         assertEquals(altKlassen, standardKlassen.subList(0, 10), "die ersten zehn Erkenner sind die von ALT");
         // Umgestellt durch server-hosts-erkennung T-4: alte Erwartung: dahinter nur der Ipv6Recognizer (Index 10);
         // neue Erwartung: dahinter Ipv6Recognizer (10) und ServerRecognizer (11).
+        // Umgestellt durch telefonnummern-erkennung T-3 (Regel Liste, Plan 8.1): alte Erwartung: dahinter genau
+        // Ipv6Recognizer und ServerRecognizer; neue Erwartung: dahinter zusaetzlich der TelefonRecognizer (Index 12).
         assertEquals(List.of("de.skillshield.core.recognizer.server.Ipv6Recognizer",
-                "de.skillshield.core.recognizer.server.ServerRecognizer"),
-                standardKlassen.subList(10, standardKlassen.size()), "T-4: dahinter IPv6- und Server-Erkenner");
+                "de.skillshield.core.recognizer.server.ServerRecognizer",
+                "de.skillshield.core.recognizer.telefon.TelefonRecognizer"),
+                standardKlassen.subList(10, standardKlassen.size()),
+                "T-4: dahinter IPv6-, Server- und (ab telefonnummern-erkennung T-3) Telefon-Erkenner");
     }
 
     // ------------------------------------------------------------------ ServerStand

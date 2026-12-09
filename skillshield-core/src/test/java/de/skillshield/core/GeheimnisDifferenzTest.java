@@ -8,6 +8,7 @@ import de.skillshield.core.model.Finding;
 import de.skillshield.core.model.FindingType;
 import de.skillshield.core.recognizer.Recognizer;
 import de.skillshield.core.recognizer.ServerStand;
+import de.skillshield.core.recognizer.TelefonStand;
 import de.skillshield.core.recognizer.TextScanner;
 import de.skillshield.core.recognizer.TextScannerStandGeheimnis;
 import de.skillshield.core.recognizer.geheimnis.GeheimnisTypen;
@@ -144,7 +145,11 @@ class GeheimnisDifferenzTest {
             // von standard() ohne die der sechs Quellen des Features server-hosts-erkennung (Plan 6.4, 6.6); Regel 2
             // ("jeder weitere Fund ist PASSWORT oder TOKEN") und Regel 3 gelten unveraendert fuer den Rest. Die Funde
             // des Features prueft ServerDifferenzTest.
-            List<Finding> n = ServerStand.ohneServerFunde(neu.scan(texte.get(i)));
+            // Umgestellt durch telefonnummern-erkennung T-3 (Regel 1, Plan 6.4): zusaetzlich ohne die Funde der drei
+            // Quellen des Features telefonnummern-erkennung. Gemessen: ohne Filter schlaegt bestandsmengen_ an, weil
+            // die Menge Generatoren (Text 3911) einen Fund des Features liefert (0049 mit Trenner); die Funde des
+            // Features prueft TelefonDifferenzTest.
+            List<Finding> n = TelefonStand.ohneTelefonFunde(ServerStand.ohneServerFunde(neu.scan(texte.get(i))));
             funde += a.size();
             List<Finding> weitere = new ArrayList<>();
             for (Finding f : a) {

@@ -17,6 +17,8 @@ import de.skillshield.core.recognizer.kv.LanrRecognizer;
 import de.skillshield.core.recognizer.server.Ipv6Recognizer;
 import de.skillshield.core.recognizer.server.ServerRecognizer;
 import de.skillshield.core.recognizer.server.ServerTypen;
+import de.skillshield.core.recognizer.telefon.TelefonRecognizer;
+import de.skillshield.core.recognizer.telefon.TelefonTypen;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -112,6 +114,29 @@ import java.util.TreeMap;
  * IPv6 steht vor Server, damit ein ueberlappender Server-Kandidat am IPv6-Fund zugeschnitten wird (G-15), statt dass
  * der Aufloeser beide zusammenlegt. Aufwand je Stufe: eine binaere Suche je Kandidat und eine Aufloesung.
  *
+ * <p>Letzte Lueckenstufe (Plan telefonnummern-erkennung, Kapitel 1.1; D-10): Kandidaten vom Typ TELEFON
+ * ({@code TelefonTypen#istTelefontyp}) werden beim Einsammeln beiseite gelegt, allein nach Typ (die Pruefreihenfolge
+ * ist: Geheimnis, IPv6, Server, Telefon, nachrangig). Mit {@code e3 = luecken(text, server, e2)} ist das Ergebnis
+ * {@code lueckenMitZiffern(text, telefon, e3)}: Diese Stufe verwirft jedes zugeschnittene Reststueck ohne eine einzige
+ * ASCII-Ziffer (nur Plus, Leerraum, Strich, Schraegstrich, Klammern); Reststuecke mit mindestens einer Ziffer bleiben
+ * ungekuerzt. Ohne TELEFON-Kandidaten liefert die Stufe die uebergebene Liste selbst:
+ * der Scan ist dann Schritt fuer Schritt und objektgleich der bisherige. Die Eigenschaften (a) bis (e) der Stufen
+ * davor gelten auch hier, weil die Stufe als {@code alt} eine ueberlappungsfreie, aufgeloeste Liste bekommt:
+ * <ul>
+ * <li>(a) Jeder Fund von {@code e3} steht feldgleich im Ergebnis.</li>
+ * <li>(b) Jeder weitere Fund hat den Typ TELEFON.</li>
+ * <li>(c) Die Abdeckung ist die Abdeckung von {@code e3} vereinigt mit den TELEFON-Kandidaten (Schutzgarantie;
+ * Reststuecke bleiben ungekuerzt), ausgenommen die Positionen der Reststuecke ohne Ziffer: Sie entfallen, weil sie
+ * nur Trennzeichen enthalten. Jede Position eines Reststuecks mit Ziffer bleibt geschuetzt.</li>
+ * <li>(d) Das Ergebnis ist unabhaengig von der Reihenfolge der Erkenner.</li>
+ * <li>(e) Kein Fund dieser Stufe hat die Quelle {@code zusammengelegt}: Der Erkenner liefert ueberlappungsfreie
+ * Kandidaten, und Reststuecke ueberlappungsfreier Kandidaten sind wieder ueberlappungsfrei.</li>
+ * </ul>
+ * Die Stufe steht zuletzt, damit TELEFON-Kandidaten auf die Teile ausserhalb aller Funde des bisherigen Scans
+ * zugeschnitten werden, auch ausserhalb von PASSWORT, TOKEN, IPv6, HOST und DBDIENST. Aufwand: eine binaere Suche je
+ * Kandidat und eine Aufloesung. Der {@code ProfilScanner} setzt auf diesen Scan auf; ein Profil-Kandidat, der ganz in
+ * einem TELEFON-Fund liegt, entfaellt dort.
+ *
  * <p>Bekannte Grenze G-K14 (Test {@code bekannteGrenze...} in {@code KvnrGrenzenTest} und {@code TextScannerKvnrTest}):
  * Der Teil einer Nummer, der im Bestandsfund liegt, traegt dessen Typ; ein einzelner Buchstabe oder ein Rest mit
  * weniger als drei Ziffern ausserhalb bleibt stehen. Das gilt auch fuer den hinteren Teil einer gruppierten Nummer, den
@@ -164,10 +189,12 @@ public final class TextScanner {
 
     /**
      * Scanner mit den Standard-Erkennern in dieser Reihenfolge: E-Mail, IPv4, URL, Pfad, LANR, IK, KVNR, BSNR,
-     * Passwort, Token, IPv6, Server. Die Liste ist ueber {@link #recognizers()} lesbar. Die acht bisherigen Erkenner
+     * Passwort, Token, IPv6, Server, Telefon. Die Liste ist ueber {@link #recognizers()} lesbar. Die acht
+     * bisherigen Erkenner
      * stehen unveraendert an den Indizes 0 bis 7, der {@link PasswortRecognizer} (Plan geheimnisse-erkennung, T-4) an
      * Index 8, der {@link TokenRecognizer} (T-6) an Index 9, der {@link Ipv6Recognizer} (Plan
-     * server-hosts-erkennung, T-3) an Index 10, der {@link ServerRecognizer} (T-4) an Index 11. Bei Konflikten
+     * server-hosts-erkennung, T-3) an Index 10, der {@link ServerRecognizer} (T-4) an Index 11, der
+     * {@link TelefonRecognizer} (Plan telefonnummern-erkennung, T-3) an Index 12. Bei Konflikten
      * entscheidet allein der
      * {@link ConflictResolver} (nicht die Reihenfolge). Typen mit gleichem Bereich: hoehere Konfidenz gewinnt, bei
      * Gleichstand der Typname (BSNR vor IK vor KVNR vor LANR); Plan kvnr-bsnr-erkennung, Kapitel 2. Kandidaten der
@@ -178,7 +205,7 @@ public final class TextScanner {
         return new TextScanner(List.of(new EmailRecognizer(), new Ipv4Recognizer(), new UrlRecognizer(),
                 new PathRecognizer(), new LanrRecognizer(), new IkRecognizer(),
                 new KvnrRecognizer(), new BsnrRecognizer(), new PasswortRecognizer(), new TokenRecognizer(),
-                new Ipv6Recognizer(), new ServerRecognizer()));
+                new Ipv6Recognizer(), new ServerRecognizer(), new TelefonRecognizer()));
     }
 
     /**
@@ -212,6 +239,7 @@ public final class TextScanner {
         List<Finding> geheimnisse = new ArrayList<>();
         List<Finding> ipv6 = new ArrayList<>();
         List<Finding> server = new ArrayList<>();
+        List<Finding> telefon = new ArrayList<>();
         Map<Integer, List<Finding>> nachrangig = new TreeMap<>();
         for (int i = 0; i < recognizers.size(); i++) {
             List<Finding> found = Objects.requireNonNull(detect(recognizers.get(i), i, text),
@@ -227,6 +255,8 @@ public final class TextScanner {
                     ipv6.add(f);
                 } else if (ServerTypen.istServertyp(f.type())) {
                     server.add(f);
+                } else if (TelefonTypen.istTelefontyp(f.type())) {
+                    telefon.add(f);
                 } else if (recognizers.get(i).nachrangig()) {
                     nachrangig.computeIfAbsent(i, k -> new ArrayList<>()).add(f);
                 } else {
@@ -243,7 +273,8 @@ public final class TextScanner {
         List<Finding> alt = ConflictResolver.resolve(text, candidates);
         List<Finding> e1 = luecken(text, geheimnisse, alt);
         List<Finding> e2 = luecken(text, ipv6, e1);
-        return luecken(text, server, e2);
+        List<Finding> e3 = luecken(text, server, e2);
+        return lueckenMitZiffern(text, telefon, e3);
     }
 
     /**
@@ -262,6 +293,30 @@ public final class TextScanner {
         List<Finding> alle = new ArrayList<>(alt);
         alle.addAll(Bestand.von(alt, false).luecken(geheimnis));
         return ConflictResolver.resolve(text, alle);
+    }
+
+    /**
+     * Telefon-Stufe: wie {@link #luecken}, aber Reststuecke ohne eine einzige ASCII-Ziffer (nur Plus, Leerraum,
+     * Strich, Schraegstrich, Klammern) entfallen; ein Platzhalter fuer ein einzelnes Trennzeichen schuetzt nichts.
+     * Reststuecke mit mindestens einer Ziffer bleiben ungekuerzt. Nur diese Stufe ist betroffen.
+     */
+    static List<Finding> lueckenMitZiffern(String text, List<Finding> kandidaten, List<Finding> alt) {
+        if (kandidaten.isEmpty()) {
+            return alt;
+        }
+        List<Finding> alle = new ArrayList<>(alt);
+        alle.addAll(Bestand.von(alt, false).luecken(kandidaten, true));
+        return ConflictResolver.resolve(text, alle);
+    }
+
+    private static boolean hatAsciiZiffer(String wert, int von, int bis) {
+        for (int i = von; i < bis; i++) {
+            char c = wert.charAt(i);
+            if (c >= '0' && c <= '9') {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean istBestandstyp(FindingType type) {
@@ -370,24 +425,36 @@ public final class TextScanner {
          * darin, entfaellt er.
          */
         List<Finding> luecken(List<Finding> kandidaten) {
+            return luecken(kandidaten, false);
+        }
+
+        /**
+         * Wie {@link #luecken(List)}; mit {@code nurMitZiffer} entfaellt jedes zugeschnittene Reststueck ohne eine
+         * einzige ASCII-Ziffer (Telefon-Stufe, Entscheidung der Hauptsitzung zu telefonnummern-erkennung T-3). Ein
+         * Kandidat ohne gemeinsame Position mit den Bereichen bleibt auch dann unveraendert.
+         */
+        List<Finding> luecken(List<Finding> kandidaten, boolean nurMitZiffer) {
             List<Finding> ergebnis = new ArrayList<>(kandidaten.size());
             for (Finding f : kandidaten) {
                 int cursor = f.start();
                 for (int i = ersterBereichHinter(f.start()); i < zahl && starts[i] < f.end(); i++) {
-                    stueck(f, cursor, starts[i], ergebnis);
+                    stueck(f, cursor, starts[i], nurMitZiffer, ergebnis);
                     cursor = Math.max(cursor, ends[i]);
                 }
-                stueck(f, cursor, f.end(), ergebnis);
+                stueck(f, cursor, f.end(), nurMitZiffer, ergebnis);
             }
             return ergebnis;
         }
 
-        private static void stueck(Finding f, int von, int bis, List<Finding> ziel) {
+        private static void stueck(Finding f, int von, int bis, boolean nurMitZiffer, List<Finding> ziel) {
             if (von >= bis) {
                 return;
             }
             if (von == f.start() && bis == f.end()) {
                 ziel.add(f);
+                return;
+            }
+            if (nurMitZiffer && !hatAsciiZiffer(f.originalValue(), von - f.start(), bis - f.start())) {
                 return;
             }
             ziel.add(new Finding(f.type(), f.originalValue().substring(von - f.start(), bis - f.start()), von, bis,

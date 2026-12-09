@@ -10,6 +10,7 @@ import de.skillshield.core.conflict.ConflictResolver;
 import de.skillshield.core.model.Finding;
 import de.skillshield.core.model.FindingType;
 import de.skillshield.core.recognizer.Recognizer;
+import de.skillshield.core.recognizer.TelefonStand;
 import de.skillshield.core.recognizer.TextScanner;
 import de.skillshield.core.recognizer.kv.KvKontextLueckenEigenschaftTest;
 import de.skillshield.core.recognizer.kv.KvnrBsnrHilfen;
@@ -46,7 +47,10 @@ import org.junit.jupiter.api.Test;
  */
 class KvnrScannerBestandTest {
 
-    private static final TextScanner NEU = TextScanner.standard();
+    // Umgestellt durch telefonnummern-erkennung T-3 (Regel 1, Plan 6.4): alt: NEU = TextScanner.standard(); neu:
+    // standard() ohne den TelefonRecognizer. Gemessen: ohne den Filter schlaegt der Test an, weil die
+    // Menge Generatoren (Text 3911) einen Fund des Features liefert (0049 mit Trenner). Erwartungen unveraendert.
+    private static final TextScanner NEU = TelefonStand.standardOhneTelefon();
     private static final TextScanner ALT = KvnrBsnrHilfen.ALT_TRENNER;
     private static final String[] NAMEN = {"Teil 1", "Teil 1b", "Teil 1c", "Teil 1d", "Teil 1e", "Korpus",
         "Korpus Teil 2", "Generatoren"};

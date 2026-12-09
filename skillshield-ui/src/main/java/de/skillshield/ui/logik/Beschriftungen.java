@@ -5,6 +5,7 @@ import de.skillshield.core.model.Finding;
 import de.skillshield.core.model.FindingType;
 import de.skillshield.core.recognizer.geheimnis.GeheimnisTypen;
 import de.skillshield.core.recognizer.server.ServerTypen;
+import de.skillshield.core.recognizer.telefon.TelefonTypen;
 import java.util.Map;
 
 /** Deutsche Klartext-Beschriftung von Typ und Stufe (D-13); nie nur über Farbe. */
@@ -23,7 +24,8 @@ public final class Beschriftungen {
             Map.entry(GeheimnisTypen.PASSWORT.name(), "Passwort"),
             Map.entry(GeheimnisTypen.TOKEN.name(), "Token oder Schl" + (char) 0xFC + "ssel"),
             Map.entry(ServerTypen.HOST.name(), "Server"),
-            Map.entry(ServerTypen.DBDIENST.name(), "Datenbankdienst"));
+            Map.entry(ServerTypen.DBDIENST.name(), "Datenbankdienst"),
+            Map.entry(TelefonTypen.TELEFON.name(), "Telefonnummer"));
 
     private Beschriftungen() {
     }

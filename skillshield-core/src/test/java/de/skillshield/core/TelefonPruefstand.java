@@ -25,11 +25,11 @@ import java.util.regex.Pattern;
  * Scanfunktion, Freischaltung der Kategorien, Zaehlung der Funde dieses Features, Siegel und eine unabhaengige
  * Referenzlesung der Regeln D-4 bis D-8 (Plan 1.3 bis 1.8).
  *
- * <p>Alle Pruefstandtests laufen gegen eine Scanfunktion {@code Function<String, List<Finding>>}. In T-2 gibt es noch
- * keinen Telefon-Erkenner; {@link #AKTIVE_KATEGORIEN} ist leer, damit die Treffer-Pruefungen gegen {@code standard()}
- * noch nichts verlangen. Die Gegenproben (kuenstliche Funktionen, die Referenzlesung als Attrappe) laufen unabhaengig
- * davon immer. Je Task wird eine Kategorie freigeschaltet: {@code LANDESVORWAHL} (T-3), {@code KONTEXT} und
- * {@code DURCHWAHL} (T-4).
+ * <p>Alle Pruefstandtests laufen gegen eine Scanfunktion {@code Function<String, List<Finding>>}. Stand T-3: Der
+ * Erkenner kennt nur die Landesvorwahl; {@link #AKTIVE_KATEGORIEN} enthaelt deshalb nur {@code LANDESVORWAHL}, die
+ * Treffer-Pruefungen gegen {@code standard()} verlangen nur deren Faelle (in T-2 war die Menge leer). Die Gegenproben
+ * (kuenstliche Funktionen, die Referenzlesung als Attrappe) laufen unabhaengig davon immer. Je Task wird eine
+ * Kategorie freigeschaltet: {@code LANDESVORWAHL} (T-3), {@code KONTEXT} und {@code DURCHWAHL} (T-4).
  *
  * <p>Ein "Fund dieses Features" im Sinne der Pruefungen: ein Fund vom Typ {@code TELEFON} oder mit einer der drei
  * Quellen aus {@link TelefonStand#QUELLEN}. Meldungen nennen nur Kategorie, Index und Zahlen, nie einen Text.
@@ -63,9 +63,11 @@ final class TelefonPruefstand {
     /**
      * Die freigeschalteten Kategorien (Plan 7.3: T-3 {@code LANDESVORWAHL}, T-4 {@code KONTEXT} und
      * {@code DURCHWAHL}). Eine Kategorie darf hier erst stehen, wenn der Task abgenommen ist, der ihren Erkenner
-     * liefert. Stand T-2: keine, es gibt noch keinen Telefon-Erkenner.
+     * liefert. Stand T-2: keine, es gibt noch keinen Telefon-Erkenner. Stand T-3: genau {@code LANDESVORWAHL}
+     * (Freischaltung durch telefonnummern-erkennung T-3, Auflage der Hauptsitzung); T-4 schaltet {@code KONTEXT} und
+     * {@code DURCHWAHL} frei.
      */
-    static final Set<String> AKTIVE_KATEGORIEN = Set.of();
+    static final Set<String> AKTIVE_KATEGORIEN = Set.of(LANDESVORWAHL);
 
     /** Die neun Kategorien (a) bis (i) des Negativkorpus (Anforderung AK-23). */
     static final List<String> NEGATIV_KATEGORIEN = List.of("KENNUNGEN", "VERSIONEN", "DATUM_UHRZEIT", "NETZWERK",
@@ -454,6 +456,10 @@ final class TelefonPruefstand {
         return !wortzeichen(cp) && "._-/\\@#".indexOf(cp) < 0;
     }
 
+    private static boolean trennerHinter0049(String t, int pos) {
+        return pos < t.length() && (trennerzeichen(t.charAt(pos)) || t.startsWith("(0)", pos));
+    }
+
     private static Finding fund(String t, Kette r, double konfidenz, String quelle) {
         return new Finding(TELEFON, t.substring(r.start(), r.ende()), r.start(), r.ende(), konfidenz, quelle);
     }
@@ -489,7 +495,11 @@ final class TelefonPruefstand {
                     continue;
                 }
             }
-            if ((t.startsWith("+49", i) || t.startsWith("0049", i)) && ausloeserGrenze(t, i)) {
+            // Geaendert durch die Hauptsitzung zu telefonnummern-erkennung T-3 (Aenderung von D-6): hinter 0049 ohne
+            // Kontextwort muss ein Trenner der Nummer oder (0) stehen; +49 bleibt unveraendert. Die Kontextregel
+            // oben ist davon nicht betroffen: mit Kontextwort bleibt auch 0049 ohne Trenner ein Fund.
+            if ((t.startsWith("+49", i) || (t.startsWith("0049", i) && trennerHinter0049(t, i + 4)))
+                    && ausloeserGrenze(t, i)) {
                 Kette r = lese(t, i);
                 int nach = r.ziffern() - (t.charAt(i) == '+' ? 2 : 4);
                 if (r.endeOk() && !r.datum() && nach >= 5 && nach <= 13) {
@@ -623,6 +633,17 @@ final class TelefonPruefstand {
         liste.add("Mobil" + (char) 0x85 + N1);
         liste.add("Mobil" + (char) 0x2028 + N1);
         liste.add("R" + UE + "ckruf unter\n" + N1);
+        // Ergaenzt durch die Hauptsitzung zu telefonnummern-erkennung T-3 (Aenderung von D-6): 0049 ohne Trenner und
+        // ohne Kontextwort ist eine Ziffernfolge und kein Fund, mit 5, 9 und 10 Ziffern dahinter, allein, im Satz und
+        // hinter einem KV-Wort (die Folgen entstehen zur Laufzeit, Ziffernketten ab neun Stellen)
+        for (int n : new int[] {5, 9, 10}) {
+            String folge = SynthetischeTelefon.NULL49 + SynthetischeTelefon.ziffern(n);
+            liste.add(folge);
+            liste.add("Die Kennung " + folge + " steht im Log.");
+            for (String kv : List.of("LANR", "IK", "BSNR", "KVNR")) {
+                liste.add(kv + " " + folge + " ist gesetzt");
+            }
+        }
         return List.copyOf(liste);
     }
 

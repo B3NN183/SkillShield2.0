@@ -26,8 +26,8 @@ import org.junit.jupiter.api.Test;
  * (Typ, Bereich, Konfidenz, Stufe, Quelle). Jeder Test laeuft gegen eine Scanfunktion
  * {@code Function<String, List<Finding>>}:
  * <ul>
- * <li>gegen {@code standard()} nur fuer die Kategorien in {@link TelefonPruefstand#AKTIVE_KATEGORIEN} (Stand T-2:
- * keine, es gibt noch keinen Telefon-Erkenner), erwartet wird dort {@code ALT} und dazu genau die Funde des
+ * <li>gegen {@code standard()} nur fuer die Kategorien in {@link TelefonPruefstand#AKTIVE_KATEGORIEN} (Stand T-3:
+ * nur LANDESVORWAHL; KONTEXT und DURCHWAHL folgen mit T-4), erwartet wird dort {@code ALT} und dazu genau die Funde des
  * Korpus;</li>
  * <li>gegen die Referenzlesung ({@link TelefonPruefstand#referenz(String)}) fuer alle Kategorien (sie ist die Attrappe
  * eines richtigen Erkenners und beweist, dass der Korpus zu den Regeln des Plans passt);</li>
@@ -40,14 +40,17 @@ class TelefonPositivKorpusTest {
 
     // ------------------------------------------------------------------ Siegel und Istwerte (eingefroren)
 
-    static final String SIEGEL_POSITIVKORPUS = "7062abea";
+    // Nachgezogen durch die Hauptsitzung zu telefonnummern-erkennung T-3 (Aenderung von D-6): zwei Faelle mit 0049
+    // und Trenner ergaenzt (alt: 7062abea, 151 Faelle, 161 Funde, Kategorien 107/18/26)
+    // (Durchlauf 2: ein KONTEXT-Fall mit 0049 ohne Trenner ergaenzt; vorher 39f3c202, 153 Faelle, 163 Funde)
+    static final String SIEGEL_POSITIVKORPUS = "c0e877c4";
 
     /** Zahl der Faelle und der erwarteten Funde (Istwerte). */
-    static final int FAELLE_IST = 151;
-    static final int FUNDE_IST = 161;
+    static final int FAELLE_IST = 154;
+    static final int FUNDE_IST = 164;
 
     /** Faelle je Kategorie in der Reihenfolge KONTEXT, DURCHWAHL, LANDESVORWAHL (Istwerte). */
-    static final List<Integer> FAELLE_JE_KATEGORIE_IST = List.of(107, 18, 26);
+    static final List<Integer> FAELLE_JE_KATEGORIE_IST = List.of(108, 18, 28);
 
     /** Funde von {@code ALT} (alle Typen) auf allen Faellen (Istwert, Stand vor dem Feature). */
     static final int ALT_FUNDE_IST = 0;
@@ -283,8 +286,8 @@ class TelefonPositivKorpusTest {
 
     @Test
     void standard_aktiveKategorien_liefernGenauDieErwartetenFunde() {
-        // Stand T-2: AKTIVE_KATEGORIEN ist leer, es gibt keinen Telefon-Erkenner; die Pruefung ist abgeschaltet und
-        // wird je Task mit der Freischaltung einer Kategorie scharf (T-3 LANDESVORWAHL, T-4 KONTEXT und DURCHWAHL).
+        // Stand T-3: AKTIVE_KATEGORIEN enthaelt nur LANDESVORWAHL, die Pruefung gilt nur fuer deren Faelle; sie wird je
+        // Task mit der Freischaltung einer Kategorie scharf (T-3 LANDESVORWAHL, T-4 KONTEXT und DURCHWAHL).
         assertEquals(List.of(), abweichungen(aktiveFaelle(), TelefonPruefstand.standard(),
                 TextScannerStandTelefon.ALT::scan), "Faelle mit abweichenden Funden (aktive Kategorien)");
     }

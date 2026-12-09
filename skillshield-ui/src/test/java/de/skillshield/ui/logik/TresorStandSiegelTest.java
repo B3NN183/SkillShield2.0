@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import de.skillshield.core.model.Finding;
 import de.skillshield.core.model.FindingType;
 import de.skillshield.core.profil.ProfilZustand;
+import de.skillshield.core.recognizer.TelefonStand;
 import de.skillshield.core.recognizer.TextScanner;
 import de.skillshield.ui.ProfilTestdaten;
 import de.skillshield.ui.logik.Attrappen.TestDialoge;
@@ -189,7 +190,13 @@ class TresorStandSiegelTest {
             sitzung.scanAbgeschlossen(auftrag, liste);
             assertEquals(ScanZustand.GUELTIG, sitzung.scanZustand(), name + ": Scan gueltig");
             assertEquals(liste.size(), sitzung.zeilen().size(), name + ": jede Zeile ein Fund, nichts gefiltert");
-            for (Finding f : liste) {
+            // Umgestellt durch telefonnummern-erkennung T-3 (Regel 1, Plan 6.4): alt: Zaehlung und Siegel ueber alle
+            // Funde der Sitzung; neu: ohne die Funde der drei Quellen des Features telefonnummern-erkennung. Die
+            // Siegelwerte bleiben unveraendert. Gemessen: ohne den Filter schlagen bestandsmengen_sitzungLiefert-
+            // DasSiegel und, ueber diese Methode, TresorZustandSiegelTest und BegriffeStandSiegelTest an, weil die
+            // Menge Generatoren (Text 3911) einen Fund des Features liefert (0049 mit Trenner). Die Zeilen der
+            // Sitzung (oben) sind weiter alle Funde.
+            for (Finding f : TelefonStand.ohneTelefonFunde(liste)) {
                 funde++;
                 fuettere(md, f.type().name() + "|" + f.start() + "|" + f.end() + "|" + f.confidence() + "|"
                         + f.source());
@@ -367,8 +374,10 @@ class TresorStandSiegelTest {
         List<String> klassen = TextScanner.standard().recognizers().stream().map(r -> r.getClass().getName())
                 .toList();
 
+        // Umgestellt durch telefonnummern-erkennung T-3 (Regel Liste, Plan 8.1): alte Erwartung: zwoelf Erkenner;
+        // neue Erwartung: dreizehn, dahinter der TelefonRecognizer (Index 12); die ersten zwoelf unveraendert.
         assertEquals(ERKENNER, klassen);
-        assertEquals(12, klassen.size());
+        assertEquals(13, klassen.size());
     }
 
     static final List<String> ERKENNER = List.of(
@@ -383,7 +392,8 @@ class TresorStandSiegelTest {
             "de.skillshield.core.recognizer.geheimnis.PasswortRecognizer",
             "de.skillshield.core.recognizer.geheimnis.TokenRecognizer",
             "de.skillshield.core.recognizer.server.Ipv6Recognizer",
-            "de.skillshield.core.recognizer.server.ServerRecognizer");
+            "de.skillshield.core.recognizer.server.ServerRecognizer",
+            "de.skillshield.core.recognizer.telefon.TelefonRecognizer");
 
     // ------------------------------------------------------------------ Gegenproben
 
