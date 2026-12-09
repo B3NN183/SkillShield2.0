@@ -885,3 +885,35 @@ deshalb selbst (Leitlinie: möglichst viel schützen; bei Zielkonflikt fehlalarm
 6. Freigabepunkt 6 (Vorgehen nach D-19, Kap. 6.6): ja. Eine Quelle schaltet nur die Hauptsitzung ab.
 7. Option O-1 (Schnellprüfung im Telefon-Erkenner) ist nicht beauftragt und wird nicht umgesetzt.
 8. Wo Plan und Anforderung sich widersprechen, gilt der Plan; Nachträge gehen beiden vor.
+
+## Nachtrag zu T-1 (09.12.2026, Hauptsitzung): Messergebnis, Verlauf, Folgen für T-2 bis T-5
+
+1. Verlauf: ein Engineer-Durchlauf. reviewer PASS (keine Mängel), security PASS (höchste Schwere niedrig),
+   qa PASS. Kern-Lauf der qa: 7751 Tests, 1 Fehlschlag (`LaufzeitUnterLastTest`, angenommene Grenze),
+   0 Fehler, 1 übersprungen (harte Mehrzeitprüfung, läuft nur mit `-Dskillshield.mehrzeit=pruefen`).
+   Nicht geprüft: io, vault, ui, app (in T-1 nicht verlangt), Einzellauf `LaufzeitUnterLastTest` durch qa.
+2. Messbericht: `messung-t1.txt`. Vorhersage (Obergrenze, kein Messwert): 959 Stellen mit Auslöser vor
+   großem Wort in den Bestandsmengen, 620 mit Namenswort-Form, davon 954 Anrede, 3 Rollenwort,
+   2 Begrüßung. Betroffen vor allem KV-Fuzz-Mengen 1c bis 1h und „Generatoren“. Risiko R-7 ist größer
+   als angenommen; T-3 muss die Zusatzfunde je Menge messen und nach Regel 1 behandeln.
+3. Berichtigung V-9 (Umstellliste für T-3): `ProfilScannerStufenTest` braucht keine Umstellung. Zusätzlich
+   betroffen (Literal 13 oder Erkennerliste): `TelefonDifferenzTest.alt_hatDieErkennerlisteVonStandard…`,
+   in skillshield-ui `BegriffeStandSiegelTest.c_erkennerliste_istDieVonHeute` und
+   `TresorStandSiegelTest.erkennerliste_standard…`. T-3 baut deshalb Kern und UI.
+4. Berichtigung V-6: Die Liste der Bestandstests mit Auslöser-Stellen ist länger als im Plan
+   (`messung-t1.txt`, Abschnitt 3 und 4).
+5. AK-16/V-5 „Konto mit Profil-Domäne“: mit dem heutigen Profil-Format nicht abbildbar (Art `domaene`
+   reserviert). Gemessen mit Ersatz `[KONTO] wort = …`; die Domänen-Variante entfällt, solange das Profil
+   die Art nicht liest.
+6. Wächter-Auslegung des engineer bleibt: Vorsilbe allein nur im Bindestrich- oder Apostrophnamen,
+   Großschreibung strenger als D-8, eine gemeinsame Auslöser-Kopie in `NamenWaechterTest`.
+   Folge für alle Korpora: kein `Herr Beispiel`, sondern `Herr Beispielmann`.
+7. Offen, Schwere niedrig (security), nicht von selbst nachgebessert:
+   a) Der Namen-Wächter erkennt zusammengesetzte Namen nicht (`"Herr " + "<Name>"`, Konstante hinter
+      Auslöser, drittes Namenswort, Name hinter `/` oder `.`, U+200B, kleingeschrieben) und prüft
+      `messung-t1.txt` nicht. Von security von Hand geprüft: keine solche Stelle in T-1.
+   b) Bestandstestdaten `RoundtripKorpusTest:1370` und `KvnrKontextTest:386-387` enthalten einen
+      allgemeinen Nachnamen außerhalb der Bausteine. Vorgabe für T-3/T-4: Wird ein solcher Fall
+      umgestellt, nach Möglichkeit durch einen Baustein-Namen ersetzen.
+   c) reviewer-Anmerkungen: fehlendes Leerzeichen `NameVorabMessungTest:942`; schwache Zusicherungen
+      `NameVorabMessungTest:472`, `NameMehrzeitMessungTest:161`.

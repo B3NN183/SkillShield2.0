@@ -1,0 +1,135 @@
+Messung T-1 (personennamen-erkennung): heutiger Stand, eingefroren und vorab gemessen
+=====================================================================================
+
+Stand: Code nach telefonnummern-erkennung T-5 (Commit cd56f64). Gemessen mit der eingefrorenen Kopie
+TextScannerStandName.ALT (13 Erkenner, wortgleich zum TextScanner ausser standard()/ALT). Kein Produktcode
+geaendert. Die Messdateien nennen nur Menge, Index, Bereich, Art; kein Textinhalt. Rohberichte entstehen bei jedem
+Lauf in skillshield-core/target (name-vorab-zusatzfunde.txt, name-vorab-quellen.txt, name-vorab-ist.txt,
+name-vorab-grenzlast.txt, name-mehrzeit.txt).
+
+1. Referenz-Ticket (V-1, V-2)
+-----------------------------
+Ohne Profil: 10 Funde (EMAIL, TELEFON, PFAD, IP, PFAD, PFAD, HOST, DBDIENST, PASSWORT, URL), genau die Liste
+ReferenzTicketStand.OHNE_PROFIL. Der Name der Meldezeile liegt auf [62,75) (13 Zeichen, zur Laufzeit aus dem Ticket
+gelesen) und ist frei; ebenso "Melder: " davor [54,62).
+Profil A: 11 Funde (die zehn plus PROGRAMM[261,269) profil-wort). Profil B: 20 Funde (die zehn plus zehn
+Profil-Funde). Mit gemerktem ArvisPro (eigene Begriffe): 11 Funde (die zehn plus PROGRAMM[261,269) eigener-begriff).
+In allen vier Faellen bleibt [62,75) frei; V-1 ist bestaetigt, AK-34 ist erreichbar.
+Platzhalter (V-2, mit einem unterstellten NAME-Fund [62,75) 0,85 name-rolle): Melder: [[NAME_1]] ([[EMAIL_2]]),
+Tel. [[TELEFON_3]]; die uebrigen: PFAD_4, IP_5, PFAD_6, PFAD_7, HOST_8, DBDIENST_9, PASSWORT_10, URL_11; Rueckuebersetzung
+zeichengleich. V-2 bestaetigt. Ohne weitere Funde im Satz: Melder: [[NAME_1]], Tel. [[TELEFON_2]].
+
+2. Beispiele der Anforderung (AK-1 bis AK-18, AK-34) durch ALT
+---------------------------------------------------------------
+Rund 230 Faelle (NameVorabMessungTest, Gruppen anrede, rolle, vonUndGruss, grenzenUndFachbegriffe, bestand), ohne
+Profil, mit Profil A, mit Profil B, dazu Konto-Wort und eigene Begriffe. Ergebnis: kein Fund auf einem Namen, ausser
+dort, wo der Name in einem Fund des Bestands steht:
+ - Name im lokalen Teil einer E-Mail-Adresse oder in einer URL: ganz im Fund (AK-3 "Herr <Name>@...", AK-16, OF-A3).
+ - V-3: D:\Daten\Herr <Name>\Export.log -> PFAD[0,13) endet am Leerzeichen, "Herr" liegt im Fund, der Name davor-nach
+   ist frei (Bestandsluecke, wie Telefon Nachtrag T-3 Nr. 3). Bestaetigt.
+ - V-4: https://wiki.kv-beispiel.example/Frau-<Name> -> ein URL-Fund [0,48) ueber alles. Bestaetigt.
+ - V-5: "Melder: <Name> <adresse>": EMAIL[27,64) ohne "<"; Name [8,25) frei und ohne Ueberlappung. Name@Adresse: der
+   Name liegt im EMAIL-Fund. Ein Konto mit Domaene ist mit dem Profil dieser Version nicht erhaeltlich (die Art
+   "domaene" ist reserviert, ein Praefix mit Backslash ungueltig); gemessen mit einem Konto-Wort: KONTO[25,34)
+   neben dem Namen, keine Ueberlappung. Abweichung vom Plan, siehe Bericht.
+ - Telefon, BSNR, Passwort, Verbindung, IPv4 neben dem Namen: der Wert ist ein Fund, der Name frei.
+ - Mit Profil A/B: ArvisPro ist ein PROGRAMM-Fund (AK-3 "Herr ArvisPro", AK-13 Satz 2); GG- in AK-13 Satz 8 ein
+   GRUPPE-Fund. Mit eigenen Begriffen (Baustein-Nachname, Nagios): Fund PROGRAMM, Quelle eigener-begriff (AK-15).
+
+3. Vorhersage der Zusatzfunde (V-6, OF-A1): Stellen mit Ausloeser vor grossgeschriebenem Wort
+-------------------------------------------------------------------------------------------
+Menge: Stellen / davon Form eines Namenswortes (D-8, ohne Ausnahmeliste) / davon mit freiem Wortanfang (nicht in
+einem Fund von ALT). Alle anderen Mengen (Teil 1, 1b, 1i, BSNR-Korpus, Negativkorpus, Positivkorpus, Negativ-,
+Positiv-, Verletzend-Generator, Mischmenge, Server- und Begriffe- und Profil-Korpora, Telefon-Generatoren): 0.
+  Teil 1c 55/25/55, Teil 1d 16/2/16, Teil 1e 89/4/89, Teil 1f 85/34/56, Teil 1g 264/207/215, Teil 1h 26/19/26,
+  Korpus 3/2/3, Korpus Teil 2 4/1/4, Generatoren 409/318/409, KVNR-Korpus 1/1/1, KVNR-ohne-Kontext-Korpus 1/1/1,
+  Referenz-Ticket 1/1/1, Telefon-Negativkorpus 2/2/2, Telefon-Positivkorpus 3/3/3.
+Summe 22 Mengen + Korpora: 959 Stellen, davon 620 mit Namenswort-Form; Art: 954 Anrede, 3 Rollenwort, 2 Begruessung,
+0 Kollege, 0 von, 0 Signatur. Die Liste jeder Stelle (Menge, Index, Wortanfang, Art, Form, frei) steht im Rohbericht.
+Das ist die Obergrenze der Zusatzfunde ab T-3 (Ausnahmeliste und Wortform senken sie); T-3 misst die tatsaechlichen
+Zusatzfunde im Differenztest und berichtet jeden einzeln.
+V-8: Profil A, Profil B und die gemerkten Begriffe (Baustein-Nachname, ArvisPro) aendern in keiner Menge die Zahl der
+freien Stellen: keine Ueberlappung mit einem kuenftigen Namensbereich. Bestaetigt (Test v8).
+
+4. Quelltexte mit Ausloeser und grossem Wort (V-6, V-10): Rohbericht name-vorab-quellen.txt
+-----------------------------------------------------------------------------------------
+Lesen der Quelltexte (Java, Ressourcen) der Module core (src/test), io und vault (src/test), ui und app (src) mit
+der Ausloeserliste des Waechters; je Datei die Zahl der Stellen "Ausloeser, dahinter grosses Wort". Das sind
+Fundstellen im Quelltext, nicht jeder Treffer ist ein gescannter Text (auch Kommentare, Meldungen). Die Liste mit
+Zeilennummern steht im Rohbericht; sie wird in T-3 bis T-5 gegen die tatsaechlichen Funde (Differenztest) abgeglichen.
+Kern, Anrede (Herr, Frau, Dr., Prof.): KvTrennerFehlalarmTest 20, RoundtripFuzzTest 11, RoundtripKorpusTest 9,
+ KvSperrschriftTest 7, KvTrennerTest 6, KvStandLueckenDifferenzTest 5, TelefonVorabMessungTest 5 (eingefroren),
+ KvnrKontextTest 4, KvNachtragTest 4, KvTrennerEigenschaftTest 3, KvKontextLueckenEigenschaftTest 3,
+ TelefonPositivKorpus 3, TelefonKontextTest 3, PathRecognizerRelativTest 2, TelefonReferenzTicketTest 2,
+ TelefonGesamtTest 2, KvNumberScannerStandTrenner 2 und KvNumberScannerStandDatum 2 (eingefrorene Kopien),
+ je 1: RufnummerTest, KvnrOhneKontextTest, KvKontextTest, BsnrRecognizerTest, PathRecognizerRelativEigenschaftTest,
+ PathRecognizerAnfuehrungTest, TelefonProfilTest, TelefonFehlalarmTest.
+Kern, Ressourcen: telefon/negativkorpus.txt 2 (eine Anrede, eine Rollenzeile), geheimnis/referenz-ticket.txt 1
+ (Melder:). begriffe/begriffe-negativkorpus.txt: keine Stelle (die eine Zeile mit "Kollegin" hat dahinter ein kleines
+ Wort; der Plan nannte drei Zeilen). profil, server, geheimnis-Negativkorpus: keine Stelle.
+UI (ui, src/test): SitzungScanTest 4, ManuellerFundTest 3, AwtZwischenablageTest 2, SitzungLebenszyklusTest 2,
+ ManuellRoundtripTest 2. io, vault, app: keine Stelle.
+Rollenwort mit Doppelpunkt (V-10): nur Telefon-Tests (Melder:), Referenz-Ticket und telefon/negativkorpus.txt, wie
+ vermutet. Begruessung: Stellen "Hallo/Liebe" vor grossem Wort in PathRecognizer*Test, RoundtripFuzzTest,
+ KvSperrschriftTest und den UI-Tests; "Hallo Welt" ohne "," oder "!" (kein Fund von name-gruss), "Hallo K V N R"
+ (Einzelbuchstaben), "Liebe Benutzer/innen," (das Wort steht vor "/", kein Namenswort nach D-8). Signatur: ManuellRoundtripTest (UI) mit "Gruss, <Name>" mitten in der Zeile, nicht am
+ Zeilenanfang, also kein Fund von name-signatur. "gemeldet von", "i. A.": keine Stelle. V-10 im Kern bestaetigt, mit
+ den genannten Randfaellen; fuer T-5 (Begruessung, Signatur) vorgemerkt: RoundtripFuzzTest, ManuellRoundtripTest.
+
+5. Grenzlast und Laufzeit (V-11)
+--------------------------------
+Rechner nicht entlastet (die Werte schwanken mit der Last; jeder Vergleich braucht gleiche Last). Alle Zeiten mit ALT.
+Grenzlast (14 Eingaben zu je 1 000 000 bis 1 000 012 Zeichen, Formeln nach Plan 1.7; NameVorabMessungTest):
+ Scan je Eingabe in ms: G01 Herr 353, G02 Herr+Name 359, G03 Melder: 347, G04 Melder: Name LF 347, G05 Signatur LF 364,
+ G06 Signatur LF LF 314, G07 Hallo Name, LF 348, G08 i. A. 410, G09 gemeldet von 380, G10 Dr. 375, G11 Herr+ein Wort
+ aus einer Million Buchstaben 323, G12 Melder: + Grossbuchstabenwoerter 415, G13 Herr+eine Million Leerzeichen 183,
+ G14 Melder: Vorname+eine Million "-" 401. Pseudonymisieren hoechstens 6 ms, Rueckuebersetzen hoechstens 1 ms. Funde:
+ in allen 14 Eingaben 0 (ALT kennt keine Namen); Roundtrip zeichengleich. Die Fundzahlen mit dem neuen Erkenner stehen
+ in T-2 (Formeln) und T-3 bis T-5.
+Mehrzeit-Grundwerte (NameMehrzeitMessungTest, abwechselnd ALT.scan und standard().scan, ein Aufwaermlauf, 7 Laeufe je
+Seite, Median) an der Eingabe von LaufzeitUnterLastTest (Anfuehrungszeichen.gemischt(40_000), 4 160 000 Zeichen,
+240 007 Funde, kein Ausloeser darin, V-7 bestaetigt):
+ Lauf A: ALT 1735 ms, standard() 1743 ms (+0,5 %); Telefon-Erkenner allein 256 ms (7 Laeufe).
+ Lauf B: ALT 1876 ms, standard() 1889 ms (+0,7 %); Telefon-Erkenner allein 415 ms (7 Laeufe).
+ Lauf C (im Abschlusslauf des Kernmoduls): ALT 2030 ms, standard() 2042 ms (+0,6 %); Telefon-Erkenner allein 264 ms.
+ Ticket-Korpus auf 4 000 734 Zeichen wiederholt (informativ, 3 Laeufe je Seite): Lauf B ALT 1385 ms, standard()
+ 1365 ms (-1,4 %); Lauf C ALT 1493 ms, standard() 1485 ms (-0,5 %).
+ Grundrauschen der Messung (gleicher Scanner auf beiden Seiten): hoechstens 1,5 %. Die Grenze des Plans (10 %) liegt
+ weit darueber. Der Telefon-Erkenner allein braucht auf diesem Rechner 256 bis 415 ms; der Wert des Plans (130 bis
+ 150 ms) war eine fruehere Messung bei anderer Last. Fuer "deutlich unter dem Telefon-Erkenner" gilt in T-5 und T-6
+ der Vergleich im selben Lauf (NameMehrzeitMessungTest misst den Telefon-Erkenner mit).
+Die harte Pruefung "hoechstens 10 % Mehrzeit" (NameMehrzeitMessungTest, nur mit -Dskillshield.mehrzeit=pruefen) ist in
+T-1 nicht ausgefuehrt (im Lauf uebersprungen: 1 Test); sie ist fuer T-5 und T-6 vorgesehen.
+
+Abschlusslauf Kernmodul (mvn -B -o -pl skillshield-core clean verify -Dmaven.test.failure.ignore=true, ununterbrochen,
+53:13 min): 7751 Tests, 1 Fehlschlag, 0 Fehler, 1 uebersprungen (die genannte harte Mehrzeit-Pruefung). Der eine
+Fehlschlag ist LaufzeitUnterLastTest (siehe Abschnitt 6); jeder andere Test ist gruen. Neue Tests dieses Tasks:
+NamenWaechterTest 20, NameVorabMessungTest 42, NameDifferenzTest 26 (283,8 s), NameMehrzeitMessungTest 6 (1
+uebersprungen), zusammen 94 Tests; vorher hatte der Kern 7657 Tests.
+
+6. Zustand von LaufzeitUnterLastTest (V-11)
+-------------------------------------------
+Einzeln (mvn -B -o -pl skillshield-core test -Dtest=LaufzeitUnterLastTest, Rechner nicht entlastet): 2 Tests,
+0 Fehlschlaege, 169,4 s: gruen. Das ist der Basiswert "vorher" fuer den Vergleich in T-6.
+Im vollen Kern-Lauf unter Volllast ist der Test nach Nachtrag zu T-4 des Telefon-Plans rot (vom Nutzer als Grenze
+angenommen). Gemessen in T-1 (kein Produktcode geaendert, also die Basis "vorher"): in beiden vollstaendigen Laeufen
+des Kernmoduls schlug genau dieser Test fehl, beide Male mit derselben Stelle: "Pfad eine Million, Scanner" (bester
+Lauf 951 ms und 954 ms gegen die Grenze 63,8 x 13 ms Kalibrierung + 50 ms = 879 ms); die im selben Durchgang
+davor laufenden Stellvertreter (Pfad dreizehn Arten, Begriffe) bestanden. Einzeln gruen (169,4 s).
+Bis T-6 darf der Test nicht haeufiger oder deutlicher scheitern; Vergleichswert "bester Lauf" 951 bis 954 ms.
+
+7. Bestandstests mit Erkennerliste oder Fehlerindex (V-9, Plan 8.1, Regel "Liste")
+-------------------------------------------------------------------------------
+Durch Lesen und Grep (Erkennerzahl 13, Index 12/13 als Literal) gefunden; die Umstellung ist Sache von T-3:
+ Kern: TextScannerTest (ak22-Block, Hinweis Index 12), TextScannerKvnrTest (13 Klassen), BsnrKlartextFreiheitTest
+  (13), BsnrScannerKollisionenTest (Hinweis Index 12), TokenKontextTest (13), KvStandDatumTest, ProfilScannerTest
+  (13 Standard-Erkenner; Fehlerindex 13; "ProfilScanner[erkenner=14]"), TelefonGesamtTest (13, get(12)),
+  TextScannerTelefonStufeTest (13, get(12)).
+ NICHT im Plan 8.1 genannt (Ergaenzung): TelefonDifferenzTest (eingefroren; alt_hatDieErkennerlisteVonStandard: 13
+  Klassen, get(12)) und in skillshield-ui BegriffeStandSiegelTest (c_erkennerliste_istDieVonHeute: 13) und
+  TresorStandSiegelTest (erkennerliste_standard...: 13, ERKENNER-Liste). Die zwei UI-Tests laufen im T-3-Build
+  (Kern und UI) und brauchen dort die Regel "Liste".
+ Widerlegt: ProfilScannerStufenTest haelt den Fehlerindex nicht als Literal, sondern rechnet ihn mit
+  basis.recognizers().size() (Zeilen 98 bis 146); er braucht keine Umstellung. ProfilScannerDifferenzTest,
+  GeheimnisDifferenzTest (standard() beginnt mit den acht Erkennern von ALT) und ProfilScannerTest an den dynamischen
+  Stellen (Zeilen 154 bis 160) ebenso.
