@@ -774,3 +774,29 @@ eingeschränkt, wie AK-36.4 es verlangt.
    mit 100 000 ist Pflichtteil des Gesamtnachweises in T-5.
 8. **Vorschlag des reviewers für T-3.** Im Differenztest Regel 5 zählt `+49`/`0049` nur an oder vor dem
    Fundbeginn (umgesetzt in Durchlauf 2).
+
+## Nachtrag zu T-2 (09.12.2026, Hauptsitzung): Entscheidungen vor der Prüfung
+
+1. **Änderung von P-2 (Plan 1.4 Nr. 4): Einzelziffer nach der Landesvorwahl.** Beginnt die Nummer mit `+`
+   oder `00` und einer Landesvorwahl, zählt die erste Gruppe direkt dahinter auch dann mit, wenn sie nur aus
+   einer Ziffer besteht und nur durch Leerzeichen getrennt ist (`Tel. +43 1 …`, `Tel. 0043 1 …`). Die
+   Landesvorwahl selbst darf einstellig sein (`Tel. +1 555 …`). Weiter hinten gilt unverändert: Einzelziffer
+   nur hinter `-` oder `/`. Grund: übliche Formen (Wien, Nordamerika); der Fall verlangt Kontextwort und
+   Plus bzw. `00`, das Fehlalarm-Risiko ist gering. Gegenbeispiele stehen im Negativkorpus.
+2. **Zeilenumbruch in der Nummer.** Es gilt G-15 (Nummer endet am Umbruch; der erste Teil ist ein Fund, wenn
+   er genug Ziffern hat), nicht AK-6 Satz 3 der Anforderung.
+3. **Ersatzformen wegen der strengeren Wächter** (`Wert +12345`, zur Laufzeit zusammengesetzte Datumsfälle,
+   `192.0.2.0/24`, `#+49` im Satz): angenommen.
+4. **Positiv-Generator ohne Leerzeichen vor `/`.** Angenommen; die Wechselwirkung mit `pfad-unix` wird in
+   T-3 und T-4 gemessen.
+5. **15. Grenzlast-Eingabe** `Tel. ` plus eine Million Ziffern (erwartet 0 Funde). G01 bis G14 unverändert.
+6. **Auflage zur Freischaltung (nach reviewer, Durchlauf 1).** T-3 schaltet in `AKTIVE_KATEGORIEN` genau
+   `LANDESVORWAHL` frei, T-4 alle drei Kategorien. qa prüft das je Task ausdrücklich. Der Wächter der
+   Freischaltung in `TelefonPositivKorpusTest` hilft nur gegen „Erkenner da, Kategorie nicht freigeschaltet“.
+7. **Beispiel-IBAN.** Im Negativkorpus steht eine IBAN mit ungültiger Prüfziffer (`DE00 …`) statt des
+   Beispielwerts der Anforderung (security, niedrig). In `TelefonVorabMessungTest` (T-1, eingefroren) bleibt
+   der alte Wert.
+8. **Verlauf T-2.** Zwei Engineer-Durchläufe. Durchlauf 1: reviewer FAIL (kein Wächter der Freischaltung,
+   fehlender AK-13-Fall, drei Zeilen über 120 Zeichen, tote Methode), security PASS (niedrig: IBAN).
+   Durchlauf 2: reviewer PASS, security PASS. qa PASS: Kern-Build 7377 Tests, 0 Fehler, 0 übersprungen.
+   Nur `skillshield-core` gebaut.

@@ -1,0 +1,424 @@
+# Negativkorpus der Telefonnummern-Erkennung (Plan telefonnummern-erkennung, Kapitel 7.3, T-2; Anforderung AK-23).
+# Synthetische Saetze aus Tickets und Betriebsdokumentation, in denen KEIN Fund vom Typ TELEFON entstehen darf.
+# Neun Kategorien (a) bis (i), je Zeile ein Satz; \n steht fuer einen Zeilenumbruch, \t fuer einen Tabulator.
+# Alle Nummern sind erfunden (0123 ..., 030 23125-..., 0391 123-...). Lange Ziffernfolgen und Zeichen ausserhalb von
+# ASCII (ausser Umlauten) stehen nicht hier, sondern als Laufzeit-Grenzfaelle in TelefonPruefstand.
+# Ab Abnahme T-2 eingefroren: Ein Treffer aendert die Regel, nie diese Datei.
+# Kategorie: KENNUNGEN
+Ticket #48213 wurde heute geschlossen.
+Siehe Ticket #48213 und #48214 im Wiki.
+Die Änderung CHG0012345 ist freigegeben.
+Incident INC0004711 betrifft den Druckserver.
+REQ0098765 wurde dem Team zugewiesen.
+Das Problem PRB0001234 ist noch offen.
+Vorgang ITSM-20481 bitte prüfen.
+Das Jira-Ticket KVBSP-1234 ist erledigt.
+Tel. #48213 war das falsche Ticket.
+Fax CHG0012345 bitte nachreichen.
+Rückruf zu INC0004711 erbeten.
+Mobil INC0004711 meldet nichts mehr.
+Telefon REQ0098765 wurde verschoben.
+Handy PRB0001234 bleibt offen.
+Die Kennung ABC-48213 steht im Kopf der Mail.
+Die Kennung K4711 gehört zum Archivsystem.
+Auftrag 2026-0815 ist abgeschlossen.
+Bestellung B-48213-A liegt im Lager.
+Auf Laufwerk Z: liegt das Backup 48213.
+Task TASK0045123 wartet auf Freigabe.
+Die Änderung CHG0012346 folgt auf CHG0012345.
+Incidents INC0004711, INC0004712 und INC0004713 sind verknüpft.
+Siehe #48213, #48214 und #48215.
+Ticket-Nr. 48213 wurde gelöscht.
+Fall 4711 ist bekannt.
+Meldung Nr. 123456 liegt vor.
+Zeile 1204 enthält den Fehler.
+Seite 12 von 48 wurde gedruckt.
+Inventarnummer INV-20481 gehört zum Notebook.
+Seriennummer SN4711AB steht auf dem Gerät.
+Die Auftragsnummer 20260212 wurde angelegt.
+Der Job 48213 lief um Mitternacht.
+Request REQ0098765 hängt seit Dienstag.
+Change CHG0012345 wird am Wochenende ausgerollt.
+Die Referenz TKT-2026-0815 bleibt bestehen.
+Unter Ticket #48213 steht die Lösung.
+Bitte unter Ticket #48213 nachsehen.
+Der Vorgang V-48213 wurde archiviert.
+Sprint 12 enthält 48 Tickets.
+Das Release R2026-02 ist veröffentlicht.
+Rufnummer #48213 gibt es nicht.
+Phone CHG0012345 ist ein Tippfehler.
+Siehe Tel. #4711 im Ticket.
+# Kategorie: VERSIONEN
+Version 4.2 ist installiert.
+Aktuell ist 4.2.1 im Einsatz.
+Das Update v4.2.1-rc1 liegt bereit.
+Build 20481 wurde gestern erzeugt.
+Build 4.2.1.48213 läuft im Test.
+Wir nutzen Java 21.0.13 auf allen Servern.
+Das Framework .NET 8.0.4 wurde aktualisiert.
+Windows 10 Pro 22H2 wird noch unterstützt.
+Der Server läuft unter Windows-10.
+Oracle 19.3.0.0.0 ist die Zieldatenbank.
+Release 2026.2 erscheint im Februar.
+TLS-1.2 ist aktiviert.
+Wir erzwingen TLS 1.3 für alle Verbindungen.
+Die Prüfsumme wird mit SHA-256 berechnet.
+Alle Dateien sind UTF-8 kodiert.
+Der Standard ISO 27001 wird eingehalten.
+PostgreSQL 15.4 wurde eingespielt.
+Node 20.11.1 ist auf dem Buildserver.
+Der Patch KB5034441 fehlt noch.
+Version 2026.12.1-SNAPSHOT ist nur intern.
+Die Firmware 3.0.12 behebt den Fehler.
+Der Treiber 31.0.101.4502 ist veraltet.
+Python 3.12 ist installiert.
+Tel. 4.2.1 steht im Changelog.
+Telefon v4.2 ist kein Anschluss.
+Fax 1.2.3 meint die Version.
+Mobil 2.0 Beta ist im Test.
+Handy 5.1 ist das Betriebssystem.
+Seit Version 12 gilt die neue Schnittstelle.
+Das Paket kvbsp-tools-1.8.3.jar wurde ersetzt.
+Die Bibliothek commons-io 2.15.1 wird geladen.
+Release 4.2.1 enthält 48 Korrekturen.
+Die Datei setup-4.2.1-win64.exe ist signiert.
+Tomcat 10.1.19 läuft auf dem Anwendungsserver.
+Das Format PDF/A-2b wird erzeugt.
+Der Parser versteht XML 1.0 und JSON.
+Windows Server 2022 bekommt das Update.
+Oracle Linux 8.9 ist freigegeben.
+Rückruf zu Version 4.2 erbeten.
+COVID-19 spielt im Ticket keine Rolle.
+# Kategorie: DATUM_UHRZEIT
+Tel. 2026-02-12
+Telefon 12-02-2026
+Fax 12/02/2026
+Tel. 2026/02/12
+Tel. 12.02.2026
+Tel. 10:30
+Tel. 10:30:45
+Stand 2026-02-12 10:30
+Rückruf 2026-02-12
+Rückruf 12-02-2026
+Mobil 31-12-2026
+Fax 2026-12-31
+Telefon 01/12/2026
+Handy 2026/12/01
+Phone: 2026-02-12
+Mobile 12/02/2026
+Telefax 12-02-2026
+Rufnummer 2026-02-12
+Durchwahl 2026-02-12
+Nebenstelle 12-02-2026
+Die Sicherung lief am 2026-02-12 um 10:30.
+Der Termin ist am 12.02.2026 um 14:00 Uhr.
+Das Ticket wurde am 12.02.2026 angelegt.
+Wartung vom 12.02.2026 bis 15.02.2026.
+Zeitstempel 2026-02-12T10:30:45 im Log.
+Der Job startet täglich um 02:30.
+Das Fenster ist von 08:00 bis 17:30 offen.
+Stand: 31.12.2026
+Gültig ab 01.01.2027.
+Das Backup vom 2026-12-31 ist vollständig.
+Eingegangen am 12/02/2026.
+Datum: 12-02-2026
+Uhrzeit 10:30:45 laut Serverzeit.
+Ablauf 2026-02-12 23:59:59 laut Zertifikat.
+Telefon 10:30 Uhr ist der Termin.
+Tel. 08.15 Uhr beginnt die Wartung.
+Das Gespräch fand am 12.02.2026 statt.
+Der Zeitraum 2026-01-01 bis 2026-12-31 gilt.
+Fax 31.12.2026 ist der Stichtag.
+Mobil 12.02.2026 war ein Donnerstag.
+Rückruf am 12.02.2026 um 10:30.
+Zeitzone UTC+01:00 gilt im Winter.
+# Kategorie: NETZWERK
+Der Server hat die Adresse 192.0.2.47.
+Tel. 192.0.2.47 ist der Drucker.
+Fax 198.51.100.7 antwortet nicht.
+Mobil: 203.0.113.9 ist gesperrt.
+Das Gateway 192.0.2.1 ist erreichbar.
+Verbinde mit 192.0.2.47:8080 über den Proxy.
+Port 1521 ist offen.
+Der Listener lauscht auf :1521.
+Der Dienst nutzt Port 8443.
+Das Subnetz 198.51.100.0 ist reserviert.
+Die IPv6-Adresse 2001:db8::1 ist erreichbar.
+Der Host 2001:db8:85a3::8a2e:370:7334 antwortet.
+Die Adresse 1.2.3.4.5 ist ungültig.
+Die MAC-Adresse 00:1A:2B:3C:4D:5E steht am Gerät.
+Die MAC 00-1A-2B-3C-4D-5E ist registriert.
+Telefon 203.0.113.9 ist der Router.
+Handy 192.0.2.47 steht im DHCP.
+Rufnummer 198.51.100.7 gehört dem Switch.
+Der Proxy 203.0.113.9:3128 ist konfiguriert.
+Die Firewall blockt 192.0.2.47 auf Port 22.
+Port 25 und Port 587 sind freigegeben.
+Das VLAN 120 ist dem Rechenzentrum zugeordnet.
+Die Route 192.0.2.0 zeigt auf das Gateway.
+Der DNS-Server 198.51.100.53 ist primär.
+Die Verbindung zu 203.0.113.9 bricht ab.
+Ping 192.0.2.47 liefert 12 ms.
+Tel. 2001:db8::1 ist kein Anschluss.
+Das Netz 192.0.2.0/24 wird geroutet.
+Die Schnittstelle eth0 hat 1000 Mbit.
+Der Port 3389 ist nur intern offen.
+Fax 192.0.2.47:25 ist der Faxserver.
+Mobile 198.51.100.7 hängt im WLAN.
+Die Datenbank hört auf Port 1521 und 1522.
+Das Netz 203.0.113.0 hat 254 Adressen.
+Der NTP-Server 192.0.2.123 ist erreichbar.
+Der Cache 192.0.2.47:11211 läuft.
+Telefax 203.0.113.9 wird nicht mehr genutzt.
+Rückruf an 192.0.2.47 ist nicht möglich.
+# Kategorie: KV_FINANZ
+Die IBAN DE00 3704 0044 0532 0130 00 steht im Formular.
+Die BSNR steht links oben im Kopf des Formulars.
+Die LANR fehlt in der Abrechnung.
+Die KVNR wurde nicht übermittelt.
+Das IK wurde ergänzt.
+Postleitzahl 39104 gehört zu Magdeburg.
+PLZ 39104 ist korrekt.
+Tel. 39104 Magdeburg ist ein Ort.
+Der Betrag 1.024,50 EUR wurde überwiesen.
+Kosten 1.250,00 EUR entstehen pro Jahr.
+Das Honorar 12.345,67 EUR wurde gebucht.
+Der Preis 49,90 EUR gilt pro Lizenz.
+Speicher 512 GB ist ausreichend.
+Die Datei ist 512 MB groß.
+Die Menge 120 Stück liegt im Lager.
+Fax 12,50 EUR kostet die Übertragung.
+Mobil 1.024,50 EUR kostet das Gerät.
+Telefon 39104 Magdeburg ist der Standort.
+Handy 12345 Stück wurden bestellt.
+Rufnummer 4711 ist gesperrt.
+Die Telefonhotline kostet 0,14 EUR pro Minute.
+Der Vertrag 2026-1234 läuft ein Jahr.
+Die Rechnung 20260212 ist bezahlt.
+Das Konto hat 1.234.567,89 EUR Guthaben.
+Die Umsatzsteuer beträgt 19 Prozent.
+Es wurden 1.200 Fälle abgerechnet.
+Der Quartalsbericht enthält 48 Seiten.
+Pro Quartal fallen 3.200 Datensätze an.
+Die Größe beträgt 2,4 GB.
+Die Menge 48.213 wurde gezählt.
+Der Export umfasst 1.048.576 Zeilen.
+Die Quote liegt bei 98,6 Prozent.
+Mobiltelefon 12345 Stück stehen im Lager.
+Die Gebühr 7,50 EUR wird erhoben.
+Tel. 1.024,50 EUR sind zu viel.
+Die Zahl 100.000 ist die Obergrenze.
+Das Budget 250.000 EUR ist ausgeschöpft.
+Gesamt 4.200 Minuten wurden abgerechnet.
+Nebenstelle 4,50 EUR ist ein Tarif.
+# Kategorie: FEHLERCODES
+Fehler 0x80070005 beim Zugriff.
+Der Fehlercode 0x80070005 steht im Ereignislog.
+Tel. 0x80070005 ist ein Windows-Fehler.
+Mobil 0x8007 ist ein Fragment.
+Fehler 80070005 wurde gemeldet.
+HTTP 404 kommt beim Aufruf der Seite.
+HTTP 500 beim Speichern.
+Fehler ORA-12154 beim Verbinden.
+ORA-01017 meldet falsche Anmeldedaten.
+SQLSTATE 08001 beim Öffnen der Verbindung.
+Der Exit-Code 1603 steht im Installationslog.
+Die GUID 00494f2a-1b2c-4d3e-8f4a-5b6c7d8e9f00 identifiziert das Objekt.
+Die GUID f47ac10b-58cc-4372-a567-0e02b2c3d479 steht im Register.
+Die Prüfsumme 9f86d081884c7d65 stimmt überein.
+Der Hash d41d8cd98f00b204e9800998ecf8427e wurde berechnet.
+Der Wert 0x00000050 steht im Speicherabbild.
+Der Code 0xC0000005 bedeutet Zugriffsverletzung.
+Telefon 0x1A2B ist ein Hexwert.
+Fax 0x00FF bleibt unverändert.
+Handy 0xDEAD ist ein Testwert.
+Der Fehler E4711 wurde protokolliert.
+Fehler 1053 beim Starten des Dienstes.
+Das Ereignis 4625 steht im Sicherheitslog.
+Event 4624 zeigt die Anmeldung.
+Die Warnung W-2048 erscheint beim Start.
+Der Statuscode 200 kommt zurück.
+Die Signal-Nummer 11 beendet den Prozess.
+Fehler 0x80004005 beim Entpacken.
+Der Deadlock 40001 wurde erkannt.
+Das Fehlerbild 0x7E steht im Protokoll.
+Tel. E4711 meldet ein Problem.
+Rückruf zu Fehler 80070005 erbeten.
+Fehlercode 12154 gehört zu Oracle.
+Der Thread 0x7F3A läuft endlos.
+Das Zertifikat hat die Seriennummer 4F2A1B.
+Der Fingerabdruck 3A:7F:11:C4 stimmt nicht.
+Sector 0x0000A5 ist defekt.
+Der Treiber meldet Code 43.
+Fehler 0x800706BA bei RPC.
+# Kategorie: FAST_TREFFER
+Telefon nicht erreichbar.
+Tel. erreichbar bis 16 Uhr.
+Fax defekt seit Montag.
+Mobil nicht verfügbar.
+Rückruf erbeten.
+Das Telefon klingelt nicht.
+Der Rückruf folgt morgen.
+Faxgerät defekt.
+Mobilität im Rechenzentrum.
+Das Handy ist leer.
+Telefonanlage 0123 456 789 ist ausgefallen.
+Faxgerät 0123 456 789 steht im Flur.
+Mobilität 123456 ist ein Schlagwort.
+Handyvertrag 0123 456 789 läuft aus.
+xTel. 0123 456 789 ist kein Stichwort.
+Telefonie 123456 ist ein Fachbegriff.
+Tel. privat: 0123 456 789
+Tel. dienstlich 0123 456 789
+Telefon bitte 0123 456 789
+Rückruf bitte unter 0123 456 789
+Tel. 12345
+Mobil 2026
+Telefon 123
+Fax 4
+Tel. 0123 4
+Telefon: 12 345
+Telefon:\n0123 456 789
+Name\tTelefon\tFax\nBeispiel\t0391 123-4567\t030 23125-123
+Name\tTelefon\nBeispiel\t0123 456 789
+Tel.\n0123 456 789
+Tel. 0123\n456 789
+Fax:\n030 23125-123
+Mobil:\n\n0123 456 789
+Tel. 0123\t456789
+Tel. 0123 456789abc
+Tel. 0123 456 789x
+Telefon 0123 456 789_x
+Handy 0123/456789a
+Mobil a0123 456 789
+Tel. ABC 0123 456 789
+Tel. xyz: 0123 456 789
+Tel.-Nr. fehlt: 0123 456 789
+Durchwahl 12
+Durchwahl 1
+Durchwahl nicht bekannt
+Durchwahl\n4567
+Nebenstelle\n123
+Durchwahl bitte 4567
+Durchwahl 4567a
+Durchwahl: 12
+Nebenstelle 4
+intern 4567
+-4567
+App. 4567
+Nebenstellenanlage 4567
+Rufnummer bitte 123456
+Telefax unbekannt 123456
+Fax defekt, bitte 0123 456 789 nicht wählen.
+Telefon, 0123 456 789
+Tel.; 0123 456 789
+Tel.. 0123 456 789
+Tel. , 0123 456 789
+Telefon -0123 456 789
+Tel. - 0123 456 789
+Tel. (bitte) 0123 456 789
+Handy 12.345.678
+Mobil 123,456
+Tel. 123 4
+Telefon 12 3
+Fax 1 2 3 4 5
+Phone 12 34 5
+Mobile 123-45
+Tel. +1 steht im Log.
+Mobil +1 2 sind zu wenig Ziffern.
+Telefon +43 1 ist unvollständig.
+Fax +1 555 ist abgeschnitten.
+Tel. 0043 1 und der Rest fehlt.
+# Kategorie: NATIONAL
+Den Kollegen erreichen Sie über 0123 456 789.
+Rufen Sie 030 23125-123 an.
+Der Kollege erreicht Sie über 0123 456 789.
+Bitte wählen Sie 030 23125-123 und fragen Sie nach der Technik.
+Unter 0123/456789 ist die Hotline erreichbar.
+Die Hotline hat die Nummer (0123) 456789.
+Die Zentrale ist 01234 567890.
+Die Nummer 0391 123-4567 gehört zum Beispielstandort.
+Kontakt: 0123 456 789
+Kontakt: 030 23125-123
+Ansprechpartner: Anna Beispielfrau, 0123 456 789
+Die Leitung 0123-456789 ist belegt.
+Wählen Sie 030/23125123 für die Störungsannahme.
+Die Notfallnummer der IT lautet 0123 456 789.
+0123 456 789
+030 23125-123
+0123/456789
+(0123) 456789
+01234 567890
+0391 123-4567
+Anna Beispielfrau, 0123 456 789, Magdeburg
+Die Nummer 0123 456 7890 ist die Zentrale.
+Anruf bitte an 030 23125-123 richten.
+Wählen Sie 0123 456 789 und drücken Sie die 2.
+Die Servicenummer 030 23125-123 ist rund um die Uhr besetzt.
+Im Notfall 0123 456 789 wählen.
+Für Störungen 030 23125-123 anrufen.
+Die Zentrale 0391 123-4567 leitet weiter.
+Anna Beispielfrau ist über 0123 456 789 zu sprechen.
+Herr Muster meldet sich unter 030 23125-123.
+Bitte 0123 456 789 anrufen und das Ticket nennen.
+Sprechzeit am Montag, Anruf 0123 456 789.
+Die Rufbereitschaft ist 0123-456789.
+Wählen Sie 0123 456 789, Option 2.
+Das Rechenzentrum meldet sich mit 030 23125-123.
+Anschluss 030 23125-123 wurde umgestellt.
+Vermittlung 0391 123-4567 bleibt bestehen.
+Die Nummern 0123 456 789 und 030 23125-123 sind erfunden.
+Der Kollege (0123) 456789 wurde informiert.
+Der Standort wird unter 01234 567890 geführt.
+Zentrale: 0123/456789, Störungsstelle: 030/23125123
+In der Signatur steht nur 0123 456 789.
+# Kategorie: PLUS_ZAHLEN
++49 Tage bis zum Ablauf.
+Der Wert stieg um +49%.
+Der Preis +49,90 EUR gilt pro Monat.
+Diff +49 / -12 im Vergleich zur Vorwoche.
+Der Faktor +4,9 wurde angewendet.
+Die Version +49.123.456 ist ein Tippfehler.
++30 Tage Zahlungsziel.
+Der Wert +12345 ist ein Zähler.
+Das Konto hat +120 Punkte.
+Plus +10 Prozent beim Durchsatz.
+Die Bilanz +1234 ist positiv.
+Abweichung +0,5 % im Durchschnitt.
+Die Temperatur beträgt +25 Grad.
+Das Delta +4.5 gilt für alle Messwerte.
+@@ -12,7 +12,9 @@ steht im Diff.
+Der Patch fügt +120 Zeilen hinzu.
++1 Tag Verzögerung.
+Das +49-Euro-Ticket gilt bundesweit.
++49
++49 30
++49 30 23
+0049
+0049 30 23
+x+49 30 23125123
+A0049 30 23125 123
+1+49 30 23125123
+ID-+49 30 23125123
+/+49 30 23125123
+\0049 30 23125 123
+a@+49 30 23125123
+Das Zeichen #+49 30 23125123 steht im Log.
+0049abc
++49 30 23125123abc
++49 30 23125123_x
++49abc
+Die Kennung +49x steht im Log.
+Das Plus +4930 ist zu kurz.
+Der Pfad C:\Daten\+49 30 23125123 ist kein Anschluss.
+Der Bezeichner id-0049 30 23125 123 gehört zum Archiv.
+Der Wert 0049-xyz bleibt unverändert.
+Der Code A+49 30 steht im Log.
+Die Summe +49 + 30 ergibt 79.
+Das Ergebnis +49 - 12 ist 37.
+Der Bereich +49 bis +60 gilt.
+Version 4.2+49 ist ein Tippfehler.
+Der Wert +49.5 Grad wurde gemessen.
+Differenz +49;30 im Log.
+Der Offset +0049 Sekunden ist klein.
+Die Anzahl 0049 Stück ist klein.

@@ -509,6 +509,74 @@ class TelefonDifferenzTest {
         assertEquals(GENERATOR_TEXTE, serverTexte(SERVER_GEN_IPV6).size());
     }
 
+    // ------------------------------------------------------------------ Korpora des Features (ab T-2)
+
+    // Ergaenzt durch telefonnummern-erkennung T-2: der Negativ- und der Positivkorpus und die Laufzeit-Grenzfaelle
+    // des Telefon-Pruefstands; die Generatoren folgen ab T-3 mit ihren ersten 20 000 Texten (vollstaendig in T-5).
+
+    static final String TELEFON_NEGATIVKORPUS = "telefon-negativkorpus";
+    static final String TELEFON_POSITIVKORPUS = "telefon-positivkorpus";
+    static final String TELEFON_GRENZFAELLE = "telefon-grenzfaelle";
+
+    private static final List<String> TELEFON_MENGEN = List.of(TELEFON_NEGATIVKORPUS, TELEFON_POSITIVKORPUS,
+            TELEFON_GRENZFAELLE);
+
+    private static List<String> telefonTexte(String name) {
+        switch (name) {
+            case TELEFON_NEGATIVKORPUS:
+                return TelefonPruefstand.negativSaetze();
+            case TELEFON_POSITIVKORPUS:
+                return TelefonPositivKorpus.faelle().stream().map(TelefonPositivKorpus.Fall::text).toList();
+            case TELEFON_GRENZFAELLE:
+                return TelefonPruefstand.grenzfaelle();
+            default:
+                throw new IllegalArgumentException("unbekannte Menge");
+        }
+    }
+
+    private static void pruefeTelefonMengen(Recognizer profil) {
+        for (String name : TELEFON_MENGEN) {
+            List<String> texte = telefonTexte(name);
+            Messung m;
+            if (profil == null) {
+                m = vergleiche(name, texte, TextScannerStandTelefon.ALT::scan, TextScanner.standard()::scan,
+                        KANDIDATEN);
+            } else {
+                m = vergleiche(name, texte, TelefonStand.altMitProfil(profil),
+                        new ProfilScanner(TextScanner.standard(), profil)::scan, KANDIDATEN);
+            }
+            assertEquals(List.of(), m.verstoesse(), name + ": Verstoesse");
+            assertEquals(0, m.zusaetzlich(), name + ": zusaetzliche Funde (Stand T-2)");
+            assertEquals(0, m.entfallen(), name + ": entfallene Profil-Funde (Stand T-2)");
+            assertEquals(0, m.teilstuecke(), name + ": Teilstuecke (Stand T-2)");
+        }
+    }
+
+    @Test
+    void telefonMengen_ohneProfil_keinVerstoss_keineZusaetzlichenFunde() {
+        pruefeTelefonMengen(null);
+    }
+
+    @Test
+    void telefonMengen_mitProfilA_keinVerstoss_keineZusaetzlichenFunde() {
+        pruefeTelefonMengen(erkenner(PROFIL_A));
+    }
+
+    @Test
+    void telefonMengen_mitProfilB_keinVerstoss_keineZusaetzlichenFunde() {
+        pruefeTelefonMengen(erkenner(PROFIL_B));
+    }
+
+    @Test
+    void telefonMengen_sindErfasst_dreiMengenMitTexten() {
+        assertEquals(3, TELEFON_MENGEN.size());
+        for (String name : TELEFON_MENGEN) {
+            assertFalse(telefonTexte(name).isEmpty(), name + ": leer");
+        }
+        assertTrue(telefonTexte(TELEFON_NEGATIVKORPUS).size() >= 300);
+        assertTrue(telefonTexte(TELEFON_POSITIVKORPUS).size() >= 60);
+    }
+
     // ------------------------------------------------------------------ Die Kopie ist der Scanner von heute
 
     // ALT enthaelt seit dem Feature server-hosts-erkennung die Erkenner fuer IPv6 und Server; die 22 Siegel gelten
