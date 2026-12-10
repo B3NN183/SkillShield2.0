@@ -225,7 +225,11 @@ class NamensfolgeTest {
     @Test
     void kommaForm_grenzen_zweiLeerzeichenKeinLeerzeichenAusnahmeInitialeUndZweiWoerter() {
         assertEquals(F, kommaGelesen(F + ",  " + ANNA));
-        assertEquals(F, kommaGelesen(F + "," + ANNA));
+        // Umgestellt durch personennamen-erkennung T-5 (Nachtrag T-4 Nr. 6 b): vorher nur F, jetzt auch ohne Abstand
+        assertEquals(F + "," + ANNA, kommaGelesen(F + "," + ANNA));
+        assertEquals(F, kommaGelesen(F + ",Tel. 4711"), "Ausnahmeliste hinter dem Komma ohne Leerzeichen");
+        assertEquals(F, kommaGelesen(F + "," + ANNA.toLowerCase(java.util.Locale.ROOT)));
+        assertEquals(F, kommaGelesen(F + ", ," + ANNA));
         assertEquals(F, kommaGelesen(F + " , " + ANNA));
         assertEquals(F, kommaGelesen(F + ", Tel. 4711"), "Ausnahmeliste hinter dem Komma");
         assertEquals(F, kommaGelesen(F + ", Server"));
@@ -299,7 +303,29 @@ class NamensfolgeTest {
         assertNull(hinterAnrede("von " + "Support"), "Ausnahmeliste hinter dem Partikel");
         assertNull(hinterAnrede("von GmbH"));
         assertNull(hinterAnrede("von " + B + " GmbH"), "Rechtsform hinter dem Namen");
-        assertNull(hinterAnrede("von der " + B), "nur ein Partikel");
+        // Umgestellt durch personennamen-erkennung T-5 (Nachtrag T-4 Nr. 6 c): vorher "nur ein Partikel" -> null;
+        // jetzt gehoeren die fuenf Doppelpartikel zur Folge, wenn danach ein Namenswort steht.
+        for (String doppel : new String[] {"van der", "van den", "von der", "von dem", "van de"}) {
+            assertEquals(doppel + " " + B, hinterAnrede(doppel + " " + B + " hat"), "Doppelpartikel " + doppel);
+            assertEquals(3, Namensfolge.leseHinterAnrede(doppel + " " + B + " " + F, 0).woerter(), doppel);
+            assertNull(hinterAnrede(doppel + " IT"), "kein Namenswort dahinter: " + doppel);
+            assertNull(hinterAnrede(doppel + " " + B.toLowerCase(java.util.Locale.ROOT)), doppel);
+            assertNull(hinterAnrede(doppel + "  " + B), "zwei Leerzeichen: " + doppel);
+        }
+        assertNull(hinterAnrede("von den " + B), "von den ist kein Doppelpartikel");
+        assertNull(hinterAnrede("van dem " + B), "van dem ist kein Doppelpartikel");
+        assertNull(hinterAnrede("von der Support"), "Ausnahmeliste hinter dem Doppelpartikel");
+    }
+
+    @Test
+    void doppelpartikelZwischenZweiNamenswoertern_sindNichtEingebaut_G23() {
+        for (String doppel : new String[] {"van der", "van den", "von der", "von dem", "van de"}) {
+            assertEquals(F, gelesen(F + " " + doppel + " " + B + " hat"), "nur das erste Wort: " + doppel);
+            assertEquals(1, Namensfolge.lese(F + " " + doppel + " " + B, 0).woerter(), doppel);
+        }
+        assertEquals(F + " von " + B, gelesen(F + " von " + B), "der einfache Partikel gilt weiter");
+        assertNull(Namensfolge.lese(F + " GmbH", 0), "Rechtsform hinter dem ersten Wort");
+        assertNull(Namensfolge.lese(F + " von " + B + " GmbH", 0), "Rechtsform hinter dem zweiten Wort");
     }
 
     @Test

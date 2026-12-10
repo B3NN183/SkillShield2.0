@@ -69,9 +69,9 @@ final class NamePruefstand {
     static final List<String> QUELLEN = List.of(Q_ANREDE, Q_ROLLE, Q_VON, Q_SIGNATUR, Q_GRUSS);
 
     /**
-     * Status der Quellen (Plan 6.6). Stand T-4: {@code name-anrede} (Task T-3) und {@code name-rolle} (Task T-4)
-     * sind {@code AKTIV}, die anderen drei sind {@code AUS} (Stand T-2: alle {@code AUS}, es gab noch keinen
-     * Erkenner). Eine Quelle darf hier
+     * Status der Quellen (Plan 6.6). Stand T-5: alle fuenf Quellen sind {@code AKTIV} ({@code name-von},
+     * {@code name-signatur} und {@code name-gruss} seit T-5; Stand T-4: nur {@code name-anrede} und {@code name-rolle},
+     * Stand T-2: alle {@code AUS}, es gab noch keinen Erkenner). Eine Quelle darf hier
      * erst {@code AKTIV} werden, wenn der Task abgenommen ist, der ihren Zweig liefert (T-3 {@code name-anrede},
      * T-4 {@code name-rolle}, T-5 die uebrigen); {@code ENTFALLEN} setzt nur die Hauptsitzung (D-19).
      */
@@ -81,9 +81,9 @@ final class NamePruefstand {
         Map<String, Status> m = new LinkedHashMap<>();
         m.put(Q_ANREDE, Status.AKTIV);
         m.put(Q_ROLLE, Status.AKTIV);
-        m.put(Q_VON, Status.AUS);
-        m.put(Q_SIGNATUR, Status.AUS);
-        m.put(Q_GRUSS, Status.AUS);
+        m.put(Q_VON, Status.AKTIV);
+        m.put(Q_SIGNATUR, Status.AKTIV);
+        m.put(Q_GRUSS, Status.AKTIV);
         return java.util.Collections.unmodifiableMap(m);
     }
 
@@ -493,6 +493,49 @@ final class NamePruefstand {
         return k < 0 || umbruch(t.charAt(k));
     }
 
+    /** Gegenderte Endungen hinter einem Rollenwort (Nachtrag T-4 Nr. 6 a, ab T-5). */
+    private static final List<String> GENDER = List.of("/in", "*in", ":in", "_in", "(in)");
+
+    /**
+     * Laenge des Rollenworts samt gegenderter Endung ({@code Melder/in}), wenn danach hoechstens ein U+0020 und dann
+     * {@code :} oder {@code =} folgt; sonst 0. Das Rollenwort selbst steht ohne Wortende-Pruefung (wegen {@code _in}).
+     */
+    private static int gegendert(String t, int pos, String eintrag) {
+        int basis = 0;
+        int i = pos;
+        for (int k = 0; k < eintrag.length(); k++) {
+            char e = eintrag.charAt(k);
+            if (e == ' ') {
+                int s = i;
+                while (i < t.length() && t.charAt(i) == ' ') {
+                    i++;
+                }
+                if (i == s) {
+                    return 0;
+                }
+            } else {
+                if (i >= t.length() || falte(t.charAt(i)) != e) {
+                    return 0;
+                }
+                i++;
+            }
+        }
+        basis = i - pos;
+        for (String endung : GENDER) {
+            int q = pos + basis;
+            if (t.regionMatches(true, q, endung, 0, endung.length())) {
+                int r = q + endung.length();
+                if (r < t.length() && t.charAt(r) == ' ') {
+                    r++;
+                }
+                if (r < t.length() && (t.charAt(r) == ':' || t.charAt(r) == '=')) {
+                    return basis + endung.length();
+                }
+            }
+        }
+        return 0;
+    }
+
     /** Der laengste Ausloeser an {@code pos}; Signatur und Gruss nur am Zeilenanfang; sonst {@code null}. */
     private static Treffer laengster(String t, int pos, boolean amZeilenanfang) {
         Art beste = null;
@@ -505,6 +548,9 @@ final class NamePruefstand {
             }
             for (String eintrag : e.getValue()) {
                 int l = passt(t, pos, eintrag);
+                if (art == Art.ROLLE) {
+                    l = Math.max(l, gegendert(t, pos, eintrag));
+                }
                 if (l > laenge) {
                     laenge = l;
                     beste = art;
@@ -650,9 +696,9 @@ final class NamePruefstand {
                 woerter = 2;
             }
         }
-        if (komma && woerter == 1 && !initiale && ende + 1 < n && t.charAt(ende) == ','
-                && t.charAt(ende + 1) == ' ') {
-            int e2 = leseWort(t, ende + 2);
+        if (komma && woerter == 1 && !initiale && ende < n && t.charAt(ende) == ',') {
+            // Nachtrag T-4 Nr. 6 b (ab T-5): auch ohne Leerzeichen hinter dem Komma
+            int e2 = leseWort(t, ende + 1 < n && t.charAt(ende + 1) == ' ' ? ende + 2 : ende + 1);
             if (e2 >= 0) {
                 ende = e2;
                 woerter = 2;
@@ -664,11 +710,21 @@ final class NamePruefstand {
         return new Folge(pos, ende, woerter);
     }
 
+    /** Doppelpartikel (Nachtrag T-4 Nr. 6 c, ab T-5): nur direkt hinter der Anrede (G-23: nicht zwischen Namen). */
+    private static final List<String> DOPPEL_PARTIKEL = List.of("van der", "van den", "von der", "von dem",
+            "van de");
+
     /** Partikel, die direkt hinter einer Anrede zum Namen gehoeren (Nachtrag T-3 Nr. 5 b; nicht der, den, vom ...). */
     private static final List<String> ANREDE_PARTIKEL = List.of("von", "van", "de", "ten", "ter");
 
     /** Wie {@link #lese}, aber ein Partikel direkt hinter der Anrede gehoert zum Namen (nicht hinter Kollege). */
     private static Folge leseHinterAnrede(String t, int pos, boolean engere2) {
+        for (String doppel : DOPPEL_PARTIKEL) {
+            if (t.startsWith(doppel + " ", pos)) {
+                Folge name = lese(t, pos + doppel.length() + 1, false, engere2);
+                return name == null ? null : new Folge(pos, name.ende(), name.woerter() + 1);
+            }
+        }
         for (String partikel : ANREDE_PARTIKEL) {
             if (t.startsWith(partikel + " ", pos)) {
                 Folge name = lese(t, pos + partikel.length() + 1, false, engere2);

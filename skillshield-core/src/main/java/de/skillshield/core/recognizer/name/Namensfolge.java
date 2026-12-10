@@ -8,20 +8,22 @@ import java.util.List;
  * 80 Zeichen; es gibt keine Rekursion und keinen regulaeren Ausdruck.
  *
  * <p><b>Komma-Form (D-10, ab T-4).</b> Nur hinter einem Rollenwort ({@code kommaForm}): Bestand die Folge aus genau
- * einem Namenswort ohne Initiale und folgen direkt ein Komma, genau ein U+0020 und ein weiteres Namenswort (nach den
- * Regeln unten, also nicht auf der Ausnahmeliste), ist {@code Wort, Wort} <b>eine</b> Folge einschliesslich des
- * Kommas. Steht das zweite Wort auf der Ausnahmeliste ({@code Melder: Nachname, Tel.}), bleibt es bei dem ersten
- * Wort allein. Hat die Folge schon ein zweites Wort ohne Komma, gibt es keine Komma-Form. Die engere Form E-2 gilt
- * fuer das Wort hinter dem Komma nicht (wie in der Referenzlesung des Pruefstands); eine Rechtsform hinter dem
- * Wort macht die ganze Folge zu keiner. Ausserhalb eines Rollenworts ist {@code Nachname, Vorname} nie ein Fund
- * (G-3).
+ * einem Namenswort ohne Initiale und folgen direkt ein Komma, ein U+0020 oder (ab T-5, Nachtrag T-4 Nr. 6 b) kein
+ * Zeichen und ein weiteres Namenswort (nach den Regeln unten, also nicht auf der Ausnahmeliste), ist
+ * {@code Wort, Wort} oder {@code Wort,Wort} <b>eine</b> Folge einschliesslich des Kommas. Steht das zweite Wort auf
+ * der Ausnahmeliste ({@code Melder: Nachname, Tel.}), bleibt es bei dem ersten Wort allein. Hat die Folge schon ein
+ * zweites Wort ohne Komma, gibt es keine Komma-Form. Die engere Form E-2 gilt fuer das Wort hinter dem Komma nicht
+ * (wie in der Referenzlesung des Pruefstands); eine Rechtsform hinter dem Wort macht die ganze Folge zu keiner.
+ * Ausserhalb eines Rollenworts ist {@code Nachname, Vorname} nie ein Fund (G-3).
  *
  * <p><b>Partikel hinter einer Anrede (ab T-4).</b> {@link #leseHinterAnrede(String, int)}: Steht direkt hinter
  * Anrede und Titeln eines der Woerter {@code von}, {@code van}, {@code de}, {@code ten}, {@code ter} und ein
  * U+0020, gehoert es mit dem folgenden Namen zur Folge ({@code Herr von Beispielmann}). {@code der}, {@code den},
  * {@code vom}, {@code zur} und {@code zu} gehoeren nicht dazu ({@code Herr der Ringe}, {@code Fr. den 12.02.}); steht
- * hinter dem Partikel kein Namenswort ({@code Herr von der IT}), gibt es keine Folge. Hinter {@code Kollege} und
- * {@code Kollegin} gilt das nicht ({@code Kollege von Dataport}).
+ * hinter dem Partikel kein Namenswort ({@code Herr von der IT}), gibt es keine Folge. Ab T-5 gehoeren auch die
+ * Doppelpartikel {@code van der}, {@code van den}, {@code von der}, {@code von dem}, {@code van de} direkt hinter der
+ * Anrede zum Namen, wenn danach ein Namenswort steht (Nachtrag T-4 Nr. 6 c); zwischen zwei Namenswoertern gibt es sie
+ * nicht (Grenze G-23). Hinter {@code Kollege} und {@code Kollegin} gilt das alles nicht ({@code Kollege von Dataport}).
  *
  * <p>Eine Folge ist (1) optional eine Initiale (Grossbuchstabe, Punkt, ein U+0020, danach muss ein Namenswort folgen),
  * (2) ein Namenswort, (3) optional ein zweites Namenswort, durch genau ein U+0020 getrennt, auf Wunsch mit einem
@@ -56,6 +58,15 @@ final class Namensfolge {
 
     /** Die Partikel, die hinter einer Anrede zum Namen gehoeren (nicht {@code der}, {@code den}, {@code vom} ...). */
     private static final List<String> ANREDE_PARTIKEL = List.of("von", "van", "de", "ten", "ter");
+
+    /**
+     * Doppelpartikel (Nachtrag T-4 Nr. 6 c): nur direkt hinter einer Anrede, und nur, wenn danach ein Namenswort steht
+     * ({@code Herr von der IT} bleibt ohne Fund). Zwischen zwei Namenswoertern sind sie nicht eingebaut (Grenze G-23):
+     * {@code Herr <Name> von der Hotline} oder {@code von der Kassenaerztlichen Vereinigung} wuerde ein Hauptwort oder
+     * eine Organisation dahinter mitnehmen (Fehlalarmklasse, die der Negativkorpus nicht abdeckt).
+     */
+    private static final List<String> DOPPEL_PARTIKEL = List.of("van der", "van den", "von der", "von dem",
+            "van de");
 
     /** Kuerzeste Laenge eines zweiten Wortes, auf das die engere Form E-2 wirkt ({@code Jung} bleibt Name). */
     private static final int MIN_LAENGE_HAUPTWORT = 6;
@@ -129,6 +140,13 @@ final class Namensfolge {
      * @return die Folge (beginnt dann beim Partikel) oder {@code null}
      */
     static Folge leseHinterAnrede(String text, int pos) {
+        for (String partikel : DOPPEL_PARTIKEL) {
+            int q = pos + partikel.length();
+            if (text.startsWith(partikel, pos) && q < text.length() && text.charAt(q) == ' ') {
+                Folge name = lese(text, q + 1, false);
+                return name == null ? null : new Folge(pos, name.ende(), name.woerter() + 1);
+            }
+        }
         for (String partikel : ANREDE_PARTIKEL) {
             int q = pos + partikel.length();
             if (text.startsWith(partikel, pos) && q < text.length() && text.charAt(q) == ' ') {
@@ -170,9 +188,8 @@ final class Namensfolge {
                 woerter = 2;
             }
         }
-        if (kommaForm && woerter == 1 && !initiale && ende + 1 < n && text.charAt(ende) == ','
-                && text.charAt(ende + 1) == ' ') {
-            int nachKomma = leseWort(text, ende + 2);
+        if (kommaForm && woerter == 1 && !initiale && ende < n && text.charAt(ende) == ',') {
+            int nachKomma = leseWort(text, ende + 1 < n && text.charAt(ende + 1) == ' ' ? ende + 2 : ende + 1);
             if (nachKomma >= 0) {
                 ende = nachKomma;
                 woerter = 2;

@@ -6,8 +6,13 @@ import java.util.List;
 
 /**
  * Die geschlossenen Ausloeserlisten (Anforderung D-4 bis D-7, Plan 1.3) und der Abgleich an einem Wortanfang. Stand
- * T-4: {@link Art#ANREDE}, {@link Art#KOLLEGE}, {@link Art#ROLLE} und die Titel; die Listen der "von"-Formeln und der
- * Grussformeln folgen mit ihren Quellen.
+ * T-5: {@link Art#ANREDE}, {@link Art#KOLLEGE}, {@link Art#ROLLE}, {@link Art#VON}, {@link Art#SIGNATUR},
+ * {@link Art#GRUSS} und die Titel.
+ *
+ * <p>{@link Art#SIGNATUR} und {@link Art#GRUSS} gelten nur am Zeilenanfang (davor in der Zeile nur U+0020 oder
+ * Tabulator); den Merker fuehrt die Hauptschleife des Erkenners, hier wird nie zurueckgelesen. Hinter einem
+ * Rollenwort darf eine gegenderte Endung stehen ({@code /in}, {@code *in}, {@code :in}, {@code (in)}, {@code _in}),
+ * wenn danach (hoechstens ein U+0020, dann) {@code :} oder {@code =} folgt ({@code Melder/in: ...}).
  *
  * <p>Alle Eintraege sind kleingeschrieben und werden ohne Beachtung der Gross-/Kleinschreibung verglichen
  * ({@link NameZeichen#falte(char)}). Als Schnellfilter dient eine Tabelle {@code boolean[128]}: Sie sagt fuer jedes
@@ -21,7 +26,7 @@ import java.util.List;
 final class Ausloeser {
 
     /** Die Art eines Ausloesers; sie bestimmt die Regel und die Konfidenz. */
-    enum Art { ANREDE, KOLLEGE, ROLLE }
+    enum Art { ANREDE, KOLLEGE, ROLLE, VON, SIGNATUR, GRUSS }
 
     /** Ein gefundener Ausloeser: Ende (ausschliesslich) und Art; enthaelt nur Zahlen. */
     record Treffer(int ende, Art art) {
@@ -29,6 +34,10 @@ final class Ausloeser {
 
     private record Eintrag(String text, Art art) {
     }
+
+    private static final String UE = String.valueOf((char) 0xFC);
+    private static final String OE = String.valueOf((char) 0xF6);
+    private static final String SS = String.valueOf((char) 0xDF);
 
     /** Anreden und Titel (D-4), geschlossene Liste. */
     static final List<String> ANREDE = List.of("herr", "herrn", "hr.", "frau", "fr.", "dr.", "prof.");
@@ -45,8 +54,29 @@ final class Ausloeser {
             "antragstellerin", "auftraggeber", "auftraggeberin", "kontaktperson", "reporter", "requester", "caller",
             "assignee", "assigned to");
 
+    /**
+     * "von"- und "im Auftrag"-Formeln (D-6), geschlossene Liste; {@code i. a.} steht fuer ein oder mehr U+0020 hinter
+     * dem ersten Punkt, {@code i.a.} fuer keines.
+     */
+    static final List<String> VON = List.of("gemeldet von", "gemeldet durch", "erstellt von", "angelegt von",
+            "bearbeitet von", "i. a.", "i.a.", "i. v.", "i.v.", "im auftrag", "im auftrag von");
+
+    /** Verabschiedungen (D-7.1), geschlossene Liste; gelten nur am Zeilenanfang. */
+    static final List<String> SIGNATUR = List.of("viele gr" + UE + SS + "e", "beste gr" + UE + SS + "e",
+            "liebe gr" + UE + SS + "e", "sch" + OE + "ne gr" + UE + SS + "e", "herzliche gr" + UE + SS + "e",
+            "freundliche gr" + UE + SS + "e", "mit freundlichen gr" + UE + SS + "en",
+            "mit besten gr" + UE + SS + "en", "gru" + SS, "gr" + UE + SS + "e", "gruss", "lg", "vg", "mfg",
+            "best regards", "kind regards", "regards");
+
+    /** Begruessungen (D-7.2), geschlossene Liste; gelten nur am Zeilenanfang. */
+    static final List<String> GRUSS = List.of("hallo", "hi", "hey", "moin", "liebe", "lieber", "guten morgen",
+            "guten tag", "guten abend");
+
     /** Titel, die hinter einer Anrede stehen duerfen und nicht zum Namen gehoeren (D-4), geschlossene Liste. */
     static final List<String> TITEL = List.of("dr.", "prof.", "med.");
+
+    /** Gegenderte Endungen hinter einem Rollenwort (Nachtrag T-4 Nr. 6 a), kleingeschrieben. */
+    private static final List<String> GENDER = List.of("/in", "*in", ":in", "_in", "(in)");
 
     private static final Eintrag[][] EIMER = eimer();
 
@@ -63,6 +93,15 @@ final class Ausloeser {
         }
         for (String s : ROLLE) {
             alle.add(new Eintrag(s, Art.ROLLE));
+        }
+        for (String s : VON) {
+            alle.add(new Eintrag(s, Art.VON));
+        }
+        for (String s : SIGNATUR) {
+            alle.add(new Eintrag(s, Art.SIGNATUR));
+        }
+        for (String s : GRUSS) {
+            alle.add(new Eintrag(s, Art.GRUSS));
         }
         alle.sort(Comparator.comparingInt((Eintrag e) -> e.text().length()).reversed());
         Eintrag[][] eimer = new Eintrag[128][];
@@ -95,6 +134,18 @@ final class Ausloeser {
      * @param pos  Position des ersten Zeichens
      */
     static Treffer laengster(String text, int pos) {
+        return laengster(text, pos, false);
+    }
+
+    /**
+     * Wie {@link #laengster(String, int)}; {@link Art#SIGNATUR} und {@link Art#GRUSS} zaehlen nur, wenn
+     * {@code zeilenanfang} gesetzt ist (davor in der Zeile hoechstens U+0020 und Tabulator, Merker des Aufrufers).
+     *
+     * @param text         der Text
+     * @param pos          Position des ersten Zeichens
+     * @param zeilenanfang {@code true}, wenn {@code pos} am Zeilenanfang steht
+     */
+    static Treffer laengster(String text, int pos, boolean zeilenanfang) {
         char c = text.charAt(pos);
         if (c >= 128) {
             return null;
@@ -104,12 +155,43 @@ final class Ausloeser {
             return null;
         }
         for (Eintrag e : kandidaten) {
+            if (!zeilenanfang && (e.art() == Art.SIGNATUR || e.art() == Art.GRUSS)) {
+                continue;
+            }
             int ende = passtBis(text, pos, e.text());
-            if (ende >= 0 && endetAlsWort(text, ende, e)) {
+            if (ende < 0) {
+                continue;
+            }
+            if (e.art() == Art.ROLLE) {
+                int gegendert = genderEnde(text, ende);
+                if (gegendert > ende) {
+                    return new Treffer(gegendert, e.art());
+                }
+            }
+            if (endetAlsWort(text, ende, e)) {
                 return new Treffer(ende, e.art());
             }
         }
         return null;
+    }
+
+    /**
+     * Ende einer gegenderten Endung hinter einem Rollenwort ({@code /in}, {@code *in}, {@code :in}, {@code _in},
+     * {@code (in)}), wenn danach hoechstens ein U+0020 und dann {@code :} oder {@code =} folgt; sonst {@code ende}.
+     */
+    private static int genderEnde(String text, int ende) {
+        for (String endung : GENDER) {
+            if (NameZeichen.beginntMit(text, ende, endung)) {
+                int q = ende + endung.length();
+                if (q < text.length() && text.charAt(q) == ' ') {
+                    q++;
+                }
+                if (q < text.length() && (text.charAt(q) == ':' || text.charAt(q) == '=')) {
+                    return ende + endung.length();
+                }
+            }
+        }
+        return ende;
     }
 
     /**

@@ -76,10 +76,10 @@ class NameDifferenzTest {
     static final int GENERATOR_TEXTE = 20_000;
 
     /**
-     * Die Quellen mit dem Status {@code AKTIV}; Stand T-4: {@code name-anrede} und {@code name-rolle} (die uebrigen
-     * folgen in T-5).
+     * Die Quellen mit dem Status {@code AKTIV}; Stand T-5: alle fuenf (Stand T-4: {@code name-anrede} und
+     * {@code name-rolle}).
      */
-    static final Set<String> AKTIV = Set.of("name-anrede", "name-rolle");
+    static final Set<String> AKTIV = Set.of("name-anrede", "name-rolle", "name-von", "name-signatur", "name-gruss");
 
     /**
      * Zusaetzliche Funde (Quellen {@code name-anrede} und {@code name-rolle}) je Bestandsmenge, gemessen in T-3 und T-4
@@ -108,20 +108,22 @@ class NameDifferenzTest {
 
     /**
      * Zusaetzliche Funde je Menge ohne Profil (T-3: 47, 95, 8931 nur {@code name-anrede}; T-4 mit
-     * {@code name-rolle}: 96 = 47 + 49, 192 = 95 + 97, 11178 = 8931 + 2247).
+     * {@code name-rolle}: 96 = 47 + 49, 192 = 95 + 97, 11178 = 8931 + 2247; T-5 mit {@code name-von},
+     * {@code name-signatur}, {@code name-gruss}: 185 = 96 + 16 + 55 + 18, 455 = 192 + 52 + 152 + 59, 20000 = 11178 +
+     * 2201 + 4459 + 2162). Die Bestandsmengen aendern sich in T-5 nicht: keine der drei neuen Quellen trifft dort.
      */
-    static final Map<String, Integer> ZUSAETZLICH_OHNE = zahlen(96, 192, 11178);
-    /** Zusaetzliche Funde je Menge mit Profil A (T-3: 47, 95, 8931; T-4: wie ohne Profil). */
-    static final Map<String, Integer> ZUSAETZLICH_A = zahlen(96, 192, 11178);
-    /** Zusaetzliche Funde je Menge mit Profil B (T-3: 47, 95, 8931; T-4: wie ohne Profil). */
-    static final Map<String, Integer> ZUSAETZLICH_B = zahlen(96, 192, 11178);
+    static final Map<String, Integer> ZUSAETZLICH_OHNE = zahlen(185, 455, 20000);
+    /** Zusaetzliche Funde je Menge mit Profil A (T-3: 47, 95, 8931; T-4: 96, 192, 11178; T-5: wie ohne Profil). */
+    static final Map<String, Integer> ZUSAETZLICH_A = zahlen(185, 455, 20000);
+    /** Zusaetzliche Funde je Menge mit Profil B (T-3: 47, 95, 8931; T-4: 96, 192, 11178; T-5: wie ohne Profil). */
+    static final Map<String, Integer> ZUSAETZLICH_B = zahlen(185, 455, 20000);
     /**
-     * Zusaetzliche Funde je Menge mit eigenen Begriffen ohne Profil (T-3: 27, 92, 8822; T-4: 74, 187, 11053); der
-     * gemerkte Baustein-Nachname ist ein Begriffs-Fund und verdraengt dort den NAME-Kandidaten.
+     * Zusaetzliche Funde je Menge mit eigenen Begriffen ohne Profil (T-3: 27, 92, 8822; T-4: 74, 187, 11053; T-5: 162,
+     * 450, 19808); der gemerkte Baustein-Nachname ist ein Begriffs-Fund und verdraengt dort den NAME-Kandidaten.
      */
-    static final Map<String, Integer> ZUSAETZLICH_BEGRIFFE = zahlen(74, 187, 11053);
-    /** Zusaetzliche Funde je Menge mit Profil B und eigenen Begriffen (T-3: 27, 92, 8822; T-4: 74, 187, 11053). */
-    static final Map<String, Integer> ZUSAETZLICH_B_BEGRIFFE = zahlen(74, 187, 11053);
+    static final Map<String, Integer> ZUSAETZLICH_BEGRIFFE = zahlen(162, 450, 19808);
+    /** Zusaetzliche Funde je Menge mit Profil B und eigenen Begriffen (T-4: 74, 187, 11053; T-5: 162, 450, 19808). */
+    static final Map<String, Integer> ZUSAETZLICH_B_BEGRIFFE = zahlen(162, 450, 19808);
 
     /** Ergebnis des Vergleichs einer Menge. */
     record Messung(String menge, int texte, int funde, int zusaetzlich, List<String> verstoesse,

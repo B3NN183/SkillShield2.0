@@ -1008,3 +1008,33 @@ deshalb selbst (Leitlinie: möglichst viel schützen; bei Zielkonflikt fehlalarm
    c) Doppelpartikel `van der`, `van den`, `von der`, `von dem`, `van de` direkt hinter der Anrede und
       zwischen zwei Namenswörtern, wenn ein Namenswort folgt (`Herr von der IT` bleibt ohne Fund).
 7. Offen bis T-6: Siegel für `recognizer/name`; G-20 bis G-22 in die Dokumente; Javadoc D/G vollständig.
+
+## Nachtrag zu T-5 (11.12.2026, Hauptsitzung): von, Signatur, Gruß, Hold-out, Vorgaben für T-6
+
+1. Verlauf: ein Engineer-Durchlauf. reviewer PASS (keine Mängel; nicht alle Testrümpfe gelesen),
+   security PASS (niedrig), qa PASS. Voller Lauf der qa über den Endstand: core 8149 Tests, 0 Fehlschläge,
+   1 übersprungen (harte Mehrzeitprüfung, einzeln grün); io 186 (10 übersprungen), vault 360, ui 1023
+   (6 übersprungen), app 303, Integrationstests 63 (17 übersprungen). `LaufzeitUnterLastTest` war in
+   diesem Lauf grün. Nicht geprüft: übersprungene Bildschirm- und Umgebungstests, Sichtprüfung.
+2. Umgesetzt: Quellen `name-von`, `name-signatur`, `name-gruss`; alle fünf Quellen `AKTIV`; keine Quelle
+   nach D-19 abgeschaltet. Signatur-Tests stehen in `NameGrussTest`.
+3. Messwerte: 0 Fehlalarme in Negativkorpus, Negativ-Generatoren und Ticket-Korpus (anrede 95, rolle 97,
+   von 52, signatur 152, gruss 59 richtige Funde; 127 freistehende Namen nicht erkannt, G-1).
+   Positivkorpus 185 von 185. Hold-out einmal gemessen: 149 Sätze, 0 Fehlalarme, keine Regel
+   nachgestellt. Zusatzfunde im Bestand unverändert 358. Mehrzeit: engineer 0,9 %, qa 3,0 %.
+4. Nachtrag T-4 Nr. 6: a (gegenderte Rollenwörter, G-24) und b (Komma ohne Leerzeichen, G-25) eingebaut.
+   c: Doppelpartikel nur direkt hinter der Anrede. Zwischen zwei Namenswörtern nicht (G-23); von der
+   Hauptsitzung angenommen, weil `Herr <Nachname> von der Hotline` sonst über den Namen hinaus liefe.
+5. Vorgaben für T-6 (niedrige security-Punkte; jede Regel nur, wenn Negativkorpus, Hold-out,
+   Negativ-Generatoren und Ticket-Korpus ohne Fehlalarm bleiben, sonst als Grenze dokumentieren und testen):
+   a) `:` hinter den VON-Auslösern zulassen (`Gemeldet von: …`), wie bei Rollenwörtern.
+   b) Umschrift ohne Umlaut in der Signaturliste (`Gruesse`, `Gruessen` in den vorhandenen Formeln).
+   c) Drei Namenswörter in der Namenszeile unter einer Signatur: die ersten zwei ersetzen (wie G-10).
+   d) Zitatzeichen `>` (auch mehrfach, mit Leerzeichen) und NBSP am Zeilenanfang zählen für Signatur und
+      Gruß nicht gegen den Zeilenanfang.
+6. Offen, niedrig, nicht nachgebessert: `NameT5RegelnMessungTest` hat einen doppelten Block und keine
+   Zusicherung `stellen > 0` (reviewer); Regel b hat in den Korpora 0 Stellen und ist nur durch
+   Einzeltests belegt.
+7. Vorfall: Ein Hilfsprozess der security (`python.exe`) blieb hängen; das Beenden wurde ihr vom
+   Berechtigungssystem verweigert und von der Hauptsitzung nicht stellvertretend ausgeführt. Dem Nutzer
+   gemeldet.

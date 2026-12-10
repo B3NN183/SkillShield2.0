@@ -33,10 +33,11 @@ import org.junit.jupiter.api.Test;
 class NameHoldoutTest {
 
     /**
-     * Sperre des Hold-out-Laufs gegen den Scanner. In T-5 auf {@code true} zu stellen, nachdem alle fuenf Quellen
-     * gebaut sind (Status nicht mehr {@code AUS}); vorher bleibt der Lauf abgeschaltet.
+     * Sperre des Hold-out-Laufs gegen den Scanner. In T-5 auf {@code true} gestellt, nachdem alle fuenf Quellen
+     * gebaut sind (Status nicht mehr {@code AUS}) und die Regeln fertig waren; bis T-4 war der Lauf abgeschaltet. Der
+     * Hold-out wurde zum Nachstellen der Regeln nie benutzt.
      */
-    static final boolean FREIGESCHALTET = false;
+    static final boolean FREIGESCHALTET = true;
 
     /** Siegel der Datei {@code holdout.txt} (LF-normalisiert, UTF-8). */
     static final String SIEGEL_HOLDOUT = "6ee8d3fe";

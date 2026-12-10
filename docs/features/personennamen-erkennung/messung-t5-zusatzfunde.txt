@@ -1,0 +1,116 @@
+Messung T-5 (personennamen-erkennung): Quellen name-von, name-signatur, name-gruss, Hold-out, Mehrzeit, Vorgaben a bis c
+=========================================================================================================================
+
+Stand nach T-5: die drei Quellen name-von (0,80), name-signatur (0,80) und name-gruss (0,75) sind eingebaut und in
+NamePruefstand.QUELLEN_STATUS auf AKTIV; alle fuenf Quellen sind aktiv, keine Quelle ist AUS oder ENTFALLEN. Ausnahmeliste
+unveraendert (172 Eintraege, keine Ergaenzung in T-5). Keine engere Form (E-1 bis E-3) war noetig. Kein Korpus, keine
+Ressource, keine Referenzlesung ausser den drei Vorgaben aus Nachtrag T-4 Nr. 6 (siehe unten) wurde geaendert.
+Gemessen mit NameDifferenzTest, NameTicketKorpusTest, NameFehlalarmTest, NameGeneratorTest, NamePositivKorpusTest,
+NameHoldoutTest und NameT5RegelnMessungTest (alle laufen im Standardlauf). Der Bericht nennt nur Zahlen, keinen Text,
+keinen Wert. Die Rohberichte entstehen bei jedem Lauf in skillshield-core/target (name-zusatzfunde-<Variante>.txt,
+name-t5-regeln.txt, name-mehrzeit*.txt).
+
+1. Fehlalarme je Quelle (Weglass-Regel D-19, Plan 6.6)
+------------------------------------------------------
+Zusammenfassung: 0 Fehlalarme in jeder Menge fuer jede der drei neuen Quellen. Keine Quelle ist abzuschalten; die
+Reihenfolge der Entscheidung (zuerst name-gruss) kam nicht zur Anwendung.
+
+ Menge                                      name-von   name-signatur   name-gruss   (name-anrede / name-rolle)
+ Negativkorpus (531 Saetze, 9 Kat.)         0          0               0            0 / 0
+ Grenzfaelle (35)                           0          0               0            0 / 0
+ Negativ-Generator Woerter (100 000)        0          0               0            0 / 0
+ Negativ-Generator verletzt (100 000)       0          0               0            0 / 0
+ Hold-out (149 Saetze, einmal gemessen)     0          0               0            0 / 0
+ Bestandsmengen (22 Siegel, Korpora)        0          0               0            358 (355 / 3) unveraendert gegen T-4
+
+Ticket-Korpus (302 Tickets), je Quelle richtig / Fehlalarm / uebersehen / teilweise uebersehen:
+ name-anrede   95 / 0 / 0 / 0   (unveraendert gegen T-4)
+ name-rolle    97 / 0 / 0 / 0   (unveraendert gegen T-4)
+ name-von      52 / 0 / 0 / 0
+ name-signatur 152 / 0 / 0 / 0
+ name-gruss    59 / 0 / 0 / 0
+ Summe 455 richtige Funde (192 in T-4 + 263). Freistehende Namen, nicht erkannt (Grenze G-1): 127 (unveraendert).
+
+Positivkorpus (176 Faelle, 185 erwartete Funde): 185 gefunden, je genau einer, ueber die ganze Namensfolge, mit der
+erwarteten Quelle und Konfidenz: name-anrede 47, name-rolle 49, name-von 16, name-signatur 55, name-gruss 18.
+Positiv-Generator (100 000 Texte, NameGeneratorTest): in 100 % genau ein Fund ueber die ganze Namensfolge; in den ersten
+20 000 Texten (NameDifferenzTest): 20 000 Funde = 8931 name-anrede + 2247 name-rolle + 2201 name-von + 4459
+name-signatur + 2162 name-gruss.
+
+2. Zusatzfunde im Bestand (NameDifferenzTest, alle fuenf Varianten)
+--------------------------------------------------------------------
+Varianten: ohne Profil, Profil A, Profil B, gemerkte Begriffe, Profil B mit Begriffen; alle 22 versiegelten Mengen, die
+Korpora von Server und Telefon, die ersten 20 000 Texte jedes Generators der Vorgaenger, die Korpora und Generatoren
+dieses Features (ohne den bis T-5 gesperrten Hold-out, der nicht Teil der Differenzmengen ist).
+ - jeder Fund von alt steht feldgleich in der neuen Liste, auch jeder Profil- und Begriffs-Fund: 0 Verstoesse;
+ - jeder weitere Fund hat den Typ NAME, eine der fuenf Quellen mit Status AKTIV, ueberlappt keinen Fund von alt, hat
+   die Quelle "zusammengelegt" nicht und liegt in einer Zeile mit Ausloeser (Regel 5): 0 Verstoesse;
+ - Abdeckung neu = Abdeckung alt vereinigt mit den Kandidaten (ohne Reststuecke ohne Buchstaben): 0 Verstoesse.
+Bestandsmengen: unveraendert gegen T-4, Summe 358 = 355 name-anrede + 3 name-rolle (Teil 1c 23, Teil 1d 2, Teil 1e 4,
+Teil 1f 15, Teil 1g 184, Teil 1h 7, Korpus 2, Korpus Teil 2 1, Generatoren 112, KVNR-Korpus 1, KVNR-ohne-Kontext-Korpus 1,
+Referenz-Ticket 1, telefon-negativkorpus 2, telefon-positivkorpus 3). Die drei neuen Quellen erzeugen im Bestand 0
+Zusatzfunde (kein Satz mit Verabschiedung, Begruessung mit Satzzeichen oder "gemeldet von"-Formel mit Namenswort).
+ Mengen dieses Features (nur Zahlen), ohne Profil / Profil A / Profil B: Positivkorpus 185 (T-4: 96), Ticket-Korpus 455
+ (192), Positiv-Generator (20 000 Texte) 20 000 (11 178); mit gemerkten Begriffen: 162, 450, 19 808 (T-4: 74, 187, 11 053).
+ Der Unterschied zu "ohne Begriffe" sind NAME-Kandidaten, die von einem gemerkten Baustein-Nachnamen (Begriffs-Fund,
+ Vorrang) verdraengt werden (23, 5, 192 Funde; Obermenge, jede Position bleibt geschuetzt). Negativ-Mengen: 0.
+
+3. Hold-out (AK-20), genau einmal gerechnet
+--------------------------------------------
+NameHoldoutTest.FREIGESCHALTET wurde erst umgestellt, nachdem alle drei Quellen und die Vorgaben a bis c fertig und alle
+anderen Pruefstaende gruen waren. Der Hold-out wurde nie zum Nachstellen von Regeln oder Ausnahmeliste benutzt (kein Wort
+wurde ergaenzt). Ergebnis gegen standard() mit allen fuenf Quellen: 149 Saetze (AUSLOESER_FACHTEXT 29, KENNUNGEN 30,
+ROLLENFORM 35, FLIESSTEXT 25, DATUM_WOCHENTAG 30), 0 Treffer, 0 Fehlalarme. Der Test lief (nicht uebersprungen).
+
+4. Mehrzeit (AK-30: Grenze 10 %, Ziel 5 %)
+-------------------------------------------
+NameMehrzeitMessungTest mit -Dskillshield.mehrzeit=pruefen (entlasteter Rechner, nichts anderes lief), Eingabe von
+LaufzeitUnterLastTest (4 160 000 Zeichen), je 7 Laeufe abwechselnd, Median:
+ ALT 1827 ms, standard() 1843 ms, Mehrzeit 0,9 % (Grenze 10 % eingehalten, Ziel 5 % erreicht).
+ Namen-Erkenner allein: Median 19 ms (Telefon-Erkenner allein: 427 ms).
+ Ticket-Korpus rund 4,0 Millionen Zeichen, informativ, 3 Laeufe: ALT 1383 ms, neu 1406 ms, Mehrzeit 1,7 %.
+Grenzlast (NameGrenzlastTest): alle 14 Eingaben mit mindestens 1 000 000 Zeichen aktiv (G01 bis G14), exakte Fundzahl,
+Roundtrip zeichengleich, Scan, Pseudonymisierung und Rueckuebersetzung wachsen linear, Scan nicht langsamer als ALT
+(Faktor 2, Zuschlag 50 ms); jede Eingabe unter 2 s.
+
+5. Vorgaben aus Nachtrag T-4 Nr. 6 (jede Regel nur, wenn Negativkorpus, Negativ-Generator, Ticket-Korpus ohne Fehlalarm)
+------------------------------------------------------------------------------------------------------------------------
+Messung (NameT5RegelnMessungTest, Zahlen in target/name-t5-regeln.txt): Stellen = Texte, an denen die Regel greifen
+koennte (einfache Textsuche), Funde mit Regel = NAME-Funde, die nur durch die Regel entstehen.
+ Menge                                Texte     Stellen a / b / c   NAME-Funde   Funde mit Regel a / b / c
+ Negativkorpus + Grenzfaelle          566       0 / 0 / 0           0            0 / 0 / 0
+ Ticket-Korpus                        302       0 / 0 / 0           455          0 / 0 / 0
+ Negativ-Generator Woerter            100 000   0 / 0 / 3           0            0 / 0 / 0
+ Negativ-Generator verletzt           100 000   70 / 0 / 1          0            0 / 0 / 0
+Der Hold-out wurde dafuer nicht geoeffnet.
+ a) Gegenderte Rollenwoerter (/in, *in, :in, (in), _in direkt hinter einem Rollenwort, davor hoechstens ein U+0020,
+    dahinter Doppelpunkt oder Gleichheitszeichen): EINGEBAUT. 0 Fehlalarme; 70 Stellen in den Negativ-Generatoren bleiben
+    ohne Fund. Grenze G-24 (nur diese fuenf Endungen, nicht /innen, /In ohne Doppelpunkt usw.), getestet.
+ b) Komma-Form ohne Leerzeichen hinter dem Komma (Melder: <Nachname>,<Vorname>), nur hinter Rollenwort: EINGEBAUT.
+    0 Fehlalarme, 0 Stellen in allen Mengen. Grenze G-25, getestet (kein Fund ohne Rollenwort, hinter Anrede, mit
+    Ausnahmewort, kleingeschrieben, Zahl).
+ c) Doppelpartikel (van der, van den, von der, von dem, van de): TEILWEISE EINGEBAUT.
+    - direkt hinter der Anrede (Herr von der <Name>): EINGEBAUT (nur wenn ein Namenswort folgt; "Herr von der IT" bleibt
+      ohne Fund; nicht hinter Kollege/Kollegin). 0 Fehlalarme.
+    - zwischen zwei Namenswoertern (Herr <Vorname> van der <Nachname>): NICHT EINGEBAUT, als Grenze G-23 dokumentiert und
+      getestet. Begruendung: Die Korpora enthalten keine solche Stelle (0 / 0 / 4 in den Generatoren, ohne Fund), die
+      Regel waere also formal "ohne Fehlalarm". Eine Gegenprobe mit realistischen Tickettexten (Herr <Nachname> von der
+      Hotline / Bank / Kassenaerztlichen Vereinigung) zeigte aber Fehlalarme: der Fund reichte dann ueber den Nachnamen
+      hinaus auf das Hauptwort bzw. die Organisation. In einer KV-Umgebung ist "von der <Organisation>" hinter einem Namen
+      ein haeufiges Satzmuster; der Gewinn (nur Doppelnamen mit van der/von der) ist klein. Empfehlung der
+      Leitlinie (Fehlalarme fast so schaedlich wie Luecken): nicht einbauen. Die Hauptsitzung kann es mit einer Zeile in
+      Namensfolge.hinterPartikel (Schleife ueber die fuenf Doppelpartikel) nachtragen.
+
+6. Umstellungen bestehender Tests (Plan 6.4, je mit Kommentar im Test)
+-----------------------------------------------------------------------
+ - AusloeserTest.kannBeginnen...: Anfangsbuchstaben der neuen Listen (g, i, v, l, s) sind jetzt Anfaenge (Regel "Liste").
+ - NameGrenzlastTest.eingaben_stand...: neun Eingaben (T-4) -> vierzehn (alle Quellen aktiv).
+ - NameDifferenzTest: AKTIV um drei Quellen erweitert; Zahlen der Mengen dieses Features 96/192/11178 -> 185/455/20000
+   (mit Begriffen 74/187/11053 -> 162/450/19808); Bestandsmengen unveraendert.
+ - NameGrenzenTest.bekannteGrenze_G22...: "Herr von der <Name>" kein Fund -> ein Fund (Vorgabe c, Nachtrag T-4 Nr. 6).
+ - NameRolleTest.ak6_kommaFormGrenzen...: "Melder: <Nachname>,<Vorname>" nur Nachname -> ganze Folge (Vorgabe b).
+ - NamensfolgeTest.kommaForm_grenzen... und hinterAnrede_keinPartikel...: dieselben zwei Vorgaben auf Ebene der Klasse.
+ - NamePruefstand (Referenzlesung, eingefroren): Status der drei Quellen AKTIV; die Referenz zieht bei a, b und dem
+   Doppelpartikel hinter der Anrede gleich (Vorgabe der Hauptsitzung: "Referenzlesung zieht jeweils gleich").
+ - NameHoldoutTest.FREIGESCHALTET false -> true.
+ Keine Aenderung an Korpusdateien, Siegeln, Generatoren, Seeds, NamenWaechterTest oder den eingefrorenen Ressourcen.

@@ -30,6 +30,18 @@ import java.util.Objects;
  * gibt es keinen Fund. Hinter einer Anrede zaehlt ein Partikel ({@code von}, {@code van}, {@code de}, {@code ten},
  * {@code ter}) zum Namen.
  *
+ * <p><b>Stand T-5: Quellen {@link #QUELLE_VON}, {@link #QUELLE_SIGNATUR}, {@link #QUELLE_GRUSS}.</b> Hinter den
+ * Formeln der Liste D-6 ({@code gemeldet von}, {@code erstellt von}, {@code i. A.}, {@code im Auftrag von} u. a.)
+ * steht nach einer Luecke eine Namensfolge (0,80). Eine Verabschiedung der Liste D-7.1 ({@code Viele Gruesse},
+ * {@code LG}, {@code Best regards} u. a.) gilt nur am Zeilenanfang; der Name steht auf derselben Zeile oder in der
+ * naechsten (auch hinter einer Leerzeile), und die Zeile besteht nur aus der Folge und hoechstens einem {@code ,}
+ * oder {@code .} (0,80). Eine Begruessung der Liste D-7.2 ({@code Hallo}, {@code Guten Tag} u. a.) gilt nur am
+ * Zeilenanfang und braucht direkt hinter der Folge ein {@code ,} oder {@code !} (0,75). Hinter einem Rollenwort darf
+ * eine gegenderte Endung ({@code /in}, {@code *in}, {@code :in}, {@code _in}, {@code (in)}) stehen; die Komma-Form
+ * gilt auch ohne Leerzeichen hinter dem Komma; Doppelpartikel ({@code van der}, {@code van den}, {@code von der},
+ * {@code von dem}, {@code van de}) gehoeren direkt hinter einer Anrede zur Folge, wenn danach ein Namenswort steht;
+ * zwischen zwei Namenswoertern sind sie nicht eingebaut (Grenze G-23; Nachtrag T-4 Nr. 6).
+ *
  * <p><b>Ausnahmeliste und engere Form.</b> Die geschlossene Liste D-9 Nr. 1 steht in {@code Ausnahmen}; ein zweites
  * Namenswort ab sechs Zeichen auf {@code ung}, {@code heit}, {@code keit}, {@code schaft}, {@code tion},
  * {@code taet} (mit Umlaut) oder {@code nis} gehoert nicht zum Namen (E-2, Entscheidung der Hauptsitzung).
@@ -63,6 +75,24 @@ public final class NameRecognizer implements Recognizer {
     /** Konfidenz hinter einem Rollenwort ({@code Melder:}, {@code Bearbeiter:} ...; D-3). */
     public static final double KONFIDENZ_ROLLE = 0.85;
 
+    /** Quelle: Name hinter {@code gemeldet von}, {@code erstellt von}, {@code i. A.} u. a. (D-3, D-6). */
+    public static final String QUELLE_VON = "name-von";
+
+    /** Konfidenz hinter den "von"- und "im Auftrag"-Formeln (D-3). */
+    public static final double KONFIDENZ_VON = 0.80;
+
+    /** Quelle: Name unter oder hinter einer Verabschiedung wie {@code Viele Gruesse} (D-3, D-7.1). */
+    public static final String QUELLE_SIGNATUR = "name-signatur";
+
+    /** Konfidenz der Verabschiedung (D-3). */
+    public static final double KONFIDENZ_SIGNATUR = 0.80;
+
+    /** Quelle: Name hinter einer Begruessung am Zeilenanfang wie {@code Hallo Anna,} (D-3, D-7.2). */
+    public static final String QUELLE_GRUSS = "name-gruss";
+
+    /** Konfidenz der Begruessung, die schwaechste Quelle (D-3). */
+    public static final double KONFIDENZ_GRUSS = 0.75;
+
     /**
      * Durchsucht den Text.
      *
@@ -76,14 +106,27 @@ public final class NameRecognizer implements Recognizer {
         List<Finding> funde = new ArrayList<>();
         int n = text.length();
         int i = 0;
+        boolean zeilenanfang = true;
         while (i < n) {
-            if (Ausloeser.kannBeginnen(text.charAt(i)) && istWortanfang(text, i)) {
-                Ausloeser.Treffer treffer = Ausloeser.laengster(text, i);
+            char c = text.charAt(i);
+            if (NameZeichen.istZeilenumbruch(c)) {
+                zeilenanfang = true;
+                i++;
+                continue;
+            }
+            if (c == ' ' || c == '\t') {
+                i++;
+                continue;
+            }
+            if (Ausloeser.kannBeginnen(c) && istWortanfang(text, i)) {
+                Ausloeser.Treffer treffer = Ausloeser.laengster(text, i, zeilenanfang);
                 if (treffer != null) {
                     i = Math.max(liesHinterAusloeser(text, treffer, funde), i + 1);
+                    zeilenanfang = false;
                     continue;
                 }
             }
+            zeilenanfang = false;
             i++;
         }
         return funde.isEmpty() ? List.of() : List.copyOf(funde);
@@ -113,22 +156,111 @@ public final class NameRecognizer implements Recognizer {
      *         der Luecke und den Titeln, nie davor)
      */
     private static int liesHinterAusloeser(String text, Ausloeser.Treffer treffer, List<Finding> funde) {
-        if (treffer.art() == Ausloeser.Art.ROLLE) {
+        Ausloeser.Art art = treffer.art();
+        if (art == Ausloeser.Art.ROLLE) {
             return liesHinterRollenwort(text, treffer.ende(), funde);
+        }
+        if (art == Ausloeser.Art.SIGNATUR) {
+            return liesHinterSignatur(text, treffer.ende(), funde);
         }
         int luecke = Namensfolge.lueckeEnde(text, treffer.ende(), false);
         if (luecke == treffer.ende()) {
             return luecke;
         }
-        boolean anrede = treffer.art() == Ausloeser.Art.ANREDE;
+        boolean anrede = art == Ausloeser.Art.ANREDE;
         int start = anrede ? Namensfolge.titelEnde(text, luecke) : luecke;
         Namensfolge.Folge folge = anrede ? Namensfolge.leseHinterAnrede(text, start) : Namensfolge.lese(text, start);
         if (folge == null) {
             return start;
         }
+        if (art == Ausloeser.Art.GRUSS) {
+            // D-7.2: direkt hinter der Folge muss ein Komma oder ein Ausrufezeichen stehen
+            int e = folge.ende();
+            if (e >= text.length() || (text.charAt(e) != ',' && text.charAt(e) != '!')) {
+                return start;
+            }
+            return fund(text, folge, KONFIDENZ_GRUSS, QUELLE_GRUSS, funde);
+        }
+        if (art == Ausloeser.Art.VON) {
+            return fund(text, folge, KONFIDENZ_VON, QUELLE_VON, funde);
+        }
+        return fund(text, folge, anrede ? KONFIDENZ_ANREDE : KONFIDENZ_KOLLEGE, QUELLE_ANREDE, funde);
+    }
+
+    private static int fund(String text, Namensfolge.Folge folge, double konfidenz, String quelle,
+            List<Finding> funde) {
         funde.add(new Finding(NameTypen.NAME, text.substring(folge.start(), folge.ende()), folge.start(),
-                folge.ende(), anrede ? KONFIDENZ_ANREDE : KONFIDENZ_KOLLEGE, QUELLE_ANREDE));
+                folge.ende(), konfidenz, quelle));
         return folge.ende();
+    }
+
+    /**
+     * Verabschiedung (D-7.1): hinter der Formel, optional {@code ,}, entweder auf derselben Zeile nach einer Luecke
+     * eine Folge (optional {@code ,} oder {@code .}, dann nur noch Leerraum bis zum Zeilenende), oder - wenn die
+     * Formelzeile sonst leer ist - in der naechsten Zeile oder, wenn diese nur Leerraum enthaelt, in der uebernaechsten
+     * die Namenszeile (nur eine Folge, optional {@code ,} oder {@code .}). Gelesen wird nie mehr als die Formelzeile,
+     * eine Leerzeile und die Namenszeile.
+     *
+     * @return die Position, an der die Hauptschleife weiterliest (hinter dem Fund, sonst am Ende des Leerraums hinter
+     *         der Formel)
+     */
+    private static int liesHinterSignatur(String text, int ende, List<Finding> funde) {
+        int n = text.length();
+        int p = ende;
+        if (p < n && text.charAt(p) == ',') {
+            p++;
+        }
+        int g = Namensfolge.lueckeEnde(text, p, true);
+        if (g < n && !NameZeichen.istZeilenumbruch(text.charAt(g))) {
+            int luecke = Namensfolge.lueckeEnde(text, p, false);
+            if (luecke == p) {
+                return g;
+            }
+            int weiter = liesNamenszeile(text, luecke, funde);
+            return weiter < 0 ? g : weiter;
+        }
+        if (g >= n) {
+            return g;
+        }
+        int z = naechsteZeile(text, g);
+        int a = Namensfolge.lueckeEnde(text, z, true);
+        if (a < n && NameZeichen.istZeilenumbruch(text.charAt(a))) {
+            z = naechsteZeile(text, a);
+            a = Namensfolge.lueckeEnde(text, z, true);
+        }
+        if (a >= n || NameZeichen.istZeilenumbruch(text.charAt(a))) {
+            return g;
+        }
+        int weiter = liesNamenszeile(text, a, funde);
+        return weiter < 0 ? g : weiter;
+    }
+
+    /** Anfang der Zeile hinter dem Zeilenumbruch an {@code umbruch}; CR LF gilt als ein Umbruch. */
+    private static int naechsteZeile(String text, int umbruch) {
+        boolean crlf = text.charAt(umbruch) == '\r' && umbruch + 1 < text.length()
+                && text.charAt(umbruch + 1) == '\n';
+        return umbruch + (crlf ? 2 : 1);
+    }
+
+    /**
+     * Eine Folge ab {@code start}, optional {@code ,} oder {@code .}, dann nur Leerraum bis Zeilenende oder Textende.
+     *
+     * @return das Ende des Fundes oder {@code -1}, wenn die Zeile mehr enthaelt
+     */
+    private static int liesNamenszeile(String text, int start, List<Finding> funde) {
+        Namensfolge.Folge folge = Namensfolge.lese(text, start);
+        if (folge == null) {
+            return -1;
+        }
+        int e = folge.ende();
+        if (e < text.length() && (text.charAt(e) == ',' || text.charAt(e) == '.')) {
+            e++;
+        }
+        int r = Namensfolge.lueckeEnde(text, e, true);
+        if (r < text.length() && !NameZeichen.istZeilenumbruch(text.charAt(r))) {
+            return -1;
+        }
+        return fund(text, folge, KONFIDENZ_SIGNATUR, QUELLE_SIGNATUR, funde);
     }
 
     /**

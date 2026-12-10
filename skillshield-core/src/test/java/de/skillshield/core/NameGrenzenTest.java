@@ -24,8 +24,11 @@ import org.junit.jupiter.api.Test;
  * einem Vornamen bleibt stehen), G-21 (kein Abstand hinter einem Punkt: {@code Frau Dr.Beispielfrau},
  * {@code Hr.Beispielmann}, {@code Herr T.Beispielmann} sind kein Fund) und G-22 (nur {@code von}, {@code van},
  * {@code de}, {@code ten}, {@code ter} gehoeren direkt hinter der Anrede zum Namen, nicht hinter {@code Kollege}).
- * Dazu die Grenzen mit Rollenwort aus Plan und Anforderung (G-2, G-3 mit Rollenwort, G-7, G-9). Alle Namen stammen
- * aus {@link SynthetischeNamen}; Meldungen nennen nur Zahlen.
+ * Dazu die Grenzen mit Rollenwort aus Plan und Anforderung (G-2, G-3 mit Rollenwort, G-7, G-9). T-5 ergaenzt G-5,
+ * G-12 und G-13 vollstaendig (Quellen "von", Signatur, Gruss) und die Grenzen der Vorgaben aus Nachtrag T-4 Nr. 6:
+ * G-23 (Doppelpartikel zwischen zwei Namenswoertern nehmen ein Hauptwort dahinter mit), G-24 (gegenderte
+ * Rollenwoerter nur mit den fuenf Endungen vor {@code :} oder {@code =}) und G-25 (Komma-Form ohne Leerzeichen).
+ * Alle Namen stammen aus {@link SynthetischeNamen}; Meldungen nennen nur Zahlen.
  */
 class NameGrenzenTest {
 
@@ -252,8 +255,35 @@ class NameGrenzenTest {
         // nicht hinter Kollege und Kollegin (Kollege von <Firma> ist ein haeufiger Satz)
         assertEquals(List.of(), namen("Kollege von " + B));
         assertEquals(List.of(), namen("Kollegin van " + M));
-        // zwei Partikel hintereinander: kein Fund (es wird nur ein Partikel gelesen)
-        assertEquals(List.of(), namen("Herr von der " + B));
+        // Umgestellt durch personennamen-erkennung T-5 (Nachtrag T-4 Nr. 6 c): vorher "zwei Partikel hintereinander:
+        // kein Fund" (nur ein Partikel wurde gelesen). Jetzt gehoeren die Doppelpartikel van der, van den, von der,
+        // von dem und van de zum Namen, aber nur, wenn ein Namenswort folgt.
+        assertEquals(List.of("von der " + B), werte("Herr von der " + B));
+        assertEquals(List.of("van den " + B), werte("Frau van den " + B));
+        assertEquals(List.of("van de " + B), werte("Dr. van de " + B));
+        assertEquals(List.of("von dem " + B), werte("Herr von dem " + B));
+        assertEquals(List.of(), namen("Herr von der IT"), "IT ist kein Namenswort (nur Grossbuchstaben)");
+        assertEquals(List.of(), namen("Herr von der " + B.toLowerCase(java.util.Locale.ROOT)));
+        assertEquals(List.of(), namen("Herr von den " + B), "von den ist kein Doppelpartikel");
+        assertEquals(List.of(), namen("Kollege von der " + B), "nicht hinter Kollege");
+    }
+
+    @Test
+    void bekannteGrenze_G23_doppelpartikelZwischenZweiNamenswoertern_sindNichtEingebaut() {
+        // Nachtrag T-4 Nr. 6 c wurde nur hinter der Anrede umgesetzt. Zwischen zwei Namenswoertern wuerde ein
+        // Doppelpartikel ein Hauptwort oder eine Organisation dahinter mitnehmen (Herr <Name> von der Hotline, von der
+        // Bank, von der Kassenaerztlichen Vereinigung); der Negativkorpus enthaelt keine solche Stelle, die Regel
+        // wuerde dort also unbemerkt Fehlalarme erzeugen. Deshalb gilt weiter: nur das erste Namenswort.
+        assertEquals(List.of(ANNA), werte("Herr " + ANNA + " van der " + B));
+        assertEquals(List.of(ANNA), werte("Melder: " + ANNA + " von dem " + M));
+        assertEquals(List.of(ANNA), werte("Herr " + ANNA + " van den " + B));
+        assertEquals(List.of(ANNA), werte("Herr " + ANNA + " van de " + B));
+        assertEquals(List.of(B), werte("Herr " + B + " von der Bank"));
+        assertEquals(List.of(B), werte("Herr " + B + " von der Hotline"));
+        assertEquals(List.of(B), werte("Herr " + B + " von der Kassen" + (char) 0xE4 + "rztlichen Vereinigung"));
+        assertEquals(List.of(B), werte("Herr " + B + " von der IT"));
+        // der einfache Partikel zwischen zwei Namenswoertern gilt weiter (G-19/G-7: ein Hauptwort wird mitgenommen)
+        assertEquals(List.of(CARL + " von " + B), werte("Herr " + CARL + " von " + B));
     }
 
     // ------------------------------------------------------------------ G-2, G-3, G-7, G-9 mit Rollenwort (T-4)
@@ -285,6 +315,79 @@ class NameGrenzenTest {
         // die Ausnahmeliste faengt die haeufigen Faelle ab
         assertEquals(List.of(), namen("Melder: Nagios"));
         assertEquals(List.of(), namen("Ersteller: Support-Team"));
+    }
+
+    // ------------------------------------------------------------------ G-5, G-12, G-13 (T-5)
+
+    @Test
+    void bekannteGrenze_G05_anredePossessivaInGruessenUndNamenszeilenMitZusatz_keinFund() {
+        String g = "Viele Gr" + (char) 0xFC + (char) 0xDF + "e\n";
+        for (String zeile : new String[] {"Dein " + B, "Euer " + ANNA, "Ihr Helpdesk", ANNA + " " + F + ", IT-Betrieb",
+            ANNA + " " + F + " (IT)", ANNA + " " + F + ", Support", "Dein " + ANNA + " " + F}) {
+            assertEquals(List.of(), namen(g + zeile), "Namenszeile der Laenge " + zeile.length());
+        }
+        assertEquals(List.of(ANNA + " " + F), werte(g + ANNA + " " + F), "Gegenprobe: nur die Folge in der Zeile");
+        assertEquals(List.of(), namen("Dein " + B), "ohne Formel davor ohnehin kein Fund");
+    }
+
+    @Test
+    void bekannteGrenze_G12_sprache_englischeAnredenUndAndereSprachenSindNichtErfasst() {
+        for (String text : new String[] {"Mr. " + B, "Mrs. " + F, "Ms. " + M, "Dear " + ANNA + ",",
+            "Hello " + ANNA + ",", "Bonjour " + ANNA + ",", "Madame " + F, "Monsieur " + B, "Signora " + F, "Sir " + B,
+            "Dear Mr " + B}) {
+            assertEquals(List.of(), namen(text), "Text der Laenge " + text.length());
+        }
+        // die wenigen englischen Rollenwoerter und Formeln der Listen gelten
+        assertEquals(List.of(ANNA + " " + F), werte("Reporter: " + ANNA + " " + F));
+        assertEquals(List.of(ANNA), werte("Best regards, " + ANNA));
+        assertEquals(List.of(ANNA), werte("Kind regards\n" + ANNA));
+    }
+
+    @Test
+    void bekannteGrenze_G13_ausloeserInAndererForm_keinFund_vollstaendig() {
+        String ue = String.valueOf((char) 0xFC);
+        for (String text : new String[] {"Melder war " + ANNA + " " + F, "Melder " + ANNA + " " + F,
+            "von " + ANNA + " " + F, "Ticket von " + ANNA + " " + F, "an " + ANNA, "Danke " + ANNA + ",",
+            "Sehr geehrte Frau " + ANNA.toLowerCase(java.util.Locale.ROOT), "Gr" + ue + (char) 0xDF + "e an " + ANNA,
+            "Gesendet von " + ANNA + " " + F, "Geschrieben von " + ANNA, "erstellt durch " + ANNA + " " + F,
+            "gemeldet bei " + ANNA, "Auftrag von " + ANNA + " " + F, "im Namen von " + ANNA + " " + F,
+            "i. A.: " + ANNA, "Ansprechpartner war " + ANNA, "Hallo, " + ANNA + ",", "Hallo und " + ANNA + ",",
+            "Es gr" + ue + (char) 0xDF + "t " + ANNA + ","}) {
+            assertEquals(List.of(), namen(text), "Text der Laenge " + text.length());
+        }
+    }
+
+    @Test
+    void bekannteGrenze_G24_gegenderteRollenwoerter_nurDieFuenfEndungenVorDoppelpunktOderGleichheitszeichen() {
+        String name = ANNA + " " + F;
+        for (String rolle : new String[] {"Melder/in", "Melder*in", "Melder:in", "Melder_in", "Melder(in)",
+            "Ansprechpartner*in", "Bearbeiter/in", "Assignee/in"}) {
+            assertEquals(List.of(name), werte(rolle + ": " + name), rolle);
+            assertEquals(List.of(name), werte(rolle + " = " + name), rolle);
+            assertEquals(List.of(name), werte(rolle + ":" + name), rolle);
+        }
+        // nicht: andere Schreibweisen, Mehrzahl, kein Doppelpunkt, andere Zeichen
+        for (String text : new String[] {"Melder/innen: " + name, "Melder*innen: " + name, "Melder_innen: " + name,
+            "Melder/In " + name, "Melder/in " + name, "Melder_in war " + name, "Melder-in: " + name,
+            "Melder.in: " + name, "Melder in: " + name, "Melder[in]: " + name, "Melder/in/innen: " + name,
+            "Melder(in)(in): " + name, "Melder//in: " + name, "Melder:in" + name}) {
+            assertEquals(List.of(), namen(text), "Text der Laenge " + text.length());
+        }
+    }
+
+    @Test
+    void bekannteGrenze_G25_kommaFormOhneLeerzeichen_nurHinterRollenwortUndMitNamenswortDahinter() {
+        assertEquals(List.of(B + "," + ANNA), werte("Melder: " + B + "," + ANNA));
+        assertEquals(List.of(B + "," + ANNA), werte("Ansprechpartner: " + B + "," + ANNA + " hat angerufen"));
+        // ohne Rollenwort (G-3) und hinter einer Anrede nie
+        assertEquals(List.of(), namen(B + "," + ANNA));
+        assertEquals(List.of(B), werte("Herr " + B + "," + ANNA));
+        // kein Namenswort hinter dem Komma
+        assertEquals(List.of(B), werte("Melder: " + B + ",Tel. 4711"));
+        assertEquals(List.of(B), werte("Melder: " + B + ",4711"));
+        assertEquals(List.of(B), werte("Melder: " + B + "," + ANNA.toLowerCase(java.util.Locale.ROOT)));
+        assertEquals(List.of(B), werte("Melder: " + B + ",Server"));
+        assertEquals(List.of(), namen("Melder: Export,Import"));
     }
 
     @Test

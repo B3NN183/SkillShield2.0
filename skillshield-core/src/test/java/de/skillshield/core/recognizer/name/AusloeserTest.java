@@ -31,6 +31,29 @@ class AusloeserTest {
         assertTrue(kopie.get("KOLLEGE").containsAll(Ausloeser.KOLLEGE));
         assertTrue(kopie.get("ROLLE").containsAll(Ausloeser.ROLLE));
         assertEquals(WaechterKopie.titel(), Ausloeser.TITEL, "Titel gleich der Kopie");
+        assertEquals(kopie.get("VON"), Ausloeser.VON, "von-Formeln gleich der Kopie (T-5)");
+        assertEquals(kopie.get("SIGNATUR"), Ausloeser.SIGNATUR, "Verabschiedungen gleich der Kopie (T-5)");
+        assertEquals(kopie.get("GRUSS"), Ausloeser.GRUSS, "Begruessungen gleich der Kopie (T-5)");
+        assertTrue(kopie.get("VON").containsAll(Ausloeser.VON));
+        assertTrue(kopie.get("SIGNATUR").containsAll(Ausloeser.SIGNATUR));
+        assertTrue(kopie.get("GRUSS").containsAll(Ausloeser.GRUSS));
+    }
+
+    @Test
+    void listenT5_zahlenKleinschreibungEindeutig() {
+        assertEquals(11, Ausloeser.VON.size());
+        assertEquals(17, Ausloeser.SIGNATUR.size());
+        assertEquals(9, Ausloeser.GRUSS.size());
+        for (List<String> liste : List.of(Ausloeser.VON, Ausloeser.SIGNATUR, Ausloeser.GRUSS)) {
+            assertEquals(liste.size(), new HashSet<>(liste).size(), "Doppelte in einer Liste");
+            for (String s : liste) {
+                assertEquals(s, s.toLowerCase(java.util.Locale.ROOT), "Eintrag nicht klein geschrieben");
+            }
+        }
+        Set<String> alle = new HashSet<>(Ausloeser.VON);
+        alle.addAll(Ausloeser.SIGNATUR);
+        alle.addAll(Ausloeser.GRUSS);
+        assertEquals(37, alle.size(), "keine Formel steht in zwei Listen");
     }
 
     @Test
@@ -56,11 +79,11 @@ class AusloeserTest {
 
     @Test
     void kannBeginnen_nurDieAnfangsbuchstabenDerListen_grossUndKlein() {
-        // Anrede: h f d p k; Rollenwoerter (T-4): m a b e k r c
-        for (char c : "hHfFdDpPkKmMaAbBeErRcC".toCharArray()) {
+        // Anrede: h f d p k; Rollenwoerter (T-4): m a b e k r c; von-Formeln, Gruesse (T-5): g i v l s
+        for (char c : "hHfFdDpPkKmMaAbBeErRcCgGiIvVlLsS".toCharArray()) {
             assertTrue(Ausloeser.kannBeginnen(c), "Anfang " + (int) c);
         }
-        for (char c : "zZ0 .:gGxX".toCharArray()) {
+        for (char c : "zZ0 .:xXyYqQ".toCharArray()) {
             assertFalse(Ausloeser.kannBeginnen(c), "kein Anfang " + (int) c);
         }
         assertFalse(Ausloeser.kannBeginnen((char) 0xE4), "kein ASCII");
@@ -135,6 +158,52 @@ class AusloeserTest {
             "Callers: x"}) {
             assertNull(treffer(s, 0), s);
         }
+    }
+
+    @Test
+    void signaturUndGruss_nurAmZeilenanfang_derLaengsteGewinnt() {
+        assertNull(Ausloeser.laengster("Viele " + gruesse(), 0), "ohne Zeilenanfang kein Treffer");
+        assertNull(Ausloeser.laengster("Hallo x", 0, false));
+        Ausloeser.Treffer t = Ausloeser.laengster("Liebe " + gruesse() + " x", 0, true);
+        assertEquals(Ausloeser.Art.SIGNATUR, t.art(), "liebe gruesse vor liebe");
+        assertEquals(11, t.ende());
+        assertEquals(Ausloeser.Art.GRUSS, Ausloeser.laengster("Liebe Anna,", 0, true).art());
+        assertEquals(Ausloeser.Art.GRUSS, Ausloeser.laengster("Guten   Morgen Anna!", 0, true).art());
+        assertEquals(Ausloeser.Art.SIGNATUR, Ausloeser.laengster("MfG x", 0, true).art());
+        assertNull(Ausloeser.laengster("Hallox y", 0, true), "ganzes Wort");
+        assertNull(Ausloeser.laengster("Hi_x y", 0, true), "Unterstrich ist ein Wortzeichen");
+        assertNull(Ausloeser.laengster("Mit freundlichen Gr" + (char) 0xFC + (char) 0xDF + "e x", 0, true),
+                "freundlichen Gruesse ist nicht die Formel (Grüßen)");
+    }
+
+    @Test
+    void vonFormeln_ueberallImZeilenwort_iAMitUndOhneLeerzeichen() {
+        assertEquals(Ausloeser.Art.VON, Ausloeser.laengster("gemeldet von x", 0).art());
+        assertEquals(14, Ausloeser.laengster("im Auftrag von x", 0).ende(), "im auftrag von vor im auftrag");
+        assertEquals(10, Ausloeser.laengster("im Auftrag x", 0).ende());
+        assertEquals(5, Ausloeser.laengster("i. A. x", 0).ende());
+        assertEquals(7, Ausloeser.laengster("i.   A. x", 0).ende(), "ein oder mehr Leerzeichen");
+        assertEquals(4, Ausloeser.laengster("i.A. x", 0).ende());
+        assertNull(Ausloeser.laengster("gemeldet vonAnna", 0), "vonAnna ist ein Wort");
+        assertNull(Ausloeser.laengster("gemeldet\tvon x", 0), "Tabulator ersetzt das Leerzeichen nicht");
+    }
+
+    @Test
+    void gegenderteRollenwoerter_nurVorDoppelpunktOderGleichheitszeichen() {
+        for (String s : new String[] {"Melder/in: x", "Melder*in: x", "Melder:in: x", "Melder_in: x",
+            "Melder(in): x", "Melder/in = x", "Ansprechpartner*in= x"}) {
+            Ausloeser.Treffer t = Ausloeser.laengster(s, 0);
+            assertNotNull(t, s);
+            assertEquals(Ausloeser.Art.ROLLE, t.art());
+            assertTrue(s.charAt(t.ende()) == ':' || s.charAt(t.ende()) == '=' || s.charAt(t.ende()) == ' ', s);
+        }
+        assertNull(Ausloeser.laengster("Melder_in x", 0), "ohne Doppelpunkt kein gegendertes Rollenwort");
+        assertNull(Ausloeser.laengster("Melder_innen: x", 0), "nur die fuenf Endungen");
+        assertEquals(6, Ausloeser.laengster("Melder*innen: x", 0).ende(), "das Wort allein; der Erkenner prueft");
+    }
+
+    private static String gruesse() {
+        return "Gr" + (char) 0xFC + (char) 0xDF + "e";
     }
 
     @Test

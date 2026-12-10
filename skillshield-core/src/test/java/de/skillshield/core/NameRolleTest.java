@@ -179,7 +179,9 @@ class NameRolleTest {
     @Test
     void ak6_kommaFormGrenzen_zweiLeerzeichenKleinesWortInitialeUndZweiWoerter() {
         assertEquals(List.of(B), werte("Melder: " + B + ",  " + ANNA), "zwei Leerzeichen hinter dem Komma");
-        assertEquals(List.of(B), werte("Melder: " + B + "," + ANNA), "kein Leerzeichen hinter dem Komma");
+        // Umgestellt durch personennamen-erkennung T-5 (Nachtrag T-4 Nr. 6 b): vorher "kein Leerzeichen hinter dem
+        // Komma" -> nur der Nachname; jetzt gilt die Komma-Form auch ohne Leerzeichen.
+        assertEquals(List.of(B + "," + ANNA), werte("Melder: " + B + "," + ANNA), "kein Leerzeichen hinter dem Komma");
         assertEquals(List.of(B), werte("Melder: " + B + ", " + ANNA.toLowerCase(Locale.ROOT)));
         assertEquals(List.of(B), werte("Melder: " + B + " , " + ANNA), "Leerzeichen vor dem Komma");
         assertEquals(List.of(B), werte("Melder: " + B + ",\n" + ANNA), "Zeilenumbruch hinter dem Komma");
