@@ -52,7 +52,7 @@ Das Programm erkennt nicht alles. Diese Dinge bleiben stehen, wenn Sie sie nicht
 3. **Postanschriften, Geburtsdaten, Arzt-, Patienten- und Praxisnamen, ICD-10-Codes (Diagnoseschlüssel).**
    Beispiel: `Berta Muster, geboren am 14.03.1958, Diagnose J45.0.` → `Berta Muster, geboren am 14.03.1958, Diagnose J45.0.`
 4. **Passwörter ohne Stichwort davor**, solche nur aus Buchstaben oder nur aus Ziffern, und das Oracle-Passwort bei `sqlplus` mit drei oder mehr Optionen oder in einer ganz in Anführungszeichen gesetzten Angabe.
-   Beispiel: `sqlplus -S -L -M scott/Kaffeetasse47@dbx:1521/ABRX` → `sqlplus -S -L -M scott/Kaffeetasse47@dbx:1521/ABRX`
+   Beispiel: `Für den Dienst gilt jetzt Kaffeetasse47.` → `Für den Dienst gilt jetzt Kaffeetasse47.`
 5. **Derselbe Wert an einer zweiten Stelle** ohne Stichwort. Von Hand markiert wird dagegen jedes Vorkommen.
    Beispiel: `Passwort: Kaffeetasse47! Später wieder Kaffeetasse47! eingegeben.` → `Passwort: [[PASSWORT_1]] Später wieder Kaffeetasse47! eingegeben.`
 6. **Konten, Rollen, Gruppen, Datenbankobjekte und Servernamen** ohne internes Suffix: nur mit Profil oder gemerkten Begriffen. Ein Profil ist eine Textdatei Ihres Administrators. Benutzerkennungen in Verbindungen (`User Id=`) werden ohne Profil nie ersetzt.

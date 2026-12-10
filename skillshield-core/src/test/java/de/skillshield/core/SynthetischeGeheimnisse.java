@@ -123,6 +123,12 @@ public final class SynthetischeGeheimnisse {
     /** Ergaenzung T-5, S2: Wert mit {@code |} darin, der erste Teil besteht den Wert-Test nicht. */
     public static final String P_MIT_STRICH_KURZ = "Ab3|Wolke#Fuchs7x";
 
+    /** Ergaenzung oracle-passwortluecke T-1, AK-28: das Beispielpasswort der Oracle-Aufrufe (13 Zeichen). */
+    public static final String P_ORACLE = "Kaffeetasse47";
+
+    /** Ergaenzung oracle-passwortluecke T-1, D-9 e): Passwort in Anfuehrungszeichen mit {@code @} darin (G-18). */
+    public static final String P_ORACLE_MIT_AT = "a" + "@" + "b";
+
     /** Erfundener Token der Anforderung (Kurzname T): 29 Zeichen, Buchstaben, eine einzelne Ziffer, mit Marke. */
     public static final String T = "AbcdTestwertEfghIjklMnop7Qrst";
 

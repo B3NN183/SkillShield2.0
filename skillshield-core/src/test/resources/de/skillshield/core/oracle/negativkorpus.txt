@@ -1,0 +1,203 @@
+# Negativkorpus des Features oracle-passwortluecke (T-1, eingefroren): Zeilen ohne Oracle-Passwort.
+# Platzhalter: {AT} = das At-Zeichen, {P} = das Beispielpasswort (SynthetischeGeheimnisse.P_ORACLE).
+# Jede Zeile gehoert zur Gruppe der letzten Kopfzeile. Kein Ziel hat einen Port (Plan D-10), ausser in Gruppe d.
+# Gruppe: a
+sqlplus scott{AT}dbx
+sqlplus -S scott{AT}dbx
+sqlplus -S -L scott
+sqlplus -S -L -M scott{AT}dbx
+sqlplus -S -L -M -a scott
+sqlldr -S -L -M -a -b scott{AT}ORCL
+expdp -a -b -c -d -e system{AT}ORCL
+impdp -a -b -c -d -e -f -g system
+connect scott{AT}dbx
+conn -S -L -M scott{AT}ORCL
+sqlplus "scott{AT}dbx"
+sqlplus 'scott{AT}dbx'
+sqlplus -S -L -M "scott{AT}dbx"
+sqlplus -S -L -M 'scott'
+expdp "system{AT}dbsrv-ora01" directory=dump_dir
+SQLPLUS -S -L -M -a -b -c -d -e scott{AT}dbx
+Sqlplus "scott"
+sqlplus -a -b -c -d -e -f -g -h scott{AT}ORCL
+sqlplus -silent -L -M scott{AT}db01
+SQL> conn -S -L -M scott{AT}dbx
+$ sqlplus -S -L -M "hr{AT}dbx"
+Aufruf: sqlplus -S -L -M scott
+sqlplus -S -L -M -a -b -c -d -e -f scott{AT}dbx
+sqlplus "app_user{AT}dbsrv-ora01"
+# Gruppe: b
+sqlplus /nolog
+sqlplus -S /nolog
+sqlplus -S -L -M /nolog
+sqlplus -S -L -M -a /nolog
+sqlplus "/ as sysdba"
+sqlplus / as sysdba
+sqlplus -S -L -M / as sysdba
+sqlplus -S -L -M "/ as sysdba"
+sqlplus -S -L -M '/ as sysdba'
+sqlplus '/ as sysdba'
+conn / as sysdba
+SQL> conn / as sysdba
+connect -S -L -M / as sysdba
+conn "/ as sysdba"
+expdp "/ as sysdba" directory=dump_dir
+impdp -a -b -c "/ as sysdba" directory=dump_dir
+sqlldr "/ as sysdba" control=a.ctl
+sqlplus -S -L -M /{AT}dbx
+sqlplus /{AT}dbx
+sqlplus "/{AT}dbx"
+sqlplus -S -L -M "/{AT}dbx"
+sqlplus -a -b -c -d -e -f -g -h /nolog
+SQLPLUS -S -L -M /NOLOG
+sqlplus -L -S -M -a -b /nolog
+# Gruppe: c
+sqlplus {AT}skript.sql
+sqlplus -S {AT}skript.sql
+sqlplus -S -L -M {AT}skript.sql
+sqlplus -S -L -M {AT}{AT}x.sql
+sqlplus -S -L -M {AT}C:\sql\a.sql
+sqlplus -S -L -M "{AT}skript.sql"
+sqlplus "{AT}skript.sql"
+sqlplus '{AT}skript.sql'
+sqlplus {AT}{AT}x.sql
+sqlplus {AT}C:\sql\a.sql
+sqlplus -a -b -c -d -e {AT}C:\sql\a.sql
+sqlplus -S -L -M scott {AT}skript.sql
+sqlplus -S -L -M "scott" {AT}skript.sql
+sqlplus "scott" {AT}skript.sql
+sqlplus scott {AT}{AT}x.sql
+sqlplus -S -L -M /nolog {AT}skript.sql
+SQL> {AT}skript.sql
+SQL> {AT}{AT}x.sql
+sqlldr -a -b -c {AT}skript.sql
+expdp "{AT}skript.sql"
+{AT}C:\sql\a.sql
+{AT}/opt/sql/b.sql
+sqlplus -S -L -M -a -b -c -d {AT}/opt/sql/b.sql
+sqlplus -S -L -M "{AT}C:\sql\a.sql"
+# Gruppe: d
+/opt/oracle/bin
+/opt/oracle/bin -S -L -M
+a/b{AT}c
+"a/b{AT}c"
+'a/b{AT}c'
+x/y
+scott/{P}{AT}dbx
+"scott/{P}{AT}dbx"
+tnsping -S -L -M scott/{P}{AT}dbx
+tnsping "scott/{P}{AT}dbx"
+ssh -a -b -c scott/{P}{AT}dbx
+ssh -a -b -c "scott/{P}{AT}dbx:1521/ABRX"
+mysqlplus -S -L -M scott/{P}{AT}dbx
+sqlplusx -S -L -M scott/{P}{AT}dbx
+sqlplusx "scott/{P}{AT}dbx"
+reconnect -S -L -M scott/{P}{AT}dbx
+connection "scott/{P}{AT}dbx"
+isql -S -L -M "scott/{P}{AT}dbx"
+sqlplus2 -S -L -M scott/{P}{AT}dbx
+echo -S -L -M scott/{P}{AT}dbx
+cp -a -b -c /opt/oracle/bin /opt/oracle/lib
+ls -l -a -h /opt/oracle/bin
+mv -v -f -i a/b{AT}c d/e{AT}f
+user/pass{AT}host
+# Gruppe: e
+sqlplus -V
+sqlplus -version
+sqlplus -S -L -M -v
+sqlplus -S -V
+sqlplus -S -L -M -V
+sqlplus -S -L -M -version
+sqlplus -a -b -c -d -V
+SQLPLUS -S -L -M -V
+SQL*Plus Release 19.0.0.0.0 - Production
+SQL*Plus: Release 19.0.0.0.0 - Production on Thu Dec 10 12:00:00 2026
+Version 19.3.0.0.0
+Oracle Database 19c Enterprise Edition Release 19.0.0.0.0 - Production
+expdp -V
+impdp -S -L -M -V
+sqlldr -a -b -c -V
+conn -V
+connect -S -L -M -V
+sqlplus -S -L -M -h
+sqlplus -S -L -M -help
+sqlplus -S -L -M -?
+$ sqlplus -S -L -M -V
+SQL> sqlplus -V
+Aufruf: sqlplus -S -L -M -version
+sqlplus -S -L -M -V ausgeben
+# Gruppe: f
+sqlplus scott/<passwort>{AT}dbx
+sqlplus scott/***{AT}dbx
+sqlplus scott/${DB_PASS}{AT}dbx
+sqlplus scott/%DB_PASS%{AT}dbx
+sqlplus scott/<pw>{AT}dbx
+sqlplus scott/xxx{AT}dbx
+sqlplus -S -L -M scott/<passwort>{AT}dbx
+sqlplus -S -L -M scott/***{AT}dbx
+sqlplus -S -L -M scott/${DB_PASS}{AT}dbx
+sqlplus -S -L -M scott/%DB_PASS%{AT}dbx
+sqlplus -S -L -M scott/<pw>{AT}dbx
+sqlplus "scott/<passwort>{AT}dbx"
+sqlplus 'scott/***{AT}dbx'
+sqlplus "scott/${DB_PASS}{AT}dbx"
+sqlplus -S -L -M "scott/<passwort>{AT}dbx"
+sqlplus -S -L -M 'scott/***{AT}dbx'
+expdp "system/${DB_PASS}{AT}dbx" directory=dump_dir
+impdp -a -b -c -d "system/<passwort>{AT}ORCL"
+conn -S -L -M scott/***{AT}ORCL
+connect scott/<passwort>{AT}ORCL
+SQLPLUS -S -L -M scott/xxx{AT}dbx
+sqlldr -a -b -c scott/${DB_PASS}{AT}dbx control=a.ctl
+SQL> conn scott/<passwort>{AT}dbx
+sqlplus -S -L -M -a -b scott/<passwort>{AT}dbx
+# Gruppe: g
+Ticket CHG0012345 vom 12.02.2026: sqlplus scott{AT}dbx gestartet
+Ticket CHG0012345 vom 12.02.2026: sqlplus -S -L -M scott{AT}dbx gestartet
+Ticket INC0004711 am 12.02.2026 sqlplus -S -L -M "scott{AT}dbx" gestartet
+CHG0012345 vom 12.02.2026 sqlplus -V
+CHG0012345 vom 12.02.2026 sqlplus -S -L -M -V
+Change CHG0012345 geplant am 2026-02-12: conn / as sysdba
+Change CHG0012345 geplant am 2026-02-12: sqlplus -S -L -M /nolog
+RITM0001234 vom 12.02.2026 expdp "system{AT}dbx" directory=dump_dir
+INC0004711 (12.02.2026): impdp -a -b -c -d system{AT}ORCL
+Stand 12.02.2026, CHG0012345: sqlplus -S -L -M {AT}skript.sql
+Stand 12.02.2026, CHG0012345: sqlplus -S -L -M "{AT}skript.sql"
+Am 12.02.2026 lief unter CHG0012345 der Aufruf sqlplus -S -L -M -a -b scott
+Am 2026-02-12 lief unter INC0004711 der Aufruf sqlplus "scott{AT}dbx"
+CHG0012345: sqlplus scott{AT}dbx
+CHG0012345: sqlplus -S -L -M "hr{AT}ORCL"
+Ticket SD-4711 vom 12.02.2026: connect scott{AT}dbx
+Ticket SD-4711 vom 12.02.2026: conn -S -L -M scott{AT}ORCL
+Ticket SD-4711 vom 12.02.2026: sqlplus -S -L -M scott/<passwort>{AT}dbx
+Ticket CHG0012345 vom 12.02.2026: sqlplus -S -L -M scott/***{AT}dbx
+INC0004711 bis 12.02.2026: sqlldr -a -b -c -d -e -f scott{AT}dbx
+INC0004711 bis 12.02.2026: sqlplus 'scott{AT}ORCL'
+RITM0001234, 12.02.2026: sqlplus -S -L -M -a -b -c -d scott
+Version 19.0.0.0.0 am 12.02.2026: sqlplus -V
+Version 19.0.0.0.0 am 12.02.2026: sqlplus -S -L -M -V
+# Gruppe: h
+Bitte "sqlplus" nicht mehr benutzen
+Bitte 'sqlplus' nicht mehr benutzen
+Der Befehl "connect" fehlt in der Liste
+Der Befehl "conn" fehlt in der Liste
+Er sagte "connect" und ging
+Das Wort 'sqlplus' steht im Text
+Die Option "-S" von sqlplus ist leise
+sqlplus "Hilfe" aufrufen
+sqlplus -S -L -M "Hilfe" aufrufen
+sqlplus 'Hilfe' lesen
+sqlplus -S -L -M 'Hilfe' lesen
+sqlplus "Datei/Seite" lesen
+sqlplus -S -L -M "Datei/Seite" lesen
+sqlplus "Handbuch" oeffnen
+sqlplus -S -L -M -a -b "Handbuch" oeffnen
+conn "Seite/Zeile" pruefen
+conn -S -L -M "Seite/Zeile" pruefen
+expdp "Handbuch" lesen
+Sie sagte: "Dann sqlplus starten und connect pruefen"
+Im Text steht "sqlplus -S -L -M" als Beispiel
+Im Handbuch heisst es 'conn' oder 'connect' je nach Version
+Der Aufruf "sqlplus -V" zeigt die Version
+Das Programm 'expdp' und 'impdp' sichern Daten
+Wer "sqlplus -a -b -c -d" tippt, bekommt eine Hilfe

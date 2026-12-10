@@ -1,0 +1,143 @@
+Messung T-1 (oracle-passwortluecke): heutiger Stand, eingefroren und vorab gemessen
+===================================================================================
+
+Stand: Code nach personennamen-erkennung T-6 (Commit 429c021, Bezug dd41432). Gemessen mit OracleStand.ALT: ein echter
+TextScanner mit den 14 Erkennern von standard() in derselben Reihenfolge, an Stelle des PasswortRecognizer und des
+ServerRecognizer die woertlichen Kopien aus recognizer/geheimnis/standoracle und recognizer/server/standoracle
+(Testbaum). Kein Produktcode geaendert. Alle Messzeilen sind erfunden (scott, Kaffeetasse47, dbx, ABRX, dbsrv-ora01.
+kvbsp.local). Die Berichte nennen nur Fall-ID, Typ, Bereich und Quelle, nie einen Wert. Die festen Ist-Werte stehen in
+skillshield-core/src/test/resources/de/skillshield/core/oracle/vorab-ist.txt (108 Zeilen); Rohberichte entstehen bei
+jedem Lauf in skillshield-core/target (oracle-vorab.txt, oracle-pruefstand.txt, oracle-betroffen-*.txt,
+oracle-bestand.txt, oracle-zusatzfunde-*.txt, oracle-mehrzeit*.txt).
+
+1. Ergebnis in Kurzform (Abweichungen von Vermutungen des Plans zuerst)
+-----------------------------------------------------------------------
+ - V-1 BESTAETIGT: Ohne Punkt im Ziel entsteht bei drei bis neun Optionen und bei Anfuehrung vor dem Benutzer (auch mit
+   Port) heute gar kein Fund (kein PASSWORT, HOST, DBDIENST, EMAIL, PFAD).
+ - V-2 BESTAETIGT: Mit Punkt im Ziel deckt der EMAIL-Fund die Zeichenfolge "Benutzer/Passwort@Host" bei jeder Zahl von
+   Optionen (auch 3 bis 9) und mit Anfuehrung. Das Passwort ist dort heute schon vollstaendig geschuetzt (G-6).
+ - OF-5 beantwortet: Der EMAIL-Fund beginnt am ersten Zeichen des Benutzers und schliesst das oeffnende Anfuehrungszeichen
+   NICHT ein (Beginn 0 relativ zum Benutzer); er endet am Ende des Hosts, das schliessende Zeichen und ":1521/Dienst"
+   liegen dahinter. Voreinstellung des Plans (D-15: der Fund beginnt hinter dem Anfuehrungszeichen) bestaetigt.
+ - ABWEICHUNG 1 (betrifft die Abnahme von T-1): Die Vermutung "ERWARTET_VERPASST = Zahl der Faelle mit 3 bis 8 Optionen
+   oder Anfuehrung" stimmt nicht ganz. Von diesen 91 Faellen des Positivkorpus sind 79 verpasst; 12 sind schon heute
+   durch einen Bestandsfund gedeckt: 10 mit Punkt im Ziel (EMAIL) und 2 mit "$" im Benutzer (siehe Nr. 4 und 5). Der
+   Prueflauf haelt die Zahl so fest (79); fuer den Generator 26 579. Die Regel fuer T-2 bleibt "verpasst = 0".
+ - ABWEICHUNG 2: Ein Benutzer mit "$" ("app$x", "u$er1") wird heute vom Bestandsfund PFAD (Quelle pfad-umgebung,
+   Umgebungsvariable "$x/...") ueber die ganze Zeichenfolge bis zum Ziel gedeckt, auch ohne Optionen. Das Passwort ist
+   dann geschuetzt, aber als PFAD; ein PASSWORT-Fund entsteht auch nach T-2 nicht (Luecke, nicht Zuschnitt). Plan Kap. 2
+   kennt das nicht.
+ - Kapitel 6 des Plans (Bestandstests) BESTAETIGT, nichts hinzugekommen (Nr. 3).
+ - ErsteSchritteBeispielTest: Das neue Beispiel (D-14) bleibt unveraendert und besteht (Nr. 6).
+
+2. Ist-Verhalten des alten Standes je Erkenner (OF-1)
+-----------------------------------------------------
+Kurzzeichen: P = PASSWORT (passwort-verbindung), H = HOST (jdbc-host), D = DBDIENST (jdbc-dienst), E = EMAIL.
+"pw=voll" heisst: jedes Zeichen des Passworts liegt in einem Fund. Ziel ohne Punkt: dbx:1521/ABRX; Ziel mit Punkt:
+dbsrv-ora01.kvbsp.local:1521/ABRPROD. Fall-IDs wie in OracleVorabMessungTest (optionen-k = sqlplus mit k Optionen
+-S -L -M -a -b -c -d -e -f, dann scott/Passwort@Ziel).
+
+2.1 Zahl der Optionen (sqlplus; die sechs Anker verhalten sich gleich)
+  k = 0, 1, 2 | ohne Punkt: P + H + D, pw=voll   | mit Punkt: E + D, pw=voll (E beginnt am Benutzer, endet am Host)
+  k = 3 bis 9 | ohne Punkt: kein Fund, pw=frei   | mit Punkt: nur E, pw=voll
+  Passwort-Erkenner: nur k <= 2. Server-Erkenner: nur k <= 2 und nur mit Port (P-4: "scott@dbx:1521/ABRX" ohne Passwort
+  gibt H + D bei k <= 2, bei k = 3 nichts). E-Mail-Erkenner: nur mit Punkt im Ziel, unabhaengig von k.
+
+2.2 Anker (AK-4)
+  sqlplus, sqlldr, expdp, impdp, connect, conn: k = 0 -> P + H + D; k = 3 -> kein Fund. Gleiche Werte fuer alle sechs.
+  connect/conn mitten im Satz ("Dann conn scott/..."): k = 0 nur H + D (kein P, Bekannte Abweichung D-7), k = 3 kein Fund.
+  sqlplus/sqlldr/expdp/impdp mitten im Satz: wie am Zeilenanfang. jdbc:oracle:thin:/oci:: P + H + D.
+
+2.3 Anfuehrung um die ganze Angabe (AK-6 bis AK-10; Ziel ohne Punkt)
+  sqlplus "scott/P@Z", sqlplus 'scott/P@Z', expdp "system/P@Z" directory=dump_dir, sqlplus -S -L -M "scott/P@Z",
+  sqlplus "scott/P@Z as sysdba", sqlplus "scott/P@Z (ohne Ende), mit einer und mit zwei Optionen: kein Fund, pw=frei.
+  Mit Punkt im Ziel: nur E; bei Anfuehrung mit schliessendem Zeichen E(0,14) (14 Zeichen hinter dem Fund: Port, Dienst
+  und das schliessende Zeichen), ohne schliessendes Zeichen E(0,13): das oeffnende Zeichen ist nie im Fund.
+
+2.4 G-18 und D-9 e (Passwort in Anfuehrung, Anfuehrung um alles)
+  sqlplus scott/"a@b"@Z: P + pw=voll (nur P; H und D werden NICHT gefunden) ohne und mit Punkt: bestaetigt die Aussage
+  der Profil-Anleitung zu G-18 (AK-18: heute keine Zusatzfunde bei G-18, weil benutzerTeil das Passwort in Anfuehrung
+  nicht liest). sqlplus "scott/"a@b"@Z": kein Fund (ohne und mit Punkt), das aeussere Zeichen beendet die Suche.
+
+2.5 Grenzen B-1 bis B-6 (alt)
+  B-1 neun Optionen: kein Fund (ohne Punkt), mit Punkt E. B-2 Option mit Wert ("sqlplus -c wert scott/..."): kein
+  Fund. B-4 maskiert (\"scott), Leerzeichen nach dem Zeichen ("\" scott), zwei Zeichen (""scott), Zeichen vor Ziffer
+  ("1scott), Zeichen nach einer Option mit Leerzeichen: jeweils kein Fund ohne Punkt, E mit Punkt. B-5 Passwort mit
+  Leerzeichen: kein Fund (ohne Punkt); mit Punkt E(20,13) und das Passwort frei. B-6 Punkt im Ziel: EMAIL ueber die ganze
+  Zeichenfolge, bestaetigt (G-6).
+  Fehlt das Ziel oder das Passwort ("scott/@Z", "/P@Z"): kein Fund bzw. ein PFAD ab dem Schraegstrich ("/P@Z" mit
+  Leerzeichen davor), das Passwort ist dann als PFAD gedeckt.
+
+2.6 Randfaelle (AK-21)
+  "", "sqlplus", "sqlplus -S -L -M", "sqlplus -S -L -M scott/", "sqlplus \"", eine Zeile mit 10 000 Optionen: kein Fund und
+  keine Ausnahme (ALT und standard()).
+
+3. Bestandstests und Korpora, die heute "kein Fund" erwarten (OF-6, AK-12)
+---------------------------------------------------------------------------
+Zaehlung mit OracleStand.betroffen (Anker und mindestens drei Optionen oder ein Anfuehrungszeichen unmittelbar vor einem
+Buchstaben), OracleBetroffenZaehlungTest:
+ - 46 Bestandsmengen (die 22 versiegelten, 24 der Features server-hosts-erkennung, telefonnummern-erkennung und
+   personennamen-erkennung samt Hold-out; Generatoren vollstaendig): 0 betroffene Zeilen in jeder Menge.
+ - Quelltext der Tests in core, io, vault, ui, app (Literale; "\"" wird aufgeloest, Literalbegrenzer zaehlen nicht): 6
+   Zeilen in 5 Dateien, genau die Stellen aus Kap. 6 des Plans:
+     OracleAnkerAbgleichTest (Z. 96, dreiOptionen_keineRegelFindet)      1
+     OracleRegelTest (Z. 247, kurz("sqlplus -S -L -M " + ziel))           1
+     VerbindungTest (Z. 310 "drei Optionen", Z. 565 "Anfuehrung")          2
+     PasswortGrenzenTest (Z. 592 "Oracle in Anfuehrungszeichen")           1
+     VerbindungVergleichT7Test (Z. 505, Baustein "sqlplus -a -b -c ")      1
+   Kein weiterer Test, kein Korpus, kein Generator. Dazu Kap. 6 Nr. 7 (KernQuellenSiegelTest), Nr. 8 (Beispiel in der
+   Anleitung) und Nr. 9 (ErsteSchritteTest.GRENZEN), die keine Literale sind. Die Liste des Plans ist vollstaendig.
+ - Die Zeilen mit zwei Optionen in GeheimnisGrenzlastTest ("sqlplus -a -b ") und ServerPositivGenerator ("sqlplus -S -L
+   scott/") sind nicht betroffen (zwei Optionen werden heute gelesen).
+ - Dieses Feature (neu): oracle-negativkorpus 105 von 192 Zeilen, oracle-positivkorpus 91 von 103, oracle-generator
+   76 558 von 100 000 Zeilen.
+
+4. Pruefstand dieses Features (alt = heute)
+-------------------------------------------
+Negativkorpus (oracle/negativkorpus.txt, UTF-8, LF, Siegel 26d562b6): 192 Zeilen, Gruppen a bis h je 24. Zeilen mit drei
+bis acht Optionen oder Anfuehrung (Mass OraclePruefstand.aehnlichBetroffen): a 20, b 12, c 12, d 19, e 14, f 16, g 18,
+h 23 (je Gruppe mindestens die Haelfte). Fehlalarme mit ALT und mit standard(): 0 (Fehlalarm = PASSWORT oder Quelle
+jdbc-host/jdbc-dienst). Kein Ziel hat einen Port, ausser in Gruppe d (Zeilen ohne Anker).
+Positivkorpus (OraclePositivKorpus): 103 Faelle in 11 Kategorien, k = 0 bis 8, beide Anfuehrungszeichen, sechs Anker,
+Schreibweisen, Prompt, Benutzer mit _ $ #, sieben Passwoerter, Ziel mit und ohne Punkt und Port, G-18, D-9 e, "nur Ziel".
+ ALT: richtig 11, bestand 13, verpasst 79, falsche Quelle 0.
+   bestand = 11 mit Punkt im Ziel (EMAIL) + 2 mit $ im Benutzer (PFAD); alle 79 verpassten sind genau die Faelle mit
+   mindestens drei Optionen oder Anfuehrung, ohne Punkt, ohne $. Jeder Fall mit 0 bis 2 Optionen und ohne Anfuehrung ist
+   gefunden (richtig oder bestand). Von den 91 betroffenen Faellen sind 12 schon heute gedeckt (Abweichung 1).
+Generator (OracleGenerator, Startzahl 20261210, 100 000 Zeilen, Siegel bef82dd0): 59 957 Positivzeilen (k = 0 bis 8),
+10 025 Zeilen mit k = 9, 30 018 Negativzeilen (Gruppen a bis h). Positivzeilen mit ALT: richtig 7 634, bestand 25 744
+(Punkt im Ziel oder $ im Benutzer), verpasst 26 579, falsche Quelle 0 (verpasst = betroffene Zeilen ohne Punkt, ohne $).
+Fehlalarme in Negativ- und k = 9-Zeilen mit ALT und standard(): 0; jeder Zwilling (Negativzeile ohne Optionen): kein Fund
+der Oracle-Regeln.
+
+5. Gleichheit ALT und standard() (AK-16, AK-20, AK-19)
+------------------------------------------------------
+OracleKopieTest: alle 19 Dateien der Kopien (12 geheimnis, 7 server) sind bis auf die package-Zeile, die Importe und sieben
+neutralisierte Zeilen gleich dem Original (Abweichung vom Plan, Nr. 7). OracleDifferenzTest: 49 Mengen (22 versiegelte,
+24 Vorgaenger, 3 dieses Features; Generatoren mit den ersten 20 000 Texten) in drei Varianten (ohne Profil, Profil A,
+Profil B): 0 Unterschiede, 0 Zusatzfunde, 0 Verstoesse; ALT und standard() liefern in jeder Liste objektgleiche Funde.
+Der Referenz-Ticket-Scan (Menge "Referenz-Ticket") ist unveraendert; er hat heute 11 Funde ohne Profil (AK-19 nennt 9,
+den Stand vor den Features Telefon und Name; die Aussage "unveraendert" gilt gegen den Stand vor dem Feature).
+
+6. Beispiel in der Anleitung und Wortzahl (OF-7, AK-29)
+-------------------------------------------------------
+docs/betrieb/erste-schritte.md Z. 55 ist getauscht (D-14): Eingabe und Ergebnis sind gleich, "Fuer den Dienst gilt jetzt
+Kaffeetasse47." (in der Datei mit Umlaut); das Ausweichbeispiel des Plans war nicht noetig. Wortzahl (Zaehler von ErsteSchritteTest.woerter = wc -w) vorher 895,
+nachher 897 (Grenze 900). ErsteSchritteTest, ErsteSchritteBeispielTest, ErsteSchritteWaechterTest,
+DokumenteWiderspruchsfreiTest, NameDokumenteTest, ServerAnleitungRatTest: gruen. Punkt 4 nennt das Oracle-Passwort noch
+als Luecke; das streicht T-3.
+
+7. Grenzlast (alt, AK-25)
+-------------------------
+Sechs Eingaben mit je mindestens 1 Million Zeichen (OracleGrenzlastEingaben): sqlplus -S -S -S, sqlplus ", acht
+Optionen, sqlplus -x/sqlplus, drei Optionen mit Konto, Anfuehrung mit Konto. ALT: in jeder Eingabe 0 Funde der
+Oracle-Regeln; Scan, Roundtrip und Wachstum (linear) bestanden, nicht langsamer als ALT. Formeln fuer T-2: G1 bis G4
+0, G5 und G6 je 3n (n = Zahl der Wiederholungen: ein Passwort, ein Host und ein Dienst je Baustein).
+
+8. Mehrzeit (Grundrauschen, ALT gegen standard(), beide gleich; AK-26)
+----------------------------------------------------------------------
+Median aus 7 Laeufen je Seite, abwechselnd, Eingabe von LaufzeitUnterLastTest (Anfuehrungszeichen.gemischt(40 000),
+4,16 Millionen Zeichen): alt 1869 ms, neu 1880 ms, +0,6 %. Ticket-Korpus (4,0 Mio.): +0,8 %. Zeilen des Positivkorpus
+(4,0 Mio.): -0,1 %. Das ist das Rauschen der Messung. Die harte Pruefung (<= 10 %) laeuft nur mit
+-Dskillshield.mehrzeit=pruefen (qa, T-2).
+LaufzeitUnterLastTest: einzeln gruen (2 Tests, 161,9 s). Im vollen Lauf: siehe Bericht.

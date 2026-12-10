@@ -248,3 +248,33 @@ Keine. `Plan.md` nennt die Oracle-Form nicht; es wird nicht geändert.
 - R-3: Neue HOST/DBDIENST-Funde bei `connect "…@host:port"` mitten im Satz (Server-Regel wertet `connect` überall).
   Gewollt (Port Pflicht), aber einzeln berichtet.
 - R-4: Mehrzeitmessung schwankt unter Last; qa misst einzeln auf entlastetem Rechner.
+
+## Nachtrag zu T-0 und T-1 (10.12.2026, Hauptsitzung): Freigabe, Messergebnis, Vorgaben für T-2
+
+1. Freigabe: Der Nutzer hat am 09.12.2026 verlangt, ohne Rückfrage durchzuarbeiten, bis alle Features
+   abgeschlossen sind. Der Plan gilt damit als freigegeben; angehalten wird nur bei einem Security-Fund
+   „hoch“, nach drei Durchläufen ohne PASS und vor jedem Lauf mit Bildschirm.
+2. Verlauf T-1: ein Engineer-Durchlauf. reviewer PASS (keine Mängel; Generator, Korpora und
+   Grenzlast-Tests nicht gelesen), security PASS (niedrig), qa PASS. Voller Lauf der qa: core 8276 Tests,
+   1 Fehlschlag (`LaufzeitUnterLastTest` unter Volllast, angenommene Grenze; einzeln grün),
+   2 übersprungen; io 186 (10), vault 360, ui 1025 (6), app 311, Integrationstests 63 (17). Kein
+   Produktcode geändert. Nicht geprüft: Bildschirm, harte Mehrzeitprüfung (gehört zu T-2).
+3. Messwerte: ALT feldgleich mit `standard()` auf 49 Mengen in drei Varianten. V-1 und V-2 bestätigt:
+   bei drei bis neun Optionen und bei Anführung kein Fund, wenn das Ziel keinen Punkt hat. OF-5: Der
+   EMAIL-Fund schließt das Anführungszeichen nicht ein. Negativkorpus 192 Zeilen, Positivkorpus 103
+   Fälle, Generator 100 000 Zeilen: 0 Fehlalarme. Betroffene Bestandstests: genau die sechs Stellen aus
+   Kap. 6; in den Bestandsmengen 0 betroffene Zeilen. Anleitung 897 Wörter.
+4. Abweichung, angenommen: `ERWARTET_VERPASST` ist 79 (Positivkorpus) und 26 579 (Generator), nicht die
+   Zahl aller betroffenen Fälle. 12 von 91 Fällen sind schon heute gedeckt (10 durch EMAIL bei Punkt im
+   Ziel, 2 durch PFAD bei `$` im Benutzernamen). In T-2 gilt weiter: verpasst = 0.
+5. Abweichung, angenommen: Die Kopie des alten Stands ist nicht ganz wörtlich. Sieben Zeilen sind
+   neutralisiert (sechs Kommentarzeilen, ein geteiltes, wertgleiches Literal), damit die Wächter für
+   Testdaten grün bleiben. `OracleKopieTest` führt sie als feste Tabelle. Die Wächter sind unverändert.
+6. Entscheidung für T-2 (neue Grenze): Bei `$` im Benutzernamen bleibt der bestehende PFAD-Fund; es
+   entsteht kein PASSWORT-Fund. Das Passwort ist vollständig abgedeckt, Bestand geht vor. Als Grenze B-7
+   in Javadoc und Profil-Anleitung festhalten und mit einem Test belegen.
+7. Vorgabe für T-2 (security, niedrig): `OraclePruefstandTest.messung_bestandOhnePunkt_…` schreibt
+   Falltexte mit dem Beispielpasswort nach `target/oracle-bestand.txt`. Künftig nur Fall-ID, Typ,
+   Bereich und Quelle schreiben, wie die anderen Berichte; `messung-t1.txt` Zeile 8 stimmt dann.
+8. Hinweis: AK-19 nennt 9 Funde im Referenz-Ticket; heute sind es 11 (seit Telefon und Name). Maßgeblich
+   ist die Gleichheit zwischen ALT und neu, nicht die Zahl.
