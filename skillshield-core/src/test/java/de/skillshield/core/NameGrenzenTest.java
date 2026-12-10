@@ -351,7 +351,9 @@ class NameGrenzenTest {
             "Sehr geehrte Frau " + ANNA.toLowerCase(java.util.Locale.ROOT), "Gr" + ue + (char) 0xDF + "e an " + ANNA,
             "Gesendet von " + ANNA + " " + F, "Geschrieben von " + ANNA, "erstellt durch " + ANNA + " " + F,
             "gemeldet bei " + ANNA, "Auftrag von " + ANNA + " " + F, "im Namen von " + ANNA + " " + F,
-            "i. A.: " + ANNA, "Ansprechpartner war " + ANNA, "Hallo, " + ANNA + ",", "Hallo und " + ANNA + ",",
+            // Umgestellt durch personennamen-erkennung T-6 (Nachtrag T-5 Nr. 5 a): "i. A.: <Name>" war hier "kein
+            // Fund"; hinter den von-Formeln ist der Doppelpunkt jetzt erlaubt (NameVonTest.t6_...).
+            "Ansprechpartner war " + ANNA, "Hallo, " + ANNA + ",", "Hallo und " + ANNA + ",",
             "Es gr" + ue + (char) 0xDF + "t " + ANNA + ","}) {
             assertEquals(List.of(), namen(text), "Text der Laenge " + text.length());
         }
@@ -388,6 +390,37 @@ class NameGrenzenTest {
         assertEquals(List.of(B), werte("Melder: " + B + "," + ANNA.toLowerCase(java.util.Locale.ROOT)));
         assertEquals(List.of(B), werte("Melder: " + B + ",Server"));
         assertEquals(List.of(), namen("Melder: Export,Import"));
+    }
+
+    @Test
+    void bekannteGrenze_G26_zitierterBrief_dieNamenszeileMitZitatzeichenIstKeinFund() {
+        // Die Formel zaehlt hinter einem Zitatzeichen (Nachtrag T-5 Nr. 5 d), die Namenszeile darunter nicht: Sie
+        // besteht dann aus dem Zitatzeichen und dem Namen, und eine Namenszeile darf nur aus der Folge bestehen (D-7).
+        String g = "Viele Gr" + (char) 0xFC + (char) 0xDF + "e";
+        String name = ANNA + " " + F;
+        assertEquals(List.of(), namen("> " + g + "\n> " + name));
+        assertEquals(List.of(), namen("> " + g + "\n>\n> " + name));
+        assertEquals(List.of(), namen(">> " + g + "\n>> " + name));
+        assertEquals(List.of(), namen("> " + g + "\n " + (char) 0xA0 + "> " + name));
+        // auf derselben Zeile hinter der Formel und mit einer Namenszeile ohne Zitatzeichen gilt die Formel
+        assertEquals(List.of(name), werte("> " + g + " " + name));
+        assertEquals(List.of(name), werte("> " + g + "\n" + name));
+    }
+
+    @Test
+    void bekannteGrenze_G27_dreiNamenswoerterInDerNamenszeileUnterEinerSignatur_keinFund() {
+        // Nachtrag T-5 Nr. 5 c ("die ersten zwei ersetzen") ist NICHT eingebaut: Im eingefrorenen Negativ-Generator
+        // besteht die ungueltige Namenszeile aus einer Folge und einem weiteren Nachnamen; die Regel liefert dort
+        // 396 Fehlalarme (Messung T-6). Es bleibt bei G-5: Hat die Namenszeile mehr als die Folge, bleibt sie stehen.
+        String g = "Viele Gr" + (char) 0xFC + (char) 0xDF + "e";
+        String drei = ANNA + " " + F + " " + B;
+        for (String text : new String[] {g + "\n" + drei, g + "\n\n" + drei, g + " " + drei, g + ", " + drei,
+            g + "\n" + drei + ".", "LG\r\n" + drei, g + "\n" + CARL + " von " + B + " " + M,
+            g + "\nT. " + ANNA + " " + B + " " + F}) {
+            assertEquals(List.of(), namen(text), "Text der Laenge " + text.length());
+        }
+        // Gegenprobe: zwei Namenswoerter in der Namenszeile sind ein Fund
+        assertEquals(List.of(ANNA + " " + F), werte(g + "\n" + ANNA + " " + F));
     }
 
     @Test

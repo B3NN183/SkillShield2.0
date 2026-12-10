@@ -52,7 +52,7 @@ final class Ausnahmen {
 
     private static final List<String> GRUPPE_B = List.of("Team", "Support", "Helpdesk", "Servicedesk", "Service",
             "Abteilung", "Betrieb", "Gesch" + AE + "ftsf" + UE + "hrung", "Firma", "Dein", "Euer", "Ihr",
-            "Gr" + UE + SS + "e", "Gru" + SS);
+            "Gr" + UE + SS + "e", "Gru" + SS, "Gruesse");
 
     private static final List<String> GRUPPE_C = List.of("System", "Monitoring", "Skript", "Script", "Job", "Batch",
             "Dienst", "Scheduler", "Hand", "Automatik", "Nagios", "Zabbix", "Icinga", "Prometheus", "Grafana",

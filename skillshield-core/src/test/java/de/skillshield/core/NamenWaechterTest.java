@@ -92,7 +92,10 @@ class NamenWaechterTest {
         m.put(Art.SIGNATUR, List.of("viele grüße", "beste grüße", "liebe grüße",
                 "schöne grüße", "herzliche grüße", "freundliche grüße",
                 "mit freundlichen grüßen", "mit besten grüßen", "gruß", "grüße",
-                "gruss", "lg", "vg", "mfg", "best regards", "kind regards", "regards"));
+                "gruss", "lg", "vg", "mfg", "best regards", "kind regards", "regards",
+                // ab T-6 (Nachtrag T-5 Nr. 5 b, Zustimmung der Hauptsitzung): Umschrift ohne Umlaut
+                "viele gruesse", "beste gruesse", "liebe gruesse", "schoene gruesse", "herzliche gruesse",
+                "freundliche gruesse", "mit freundlichen gruessen", "mit besten gruessen", "gruesse"));
         m.put(Art.GRUSS, List.of("hallo", "hi", "hey", "moin", "liebe", "lieber", "guten morgen", "guten tag",
                 "guten abend"));
         return m;
@@ -916,7 +919,7 @@ class NamenWaechterTest {
         assertEquals(2, AUSLOESER.get(Art.KOLLEGE).size());
         assertEquals(20, AUSLOESER.get(Art.ROLLE).size());
         assertEquals(11, AUSLOESER.get(Art.VON).size());
-        assertEquals(17, AUSLOESER.get(Art.SIGNATUR).size());
+        assertEquals(26, AUSLOESER.get(Art.SIGNATUR).size(), "17 Formeln und neun Umschriften ohne Umlaut (T-6)");
         assertEquals(9, AUSLOESER.get(Art.GRUSS).size());
         assertEquals(List.of("dr.", "prof.", "med."), TITEL);
         List<Stelle> stellen = ausloeserIn("Liebe " + GRUESSE + ", Herrn x, im Auftrag von x");

@@ -982,7 +982,7 @@ deshalb selbst (Leitlinie: möglichst viel schützen; bei Zielkonflikt fehlalarm
    (reviewer). Die qa hat die 172 Ausnahmen nicht einzeln gezählt und die umgestellten Bestandstests
    nicht vollständig einzeln verglichen.
 
-## Nachtrag zu T-4 (11.12.2026, Hauptsitzung): Rollenwort, Verlauf, Vorgaben für T-5
+## Nachtrag zu T-4 (10.12.2026, Hauptsitzung): Rollenwort, Verlauf, Vorgaben für T-5
 
 1. Verlauf: ein Engineer-Durchlauf. reviewer PASS (keine Mängel; nicht alle Testrümpfe einzeln gelesen),
    security PASS (niedrig), qa PASS. Voller Lauf der qa: core 8079 Tests, 1 Fehlschlag
@@ -1009,7 +1009,7 @@ deshalb selbst (Leitlinie: möglichst viel schützen; bei Zielkonflikt fehlalarm
       zwischen zwei Namenswörtern, wenn ein Namenswort folgt (`Herr von der IT` bleibt ohne Fund).
 7. Offen bis T-6: Siegel für `recognizer/name`; G-20 bis G-22 in die Dokumente; Javadoc D/G vollständig.
 
-## Nachtrag zu T-5 (11.12.2026, Hauptsitzung): von, Signatur, Gruß, Hold-out, Vorgaben für T-6
+## Nachtrag zu T-5 (10.12.2026, Hauptsitzung): von, Signatur, Gruß, Hold-out, Vorgaben für T-6
 
 1. Verlauf: ein Engineer-Durchlauf. reviewer PASS (keine Mängel; nicht alle Testrümpfe gelesen),
    security PASS (niedrig), qa PASS. Voller Lauf der qa über den Endstand: core 8149 Tests, 0 Fehlschläge,
@@ -1038,3 +1038,40 @@ deshalb selbst (Leitlinie: möglichst viel schützen; bei Zielkonflikt fehlalarm
 7. Vorfall: Ein Hilfsprozess der security (`python.exe`) blieb hängen; das Beenden wurde ihr vom
    Berechtigungssystem verweigert und von der Hauptsitzung nicht stellvertretend ausgeführt. Dem Nutzer
    gemeldet.
+
+## Nachtrag zu T-6 (10.12.2026, Hauptsitzung): Abschluss, Texte, Dokumente, Siegel, offene Punkte
+
+1. Verlauf: ein Engineer-Durchlauf. reviewer PASS (keine Mängel, Anmerkungen siehe Nr. 7), security PASS
+   (höchste Schwere niedrig, siehe Nr. 5 und 6), qa PASS. Voller Lauf der qa über den Endstand: core 8179
+   Tests, 1 Fehlschlag (`LaufzeitUnterLastTest` unter Volllast, angenommene Grenze; einzeln grün),
+   1 übersprungen (harte Mehrzeitprüfung, einzeln grün); io 186 (10 übersprungen), vault 360, ui 1025
+   (6 übersprungen), app 311, Integrationstests 63 (17 übersprungen). Nicht geprüft: übersprungene
+   Bildschirm- und Umgebungstests, Darstellung des Hinweises bei 900 px am echten Fenster.
+2. Umgesetzt: Hinweistext D-16 in `Texte` (166 Zeichen), README-Absatz „Namen: bekannte Grenzen“,
+   Nachtrag in `Plan.md`, Kurzanleitung (895 Wörter, drittes Beispiel mit Name), Siegel für die sieben
+   Dateien des Pakets `recognizer/name` (Ausnahme `NAME_ORDNER` entfernt), Javadoc D-1, D-3 bis D-12 und
+   G-1 bis G-27, `NameGesamtTest`, `NameDokumenteTest`.
+3. Nachtrag T-5 Nr. 5: a (`:` hinter den von-Formeln), b (neun Umschriften ohne Umlaut, Signaturliste 26,
+   Ausnahmeliste 173) und d (`>` und NBSP am Zeilenanfang der Formelzeile) eingebaut. c nicht eingebaut,
+   Grenze G-27. Neue Grenze G-26: Die Namenszeile unter einer zitierten Formel (`> Name`) ist kein Fund.
+4. Messwerte: 0 Fehlalarme in Negativkorpus, Grenzfällen, Hold-out, Negativ-Generatoren und Ticket-Korpus
+   (455 richtige Funde). Positivkorpus 185 von 185. Mehrzeit: engineer 3,9 %, qa 2,2 %. Zusatzfunde im
+   Bestand 361 = 358 wie bisher + 3 in `server-gen-verbindung`. Die drei sind neu sichtbar, weil die
+   Generatoren jetzt mit 100 000 Texten laufen; die Regel dahinter gibt es seit T-3. Es sind
+   Zufallstreffer (Kennung endet auf `dr`/`hr` hinter `$`, `#` oder `:`, dann `. Danach`), in der Art
+   von G-19. Entscheidung der Hauptsitzung: festgehalten und berichtet, Regel nicht angepasst.
+5. Richtigstellung zu G-27 (security): Die „396 Fehlalarme“ der Messung zu Regel c sind synthetische
+   Namen, die der eingefrorene Negativ-Generator selbst unter eine Signatur setzt
+   (`NameNegativGenerator.signaturZeile`, Fall 3). Regel c scheitert also an einer eingefrorenen
+   Erwartung, nicht an echten Fehlalarmen. Die Begründung in `Plan.md`, `NameRecognizer` und
+   `messung-t6-zusatzfunde.txt` ist insoweit ungenau. Nicht nachgebessert; dem Nutzer vorgelegt.
+6. Weitere niedrige security-Punkte, nicht nachgebessert, dem Nutzer vorgelegt: G-26 lässt zitierte
+   Signaturen ungeschützt und ist nicht durch eine Fehlalarm-Messung begründet; in der Kurzanleitung
+   entfiel der Satz „Ein Punkt oder Zeilenumbruch in der Nummer beendet sie.“; optionale Härtung gegen
+   die drei Zufallstreffer aus Nr. 4 (`$ # :` nicht als Wortanfang vor der Anrede).
+7. Offen, niedrig (reviewer): Javadoc „Stand T-5“ in `Ausloeser`; Kleinigkeiten in `NameGesamtTest`
+   (Leerzeichen, ein Testname) und `NameDokumenteTest`; `NameT6RegelnMessungTest` ohne `stellen > 0`.
+8. Vorfälle: Die Hauptsitzung hatte in den Nachträgen T-4 und T-5 das Datum 11.12.2026 geschrieben; der
+   engineer übernahm es. Vor der Prüfung in `Plan.md`, diesem Dokument und `NameDokumenteTest` auf
+   10.12.2026 berichtigt. Die security aus T-1 bis T-5 war durch ihren hängenden Hilfsprozess blockiert;
+   T-6 prüfte eine neu gestartete security. Der Prozess wurde nicht von der Hauptsitzung beendet.

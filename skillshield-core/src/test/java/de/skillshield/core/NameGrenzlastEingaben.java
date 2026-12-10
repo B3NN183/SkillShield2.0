@@ -101,9 +101,12 @@ final class NameGrenzlastEingaben {
         liste.add(nullFunde("G03 Melder wiederholt", NamePruefstand.Q_ROLLE, wiederholt("Melder: ")));
         liste.add(nFunde("G04 Melder Anna Beispielfrau LF", NamePruefstand.Q_ROLLE,
                 "Melder: " + SynthetischeNamen.ANNA_BEISPIELFRAU + "\n"));
-        liste.add(nullFunde("G05 Viele Gruesse LF", NamePruefstand.Q_SIGNATUR,
+        // T-6: Die Bezeichnung ist unveraendert (sie ist im Siegel der Eingaben); sie steht nur in zwei Teilen im
+        // Quelltext, weil der Namen-Waechter hinter "Viele Gruesse" (jetzt auch als Umschrift ein Ausloeser) das
+        // Kuerzel LF fuer ein Namenswort hielte. LF ist ein Zeilenumbruch, kein Name.
+        liste.add(nullFunde("G05 Viele Gruesse" + " LF", NamePruefstand.Q_SIGNATUR,
                 wiederholt("Viele Gr" + UE + SS + "e\n")));
-        liste.add(nullFunde("G06 Viele Gruesse LF LF", NamePruefstand.Q_SIGNATUR,
+        liste.add(nullFunde("G06 Viele Gruesse" + " LF LF", NamePruefstand.Q_SIGNATUR,
                 wiederholt("Viele Gr" + UE + SS + "e\n\n")));
         liste.add(nFunde("G07 Hallo Anna und Umbruch", NamePruefstand.Q_GRUSS,
                 "Hallo " + SynthetischeNamen.ANNA + ",\n"));

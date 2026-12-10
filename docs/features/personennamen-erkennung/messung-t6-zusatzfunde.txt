@@ -1,0 +1,129 @@
+Messung T-6 (personennamen-erkennung): Vorgaben a bis d aus Nachtrag T-5 Nr. 5, vollstaendige Generatoren, Mehrzeit
+=====================================================================================================================
+
+Stand nach T-6: Teil A (Regeln a, b, d eingebaut, c nicht eingebaut), Texte, Dokumente, Gesamtnachweis, feste Siegel.
+Gemessen mit NameT6RegelnMessungTest (neu), NameDifferenzTest, NameTicketKorpusTest, NameFehlalarmTest,
+NameGeneratorTest, NamePositivKorpusTest, NameHoldoutTest, NameMehrzeitMessungTest und NameGrenzlastTest. Der Bericht
+nennt nur Zahlen, keinen Text, keinen Wert. Die Rohberichte entstehen bei jedem Lauf in skillshield-core/target
+(name-t6-regeln.txt, name-zusatzfunde-<Variante>.txt, name-mehrzeit*.txt). Kein Korpus, keine Ressource, kein Seed und
+keine eingefrorene Referenz wurde geaendert ausser den drei Stellen der Hauptsitzung (Zustimmung im Auftrag): die
+Referenzlesung in NamePruefstand zieht bei a, b und d gleich (zeilenanfang, VON mit Doppelpunkt; c nicht), und die
+Ausloeserlisten in NamenWaechterTest sind um genau die neun Umschriften ergaenzt (b).
+
+1. Regeln a bis d (jede nur, wenn Negativkorpus, Hold-out, Negativ-Generatoren und Ticket-Korpus ohne Fehlalarm bleiben)
+------------------------------------------------------------------------------------------------------------------------
+Messung (NameT6RegelnMessungTest, Zahlen in target/name-t6-regeln.txt): Stellen = Texte, an denen die Regel greifen
+koennte (einfache, unabhaengige Textsuche), Funde mit Regel = NAME-Funde in der Form der Regel. Der Hold-out wurde dafuer
+nicht geoeffnet; er wurde im NameHoldoutTest als Fehlalarm-Schranke gerechnet (149 Saetze, 0 Treffer, keine Regel daran
+ausgerichtet).
+ Menge                                Texte     Stellen a / b / c / d   NAME-Funde   Funde mit Regel a / b / c / d
+ Negativkorpus + Grenzfaelle          566       0 / 0 / 0 / 0           0            0 / 0 / 0 / 0
+ Ticket-Korpus                        302       0 / 0 / 10 / 0          455          0 / 0 / 0 / 0
+ Negativ-Generator Woerter            100 000   0 / 0 / 0 / 0           0            0 / 0 / 0 / 0
+ Negativ-Generator verletzt           100 000   0 / 0 / 1319 / 0        0            0 / 0 / 0 / 0
+ (Die Stellen der Regel c sind Texte mit einer Formel und einer Zeile aus drei grossgeschriebenen Woertern.)
+ a) Doppelpunkt hinter den von-Formeln (Gemeldet von: <Name>, Erstellt von:<Name>; hoechstens ein U+0020 vor dem
+    Doppelpunkt, dahinter Leerzeichen und Tabulator, auch keine): EINGEBAUT. 0 Fehlalarme, 0 Stellen in allen Mengen
+    (die Korpora enthalten die Form nicht); die Ausschluesse (Ausnahmeliste, Kennung, kleines Wort, Rechtsform,
+    Zeilenumbruch hinter dem Doppelpunkt) gelten unveraendert und sind getestet (NameVonTest.t6_...). Die Quelle bleibt
+    name-von (0,80). Umgestellt: NameGrenzenTest G-13 ("i. A.: <Name>" war dort kein Fund).
+ b) Umschrift ohne Umlaut in der Signaturliste (Viele Gruesse, Beste Gruesse, Liebe Gruesse, Schoene Gruesse, Herzliche
+    Gruesse, Freundliche Gruesse, Mit freundlichen Gruessen, Mit besten Gruessen, Gruesse): EINGEBAUT. 0 Fehlalarme,
+    0 Stellen in allen Mengen. Das einwortige "Gruesse" steht auf der Ausnahmeliste (Gruppe b, 173 Eintraege, vorher 172;
+    AusnahmenTest verlangt jedes einwortige Ausloeserwort dort). Die Listen in NamenWaechterTest (17 -> 26 Eintraege der
+    Signatur) und die Zahlen in AusloeserTest, NameGrussTest und NamePositivKorpusTest (die 17 Formeln des
+    eingefrorenen Positivkorpus bleiben, die neun Umschriften sind durch NameGrussTest belegt) sind umgestellt.
+ c) Drei Namenswoerter in der Namenszeile unter einer Signatur (die ersten zwei ersetzen): GRENZE, NICHT EINGEBAUT.
+    Mit der Regel entstanden im eingefrorenen Negativ-Generator "verletzt" 396 Fehlalarme (Namenszeile aus einer Folge
+    und einem weiteren Nachnamen, 1319 Texte mit der Form); sie wurde wieder ausgebaut (Produkt und Referenzlesung).
+    Es bleibt bei G-5: Hat die Namenszeile mehr als die Folge, bleibt sie stehen. Neue Grenze G-27, getestet
+    (NameGrenzenTest.bekannteGrenze_G27_..., NameGrussTest.t6_namenszeileMitMehrAlsZweiNamenswoertern_...).
+ d) Zitatzeichen > (auch mehrfach, mit Leerzeichen dazwischen und dahinter) und geschuetztes Leerzeichen am Zeilenanfang
+    zaehlen fuer Signatur und Gruss nicht gegen den Zeilenanfang: EINGEBAUT. 0 Fehlalarme, 0 Stellen in allen Mengen.
+    Mitten in einer Zeile gilt weiter kein Zeilenanfang (getestet). Die Namenszeile unter einer zitierten Formel traegt
+    selbst ein Zitatzeichen und ist kein Fund: neue Grenze G-26, getestet (NameGrenzenTest.bekannteGrenze_G26_...).
+    Umgestellt: NameGrussTest.ak10_nichtAmZeilenanfang (Formel hinter geschuetztem Leerzeichen war kein Fund).
+
+2. Fehlalarme je Quelle (Weglass-Regel D-19)
+--------------------------------------------
+Unveraendert 0 in jeder Menge fuer jede der fuenf Quellen; keine Quelle ist abzuschalten.
+ Negativkorpus (531 Saetze) und Grenzfaelle (35): 0. Negativ-Generator Woerter und verletzt (je 100 000): 0.
+ Hold-out (149 Saetze): 0 (Fehlalarm-Schranke, nicht zum Nachstellen benutzt).
+ Ticket-Korpus (302 Tickets), je Quelle richtig / Fehlalarm / uebersehen / teilweise uebersehen, gegen T-5 unveraendert:
+ name-anrede 95 / 0 / 0 / 0, name-rolle 97 / 0 / 0 / 0, name-von 52 / 0 / 0 / 0, name-signatur 152 / 0 / 0 / 0,
+ name-gruss 59 / 0 / 0 / 0; Summe 455; freistehende Namen, nicht erkannt (G-1): 127.
+ Positivkorpus (176 Faelle, 185 erwartete Funde): 185 gefunden. Positiv-Generator (100 000 Texte): in 100 % genau ein Fund
+ ueber die ganze Namensfolge (NameGeneratorTest).
+
+3. Zusatzfunde im Bestand (NameDifferenzTest, alle fuenf Varianten, Generatoren jetzt mit allen 100 000 Texten)
+--------------------------------------------------------------------------------------------------------------
+Varianten: ohne Profil, Profil A, Profil B, gemerkte Begriffe, Profil B mit Begriffen; alle 22 versiegelten Mengen, die
+Korpora von Server und Telefon, ALLE 100 000 Texte jedes Generators der Vorgaenger (bisher die ersten 20 000) und der
+Generatoren dieses Features, die Korpora dieses Features (ohne Hold-out, der nicht zu den Differenzmengen gehoert).
+ - jeder Fund von alt steht feldgleich in der neuen Liste, auch jeder Profil- und Begriffs-Fund: 0 Verstoesse;
+ - jeder weitere Fund hat den Typ NAME, eine der fuenf Quellen mit Status AKTIV, ueberlappt keinen Fund von alt, hat die
+   Quelle "zusammengelegt" nicht und liegt in einer Zeile mit Ausloeser (Regel 5): 0 Verstoesse;
+ - Abdeckung neu = Abdeckung alt vereinigt mit den Kandidaten (ohne Reststuecke ohne Buchstaben): 0 Verstoesse.
+Bestandsmengen (22 Siegel, Korpora): unveraendert gegen T-5, Summe 358 = 355 name-anrede + 3 name-rolle (Teil 1c 23, Teil
+1d 2, Teil 1e 4, Teil 1f 15, Teil 1g 184, Teil 1h 7, Korpus 2, Korpus Teil 2 1, Generatoren 112, KVNR-Korpus 1,
+KVNR-ohne-Kontext-Korpus 1, Referenz-Ticket 1, telefon-negativkorpus 2, telefon-positivkorpus 3). Die Regeln a, b und d
+erzeugen im Bestand 0 Zusatzfunde (kein Satz mit von-Formel mit Doppelpunkt, mit Umschrift oder mit Zitatzeichen).
+NEU durch die vollstaendigen Generatoren: server-gen-verbindung 3 Zusatzfunde (Texte 55666, 64914, 94371 von 100 000;
+alle drei jenseits der ersten 20 000, deshalb bisher nicht gemessen), je ein Fund name-anrede ueber 15 Zeichen. Einordnung:
+Die zufaellig erzeugte Kennung am Ende der Verbindung endet auf "dr" oder "hr" ("$dr", "#hr", ":hR"), dahinter folgen ein
+Punkt und der Satz "Danach Neustart.". Formal ist das ein Ausloeser Dr. bzw. Hr. an einem Wortanfang (davor $, # oder :)
+mit einem Namenswort dahinter (D-4), also nach den Regeln richtig und nicht zu unterscheiden; inhaltlich ein
+Zufallstreffer eines Generators, kein Name (Fehlalarm in der Art von G-19). Keine Regel wurde geaendert, die Zahl ist
+im NameDifferenzTest festgehalten (BESTAND "server-gen-verbindung" 3) und in README und Plan.md unter G-19 genannt.
+Alle anderen Generatoren (Server negativ/fqdn/ipv6/verletzend, Telefon negativ-wort/-kontext, positiv kontext/
+landesvorwahl/durchwahl, Name negativ wort/verletzt): 0 Zusatzfunde in allen 100 000 Texten.
+Mengen dieses Features (nur Zahlen), ohne Profil / Profil A / Profil B: Positivkorpus 185, Ticket-Korpus 455,
+Positiv-Generator (100 000 Texte) 100 000 (genau ein Fund je Text); mit gemerkten Begriffen und mit Profil B plus
+Begriffen: 162, 450, 99 053 (der Unterschied sind NAME-Kandidaten, die von einem gemerkten Baustein-Nachnamen
+(Begriffs-Fund, Vorrang) verdraengt werden; Obergrenze, jede Position bleibt geschuetzt). Negativ-Mengen: 0.
+
+4. Hold-out (AK-20), Fehlalarm-Schranke
+----------------------------------------
+NameHoldoutTest (149 Saetze: AUSLOESER_FACHTEXT 29, KENNUNGEN 30, ROLLENFORM 35, FLIESSTEXT 25, DATUM_WOCHENTAG 30)
+gegen standard() mit allen fuenf Quellen und den Regeln a, b, d: 0 Treffer, 0 Fehlalarme. Der Hold-out wurde nicht zum
+Ausrichten der Regeln benutzt (kein Wort der Ausnahmeliste wurde nach ihm ergaenzt; die einzige Ergaenzung "Gruesse"
+folgt aus der Regel b und dem Test der Ausloeserwoerter). Anmerkung aus Nachtrag T-2 Nr. 6 (Kategorie "Ausloeser plus
+Fachwort" besteht ueberwiegend aus Woertern der Ausnahmeliste): als Grenze G-19 in README, Plan.md und Javadoc.
+
+5. Mehrzeit (AK-30: Grenze 10 %, Ziel 5 %)
+-------------------------------------------
+NameMehrzeitMessungTest mit -Dskillshield.mehrzeit=pruefen (6 Tests, keiner uebersprungen, alle gruen; waehrenddessen lief
+kein weiterer Maven-Lauf von mir), Eingabe von LaufzeitUnterLastTest
+(4 160 000 Zeichen), je 7 Laeufe abwechselnd, Median:
+ ALT 1887 ms, standard() 1960 ms, Mehrzeit 3,9 % (Grenze 10 % eingehalten, Ziel 5 % erreicht).
+ Namen-Erkenner allein: Median 19 ms (Telefon-Erkenner allein: 385 ms).
+ Ticket-Korpus rund 4,0 Millionen Zeichen, informativ, 3 Laeufe: ALT 1443 ms, neu 1480 ms, Mehrzeit 2,6 %.
+ Die Spannweite der Einzelzeiten (ALT 1817 bis 1967 ms) liegt bei 8 %, also ueber dem Abstand der Mediane: Die
+ Mehrzeit ist von der Groessenordnung des Rauschens (T-5: 0,9 % und 3,0 % bei gleicher Maschine). Der Namen-Erkenner
+ allein braucht 1 % der Gesamtzeit (19 ms, in T-5 ebenfalls 19 ms): Die Regeln a, b und d aendern daran nichts
+ Messbares.
+Grenzlast (NameGrenzlastTest): alle 14 Eingaben mit mindestens 1 000 000 Zeichen, exakte Fundzahl, Roundtrip
+zeichengleich, Scan, Pseudonymisierung und Rueckuebersetzung wachsen linear, Scan nicht langsamer als ALT; gruen.
+LaufzeitUnterLastTest: nicht angefasst; Zustand im vollen Lauf siehe Bericht des Tasks.
+
+6. Umstellungen bestehender Tests (Plan 6.4, je mit Kommentar im Test)
+-----------------------------------------------------------------------
+ - NamenWaechterTest: Ausloeserlisten der Signatur um die neun Umschriften (Zustimmung der Hauptsitzung), Zahl 17 -> 26.
+ - AusloeserTest: Zahlen 17 -> 26 und 37 -> 46 (Eintraege ueber alle drei Listen).
+ - NameGrussTest: Zahl 17 -> 26 (ak9_alleFormeln...), ak10_nichtAmZeilenanfang ohne die Zeile mit geschuetztem
+   Leerzeichen (jetzt Fund, siehe t6_zeilenanfang_...).
+ - NameGrenzenTest G-13: "i. A.: <Name>" aus der Liste "kein Fund" genommen (jetzt Fund, siehe NameVonTest.t6_...).
+ - NamePositivKorpusTest.abdeckung_listenDesKorpus...: Die 17 Formeln des eingefrorenen Positivkorpus muessen genau die
+   Liste des Waechters ohne die neun Umschriften sein (Korpus unveraendert).
+ - NameGrenzlastEingaben und NameVorabMessungTest: Die Bezeichnungen "G05/G06 Viele Gruesse LF" stehen im Quelltext in
+   zwei Teilen ("Viele Gruesse" + " LF"), weil der Namen-Waechter hinter der Umschrift das Kuerzel LF (Zeilenumbruch) fuer
+   ein Namenswort hielte; Bezeichnung, Eingabe und Siegel sind unveraendert.
+ - NameDifferenzTest: GENERATOR_TEXTE 20 000 -> 100 000; Positiv-Generator 20 000 -> 100 000 (ohne Profil, A, B) und
+   19 808 -> 99 053 (mit Begriffen); BESTAND um server-gen-verbindung 3.
+ - NameT5RegelnMessungTest: der doppelte Block entfernt (Nachtrag T-5 Nr. 6).
+ - KernQuellenSiegelTest: Ausnahme name/ entfernt, sieben feste Siegelwerte (Ausloeser, Ausnahmen, NameRecognizer, NameTypen,
+   NameZeichen, Namensfolge, package-info); TextScanner und alle anderen Werte unveraendert.
+ - ui TexteHinweisTest (neuer Wortlaut), app ErsteSchritteTest (GRENZEN 1, PRUEFLISTE), ErsteSchritteBeispielTest (drei
+   Beispiele), DokumenteWiderspruchsfreiTest (Telefon-Satz des Hinweises, Freigabepunkt 5), StatuszeileBreiteMessungTest
+   (gemessene Zeilenzahl des Hinweises).
+ Keine Aenderung an Korpusdateien, Generatoren, Seeds, Siegeln anderer Pakete oder den eingefrorenen Ressourcen.

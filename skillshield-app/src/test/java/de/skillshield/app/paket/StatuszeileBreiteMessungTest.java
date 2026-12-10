@@ -316,6 +316,9 @@ class StatuszeileBreiteMessungTest {
             // zwei Zeilen bei 900 und bei 884 px, auch mit 16 px mehr Rand. Neue Erwartung: drei Zeilen, weil der
             // Hinweis laenger ist (neuer Wortlaut D-13/AK-36); er wird weiter vollstaendig angezeigt
             // (StatuszeileBreiteTest unveraendert gruen).
+            // Nachgemessen durch personennamen-erkennung T-6 (neuer Wortlaut D-16, 166 statt 171 Zeichen): weiter drei
+            // Zeilen bei 900 und bei 884 px (textPx 914), auch mit 16 px mehr Rand; die Erwartung ist die gemessene
+            // Zeilenzahl und bleibt 3 (hoechstens drei). Am Bildschirm nicht geprueft.
             assertEquals(3, zeilen, "Zeilen des Hinweises bei " + breite + " px");
             assertEquals(3, zeilenKnapp, "Zeilen des Hinweises bei " + breite + " px mit 16 px mehr Rand");
         }

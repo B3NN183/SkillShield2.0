@@ -254,8 +254,20 @@ class NamePositivKorpusTest {
         for (String w : NamePositivKorpus.VERABSCHIEDUNGEN) {
             sig.add(NamePruefstand.u(w).toLowerCase(Locale.ROOT));
         }
-        assertEquals(new HashSet<>(NamenWaechterTest.AUSLOESER.get(NamenWaechterTest.Art.SIGNATUR)),
-                new HashSet<>(sig));
+        // Umgestellt durch personennamen-erkennung T-6 (Nachtrag T-5 Nr. 5 b): Der Waechter kennt neun Umschriften ohne
+        // Umlaut ("gruess..."), die der eingefrorene Positivkorpus nicht enthaelt (er bleibt unveraendert); sie sind
+        // durch NameGrussTest.t6_umschriftOhneUmlaut_... und AusloeserTest belegt. Die uebrigen 17 Formeln muessen wie
+        // bisher genau die des Korpus sein.
+        Set<String> waechter = new HashSet<>(NamenWaechterTest.AUSLOESER.get(NamenWaechterTest.Art.SIGNATUR));
+        Set<String> umschriften = new HashSet<>();
+        for (String s : waechter) {
+            if (s.contains("gruess")) {
+                umschriften.add(s);
+            }
+        }
+        assertEquals(9, umschriften.size(), "neun Umschriften ohne Umlaut (T-6)");
+        waechter.removeAll(umschriften);
+        assertEquals(waechter, new HashSet<>(sig));
         List<String> gruss = new ArrayList<>();
         for (String w : NamePositivKorpus.BEGRUESSUNGEN) {
             gruss.add(w.toLowerCase(Locale.ROOT));

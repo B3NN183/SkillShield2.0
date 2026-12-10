@@ -36,8 +36,9 @@ import org.junit.jupiter.api.Test;
  * Differenztest alt gegen neu fuer das Feature personennamen-erkennung (Plan Kapitel 7.2, T-1; Anforderung AK-14,
  * AK-15): Er vergleicht {@code TextScanner.standard()} (neu) mit der eingefrorenen Kopie
  * {@link TextScannerStandName#ALT} (alt) auf den 22 versiegelten Mengen von {@link ProfilStandSiegelTest}, den
- * Korpora und den Generatoren der Features server-hosts-erkennung und telefonnummern-erkennung (Generatoren mit den
- * ersten {@link #GENERATOR_TEXTE} Texten, vollstaendig in T-6) und, mit Profil A, Profil B und eigenen Begriffen,
+ * Korpora und den Generatoren der Features server-hosts-erkennung und telefonnummern-erkennung (Generatoren mit
+ * {@link #GENERATOR_TEXTE} Texten: bis T-5 die ersten 20 000, ab T-6 vollstaendig 100 000) und, mit Profil A, Profil B
+ * und eigenen Begriffen,
  * {@link ProfilScanner} mit {@code standard()} gegen "alt mit Profil (und Begriffen)"
  * ({@link NameStand#altMitProfil(Recognizer)}, {@link NameStand#altMitProfilUndBegriffen(Recognizer, Recognizer)}).
  * Je Text gilt:
@@ -72,8 +73,11 @@ class NameDifferenzTest {
     static final String PROFIL_A = "profil-a.txt";
     static final String PROFIL_B = "profil-b.txt";
 
-    /** Zahl der Texte je Generator der Vorgaenger (Plan 7.2; vollstaendig in T-6). */
-    static final int GENERATOR_TEXTE = 20_000;
+    /**
+     * Zahl der Texte je Generator (Plan 7.2): ab T-6 vollstaendig, 100 000 (bis T-5 nur die ersten 20 000; die Zahlen
+     * der Mengen dieses Features sind deshalb umgestellt, siehe {@link #ZUSAETZLICH_OHNE}).
+     */
+    static final int GENERATOR_TEXTE = 100_000;
 
     /**
      * Die Quellen mit dem Status {@code AKTIV}; Stand T-5: alle fuenf (Stand T-4: {@code name-anrede} und
@@ -88,14 +92,19 @@ class NameDifferenzTest {
      * steht in den Berichten {@code messung-t3-zusatzfunde.txt} und {@code messung-t4-zusatzfunde.txt}. Seit T-4
      * (Ist-Zahlen eingetragen, Pruefregel unveraendert): {@code Referenz-Ticket} 1, {@code telefon-negativkorpus} 2
      * (vorher 1) und {@code telefon-positivkorpus} 3 (vorher 2), je ein Fund der Quelle {@code name-rolle}; die Summe
-     * der Bestandsmengen steigt von 355 auf 358, alle {@code name-anrede}-Zahlen bleiben.
+     * der Bestandsmengen steigt von 355 auf 358, alle {@code name-anrede}-Zahlen bleiben. Seit T-6 (Generatoren
+     * vollstaendig mit 100 000 Texten): {@code server-gen-verbindung} 3, je ein Fund der Quelle {@code name-anrede} in
+     * den Texten 55666, 64914 und 94371 (jenseits der ersten 20 000): eine zufaellig erzeugte Kennung endet auf
+     * {@code dr} oder {@code hr}, dahinter folgt {@code . Danach Neustart.}; formal ein Namenswort hinter {@code Dr.}
+     * bzw. {@code Hr.} (Grenze G-19), keine Regeldeutung ueber D-4 hinaus; Bericht
+     * {@code messung-t6-zusatzfunde.txt}.
      */
     private static final Map<String, Integer> BESTAND = Map.ofEntries(Map.entry("Teil 1c", 23),
             Map.entry("Teil 1d", 2), Map.entry("Teil 1e", 4), Map.entry("Teil 1f", 15), Map.entry("Teil 1g", 184),
             Map.entry("Teil 1h", 7), Map.entry("Korpus", 2), Map.entry("Korpus Teil 2", 1),
             Map.entry("Generatoren", 112), Map.entry("KVNR-Korpus", 1), Map.entry("KVNR-ohne-Kontext-Korpus", 1),
             Map.entry("Referenz-Ticket", 1), Map.entry("telefon-negativkorpus", 2),
-            Map.entry("telefon-positivkorpus", 3));
+            Map.entry("telefon-positivkorpus", 3), Map.entry("server-gen-verbindung", 3));
 
     /** Die Zahlen je Variante: Bestandsmengen und die Mengen dieses Features (Positivkorpus, Ticket, Generator). */
     private static Map<String, Integer> zahlen(int positivkorpus, int ticketkorpus, int genPositiv) {
@@ -112,18 +121,25 @@ class NameDifferenzTest {
      * {@code name-signatur}, {@code name-gruss}: 185 = 96 + 16 + 55 + 18, 455 = 192 + 52 + 152 + 59, 20000 = 11178 +
      * 2201 + 4459 + 2162). Die Bestandsmengen aendern sich in T-5 nicht: keine der drei neuen Quellen trifft dort.
      */
-    static final Map<String, Integer> ZUSAETZLICH_OHNE = zahlen(185, 455, 20000);
-    /** Zusaetzliche Funde je Menge mit Profil A (T-3: 47, 95, 8931; T-4: 96, 192, 11178; T-5: wie ohne Profil). */
-    static final Map<String, Integer> ZUSAETZLICH_A = zahlen(185, 455, 20000);
-    /** Zusaetzliche Funde je Menge mit Profil B (T-3: 47, 95, 8931; T-4: 96, 192, 11178; T-5: wie ohne Profil). */
-    static final Map<String, Integer> ZUSAETZLICH_B = zahlen(185, 455, 20000);
+    static final Map<String, Integer> ZUSAETZLICH_OHNE = zahlen(185, 455, 100_000);
+    /**
+     * Zusaetzliche Funde je Menge mit Profil A (T-3: 47, 95, 8931; T-4: 96, 192, 11178; T-5: wie ohne Profil; T-6:
+     * Positiv-Generator mit allen 100 000 Texten statt der ersten 20 000: je Text genau ein Fund).
+     */
+    static final Map<String, Integer> ZUSAETZLICH_A = zahlen(185, 455, 100_000);
+    /** Zusaetzliche Funde je Menge mit Profil B (T-3: 47, 95, 8931; T-4: 96, 192, 11178; T-5/T-6: wie Profil A). */
+    static final Map<String, Integer> ZUSAETZLICH_B = zahlen(185, 455, 100_000);
     /**
      * Zusaetzliche Funde je Menge mit eigenen Begriffen ohne Profil (T-3: 27, 92, 8822; T-4: 74, 187, 11053; T-5: 162,
-     * 450, 19808); der gemerkte Baustein-Nachname ist ein Begriffs-Fund und verdraengt dort den NAME-Kandidaten.
+     * 450, 19808; T-6: Positiv-Generator mit 100 000 Texten: 99 053); der gemerkte Baustein-Nachname ist ein
+     * Begriffs-Fund und verdraengt dort den NAME-Kandidaten.
      */
-    static final Map<String, Integer> ZUSAETZLICH_BEGRIFFE = zahlen(162, 450, 19808);
-    /** Zusaetzliche Funde je Menge mit Profil B und eigenen Begriffen (T-4: 74, 187, 11053; T-5: 162, 450, 19808). */
-    static final Map<String, Integer> ZUSAETZLICH_B_BEGRIFFE = zahlen(162, 450, 19808);
+    static final Map<String, Integer> ZUSAETZLICH_BEGRIFFE = zahlen(162, 450, 99_053);
+    /**
+     * Zusaetzliche Funde je Menge mit Profil B und eigenen Begriffen (T-4: 74, 187, 11053; T-5: 162, 450, 19808; T-6
+     * mit 100 000 Texten des Positiv-Generators: 99 053 wie ohne Profil B).
+     */
+    static final Map<String, Integer> ZUSAETZLICH_B_BEGRIFFE = zahlen(162, 450, 99_053);
 
     /** Ergebnis des Vergleichs einer Menge. */
     record Messung(String menge, int texte, int funde, int zusaetzlich, List<String> verstoesse,

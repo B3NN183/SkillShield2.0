@@ -487,7 +487,9 @@ final class NamePruefstand {
 
     private static boolean zeilenanfang(String t, int i) {
         int k = i - 1;
-        while (k >= 0 && (t.charAt(k) == ' ' || t.charAt(k) == '\t')) {
+        // Nachtrag T-5 Nr. 5 d (ab T-6): Zitatzeichen > und das geschuetzte Leerzeichen zaehlen nicht gegen den Anfang
+        while (k >= 0 && (t.charAt(k) == ' ' || t.charAt(k) == '\t' || t.charAt(k) == '>'
+                || t.charAt(k) == (char) 0xA0)) {
             k--;
         }
         return k < 0 || umbruch(t.charAt(k));
@@ -838,9 +840,13 @@ final class NamePruefstand {
                 return fund(t, f, K_ROLLE, Q_ROLLE);
             }
             case VON: {
-                int q = lueckeEnde(t, e, false);
+                // Nachtrag T-5 Nr. 5 a (ab T-6): hoechstens ein U+0020, dann ein Doppelpunkt, Leerzeichen und Tab (auch
+                // keine) und die Folge (wie bei einem Rollenwort)
+                int d = e < n && t.charAt(e) == ' ' ? e + 1 : e;
+                boolean doppelpunkt = d < n && t.charAt(d) == ':';
+                int q = doppelpunkt ? lueckeEnde(t, d + 1, true) : lueckeEnde(t, e, false);
                 weiter[0] = q;
-                if (q == e) {
+                if (!doppelpunkt && q == e) {
                     return null;
                 }
                 Folge f = lese(t, q, false, engere2);

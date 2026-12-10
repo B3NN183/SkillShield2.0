@@ -159,8 +159,6 @@ class NameT5RegelnMessungTest {
                     .append(funde[2]).append('\n');
             if (!"Ticket-Korpus".equals(menge.getKey())) {
                 assertEquals(0, funde[0] + funde[1] + funde[2], "Fund mit einer der drei Regeln in " + menge.getKey());
-            }
-            if (!"Ticket-Korpus".equals(menge.getKey())) {
                 assertEquals(0, alleFunde, "NAME-Fund in einer Negativmenge: " + menge.getKey());
             }
         }

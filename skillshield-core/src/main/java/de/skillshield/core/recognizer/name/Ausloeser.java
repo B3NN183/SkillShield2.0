@@ -12,7 +12,8 @@ import java.util.List;
  * <p>{@link Art#SIGNATUR} und {@link Art#GRUSS} gelten nur am Zeilenanfang (davor in der Zeile nur U+0020 oder
  * Tabulator); den Merker fuehrt die Hauptschleife des Erkenners, hier wird nie zurueckgelesen. Hinter einem
  * Rollenwort darf eine gegenderte Endung stehen ({@code /in}, {@code *in}, {@code :in}, {@code (in)}, {@code _in}),
- * wenn danach (hoechstens ein U+0020, dann) {@code :} oder {@code =} folgt ({@code Melder/in: ...}).
+ * wenn danach (hoechstens ein U+0020, dann) {@code :} oder {@code =} folgt ({@code Melder/in: ...}). Ab T-6 stehen
+ * die Verabschiedungen auch in der Umschrift ohne Umlaut in der Liste ({@code viele gruesse}, {@code gruesse}).
  *
  * <p>Alle Eintraege sind kleingeschrieben und werden ohne Beachtung der Gross-/Kleinschreibung verglichen
  * ({@link NameZeichen#falte(char)}). Als Schnellfilter dient eine Tabelle {@code boolean[128]}: Sie sagt fuer jedes
@@ -66,7 +67,10 @@ final class Ausloeser {
             "liebe gr" + UE + SS + "e", "sch" + OE + "ne gr" + UE + SS + "e", "herzliche gr" + UE + SS + "e",
             "freundliche gr" + UE + SS + "e", "mit freundlichen gr" + UE + SS + "en",
             "mit besten gr" + UE + SS + "en", "gru" + SS, "gr" + UE + SS + "e", "gruss", "lg", "vg", "mfg",
-            "best regards", "kind regards", "regards");
+            "best regards", "kind regards", "regards",
+            // Umschrift ohne Umlaut (Nachtrag T-5 Nr. 5 b): ue, oe fuer Umlaute, ss fuer das scharfe S
+            "viele gruesse", "beste gruesse", "liebe gruesse", "schoene gruesse", "herzliche gruesse",
+            "freundliche gruesse", "mit freundlichen gruessen", "mit besten gruessen", "gruesse");
 
     /** Begruessungen (D-7.2), geschlossene Liste; gelten nur am Zeilenanfang. */
     static final List<String> GRUSS = List.of("hallo", "hi", "hey", "moin", "liebe", "lieber", "guten morgen",

@@ -154,7 +154,9 @@ class DokumenteWiderspruchsfreiTest {
     @Test
     void telefon_hinweisAnleitungUndReadme_nennenDieEinschraenkungStichwortOderPlus49() throws IOException {
         String hinweis = ErsteSchritteTest.ascii(Texte.HINWEIS_VOR_KOPIEREN);
-        assertEquals(List.of(), ErsteSchritteTest.fehlende(hinweis, List.of("Telefonnummern nur mit Stichwort davor",
+        // Umgestellt durch personennamen-erkennung T-6 (Freigabepunkt 5, Plan P-12): der Wortlaut von D-16 sagt
+        // "Telefonnummern nur nach Stichwort (Tel.) oder mit +49/0049" (gleiche Aussage); vorher "mit Stichwort davor"
+        assertEquals(List.of(), ErsteSchritteTest.fehlende(hinweis, List.of("Telefonnummern nur nach Stichwort",
                 "+49", "0049")), "Hinweis vor dem Kopieren");
 
         String anleitung = lesen(ANLEITUNG);

@@ -42,7 +42,8 @@ class AusloeserTest {
     @Test
     void listenT5_zahlenKleinschreibungEindeutig() {
         assertEquals(11, Ausloeser.VON.size());
-        assertEquals(17, Ausloeser.SIGNATUR.size());
+        // Umgestellt durch personennamen-erkennung T-6: 17 -> 26 (neun Umschriften ohne Umlaut, Nachtrag T-5 Nr. 5 b)
+        assertEquals(26, Ausloeser.SIGNATUR.size());
         assertEquals(9, Ausloeser.GRUSS.size());
         for (List<String> liste : List.of(Ausloeser.VON, Ausloeser.SIGNATUR, Ausloeser.GRUSS)) {
             assertEquals(liste.size(), new HashSet<>(liste).size(), "Doppelte in einer Liste");
@@ -53,7 +54,7 @@ class AusloeserTest {
         Set<String> alle = new HashSet<>(Ausloeser.VON);
         alle.addAll(Ausloeser.SIGNATUR);
         alle.addAll(Ausloeser.GRUSS);
-        assertEquals(37, alle.size(), "keine Formel steht in zwei Listen");
+        assertEquals(46, alle.size(), "keine Formel steht in zwei Listen (T-6: 37 -> 46 wegen der Umschriften)");
     }
 
     @Test

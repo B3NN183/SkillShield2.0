@@ -197,4 +197,43 @@ class NameVonTest {
         genauEinFund("x\ni. A. " + F, F);
         genauEinFund("Zeile eins\nZeile zwei erstellt von " + F, F);
     }
+
+    // ------------------------------------------------------------------ T-6 (Nachtrag T-5 Nr. 5 a): Doppelpunkt
+
+    @Test
+    void t6_doppelpunktHinterDerFormel_alleElfFormeln_einFundUeberDieFolge() {
+        for (String formel : FORMELN) {
+            genauEinFund("Ticket " + formel + ": " + ANNA_F + ".", ANNA_F);
+            genauEinFund(formel + ":" + ANNA_F, ANNA_F);
+            genauEinFund(formel + " : " + CARL_T + " hat das angelegt", CARL_T);
+            genauEinFund(formel + ":\t" + B, B);
+            genauEinFund(formel + ":  " + B + ", Danke", B);
+            genauEinFund(formel + ":" + (char) 0xA0 + B, B);
+        }
+        genauEinFund("Gemeldet von: " + ANNA_F, ANNA_F);
+        genauEinFund("Erstellt von:" + B, B);
+    }
+
+    @Test
+    void t6_doppelpunktHinterDerFormel_dieAusschluesseGeltenWeiter_keinFund() {
+        for (String text : new String[] {"gemeldet von: unbekannt", "erstellt von: Hand", "gemeldet von: Nagios",
+            "bearbeitet von: Dritten", "erstellt von: System", "gemeldet von: 4711", "gemeldet von: INC0004711",
+            "gemeldet von: " + B.toUpperCase(java.util.Locale.ROOT), "gemeldet von: ArvisPro",
+            "gemeldet von: " + B + "_2", "gemeldet von: " + B + " GmbH", "gemeldet von: Firma " + B,
+            "gemeldet von:\n" + ANNA_F, "gemeldet von:\r\n" + ANNA_F, "gemeldet von:", "gemeldet von: ",
+            "gemeldet von:: " + ANNA_F, "gemeldet von:; " + ANNA_F, "gemeldet von; " + ANNA_F,
+            "Zugangsdaten erstellt von:" + "x" + ANNA, "xgemeldet von: " + ANNA_F, "gemeldet vonn: " + ANNA_F,
+            "gemeldet von  : :" + ANNA_F, "gemeldet von=" + ANNA_F, "gemeldet von= " + ANNA_F,
+            "im Auftrag: der Gesch" + (char) 0xE4 + "ftsf" + (char) 0xFC + "hrung", "i. A.: gilt"}) {
+            keinNamenFund(text);
+        }
+    }
+
+    @Test
+    void t6_doppelpunkt_pseudonymisierungBleibtByteGleichUndUmkehrbar() {
+        String text = "Gemeldet von: " + ANNA_F + ", erstellt von:" + B + ".";
+        PseudonymizationResult p = new Pseudonymizer().pseudonymize(text, SCANNER.scan(text));
+        assertEquals("Gemeldet von: [[NAME_1]], erstellt von:[[NAME_2]].", p.text());
+        assertEquals(text, new Reidentifier().restore(p.text(), p.mapping()).text());
+    }
 }

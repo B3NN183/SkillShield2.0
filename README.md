@@ -12,11 +12,14 @@ Agentensteuerung: [CLAUDE.md](CLAUDE.md)). Diese Datei beschreibt, was zum Bauen
   Passwörter, Tokens und Schlüssel mit Kontextwort davor (und wenige eindeutige Formen ohne Kontext), Servernamen
   mit internem Suffix (`.local`, `.intern`, `.lan`, `.corp`, `.internal`), Host und Dienstname in Datenbank-
   Verbindungen (Oracle, ODBC), Telefon-, Fax- und Mobilnummern mit Stichwort davor (zum Beispiel `Tel.`) oder mit
-  `+49` beziehungsweise `0049` sowie die KV-Nummern LANR, IK, KVNR und BSNR. Mit einer **Profildatei** dazu Programme,
+  `+49` beziehungsweise `0049`, Namen von Personen hinter Anrede oder Titel (`Herr`, `Frau`, `Dr.`), hinter einem
+  Rollenwort mit Doppelpunkt (`Melder:`), nach `gemeldet von`, `erstellt von`, `i. A.` und in Grußformeln sowie die
+  KV-Nummern LANR, IK, KVNR und BSNR. Mit einer **Profildatei** dazu Programme,
   Konten, Rollen, Gruppen, kurze Servernamen, Schemas und Tabellen nach der Namenskonvention der Einrichtung; mit
   **eigenen Begriffen** (im Tresor gemerkt) einzelne Wörter, die der Anwender selbst bestimmt. Alles andere markiert
   der Anwender von Hand.
-- **Was noch nicht erkannt wird:** Personennamen, Telefon-, Fax- und Mobilnummern ohne Stichwort davor und ohne
+- **Was noch nicht erkannt wird:** Personennamen ohne Anrede oder Stichwort davor (zum Beispiel im Fließtext, in
+  Tabellen oder in der Zeile unter dem Rollenwort), Telefon-, Fax- und Mobilnummern ohne Stichwort davor und ohne
   `+49`/`0049` (auch Durchwahlen und Kurznummern ohne Stichwort), Postanschriften,
   Geburtsdaten, Arzt-, Patienten- und Praxisnamen, ICD-10-Codes, Passwörter ohne Kontextwort, derselbe erkannte Wert
   an einer zweiten Stelle ohne Kontext, das Oracle-Passwort bei `sqlplus` mit drei oder mehr Optionen (es bleibt
@@ -190,8 +193,10 @@ Gesperrte Schaltflächen nennen den Grund als Hinweis, wenn Sie mit der Maus dar
 
 - Das Programm erkennt, was seine Regeln kennen: E-Mail-Adressen, IP-Adressen, Pfade, Servernamen, Passwörter mit
   Stichwort, Telefonnummern mit Stichwort (zum Beispiel `Tel.`) oder mit `+49`/`0049`, Versicherten-, Betriebsstätten-
-  und Arztnummern und Ähnliches. **Es erkennt nicht alles.** Namen, Postanschriften, Geburtsdaten und ICD-10-Codes
-  werden nicht erkannt. Telefonnummern ohne Stichwort davor und ohne `+49`/`0049` bleiben stehen (die Einzelheiten
+  und Arztnummern und Ähnliches, dazu Namen von Personen hinter Anrede oder Stichwort (`Herr`, `Melder:`).
+  **Es erkennt nicht alles.** Namen ohne Anrede oder Stichwort davor, Postanschriften, Geburtsdaten und ICD-10-Codes
+  werden nicht erkannt (die Einzelheiten zu Namen stehen im Absatz „Namen: bekannte Grenzen“ unten).
+  Telefonnummern ohne Stichwort davor und ohne `+49`/`0049` bleiben stehen (die Einzelheiten
   stehen im Absatz „Telefonnummern: bekannte Grenzen“ unten). Nummern mit ungewöhnlichen Trennzeichen oder
   Zeilenumbrüchen mittendrin und Nummern ohne passendes
   Kontextwort können unerkannt bleiben. Ein Wert, der an einer nicht erkannten Stelle steht, bleibt im Klartext, auch wenn
@@ -211,6 +216,70 @@ Gesperrte Schaltflächen nennen den Grund als Hinweis, wenn Sie mit der Maus dar
   der BSNR-Erkenner die Nummer (kein Fund vom Typ `TELEFON`, aber geschützt). Dieselbe Rufnummer in zwei
   Schreibweisen bekommt zwei Platzhalter. Umgekehrt wird eine Zahl hinter einem Stichwort mit mindestens sechs Ziffern
   ersetzt, auch wenn sie kein Telefon ist (`Mobil 123456`).
+- **Namen: bekannte Grenzen.** Erkannt wird ein Name nur, wenn der Text selbst sagt, dass dort ein Name steht: hinter
+  einer Anrede oder einem Titel (`Herr`, `Herrn`, `Frau`, `Hr.`, `Fr.`, `Dr.`, `Prof.`, `Kollege`, `Kollegin`), hinter
+  einem von 20 Rollenwörtern mit Doppelpunkt (`Melder:`, `Bearbeiter:`, `Ansprechpartner:` und ähnliche), nach
+  `gemeldet von`, `erstellt von`, `i. A.` und ähnlichen Formeln (auch mit Doppelpunkt) und in Grußformeln (die
+  Namenszeile unter `Viele Grüße`, auch ohne Umlaut geschrieben; `Hallo Anna,` am Zeilenanfang). Ersetzt wird nur der
+  Name; Anrede, Doppelpunkt und Satzzeichen bleiben stehen. Es gibt weder Namenslisten noch ein Wörterbuch: Jede Liste
+  würde Fachbegriffe als Namen verwechseln, und Fehlalarme sind fast so schädlich wie fehlende Funde. Gemessen ist das
+  an einem Negativkorpus (531 Sätze), einem zweiten, getrennt geführten Korpus (Hold-out, 149 Sätze), zwei Generatoren
+  mit je 100 000 Sätzen und 302 Tickets: 0 Fehlalarme. Schreiben Sie keine Personennamen in die Profildatei (sie liegt
+  im Klartext vor); einzelne Namen merken Sie sich als eigene Begriffe im Tresor. Das sind die Grenzen, ohne
+  Ausnahme:
+  - **G-1, freistehende Namen:** Ein Name im Fließtext ohne Anrede oder Stichwort davor (`Anna Beispielfrau hat sich
+    ausgesperrt.`) bleibt stehen. Ohne Wörterbuch ist er nicht von einem anderen großgeschriebenen Hauptwort zu
+    unterscheiden. Markieren Sie ihn von Hand oder merken Sie ihn sich als eigenen Begriff.
+  - **G-2, mehrere Platzhalter:** `Beispielmann`, `Beispielmanns`, `Anna Beispielmann` und `Beispielmann, Anna` sind
+    verschiedene Zeichenfolgen und bekommen verschiedene Platzhalter; ein späteres freistehendes `Beispielmann` bleibt
+    stehen.
+  - **G-3, Nachname vor Vorname:** `Beispielfrau, Anna` ohne Rollenwort davor und Namenslisten ohne Auslöser sind kein
+    Fund.
+  - **G-4, Namen in Adressen und Konten:** Sie bleiben im E-Mail- beziehungsweise Konto-Fund geschützt, werden aber
+    an anderer Stelle des Textes nicht mitgezogen.
+  - **G-5, Grußzeilen mit Zusatz:** `Dein Beispielmann`, `Ihr Helpdesk` und eine Namenszeile mit Zusatz (`Anna
+    Beispielfrau, IT-Betrieb`) bleiben ganz stehen.
+  - **G-6, Schreibweisen:** Namen nur aus Großbuchstaben, mit einem Großbuchstaben mitten im Wort, mit Ziffer oder in
+    zerlegter Unicode-Schreibweise sind kein Name.
+  - **G-7, falsche Treffer:** Ein Werkzeug-, Produkt-, Firmen- oder Teamname hinter einem Auslöser, der nicht auf der
+    festen Ausnahmeliste steht (173 Einträge), wird als Name ersetzt. Wählen Sie den Fund ab.
+  - **G-8, Namen auf der Ausnahmeliste:** Ein Name, der zugleich ein Wort der Ausnahmeliste ist, bleibt stehen.
+  - **G-9, Tabellen und Folgezeilen:** `**Melder:** Anna Beispielfrau`, `| Melder | Anna Beispielfrau |` und ein Name
+    in der Zeile unter dem Rollenwort sind kein Fund (Ausnahme: die Namenszeile unter einer Grußformel).
+  - **G-10, mehr als zwei Wörter:** Von `Herr Carl Maria Beispielmann` werden `Carl Maria` erkannt, `Beispielmann`
+    bleibt stehen.
+  - **G-11, Ärzte und Patienten:** Dafür gibt es keinen eigenen Schutz.
+  - **G-12, Sprache:** Erkannt werden deutsche Auslöser und wenige englische Rollenwörter und Grußformeln; `Mr.`,
+    `Mrs.` und andere Sprachen nicht.
+  - **G-13, andere Auslöser:** `Herr/Frau Beispielmann`, `Familie Beispielmann`, `Melder war …`, `von Anna
+    Beispielfrau` und ähnliche Formen sind kein Fund.
+  - **G-14, G-15 und G-16, Titel und Abstände:** Weitere Titel (`Dipl.-Ing.`, `h.c.`) unterbrechen die Erkennung; ein
+    geschütztes Leerzeichen, ein Tabulator oder mehrere Leerzeichen mitten im Namen beenden ihn; eine Initiale ohne
+    folgenden Namen (`Herr B.`) ist kein Fund.
+  - **G-17, Pfad mit Leerzeichen:** Der Rest hinter dem Pfad-Fund bleibt Klartext (`D:\Daten\Herr Beispielmann\…`).
+  - **G-18 und G-20, Nachname auf `-ung`, `-nis` und ähnlich:** Ein zweites Wort ab sechs Buchstaben auf `ung`, `heit`,
+    `keit`, `schaft`, `tion`, `tät` oder `nis` gilt als Hauptwort und gehört nicht zum Namen. Ein Nachname mit einer
+    dieser Endungen hinter einem Vornamen bleibt deshalb stehen.
+  - **G-19, Fachwort hinter einer Anrede:** Ein Fachwort außerhalb der Ausnahmeliste direkt hinter einer Anrede wird
+    als Name gelesen (`Frau Netzwerk`). Im Bestand der Testdaten trifft das 92 Stellen, alle nur in den Generatoren
+    der Vorgänger-Features (Ortsname, Farbwort, kyrillisches Wort, zwei Kürzel). Dazu kommen drei Zufallstreffer in
+    den vollständigen Generatoren (100 000 Texte): Eine zufällig erzeugte Kennung endet auf `dr` oder `hr`, und
+    dahinter beginnt ein neuer Satz. Fachwörter Ihrer Einrichtung gehören ins Profil. Eine Anmerkung aus der
+    Prüfung: Auch im getrennt geführten Hold-out besteht die Kategorie „Auslöser plus Fachwort“ überwiegend aus
+    Wörtern der Ausnahmeliste; ein anderes Fachwort direkt hinter einer Anrede ist nicht von einem Namen zu
+    unterscheiden.
+  - **G-21, kein Abstand hinter dem Punkt:** `Frau Dr.Beispielfrau`, `Hr.Beispielmann`, `Herr T.Beispielmann` sind
+    kein Fund.
+  - **G-22 und G-23, Partikel:** Hinter der Anrede gehören nur `von`, `van`, `de`, `ten`, `ter` zum Namen (nicht
+    `der`, `den`, `vom`, `zur`, `zu`; nicht hinter `Kollege`); `van der`, `von der`, `van den`, `von dem`, `van de` nur
+    direkt hinter der Anrede, nicht zwischen zwei Namenswörtern.
+  - **G-24 und G-25, Schreibweisen von Rollenwörtern:** Gegenderte Rollenwörter (`Melder/in:`) nur mit den
+    Endungen `/in`, `*in`, `:in`, `_in`, `(in)`; `Melder: Beispielmann,Anna` (ohne Leerzeichen) nur hinter einem
+    Rollenwort.
+  - **G-26, zitierte Briefe:** Hinter `>` am Zeilenanfang gilt die Grußformel, aber die Namenszeile darunter, die
+    selbst mit `>` beginnt, ist kein Fund.
+  - **G-27, drei Wörter in der Namenszeile:** Besteht die Zeile unter einer Grußformel aus drei Namenswörtern, bleibt
+    sie stehen.
 - **Markieren von Hand:** Jedes Vorkommen der markierten Zeichenfolge im Text wird geschützt (auch „Meyer“ in
   „Meyerhof“). Schreibvarianten (Groß-/Kleinschreibung, andere Trennzeichen, andere Unicode-Normalform) sind eine eigene
   Zeichenfolge und müssen einzeln markiert werden. Das Hinzufügen kann bereits abgewählte Funde zu einem Fund vom Typ

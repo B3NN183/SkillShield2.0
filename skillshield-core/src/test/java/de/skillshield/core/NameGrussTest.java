@@ -34,7 +34,7 @@ class NameGrussTest {
     private static final String UE = String.valueOf((char) 0xFC);
     private static final String SS = String.valueOf((char) 0xDF);
 
-    /** Die siebzehn Verabschiedungen in der Schreibweise der Anforderung (D-7.1). */
+    /** Die Verabschiedungen in der Schreibweise der Anforderung (D-7.1): 17 Formeln und neun Umschriften (T-6). */
     private static final List<String> SIGNATUREN = grossgeschrieben(NamenWaechterTest.Art.SIGNATUR);
 
     /** Die neun Begruessungen (D-7.2). */
@@ -95,8 +95,9 @@ class NameGrussTest {
     }
 
     @Test
-    void ak9_alleSiebzehnFormeln_inDenDreiLagen() {
-        assertEquals(17, SIGNATUREN.size());
+    void ak9_alleFormeln_inDenDreiLagen() {
+        // Umgestellt durch personennamen-erkennung T-6: 17 -> 26 (neun Umschriften ohne Umlaut, Nachtrag T-5 Nr. 5 b)
+        assertEquals(26, SIGNATUREN.size());
         for (String formel : SIGNATUREN) {
             signatur(formel + "\n" + ANNA_F, ANNA_F);
             signatur(formel + "\n\n" + ANNA_F, ANNA_F);
@@ -185,7 +186,8 @@ class NameGrussTest {
         keinNamenFund("x Viele Gr" + UE + SS + "e\n" + ANNA_F);
         keinNamenFund("Text. LG " + ANNA);
         keinNamenFund("Gru" + SS + "formel: LG\n" + ANNA_F);
-        keinNamenFund((char) 0xA0 + "Viele Gr" + UE + SS + "e\n" + ANNA_F);
+        // Umgestellt durch personennamen-erkennung T-6 (Nachtrag T-5 Nr. 5 d): vorher "geschuetztes Leerzeichen vor der
+        // Formel: kein Fund"; jetzt zaehlt es nicht gegen den Zeilenanfang (siehe t6_zeilenanfang_...).
     }
 
     @Test
@@ -327,4 +329,81 @@ class NameGrussTest {
         keinNamenFund("Guten Morgen,");
         keinNamenFund("Best regards\n" + "x");
     }
+
+    // ------------------------------------------------------------------ T-6 (Nachtrag T-5 Nr. 5 b): Umschrift
+
+    @Test
+    void t6_umschriftOhneUmlaut_dieNeunFormeln_wieDieMitUmlaut() {
+        for (String formel : new String[] {"Viele Gruesse", "Beste Gruesse", "Liebe Gruesse", "Schoene Gruesse",
+            "Herzliche Gruesse", "Freundliche Gruesse", "Mit freundlichen Gruessen", "Mit besten Gruessen",
+            "Gruesse", "GRUESSE", "viele gruesse", "Mit Freundlichen GRUESSEN"}) {
+            signatur(formel + "\n" + ANNA_F, ANNA_F);
+            signatur(formel + "\n\n" + ANNA_F, ANNA_F);
+            signatur(formel + ", " + ANNA, ANNA);
+            signatur(formel + " " + CARL_T + ".", CARL_T);
+            signatur("Text.\n  " + formel + "\r\n" + ANNA_F + "\r\nDanke", ANNA_F);
+        }
+    }
+
+    @Test
+    void t6_umschriftOhneUmlaut_dieGrenzenDerFormelnBleiben_keinFund() {
+        for (String text : new String[] {"Gruessen " + ANNA, "Gruessex " + ANNA, "Gruesse an alle", "xGruesse " + ANNA,
+            "Danke, Gruesse\n" + ANNA_F, "Gruesse aus dem Rechenzentrum", "Gruesse\n" + ANNA_F + ", IT-Betrieb",
+            "Gruesse\nHelpdesk", "Gruesse\n\n\n" + ANNA_F, "Gruesse", "Gruesse\n", "Gruesse_" + ANNA,
+            "Mit freundlichen Gruessen aus dem Haus\n" + ANNA_F}) {
+            keinNamenFund(text);
+        }
+        // "Gruesse" steht auf der Ausnahmeliste (kein Name hinter einer Anrede): AusnahmenTest prueft jeden Eintrag
+    }
+
+    // ------------------------------------------------------------------ T-6 (Nachtrag T-5 Nr. 5 c): nicht eingebaut
+
+    @Test
+    void t6_namenszeileMitMehrAlsZweiNamenswoertern_keinFund_dieRegelIstNichtEingebaut() {
+        // Die Vorgabe "drei Namenswoerter: die ersten zwei ersetzen" erzeugt Fehlalarme im eingefrorenen
+        // Negativ-Generator (Namenszeile aus Folge und weiterem Nachnamen) und ist deshalb nicht eingebaut: Grenze G-27
+        // (NameGrenzenTest). Hier die Faelle ohne Fund, die die Namenszeile weiter ausschliesst.
+        String g = "Viele Gr" + UE + SS + "e\n";
+        String zwei = ANNA_F;
+        for (String zeile : new String[] {zwei + " " + B + " " + CARL + " " + F, zwei + " Helpdesk", zwei + " Team",
+            zwei + " Support-Team", zwei + " IT-Betrieb", zwei + " " + B.toLowerCase(java.util.Locale.ROOT),
+            zwei + " 4711", zwei + " " + B + " 4711", zwei + " " + B + " (IT)", zwei + " " + B + ", IT",
+            zwei + " " + B + " GmbH", zwei + " Firma " + B, zwei + " " + B + "_2", zwei + " " + B + "@",
+            zwei + " " + B.toUpperCase(java.util.Locale.ROOT), zwei + " ArvisPro", zwei + " " + B + " Tel. " + N2,
+            zwei + "  " + B, zwei + (char) 0xA0 + B}) {
+            keinNamenFund(g + zeile);
+        }
+        // ohne Formel davor ohnehin kein Fund (G-1)
+        keinNamenFund(ANNA_F + " " + B);
+    }
+
+    // ------------------------------------------------------------------ T-6 (Nachtrag T-5 Nr. 5 d): Zeilenanfang
+
+    @Test
+    void t6_zeilenanfang_zitatzeichenUndGeschuetztesLeerzeichenZaehlenNichtDagegen() {
+        String g = "Viele Gr" + UE + SS + "e";
+        String nbsp = String.valueOf((char) 0xA0);
+        for (String vor : new String[] {"> ", ">", ">> ", "> > ", ">>> ", "> > > ", ">\t", " > ", "  >  ", "\t> ", nbsp,
+            nbsp + nbsp, nbsp + "> ", "> " + nbsp, ">" + nbsp + ">" + nbsp, " " + nbsp + ">"}) {
+            signatur(vor + g + " " + ANNA_F, ANNA_F);
+            signatur(vor + "LG " + ANNA, ANNA);
+            signatur("Text.\n" + vor + g + ", " + CARL_T, CARL_T);
+            gruss(vor + "Hallo " + ANNA + ",", ANNA);
+            gruss(vor + "Guten Tag " + CARL_T + "!", CARL_T);
+            gruss("Text.\r\n" + vor + "Moin " + ANNA + ",", ANNA);
+        }
+    }
+
+    @Test
+    void t6_zeilenanfang_mitteEinerZeileBleibtKeinZeilenanfang_keinFund() {
+        String g = "Viele Gr" + UE + SS;
+        for (String text : new String[] {"Text > Hallo " + ANNA + ",", "a>Hallo " + ANNA + ",", "x > LG " + ANNA,
+            "Text. > > " + g + "e " + ANNA_F, "a" + (char) 0xA0 + "LG " + ANNA, "Tabelle: >" + "Hallo " + ANNA + ",",
+            "x" + (char) 0xA0 + "> LG " + ANNA, "1 > 0 Hallo " + ANNA + ","}) {
+            keinNamenFund(text);
+        }
+        // nur das Zeilenende setzt den Zeilenanfang wieder
+        signatur("Text > x\n> LG " + ANNA, ANNA);
+    }
+
 }

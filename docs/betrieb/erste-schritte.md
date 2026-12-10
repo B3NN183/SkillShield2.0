@@ -1,6 +1,6 @@
 # Erste Schritte mit SkillShield
 
-SkillShield ersetzt vertrauliche Angaben in einem Text durch Platzhalter, bevor Sie ihn an eine KI (künstliche Intelligenz) geben. Die Antwort übersetzt es zurück. Alle Beispiele sind erfunden.
+SkillShield ersetzt vertrauliche Angaben in einem Text durch Platzhalter, bevor Sie ihn an eine KI (künstliche Intelligenz) geben. Alle Beispiele sind erfunden.
 
 ## Voraussetzungen
 
@@ -12,7 +12,7 @@ SkillShield ersetzt vertrauliche Angaben in einem Text durch Platzhalter, bevor 
 
 ## Start
 
-Doppelklicken Sie `SkillShield.cmd`. Die schwarze Eingabeaufforderung schließt sich sofort wieder. Dann öffnet sich das Fenster „SkillShield“. Fehlt Java 21, erklärt ein Textfenster, wie Sie es installieren. Zeigt Windows eine Sicherheitswarnung, fragen Sie Ihren Ansprechpartner.
+Doppelklicken Sie `SkillShield.cmd`. Dann öffnet sich das Fenster „SkillShield“. Fehlt Java 21, erklärt ein Textfenster, wie Sie es installieren. Zeigt Windows eine Sicherheitswarnung, fragen Sie Ihren Ansprechpartner.
 
 ## Tresor beim Start
 
@@ -25,27 +25,29 @@ Vergessen Sie das Passwort, sind die gemerkten Begriffe verloren. Es gibt keine 
 
 ## Die fünf Schritte
 
-Das Programm ersetzt zum Beispiel E-Mail-Adressen, IP-Adressen (Nummern von Rechnern im Netz), Servernamen, Pfade, Webadressen, Passwörter mit Stichwort davor und Telefonnummern mit Stichwort (zum Beispiel Tel.) oder mit +49 oder 0049.
+Das Programm ersetzt zum Beispiel E-Mail-Adressen, IP-Adressen (Nummern von Rechnern im Netz), Servernamen, Pfade, Webadressen, Passwörter mit Stichwort davor und Telefonnummern mit Stichwort (zum Beispiel Tel.) oder mit +49 oder 0049. Dazu kommen Namen nach Anrede oder Stichwort (zum Beispiel Herr, Melder:).
 
 1. Text einfügen: Fügen Sie den Text mit Strg+V in das große Feld ein.
 2. Scannen: Wählen Sie „Scannen“ (Strg+Enter).
 3. Funde prüfen: Ein angewählter Fund wird ersetzt. Fehlt eine Stelle, markieren Sie sie und wählen „Markierung als Fund hinzufügen“ (Strg+M).
 4. Für KI kopieren: Lesen Sie zuerst den Text für die KI und gehen Sie die Prüfliste durch. Dann wählen Sie „Für KI kopieren“.
-5. Antwort zurückübersetzen: Fügen Sie die Antwort der KI unten ein und wählen Sie „Zurückübersetzen“. Das klappt nur zum zuletzt kopierten Text.
+5. Antwort zurückübersetzen: Fügen Sie die Antwort der KI unten ein und wählen Sie „Zurückübersetzen“.
 
 Beispiel: `Server 192.0.2.58 antwortet nicht.` → `Server [[IP_1]] antwortet nicht.`
 
 Beispiel: `Tel.: 23125 123` → `Tel.: [[TELEFON_1]]`
 
-Beim Beenden leert das Programm die Zwischenablage. Danach ist die Zuordnung der Platzhalter weg.
+Beispiel: `Melder: Anna Beispielfrau` → `Melder: [[NAME_1]]`
+
+Beim Beenden leert das Programm die Zwischenablage.
 
 ## Was das Programm nicht für Sie erledigt
 
 Das Programm erkennt nicht alles. Diese Dinge bleiben stehen, wenn Sie sie nicht von Hand markieren:
 
-1. **Namen von Personen** (Melder, Bearbeiter, Ansprechpartner).
+1. **Namen von Personen ohne Anrede oder Stichwort davor** (zum Beispiel im Fließtext).
    Beispiel: `Anna Beispielfrau hat sich ausgesperrt.` → `Anna Beispielfrau hat sich ausgesperrt.`
-2. **Telefon-, Fax- und Mobilnummern ohne Stichwort davor** und ohne +49 oder 0049, auch mit einem Wort zwischen Stichwort und Nummer. Ein Punkt oder Zeilenumbruch in der Nummer beendet sie.
+2. **Telefon-, Fax- und Mobilnummern ohne Stichwort davor** und ohne +49 oder 0049, auch mit einem Wort zwischen Stichwort und Nummer.
    Beispiel: `Den Kollegen erreichen Sie über 23125 123.` → `Den Kollegen erreichen Sie über 23125 123.`
 3. **Postanschriften, Geburtsdaten, Arzt-, Patienten- und Praxisnamen, ICD-10-Codes (Diagnoseschlüssel).**
    Beispiel: `Berta Muster, geboren am 14.03.1958, Diagnose J45.0.` → `Berta Muster, geboren am 14.03.1958, Diagnose J45.0.`
@@ -64,7 +66,7 @@ Das Programm erkennt nicht alles. Diese Dinge bleiben stehen, wenn Sie sie nicht
 Beantworten Sie diese Fragen, bevor Sie „Für KI kopieren“ wählen:
 
 1. Habe ich den ganzen Text für die KI gelesen?
-2. Stehen noch Namen von Personen darin?
+2. Stehen noch Namen von Personen darin, auch ohne Anrede oder Stichwort davor?
 3. Stehen noch Telefonnummern darin, die ohne Stichwort davor stehen?
 4. Stehen Passwörter, Zugangsdaten oder Schlüssel darin, auch ohne Stichwort davor?
 5. Kommt ein ersetzter Wert an anderer Stelle noch einmal im Klartext vor?

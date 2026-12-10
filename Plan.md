@@ -111,10 +111,11 @@ Umsetzung“ der Nachträge vom 24.11.2026 und 04.12.2026). Grundlage sind `docs
 - **Auslieferung:** Der Build erzeugt den Auslieferungsordner `skillshield-app/target/SkillShield` aus dem geprüften
   Stand. Java 21 wird auf dem Zielrechner vorausgesetzt; ein Installationspaket gibt es nicht.
 - **Weiterhin nicht umgesetzt:** Leak-Check, Datei-Import und -Export, Screenshots/OCR, Installationspaket, Sperre
-  nach Zeit, Erkennung von Personennamen. Telefonnummern werden seit dem Nachtrag vom 09.12.2026 nur mit
+  nach Zeit, Erkennung von Personennamen (seit dem Nachtrag vom 10.12.2026 hinter Anrede oder Stichwort umgesetzt,
+  siehe dort). Telefonnummern werden seit dem Nachtrag vom 09.12.2026 nur mit
   Stichwort oder `+49`/`0049` erkannt (siehe dort). Der Hinweis im Bereich „Text für die KI“ lautete am 07.12.2026,
   dass Namen und Telefonnummern nicht automatisch erkannt werden; das ist **nicht mehr der Ist-Zustand**, der neue
-  Wortlaut steht im Nachtrag vom 09.12.2026.
+  Wortlaut steht im Nachtrag vom 10.12.2026.
 - **Offene und nicht geprüfte Punkte** stehen mit je einem Zustand im Prüfbericht von `einsatzreife`.
 
 ## Nachtrag vom 09.12.2026: Telefonnummern (Feature `telefonnummern-erkennung`)
@@ -154,11 +155,77 @@ anforderung.md` und `architektur.md` (mit den Nachträgen zu T-1 bis T-5).
   geschützt und ist kein Fund vom Typ `TELEFON` (Nachtrag T-4 Nr. 4).
 - **Hinweistext (D-13):** `Texte.HINWEIS_VOR_KOPIEREN` lautet: „Prüfen Sie den Text vor dem Kopieren. Namen werden
   nicht automatisch erkannt, Telefonnummern nur mit Stichwort davor (zum Beispiel Tel.) oder mit +49 beziehungsweise
-  0049.“ Anleitung (`docs/betrieb/erste-schritte.md`) und `README.md` sagen dasselbe.
+  0049.“ Anleitung (`docs/betrieb/erste-schritte.md`) und `README.md` sagen dasselbe. (Der Satz über Namen darin gilt
+  seit dem Nachtrag vom 10.12.2026 nicht mehr; der neue Wortlaut steht dort.)
 - **Stand der Umsetzung (zu Kap. 14):** Telefonnummern mit Stichwort oder `+49`/`0049` sind umgesetzt. Weiterhin nicht
-  umgesetzt: Personennamen, Leak-Check, Datei-Import und -Export, Screenshots/OCR, Installationspaket, Sperre nach
+  umgesetzt: Personennamen (seit dem Nachtrag vom 10.12.2026 hinter Anrede oder Stichwort umgesetzt), Leak-Check, Datei-Import und -Export, Screenshots/OCR, Installationspaket, Sperre nach
   Zeit. Bekannte Grenze des Builds: Der volle Build ohne Bildschirm ist wegen `LaufzeitUnterLastTest` unter Volllast
   rot (Nachtrag zu T-4 in der Architektur, Nr. 6).
+
+## Nachtrag vom 10.12.2026: Personennamen (Feature `personennamen-erkennung`)
+
+Dieser Abschnitt geht dem Nachtrag vom 09.12.2026, dem Nachtrag vom 07.12.2026 und dem Text darüber vor, wo sie sich
+widersprechen (insbesondere die Aussage „Namen werden nicht erkannt“, der Hinweistext `Texte.HINWEIS_VOR_KOPIEREN`
+und Kap. 14). Grundlage sind `docs/features/personennamen-erkennung/anforderung.md` und `architektur.md` (mit den
+Nachträgen zu T-1 bis T-5) sowie die Messberichte `messung-t1.txt` bis `messung-t6-zusatzfunde.txt` im selben Ordner.
+
+- **Typ und Erkenner (zu Kap. 4 und 6):** Neuer Typ `NAME` (Platzhalter `[[NAME_n]]`, Beschriftung „Personenname“) und
+  ein 14. Erkenner im Standard-Scan, als **letzte** Lückenstufe, auch hinter Profil und eigenen Begriffen: Bestehende
+  Funde bleiben in jedem Feld unverändert, ein Namens-Kandidat wird auf die Teile außerhalb aller bisherigen Funde
+  zugeschnitten (`TextScanner` und `ProfilScanner` ordnen die Stufe ein, die Logik der bisherigen Stufen blieb
+  unverändert). Ein Fund je Namensfolge; ersetzt wird nur der Name, Anrede, Doppelpunkt und Satzzeichen bleiben stehen.
+  Kein regulärer Ausdruck, keine Bibliothek, kein Netz- und Dateizugriff.
+- **Keine Namenslisten (D-2) und kein Mitziehen aus Adressen (D-13):** Weder Vornamen- noch Nachnamenlisten, weder im
+  Repository noch im Profil; ohne Wörterbuch ist ein Name im Fließtext nicht von einem anderen großgeschriebenen
+  Hauptwort zu unterscheiden. Ein Name in einer E-Mail-Adresse oder einem Konto bleibt im jeweiligen Fund und wird
+  nicht an anderer Stelle mitgezogen (das wäre Feature 8, `mitziehen-gleicher-werte`).
+- **Erkannt werden (D-3 bis D-10), fünf Quellen:** `name-anrede` hinter `Herr`, `Herrn`, `Hr.`, `Frau`, `Fr.`, `Dr.`,
+  `Prof.` (Konfidenz 0,90; Titel dazwischen bleiben stehen) und hinter `Kollege`, `Kollegin` (0,85); `name-rolle`
+  hinter 20 Rollenwörtern mit Doppelpunkt oder Gleichheitszeichen (`Melder:`, `Bearbeiter:`, `Ansprechpartner:` u. a.,
+  auch gegendert und mit `Nachname, Vorname`; 0,85); `name-von` hinter `gemeldet von`, `erstellt von`, `i. A.`,
+  `im Auftrag von` u. a. (auch mit Doppelpunkt; 0,80); `name-signatur` für die Namenszeile unter einer Grußformel wie
+  `Viele Grüße` (auch ohne Umlaut geschrieben; 0,80); `name-gruss` für `Hallo Anna,` am Zeilenanfang (0,75). Eine
+  Namensfolge hat höchstens zwei Namenswörter (mit Initiale und Partikel). Es gibt keine Stufe „fraglich“.
+- **Nicht erkannt, Fehlalarmschutz (D-9):** Kennungen, Zahlen, Datumsangaben, Versionen, Rechtsformen (`GmbH`), kleine
+  Wörter und eine feste Ausnahmeliste von 173 Wörtern (Rollen, Teams, Systeme, Ticketwörter, Wochentage, KV-Fachwörter)
+  sind kein Name. Gemessen an einem Negativkorpus (531 Sätze und 35 Grenzfälle), einem getrennt geführten Hold-out
+  (149 Sätze, einmal gerechnet, nie zum Nachstellen von Regeln benutzt), zwei Generatoren mit je 100 000 Sätzen und
+  302 Tickets (455 richtige Funde, 127 freistehende Namen bewusst nicht erkannt): 0 Fehlalarme. Im Bestand der
+  Testdaten entstehen 358 Zusatzfunde (355 `name-anrede`, 3 `name-rolle`), dazu drei Zufallstreffer in den
+  vollständig gerechneten Generatoren (G-19), alle einzeln geprüft; kein bisheriger Fund änderte sich. Mehrzeit des
+  Standard-Scans an der Eingabe von `LaufzeitUnterLastTest` 3,9 % (Median von 7 Läufen je Seite; Grenze 10 %, Ziel
+  5 %).
+- **Bekannte Grenzen (Absicht, je als Test `bekannteGrenze…` festgehalten):** G-1 freistehende Namen ohne Auslöser;
+  G-2 dieselbe Person in verschiedenen Schreibweisen hat verschiedene Platzhalter; G-3 `Nachname, Vorname` ohne
+  Rollenwort; G-4 Namen in E-Mail-Adressen und Konten; G-5 `Dein …`, `Ihr …` und Namenszeilen mit Zusatz; G-6
+  Schreibweisen (nur Großbuchstaben, innerer Großbuchstabe, Ziffer, zerlegte Umlaute); G-7 Werkzeug-, Produkt-,
+  Firmen- und Teamnamen hinter einem Auslöser, die nicht auf der Ausnahmeliste stehen, werden als Name ersetzt; G-8
+  Namen auf der Ausnahmeliste bleiben stehen; G-9 Tabellen, Markdown und Folgezeilen; G-10 nur die ersten zwei
+  Namenswörter; G-11 kein eigener Schutz für Ärzte und Patienten; G-12 nur deutsche Auslöser und wenige englische; G-13
+  andere Auslöserformen (`Herr/Frau …`, `Melder war …`); G-14 weitere Titel; G-15 Leerzeichen, Tabulator oder
+  geschütztes Leerzeichen im Namen; G-16 Initiale ohne Namen; G-17 Rest eines Pfads mit Leerzeichen; G-18 zweites
+  Wort ab sechs Buchstaben auf `ung`, `heit`, `keit`, `schaft`, `tion`, `tät`, `nis` gehört nicht zum Namen; G-19 ein
+  Fachwort außerhalb der Ausnahmeliste hinter einer Anrede wird als Name gelesen (im Bestand 92 Stellen, alle nur in
+  den Generatoren der Vorgänger, dazu drei Zufallstreffer in deren vollständigen Läufen mit 100 000 Texten, bei denen
+  eine zufällige Kennung auf `dr` oder `hr` endet und ein neuer Satz folgt; dazu die Anmerkung aus dem Nachtrag zu T-2: im Hold-out besteht die Kategorie
+  „Auslöser plus Fachwort“ überwiegend aus Wörtern der Ausnahmeliste, ein anderes Fachwort direkt hinter einer Anrede
+  ist nicht von einem Namen zu unterscheiden); G-20 ein Nachname ab sechs Buchstaben auf `ung`, `nis` usw. hinter einem
+  Vornamen bleibt stehen; G-21 kein Abstand hinter einem Punkt (`Frau Dr.Beispielfrau`); G-22 hinter der Anrede nur
+  `von`, `van`, `de`, `ten`, `ter` als Partikel; G-23 Doppelpartikel nur direkt hinter der Anrede; G-24 gegenderte
+  Rollenwörter nur mit fünf Endungen; G-25 Komma ohne Leerzeichen nur hinter einem Rollenwort; G-26 zitierter Brief:
+  die Namenszeile mit `>` davor ist kein Fund; G-27 drei Namenswörter in der Namenszeile unter einer Grußformel sind kein
+  Fund (die Regel „die ersten zwei ersetzen“ erzeugte 396 Fehlalarme im Negativ-Generator und wurde nicht eingebaut).
+- **Hinweistexte (D-16):** `Texte.HINWEIS_VOR_KOPIEREN` lautet: „Prüfen Sie den Text vor dem Kopieren. Namen werden nur
+  nach Anrede oder Stichwort erkannt (Herr, Melder:), Telefonnummern nur nach Stichwort (Tel.) oder mit +49/0049.“
+  `Texte.HINWEIS_ERKENNUNG` und `Texte.LEER_NACH_SCAN` nennen dieselbe Einschränkung für Namen. Anleitung
+  (`docs/betrieb/erste-schritte.md`) und `README.md` sagen dasselbe; die Anleitung blieb bei höchstens 900 Wörtern. Die
+  Darstellung des Hinweises bei 900 Pixeln Fensterbreite ist ohne Bildschirm gemessen (Umbruch an Leerzeichen), nicht am
+  Bildschirm geprüft.
+- **Stand der Umsetzung (zu Kap. 14):** Personennamen hinter Anrede oder Stichwort sind umgesetzt. Weiterhin nicht
+  umgesetzt: freistehende Namen (bewusst, G-1), Leak-Check, Datei-Import und -Export, Screenshots/OCR,
+  Installationspaket, Sperre nach Zeit. Bekannte Grenze des Builds: Der volle Build ohne Bildschirm kann wegen
+  `LaufzeitUnterLastTest` unter Volllast rot sein (Nachtrag zu T-4 von `telefonnummern-erkennung`, Nr. 6); der
+  Zustand des jeweils letzten Laufs steht im Bericht des Tasks.
 
 ## Verifikation
 - Dokument einmal komplett gegenlesen: alle 15 Kapitel vorhanden, keine Python-Reste.

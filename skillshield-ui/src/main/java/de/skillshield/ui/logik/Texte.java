@@ -93,11 +93,12 @@ public final class Texte {
     public static final String LEER_VOR_SCAN = "Noch kein Scan. Text eingeben und Scannen wählen.";
     /** Leer-Text der Tabelle nach einem Scan ohne Fund (D-16, AK-5). */
     public static final String LEER_NACH_SCAN = "Keine Fundstelle erkannt. Das heißt nicht, dass der Text keine "
-            + "personenbezogenen Daten enthält: Namen und Adressen werden noch nicht erkannt. "
-            + "Bitte prüfen Sie den Text und markieren Sie fehlende Stellen von Hand.";
-    /** Dauerhinweis in Bereich 2 (AK-21). */
-    public static final String HINWEIS_ERKENNUNG = "Die Erkennung ist nicht vollständig. Namen und Adressen werden "
-            + "noch nicht erkannt. Bitte prüfen Sie den Text und markieren Sie fehlende Stellen von Hand.";
+            + "personenbezogenen Daten enthält: Namen werden nur nach Anrede oder Stichwort erkannt, Adressen noch "
+            + "nicht. Bitte prüfen Sie den Text und markieren Sie fehlende Stellen von Hand.";
+    /** Dauerhinweis in Bereich 2 (AK-21; Wortlaut nach personennamen-erkennung D-16). */
+    public static final String HINWEIS_ERKENNUNG = "Die Erkennung ist nicht vollständig. Namen werden nur nach "
+            + "Anrede oder Stichwort erkannt, Adressen noch nicht. Bitte prüfen Sie den Text und markieren Sie "
+            + "fehlende Stellen von Hand.";
     /** Dauerhinweis in Bereich 4 (AK-40, D-5). */
     public static final String HINWEIS_ZUORDNUNG = "Die Rückübersetzung ist nur möglich, solange dieses Programm "
             + "geöffnet ist und kein neuer Scan gestartet wurde. Die Zuordnung wird nicht gespeichert.";
@@ -105,9 +106,9 @@ public final class Texte {
      * Dauerhinweis in Bereich 3 (einsatzreife AK-44): immer sichtbar, auch solange der Bereich leer ist. Nennt die
      * Grenze der Erkennung, die die Anwenderin selbst prüfen muss.
      */
-    public static final String HINWEIS_VOR_KOPIEREN = "Prüfen Sie den Text vor dem Kopieren. Namen werden nicht "
-            + "automatisch erkannt, Telefonnummern nur mit Stichwort davor (zum Beispiel Tel.) oder mit +49 "
-            + "beziehungsweise 0049.";
+    public static final String HINWEIS_VOR_KOPIEREN = "Prüfen Sie den Text vor dem Kopieren. Namen werden nur nach "
+            + "Anrede oder Stichwort erkannt (Herr, Melder:), Telefonnummern nur nach Stichwort (Tel.) oder mit "
+            + "+49/0049.";
     /**
      * Zugänglicher Name des Dauerhinweises in Bereich 3 (einsatzreife AK-44). Nicht "Hinweis zum Text für die KI": Der
      * Name des Leer-Hinweises derselben Karte ist {@link #NAME_LEER_TEXT_FUER_KI}, und die Namen sind eindeutig.

@@ -332,7 +332,10 @@ class ErsteSchritteTest {
 
     /** Stichworte je Punkt (1 bis 9) des Abschnitts "Was das Programm nicht fuer Sie erledigt". */
     static final Map<Integer, List<String>> GRENZEN = Map.of(
-            1, List.of("Namen von Personen", "Melder", "Bearbeiter", "Ansprechpartner"),
+            // Angepasst durch personennamen-erkennung T-6 (AK-33 Nr. 2): Namen hinter Anrede oder Stichwort werden
+            // erkannt; die Grenze nennt jetzt "ohne Anrede oder Stichwort" und den Fliesstext (vorher Melder,
+            // Bearbeiter, Ansprechpartner als Beispiele fuer Namen, die stehen bleiben)
+            1, List.of("Namen von Personen", "ohne Anrede oder Stichwort", "Fliesstext"),
             // Angepasst durch telefonnummern-erkennung T-5: Stichwoerter kommen hinzu (AK-36.2), keines entfaellt
             2, List.of("Telefon-", "Fax-", "Mobilnummern", "ohne Stichwort davor", "+49", "0049"),
             3, List.of("Postanschriften", "Geburtsdaten", "Arzt-", "Patienten-", "Praxisnamen", "ICD-10-Codes"),
@@ -357,7 +360,9 @@ class ErsteSchritteTest {
     // ------------------------------------------------------------------ AK-43: Pruefliste
 
     // Angepasst durch telefonnummern-erkennung T-5 (AK-36.2): Frage 3 nennt jetzt das Stichwort davor
-    static final List<String> PRUEFLISTE = List.of("ganzen Text", "Namen von Personen",
+    // Angepasst durch personennamen-erkennung T-6 (AK-33 Nr. 2): Frage 2 fragt auch nach Namen ohne Ausloeser
+    static final List<String> PRUEFLISTE = List.of("ganzen Text",
+            "Stehen noch Namen von Personen darin, auch ohne Anrede oder Stichwort davor?",
             "Stehen noch Telefonnummern darin, die ohne Stichwort davor stehen?",
             "Passwoerter, Zugangsdaten oder Schluessel", "ohne Stichwort", "noch einmal im Klartext",
             "Rufnummer, Anschrift oder Kennung", "nur ich kenne");

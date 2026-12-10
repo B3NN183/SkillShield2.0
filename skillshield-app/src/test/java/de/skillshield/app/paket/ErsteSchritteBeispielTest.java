@@ -169,7 +169,8 @@ class ErsteSchritteBeispielTest {
     void positivBeispiel_ausDenFuenfSchritten_zeigtDenPlatzhalter() throws IOException {
         List<Beispiel> liste = beispiele(ErsteSchritteTest.abschnitt(ErsteSchritteTest.quelle(), "Die fuenf Schritte"));
         // Umgestellt durch telefonnummern-erkennung T-5 (AK-36.2): ein zweites Beispiel zeigt die Telefonnummer
-        assertEquals(2, liste.size());
+        // Umgestellt durch personennamen-erkennung T-6 (AK-33 Nr. 2): ein drittes Beispiel zeigt den Namen
+        assertEquals(3, liste.size());
         assertEquals("Server [[IP_1]] antwortet nicht.", ergebnis("Server 192.0.2.58 antwortet nicht."));
         assertTrue(liste.get(0).erwartet().contains("[[IP_1]]") && !liste.get(0).eingabe().contains("[["));
     }

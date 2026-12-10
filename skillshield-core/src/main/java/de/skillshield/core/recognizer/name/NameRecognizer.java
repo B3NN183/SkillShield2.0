@@ -42,6 +42,20 @@ import java.util.Objects;
  * {@code von dem}, {@code van de}) gehoeren direkt hinter einer Anrede zur Folge, wenn danach ein Namenswort steht;
  * zwischen zwei Namenswoertern sind sie nicht eingebaut (Grenze G-23; Nachtrag T-4 Nr. 6).
  *
+ * <p><b>Stand T-6 (Nachtrag T-5 Nr. 5).</b> (a) Hinter den von-Formeln darf ein {@code :} stehen
+ * ({@code Gemeldet von: ...}, hoechstens ein U+0020 davor, dahinter Leerzeichen und Tabulatoren, auch keine). (b) Die
+ * Verabschiedungen gelten auch in der Umschrift ohne Umlaut ({@code Viele Gruesse}, {@code Mit freundlichen
+ * Gruessen}). (d) Ein Zitatzeichen {@code >} (auch mehrfach, mit Leerraum dazwischen) und das geschuetzte Leerzeichen
+ * zaehlen am Zeilenanfang nicht gegen den Zeilenanfang der Verabschiedung und der Begruessung. (c) Die Vorgabe "drei
+ * Namenswoerter in der Namenszeile: die ersten zwei ersetzen" ist <b>nicht</b> eingebaut (396 Fehlalarme im
+ * Negativ-Generator, Grenze G-27); eine Namenszeile mit mehr als der Folge bleibt ganz stehen (G-5). Die Namenszeile
+ * unter einer zitierten Formel traegt selbst ein Zitatzeichen und ist deshalb kein Fund (Grenze G-26).
+ *
+ * <p><b>Regeln und Grenzen im Ueberblick.</b> Die Quellen und Konfidenzen (D-3), die Ausloeserlisten (D-4 bis D-7),
+ * die Namensfolge (D-8), die Ausschluesse und die Ausnahmeliste (D-9), die Komma-Form (D-10), die Lueckenregel mit dem
+ * Vorrang des Bestands (D-11) und die Platzhalter gleicher Werte (D-12) sind in der Paketbeschreibung
+ * ({@code package-info}) vollstaendig aufgefuehrt, dort auch alle bekannten Grenzen G-1 bis G-27.
+ *
  * <p><b>Ausnahmeliste und engere Form.</b> Die geschlossene Liste D-9 Nr. 1 steht in {@code Ausnahmen}; ein zweites
  * Namenswort ab sechs Zeichen auf {@code ung}, {@code heit}, {@code keit}, {@code schaft}, {@code tion},
  * {@code taet} (mit Umlaut) oder {@code nis} gehoert nicht zum Namen (E-2, Entscheidung der Hauptsitzung).
@@ -114,7 +128,13 @@ public final class NameRecognizer implements Recognizer {
                 i++;
                 continue;
             }
-            if (c == ' ' || c == '\t') {
+            if (c == ' ' || c == '\t' || c == (char) 0xA0) {
+                i++;
+                continue;
+            }
+            if (c == '>' && zeilenanfang) {
+                // Zitatzeichen am Zeilenanfang (auch mehrfach, mit Leerraum dazwischen) zaehlen nicht gegen den
+                // Zeilenanfang (Nachtrag T-5 Nr. 5 d); mitten in einer Zeile ist der Merker ohnehin schon gesetzt
                 i++;
                 continue;
             }
@@ -163,6 +183,9 @@ public final class NameRecognizer implements Recognizer {
         if (art == Ausloeser.Art.SIGNATUR) {
             return liesHinterSignatur(text, treffer.ende(), funde);
         }
+        if (art == Ausloeser.Art.VON) {
+            return liesHinterVon(text, treffer.ende(), funde);
+        }
         int luecke = Namensfolge.lueckeEnde(text, treffer.ende(), false);
         if (luecke == treffer.ende()) {
             return luecke;
@@ -181,10 +204,34 @@ public final class NameRecognizer implements Recognizer {
             }
             return fund(text, folge, KONFIDENZ_GRUSS, QUELLE_GRUSS, funde);
         }
-        if (art == Ausloeser.Art.VON) {
-            return fund(text, folge, KONFIDENZ_VON, QUELLE_VON, funde);
-        }
         return fund(text, folge, anrede ? KONFIDENZ_ANREDE : KONFIDENZ_KOLLEGE, QUELLE_ANREDE, funde);
+    }
+
+    /**
+     * "von"- und "im Auftrag"-Formel (D-6): hinter der Formel entweder eine Luecke (mindestens ein Zeichen) und die
+     * Namensfolge, oder (ab T-6, Nachtrag T-5 Nr. 5 a) hoechstens ein U+0020, ein {@code :}, dahinter Leerzeichen und
+     * Tabulatoren (auch keine, kein Zeilenumbruch) und die Namensfolge ({@code Gemeldet von: ...}).
+     *
+     * @return die Position, an der die Hauptschleife weiterliest (hinter dem Fund, sonst am Anfang des Worts hinter
+     *         der Luecke)
+     */
+    private static int liesHinterVon(String text, int ende, List<Finding> funde) {
+        int p = ende;
+        if (p < text.length() && text.charAt(p) == ' ') {
+            p++;
+        }
+        boolean doppelpunkt = p < text.length() && text.charAt(p) == ':';
+        int start = doppelpunkt
+                ? Namensfolge.lueckeEnde(text, p + 1, true)
+                : Namensfolge.lueckeEnde(text, ende, false);
+        if (!doppelpunkt && start == ende) {
+            return start;
+        }
+        Namensfolge.Folge folge = Namensfolge.lese(text, start);
+        if (folge == null) {
+            return start;
+        }
+        return fund(text, folge, KONFIDENZ_VON, QUELLE_VON, funde);
     }
 
     private static int fund(String text, Namensfolge.Folge folge, double konfidenz, String quelle,
