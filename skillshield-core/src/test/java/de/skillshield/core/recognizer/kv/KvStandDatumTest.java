@@ -11,6 +11,7 @@ import de.skillshield.core.SynthetischeDaten;
 import de.skillshield.core.SynthetischeKvNummern;
 import de.skillshield.core.model.Finding;
 import de.skillshield.core.model.FindingType;
+import de.skillshield.core.recognizer.NameStand;
 import de.skillshield.core.recognizer.Recognizer;
 import de.skillshield.core.recognizer.TelefonStand;
 import de.skillshield.core.recognizer.TextScanner;
@@ -44,7 +45,11 @@ class KvStandDatumTest {
     private static final int SIEGEL_START = 17;
 
     private static final TextScanner NEU = TextScanner.standard();
-    private static final TextScanner NEU_OHNE_TELEFON = TelefonStand.standardOhneTelefon();
+    // Umgestellt durch personennamen-erkennung T-3 (Regel 1, Plan 6.4): zusaetzlich ohne den NameRecognizer
+    // (NameStand.ohneNamenErkenner). Gemessen: ohne den Filter schlaegt altDatum_gleichStandard_aufAllenMengen an
+    // (Teil 1c: 23 Texte), weil die Texte Funde mit Anrede liefern. Erwartungen unveraendert.
+    private static final TextScanner NEU_OHNE_TELEFON = NameStand.ohneNamenErkenner(
+            TelefonStand.standardOhneTelefon());
     private static final TextScanner ALT = KvStandDatum.ALT_DATUM;
 
     private static final List<Recognizer> KOPIEN = KvStandDatum.alle();
@@ -225,9 +230,12 @@ class KvStandDatumTest {
         // Umgestellt durch telefonnummern-erkennung T-3: alte Erwartung: vier Erkenner mehr (12), die letzten
         // PasswortRecognizer, TokenRecognizer, Ipv6Recognizer, ServerRecognizer; neue Erwartung: fuenf mehr (13),
         // dahinter der TelefonRecognizer; die ersten acht bleiben unveraendert.
-        assertEquals(alt.size() + 5, neu.size(), "Zahl der Erkenner");
-        assertTrue(neu.get(neu.size() - 5) instanceof PasswortRecognizer, "fuenftletzter Erkenner von standard()");
-        assertTrue(neu.get(neu.size() - 4) instanceof TokenRecognizer, "viertletzter Erkenner von standard()");
+        // Umgestellt durch personennamen-erkennung T-3: alte Erwartung: fuenf Erkenner mehr (13), dahinter der
+        // TelefonRecognizer; neue Erwartung: sechs mehr (14), dahinter der NameRecognizer; die ersten acht bleiben
+        // unveraendert.
+        assertEquals(alt.size() + 6, neu.size(), "Zahl der Erkenner");
+        assertTrue(neu.get(neu.size() - 6) instanceof PasswortRecognizer, "sechstletzter Erkenner von standard()");
+        assertTrue(neu.get(neu.size() - 5) instanceof TokenRecognizer, "fuenftletzter Erkenner von standard()");
         for (int i = 0; i < 4; i++) {
             assertEquals(neu.get(i).getClass(), alt.get(i).getClass(), "allgemeiner Erkenner " + i);
         }

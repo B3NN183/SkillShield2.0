@@ -6,6 +6,7 @@ import de.skillshield.core.model.ConfidenceLevel;
 import de.skillshield.core.model.Finding;
 import de.skillshield.core.model.FindingType;
 import de.skillshield.core.recognizer.geheimnis.GeheimnisTypen;
+import de.skillshield.core.recognizer.name.NameTypen;
 import de.skillshield.core.recognizer.server.ServerTypen;
 import de.skillshield.core.recognizer.telefon.TelefonTypen;
 import java.util.Map;
@@ -71,6 +72,17 @@ class BeschriftungenTest {
         assertEquals("Telefonnummer", Beschriftungen.typ(fund("TELEFON"), Map.of()));
         // die eingebaute Beschriftung gilt vor einem Anzeigenamen aus dem Profil (wie bei HOST, G-11 des Server-Plans)
         assertEquals("Telefonnummer", Beschriftungen.typ(fund("TELEFON"), Map.of("TELEFON", "Rufnummer")));
+    }
+
+    /** personennamen-erkennung T-3 (D-1, AK-28): NAME heisst Personenname, auch mit Profil-Anzeigename. */
+    @Test
+    void nameTypHatDieBeschriftungPersonenname() {
+        assertEquals("Personenname", Beschriftungen.typ(fund("NAME")));
+        assertEquals("Personenname",
+                Beschriftungen.typ(new Finding(NameTypen.NAME, "x", 0, 1, 0.9, "name-anrede")));
+        assertEquals("Personenname", Beschriftungen.typ(fund("NAME"), Map.of()));
+        // die eingebaute Beschriftung gilt vor einem Anzeigenamen aus dem Profil (wie bei TELEFON und HOST)
+        assertEquals("Personenname", Beschriftungen.typ(fund("NAME"), Map.of("NAME", "Person")));
     }
 
     @Test

@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.skillshield.core.model.Finding;
 import de.skillshield.core.model.FindingType;
+import de.skillshield.core.recognizer.NameStand;
 import de.skillshield.core.recognizer.Recognizer;
 import de.skillshield.core.recognizer.ServerStand;
 import de.skillshield.core.recognizer.TelefonStand;
@@ -241,7 +242,11 @@ class ProfilStandSiegelTest {
         // TextScanner.standard()::scan; neu: dieselbe Funktion ohne die Funde der drei Quellen des Features; das
         // Siegel bleibt unveraendert. Gemessen: ohne Filter schlaegt der Test an, weil die Menge Generatoren (Text
         // 3911) einen Fund des Features liefert (0049 mit Trenner; TelefonDifferenzTest#ZUSAETZLICH_T3 = 1).
-        assertEquals(List.of(), abweichungen(namen, TelefonStand.ohneTelefonFunde(TextScanner.standard()::scan)));
+        // Umgestellt durch personennamen-erkennung T-3 (Regel 1, Plan 6.4): zusaetzlich ohne die Funde der fuenf
+        // Quellen des Features personennamen-erkennung; das Siegel bleibt unveraendert. Gemessen: ohne Filter schlaegt
+        // der Test an (Teil 1c: 23 Funde mehr, siehe messung-t3-zusatzfunde.txt).
+        assertEquals(List.of(), abweichungen(namen,
+                NameStand.ohneNamenFunde(TelefonStand.ohneTelefonFunde(TextScanner.standard()::scan))));
     }
 
     @Test

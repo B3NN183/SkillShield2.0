@@ -761,6 +761,26 @@ class RoundtripKorpusTest {
         return kvFall(name, text, text, "");
     }
 
+    /**
+     * Umgestellt durch personennamen-erkennung T-3 (Regel 2, Plan 6.4): Ein Fall, der bis dahin "kein Fund" erwartete,
+     * obwohl ein Wort hinter einer Anrede stand: Jetzt gibt es genau einen NAME-Fund (Quelle name-anrede) ueber
+     * {@code wert}, der zu {@code [[NAME_1]]} wird; der Rest des Textes bleibt unveraendert. Der Text selbst bleibt
+     * wie er war (er gehoert zu einer versiegelten Textmenge).
+     */
+    private static KvFall mitNameFund(String name, String vor, String wert, String nach) {
+        return kvFall(name, vor + wert + nach, vor + "[[NAME_1]]" + nach, "NAME");
+    }
+
+    /** Fall ohne KV-Fund: kein Fund oder nur ein NAME-Fund (personennamen-erkennung T-3, Regel 2). */
+    static boolean ohneKvFund(KvFall k) {
+        for (String typ : k.typen().split(",")) {
+            if (!typ.isEmpty() && !typ.equals("NAME")) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private static final String[] LANR_KONTEXTE = {"lanr ", "LANR: ", "LANR=", "LANR;", "LANR\t", "LANR-Nr. ",
         "Arztnummer ", "Lebenslange Arztnummer: ", "Arzt-Nr. ", "Praxis-LANR "};
     private static final String[] IK_KONTEXTE = {"ik: ", "IK=", "IK-Nr. ", "IK-Nummer: ", "IKNR ",
@@ -829,7 +849,9 @@ class RoundtripKorpusTest {
         // AK-12: Fuellwoerter
         f.add(ein("ak12-lanr", "LANR des Behandlers ", LANR_GUELTIG, "LANR", ""));
         f.add(ein("ak12-ik", "Institutionskennzeichen der Praxis: ", IK_GUELTIG, "IK", ""));
-        f.add(kein("ak12-vier-woerter", "LANR der Praxis von Frau Beispiel " + LANR_GUELTIG));
+        // Umgestellt durch personennamen-erkennung T-3 (Regel 2): alte Erwartung: kein Fund; neue Erwartung: ein
+        // NAME-Fund ueber das Wort hinter "Frau" (Text unveraendert, die Nummer bleibt Klartext, kein KV-Fund)
+        f.add(mitNameFund("ak12-vier-woerter", "LANR der Praxis von Frau ", "Beispiel", " " + LANR_GUELTIG));
         f.add(kein("ak12-satzende", "Die LANR fehlt. Vorgang " + LANR_GUELTIG));
         // AK-13: nachgestelltes Kontextwort (Kontextwort in Klammern bleibt)
         f.add(ein("ak13-lanr", "Nummer ", LANR_GUELTIG, "LANR", " (LANR)"));
@@ -1092,7 +1114,10 @@ class RoundtripKorpusTest {
         f.add(ein("kl-sperr-zwei-trenner-weit-fund", "L  A N R ", LANR_GUELTIG, "LANR", ""));
         f.add(kein("kl-sperr-gegenprobe-unterstrich", "L_A N R " + LANR_GUELTIG));
         f.add(kein("kl-sperr-gegenprobe-zeilenumbruch-leerzeile", "L A N R\n\n" + LANR_GUELTIG));
-        f.add(kein("kl-sperr-gegenprobe-vier-fuellwoerter", "L A N R der Praxis von Frau Beispiel " + LANR_GUELTIG));
+        // Umgestellt durch personennamen-erkennung T-3 (Regel 2): alte Erwartung: kein Fund; neue Erwartung: ein
+        // NAME-Fund ueber das Wort hinter "Frau" (Text unveraendert, kein KV-Fund)
+        f.add(mitNameFund("kl-sperr-gegenprobe-vier-fuellwoerter", "L A N R der Praxis von Frau ", "Beispiel",
+                " " + LANR_GUELTIG));
         f.add(kein("bekannteGrenze14a-teilgruppe-la-nr", "LA N R " + LANR_GUELTIG));
         f.add(kein("bekannteGrenze14a-teilgruppe-l-anr", "L ANR " + LANR_GUELTIG));
         f.add(kein("bekannteGrenze14a-teilgruppe-unsichtbar", "L" + zw + "A N R " + LANR_GUELTIG));
@@ -1220,7 +1245,9 @@ class RoundtripKorpusTest {
         }
         // AK-18: volle Kontextregeln
         f.add(ein("kt-ak18-fuellwoerter", "L. A. N. R. des Behandlers ", lanr, "LANR", ""));
-        f.add(kein("kt-ak18-vier-fuellwoerter", "L. A. N. R. der Praxis von Frau Beispiel " + lanr));
+        // Umgestellt durch personennamen-erkennung T-3 (Regel 2): alte Erwartung: kein Fund; neue Erwartung: ein
+        // NAME-Fund ueber das Wort hinter "Frau" (Text unveraendert, kein KV-Fund)
+        f.add(mitNameFund("kt-ak18-vier-fuellwoerter", "L. A. N. R. der Praxis von Frau ", "Beispiel", " " + lanr));
         f.add(kvFall("kt-ak18-aufzaehlung", "L. A. N. R. " + lanr + ", " + LANR_GUELTIG_ZWEI,
                 "L. A. N. R. [[LANR_1]], [[LANR_2]]", "LANR,LANR"));
         f.add(ein("kt-ak18-umbruch", "L. A. N. R.:\n", lanr, "LANR", ""));
@@ -1367,7 +1394,10 @@ class RoundtripKorpusTest {
         f.add(kein("kn-ak8-buchstabe-fuenf-ziffern", "KVNR Z" + LAENGE_5));
         // AK-9: Kontextregeln der Vorgaenger
         f.add(kn("kn-ak9-drei-fuellwoerter", "KVNR des Patienten Mueller ", g, ""));
-        f.add(kein("kn-ak9-vier-fuellwoerter", "KVNR des Patienten Herrn Mueller " + u1));
+        // Umgestellt durch personennamen-erkennung T-3 (Regel 2): alte Erwartung: kein Fund; neue Erwartung: ein
+        // NAME-Fund ueber das Wort hinter "Herrn" (Text unveraendert, kein KV-Fund). Das Wort ist kein Name aus den
+        // Bausteinen; der Text gehoert zur versiegelten Menge KVNR-Korpus und bleibt deshalb wie er war.
+        f.add(mitNameFund("kn-ak9-vier-fuellwoerter", "KVNR des Patienten Herrn ", "Mueller", " " + u1));
         f.add(kn("kn-ak9-umbruch-lf", "KVNR:\n", g, ""));
         f.add(kn("kn-ak9-umbruch-crlf", "KVNR:\r\n", g, ""));
         f.add(kn("kn-ak9-umbruch-cr-uz-lf", "KVNR:\r" + zw + "\n", g, ""));
@@ -1455,7 +1485,10 @@ class RoundtripKorpusTest {
         for (String n : List.of(g2, g3, g4)) {
             f.add(kn("ko-ak11-weitere-nummer-" + f.size(), "Notiz ", n, " Ende"));
         }
-        f.add(kn("ko-ak11-kontextwort-weit-weg", "KVNR der Frau Beispiel von hier aus ", g, ""));
+        // Umgestellt durch personennamen-erkennung T-3 (Regel 2): alte Erwartung: ein KVNR-Fund; neue Erwartung: davor
+        // ein NAME-Fund ueber das Wort hinter "Frau" (Text unveraendert, der KVNR-Fund bleibt der zweite Platzhalter)
+        f.add(kvFall("ko-ak11-kontextwort-weit-weg", "KVNR der Frau Beispiel von hier aus " + g,
+                "KVNR der Frau [[NAME_1]] von hier aus [[KVNR_2]]", "NAME,KVNR"));
         f.add(kn("ko-ak11-mit-kontextwort-ein-fund", "KVNR ", g, ""));
         f.add(kn("ko-ak11-mit-kontextwort-doppelpunkt", "Versichertennummer: ", g, " kam gestern"));
         // AK-12: eng gefasst, jeweils ohne Fund (Text unveraendert)
@@ -1610,7 +1643,8 @@ class RoundtripKorpusTest {
     @MethodSource("kvFallStrom")
     void ak20Kv_scanPseudonymisierungRoundtrip_keineLangeZiffernketteImAusgabetext(String name, KvFall k) {
         // Faelle ohne Fund (AK-10 bis AK-12, AK-14, AK-16) haben absichtlich unveraenderte Ziffern im Text.
-        kvPruefe(k, !k.typen().isEmpty());
+        // Umgestellt durch personennamen-erkennung T-3: "ohne Fund" heisst ohne KV-Fund (ohneKvFund).
+        kvPruefe(k, !ohneKvFund(k));
     }
 
     static Stream<Arguments> kvFallStrom() {
@@ -1625,7 +1659,7 @@ class RoundtripKorpusTest {
         List<KvFall> vorgaenger = kvFaelle();
         assertTrue(faelle.stream().noneMatch(k -> vorgaenger.stream().anyMatch(a -> a.name().equals(k.name()))),
                 "Fallnamen sind disjunkt zum Korpus der Vorgaenger");
-        assertTrue(faelle.stream().filter(k -> k.typen().isEmpty()).count() >= 40, "Gegenproben ohne Fund");
+        assertTrue(faelle.stream().filter(RoundtripKorpusTest::ohneKvFund).count() >= 40, "Gegenproben ohne Fund");
         assertTrue(faelle.stream().filter(k -> k.typen().contains("LANR")).count() >= 30, "Faelle mit LANR-Fund");
         assertTrue(faelle.stream().filter(k -> k.typen().contains("IK")).count() >= 8, "Faelle mit IK-Fund");
     }
@@ -1637,7 +1671,8 @@ class RoundtripKorpusTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("kvTrennerFallStrom")
     void t9_kvTrenner_scanPseudonymisierungRoundtrip_keineLangeZiffernketteImAusgabetext(String name, KvFall k) {
-        kvPruefe(k, !k.typen().isEmpty());
+        // Umgestellt durch personennamen-erkennung T-3: "ohne Fund" heisst ohne KV-Fund (ohneKvFund).
+        kvPruefe(k, !ohneKvFund(k));
     }
 
     static Stream<Arguments> kvTrennerFallStrom() {
@@ -1691,8 +1726,9 @@ class RoundtripKorpusTest {
      */
     private static PseudonymizationResult kvnrPruefe(KvFall k) {
         KvnrSynthetischWaechter.assertKvnrSynthetisch(k.text());
-        PseudonymizationResult pseudo = kvPruefe(k, !k.typen().isEmpty());
-        if (!k.typen().isEmpty()) {
+        // Umgestellt durch personennamen-erkennung T-3: "ohne Fund" heisst ohne KV-Fund (ohneKvFund).
+        PseudonymizationResult pseudo = kvPruefe(k, !ohneKvFund(k));
+        if (!ohneKvFund(k)) {
             assertFalse(buchstabeMitSechsZiffern(pseudo.text()),
                     k.name() + ": Buchstabe und 6+ Ziffern im Ausgabetext");
         }
@@ -1742,7 +1778,7 @@ class RoundtripKorpusTest {
         kvFaelle().forEach(k -> bestand.add(k.name()));
         kvTrennerFaelle().forEach(k -> bestand.add(k.name()));
         assertTrue(faelle.stream().noneMatch(k -> bestand.contains(k.name())), "Fallnamen disjunkt zum Bestand");
-        assertTrue(faelle.stream().filter(k -> k.typen().isEmpty()).count() >= 25, "Gegenproben ohne Fund");
+        assertTrue(faelle.stream().filter(RoundtripKorpusTest::ohneKvFund).count() >= 25, "Gegenproben ohne Fund");
         assertTrue(faelle.stream().filter(k -> k.typen().contains("KVNR")).count() >= 100, "Faelle mit KVNR-Fund");
         assertTrue(faelle.stream().filter(k -> k.typen().contains("PFAD")).count() >= 4, "Faelle mit Pfad");
         assertTrue(buchstabeMitSechsZiffern("x " + SynthetischeKvNummern.KVNR_GUELTIG), "Pruefung erkennt die Form");
@@ -1872,7 +1908,7 @@ class RoundtripKorpusTest {
         kvTrennerFaelle().forEach(k -> bestand.add(k.name()));
         kvnrFaelle().forEach(k -> bestand.add(k.name()));
         assertTrue(faelle.stream().noneMatch(k -> bestand.contains(k.name())), "Fallnamen disjunkt zum Bestand");
-        assertTrue(faelle.stream().filter(k -> k.typen().isEmpty()).count() >= 67, "Gegenproben ohne Fund");
+        assertTrue(faelle.stream().filter(RoundtripKorpusTest::ohneKvFund).count() >= 67, "Gegenproben ohne Fund");
         assertTrue(faelle.stream().filter(k -> k.typen().contains("KVNR")).count() >= 28, "Faelle mit KVNR-Fund");
         assertTrue(faelle.stream().filter(k -> k.typen().contains("URL") || k.typen().contains("PFAD")
                 || k.typen().contains("EMAIL")).count() >= 2, "Faelle mit Bestand");
@@ -2023,7 +2059,8 @@ class RoundtripKorpusTest {
      */
     private static PseudonymizationResult bsnrPruefe(KvFall k, int erlaubteKvnrFormen) {
         BsnrSynthetischWaechter.assertBsnrSynthetisch(k.text(), erlaubteKvnrFormen);
-        return kvPruefe(k, !k.typen().isEmpty());
+        // Umgestellt durch personennamen-erkennung T-3: "ohne Fund" heisst ohne KV-Fund (ohneKvFund).
+        return kvPruefe(k, !ohneKvFund(k));
     }
 
     /**
@@ -2135,7 +2172,7 @@ class RoundtripKorpusTest {
         kvnrFaelle().forEach(k -> bestand.add(k.name()));
         kvnrOhneKontextFaelle().forEach(k -> bestand.add(k.name()));
         assertTrue(faelle.stream().noneMatch(k -> bestand.contains(k.name())), "Fallnamen disjunkt zum Bestand");
-        assertTrue(faelle.stream().filter(k -> k.typen().isEmpty()).count() >= KORPUS_BSNR_MIN_OHNE_FUND,
+        assertTrue(faelle.stream().filter(RoundtripKorpusTest::ohneKvFund).count() >= KORPUS_BSNR_MIN_OHNE_FUND,
                 "Gegenproben ohne Fund");
         assertTrue(faelle.stream().filter(k -> k.typen().contains("BSNR")).count() >= KORPUS_BSNR_MIN_MIT_FUND,
                 "Faelle mit BSNR-Fund");

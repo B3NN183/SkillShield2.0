@@ -8,6 +8,7 @@ import de.skillshield.core.KvnrKollisionsNachrechnung.Zuschnitt;
 import de.skillshield.core.conflict.ConflictResolver;
 import de.skillshield.core.model.Finding;
 import de.skillshield.core.model.FindingType;
+import de.skillshield.core.recognizer.NameStand;
 import de.skillshield.core.recognizer.Recognizer;
 import de.skillshield.core.recognizer.TextScanner;
 import de.skillshield.core.recognizer.kv.KvnrBsnrHilfen;
@@ -37,7 +38,10 @@ import org.junit.jupiter.api.Test;
  */
 class KvnrFuzzBestandTest {
 
-    private static final TextScanner NEU = TextScanner.standard();
+    // Umgestellt durch personennamen-erkennung T-3 (Regel 1, Plan 6.4): alt: NEU = TextScanner.standard(); neu:
+    // standard() ohne den NameRecognizer (NameStand.standardOhneName). Gemessen: ohne den Filter schlaegt
+    // ak19_neueMengen_... an (Teil 1f: 24 Texte), weil die Texte Funde mit Anrede liefern. Erwartungen unveraendert.
+    private static final TextScanner NEU = NameStand.standardOhneName();
     private static final TextScanner ALT = KvnrBsnrHilfen.ALT_TRENNER;
     private static final String[] NAMEN = {"Teil 1f", "KVNR-Korpus"};
 

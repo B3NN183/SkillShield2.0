@@ -155,7 +155,9 @@ class BegriffeStandSiegelTest {
         TextScanner.standard().recognizers().forEach(r -> klassen.add(r.getClass().getName()));
         // Umgestellt durch telefonnummern-erkennung T-3 (Regel Liste, Plan 8.1): alte Erwartung: zwoelf Erkenner;
         // neue Erwartung: dreizehn, dahinter der TelefonRecognizer (Index 12).
+        // Umgestellt durch personennamen-erkennung T-3 (Regel Liste, Plan 6.4): alte Erwartung: dreizehn Erkenner;
+        // neue Erwartung: vierzehn, dahinter der NameRecognizer (Index 13).
         assertEquals(TresorStandSiegelTest.ERKENNER, klassen);
-        assertEquals(13, klassen.size());
+        assertEquals(14, klassen.size());
     }
 }

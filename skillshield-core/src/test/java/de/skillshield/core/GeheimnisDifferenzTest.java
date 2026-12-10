@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.skillshield.core.model.Finding;
 import de.skillshield.core.model.FindingType;
+import de.skillshield.core.recognizer.NameStand;
 import de.skillshield.core.recognizer.Recognizer;
 import de.skillshield.core.recognizer.ServerStand;
 import de.skillshield.core.recognizer.TelefonStand;
@@ -149,7 +150,12 @@ class GeheimnisDifferenzTest {
             // Quellen des Features telefonnummern-erkennung. Gemessen: ohne Filter schlaegt bestandsmengen_ an, weil
             // die Menge Generatoren (Text 3911) einen Fund des Features liefert (0049 mit Trenner); die Funde des
             // Features prueft TelefonDifferenzTest.
-            List<Finding> n = TelefonStand.ohneTelefonFunde(ServerStand.ohneServerFunde(neu.scan(texte.get(i))));
+            // Umgestellt durch personennamen-erkennung T-3 (Regel 1, Plan 6.4): zusaetzlich ohne die Funde der fuenf
+            // Quellen des Features personennamen-erkennung. Gemessen: ohne Filter schlaegt bestandsmengen_ an (Teil 1c
+            // bis 1h, Korpus, Generatoren u. a. liefern Funde mit Anrede); die Funde des Features prueft
+            // NameDifferenzTest (messung-t3-zusatzfunde.txt).
+            List<Finding> n = NameStand.ohneNamenFunde(
+                    TelefonStand.ohneTelefonFunde(ServerStand.ohneServerFunde(neu.scan(texte.get(i)))));
             funde += a.size();
             List<Finding> weitere = new ArrayList<>();
             for (Finding f : a) {

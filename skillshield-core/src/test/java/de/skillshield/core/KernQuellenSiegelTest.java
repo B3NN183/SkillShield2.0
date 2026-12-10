@@ -61,6 +61,12 @@ class KernQuellenSiegelTest {
      * dient nur noch den Selbsttests.
      */
     private static final String TELEFON_ORDNER = "de/skillshield/core/recognizer/telefon/";
+    /**
+     * Siegel-Nachtrag personennamen-erkennung T-3 (Plan Kapitel 6.5): das neue Paket der Namen-Erkenner ist waehrend
+     * der Entwicklung eine Ausnahme (wie {@code server/} und {@code telefon/} es waren); in T-6 entfaellt sie, und die
+     * Dateien des Pakets bekommen feste Siegelwerte.
+     */
+    private static final String NAME_ORDNER = "de/skillshield/core/recognizer/name/";
 
     /** Setzt die Gruppen zu einem Hexwert zusammen. */
     private static String hex(String... gruppen) {
@@ -100,8 +106,11 @@ class KernQuellenSiegelTest {
         // Index 12 (Plan Kapitel 6.5); danach (ebenfalls T-3, Entscheidung der Hauptsitzung): die Telefon-Stufe
         // verwirft Reststuecke ohne Ziffer. Der Wert von server-hosts-erkennung T-4 steht in der Versionsverwaltung
         // (Tag tel-t2-pruefstand).
+        // Siegel-Nachtrag personennamen-erkennung T-3: TextScanner - Lueckenstufe NAME, stufen(), NameRecognizer an
+        // Index 13 (Plan Kapitel 6.5); der Wert von telefonnummern-erkennung T-5 steht in der Versionsverwaltung
+        // (Tag name-t2-pruefstand).
         Map.entry("de/skillshield/core/recognizer/TextScanner.java",
-            hex("9de28adc", "5296ea44", "b297fab3", "a631ac73", "8d052b53", "b3cc53db", "ee248741", "e86928ea")),
+            hex("4e4061ed", "256c741f", "9d8e3720", "c1272854", "f9e63561", "bdfcb3fa", "1b6fdcd6", "9b4604cc")),
         Map.entry("de/skillshield/core/recognizer/geheimnis/Art.java",
             hex("c543c255", "daaf5d41", "ec078e7a", "95496180", "9f719a65", "c58b0c86", "dd4297d7", "d160ebb9")),
         Map.entry("de/skillshield/core/recognizer/geheimnis/GeheimnisTypen.java",
@@ -192,7 +201,7 @@ class KernQuellenSiegelTest {
 
     private static boolean istAusnahme(String relativ) {
         return relativ.startsWith(PROFIL_ORDNER) || relativ.equals(PROFIL_SCANNER)
-                || relativ.startsWith(SERVER_ORDNER);
+                || relativ.startsWith(SERVER_ORDNER) || relativ.startsWith(NAME_ORDNER);
     }
 
     /** Wandelt jedes CR LF in LF; ein einzelnes CR bleibt. */
@@ -351,6 +360,9 @@ class KernQuellenSiegelTest {
         // Siegel-Nachtrag server-hosts-erkennung T-3: auch das Paket der Server-Erkenner wird uebergangen
         schreibe(ordner, SERVER_ORDNER + "Ipv6Recognizer.java", "class Ipv6Recognizer {\n}\n");
         schreibe(ordner, SERVER_ORDNER + "tief/Neu.java", "class Neu {\n}\n");
+        // Siegel-Nachtrag personennamen-erkennung T-3: auch das Paket der Namen-Erkenner wird uebergangen
+        schreibe(ordner, NAME_ORDNER + "NameRecognizer.java", "class NameRecognizer {\n}\n");
+        schreibe(ordner, NAME_ORDNER + "tief/Neu.java", "class Neu {\n}\n");
         assertEquals(List.of(), abweichungen(soll, siegel(ordner)));
         // Siegel-Nachtrag telefonnummern-erkennung T-5: das Paket der Telefon-Erkenner wird nicht mehr uebergangen;
         // eine neue Datei darin schlaegt an (bis T-4 war es eine Ausnahme)
@@ -364,12 +376,25 @@ class KernQuellenSiegelTest {
         schreibe(ordner, "de/skillshield/core/recognizer/ServerRecognizer.java", "class ServerRecognizer {\n}\n");
         schreibe(ordner, "de/skillshield/core/recognizer/telefonx/Fremd.java", "class Fremd {\n}\n");
         schreibe(ordner, "de/skillshield/core/recognizer/TelefonRecognizer.java", "class TelefonRecognizer {\n}\n");
+        schreibe(ordner, "de/skillshield/core/recognizer/namex/Fremd.java", "class Fremd {\n}\n");
+        schreibe(ordner, "de/skillshield/core/recognizer/NameRecognizer.java", "class NameRecognizer {\n}\n");
         assertEquals(List.of("neu: de/skillshield/core/profilx/Fremd.java",
+                "neu: de/skillshield/core/recognizer/NameRecognizer.java",
                 "neu: de/skillshield/core/recognizer/ProfilScannerX.java",
                 "neu: de/skillshield/core/recognizer/ServerRecognizer.java",
                 "neu: de/skillshield/core/recognizer/TelefonRecognizer.java",
+                "neu: de/skillshield/core/recognizer/namex/Fremd.java",
                 "neu: de/skillshield/core/recognizer/serverx/Fremd.java",
                 "neu: de/skillshield/core/recognizer/telefonx/Fremd.java"), abweichungen(soll, siegel(ordner)));
+    }
+
+    @Test
+    void siegelNachtragNameT3_dasNamePaketIstEineAusnahme_dieDateienStehenNichtImSiegel() {
+        assertTrue(istAusnahme(NAME_ORDNER + "NameRecognizer.java"), "name/ ist waehrend der Entwicklung Ausnahme");
+        assertTrue(istAusnahme(NAME_ORDNER + "tief/Neu.java"));
+        assertTrue(!istAusnahme("de/skillshield/core/recognizer/namex/Fremd.java"), "nur genau dieser Ordner");
+        assertTrue(ERWARTET.keySet().stream().noneMatch(p -> p.startsWith(NAME_ORDNER)),
+                "keine Datei des Pakets steht im Siegel (Siegelwerte folgen in T-6)");
     }
 
     @Test

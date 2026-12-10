@@ -38,6 +38,8 @@ import de.skillshield.core.recognizer.kv.LanrRecognizer;
 import de.skillshield.core.recognizer.server.Ipv6Recognizer;
 import de.skillshield.core.recognizer.server.ServerRecognizer;
 import de.skillshield.core.recognizer.server.ServerTypen;
+import de.skillshield.core.recognizer.name.NameRecognizer;
+import de.skillshield.core.recognizer.name.NameTypen;
 import de.skillshield.core.recognizer.telefon.TelefonRecognizer;
 import de.skillshield.core.recognizer.telefon.TelefonTypen;
 import de.skillshield.core.reidentify.ReidentificationResult;
@@ -1398,6 +1400,64 @@ class KlartextFreiheitTest {
     void telefonErkenner_selbsttest_nummernsucheFindetDieNummer() {
         assertTrue(enthaeltNummer("x " + SynthetischeTelefon.N3));
         assertFalse(enthaeltNummer("nichts"));
+    }
+
+    // ------------------------------------------------------------------ Namen-Erkenner (personennamen-erkennung T-3)
+
+    /** Der Beispielname {@code SynthetischeNamen.BEISPIELMANN}; er darf nirgends ausser im Eingabetext stehen. */
+    private static final String NAME_MARKE = SynthetischeNamen.BEISPIELMANN;
+
+    private static boolean enthaeltName(String text) {
+        return text != null && text.contains(NAME_MARKE);
+    }
+
+    /** Ergaenzt durch personennamen-erkennung T-3 (AK-26): kein Name in Funden, Ausnahmen, Ausgabe und Ergebnissen. */
+    @Test
+    void namenErkenner_keinNameInFundenAusnahmenUndAusgabe() {
+        String text = "Sehr geehrter Herr " + NAME_MARKE + ", Frau Dr. " + SynthetischeNamen.MUSTERFRAU
+                + " und Kollege " + NAME_MARKE + ".";
+        Ausgabe ausgabe = erfasse(() -> {
+            List<Finding> kandidaten = new NameRecognizer().detect(text);
+            assertEquals(3, kandidaten.size(), "Zahl der Funde");
+            for (Finding f : kandidaten) {
+                assertFalse(enthaeltName(f.toString()), "Finding.toString enthaelt den Namen");
+                assertFalse(enthaeltName(f.source()) || enthaeltName(f.type().toString()), "Quelle oder Typ");
+                assertTrue(NameTypen.istNametyp(f.type()), "Typ NAME");
+            }
+            assertFalse(enthaeltName(String.valueOf(kandidaten)), "toString der Liste");
+            assertFalse(enthaeltName(new NameRecognizer().toString()), "toString des Erkenners");
+            List<Finding> funde = TextScanner.standard().scan(text);
+            assertFalse(enthaeltName(String.valueOf(funde)), "toString der Fundliste");
+            PseudonymizationResult pseudo = PSEUDONYMIZER.pseudonymize(text, funde);
+            assertFalse(enthaeltName(pseudo.text()), "Name im pseudonymisierten Text");
+            assertFalse(enthaeltName(String.valueOf(pseudo)), "toString des Ergebnisses");
+            assertFalse(enthaeltName(String.valueOf(pseudo.mapping())), "toString der Zuordnung");
+            ReidentificationResult zurueck = REIDENTIFIER.restore(pseudo.text(), pseudo.mapping());
+            assertTrue(text.equals(zurueck.text()), "Roundtrip");
+            NullPointerException npe = assertThrows(NullPointerException.class,
+                    () -> new NameRecognizer().detect(null));
+            assertEquals("text", npe.getMessage());
+            NullPointerException npeTyp = assertThrows(NullPointerException.class, () -> NameTypen.istNametyp(null));
+            assertEquals("type", npeTyp.getMessage());
+            Recognizer kaputt = t -> {
+                throw new IllegalArgumentException(t);
+            };
+            IllegalStateException ise = assertThrows(IllegalStateException.class,
+                    () -> new TextScanner(List.of(new NameRecognizer(), kaputt)).scan(text));
+            assertFalse(alleTexte(ise).stream().anyMatch(KlartextFreiheitTest::enthaeltName),
+                    "Ausnahme des Scanners enthaelt den Namen");
+            IllegalStateException ise2 = assertThrows(IllegalStateException.class,
+                    () -> new de.skillshield.core.recognizer.ProfilScanner(TextScanner.standard(), kaputt).scan(text));
+            assertFalse(alleTexte(ise2).stream().anyMatch(KlartextFreiheitTest::enthaeltName),
+                    "Ausnahme des Profil-Scanners enthaelt den Namen");
+        });
+        assertTrue(ausgabe.out().isEmpty() && ausgabe.err().isEmpty(), "Ausgabe auf Standardausgabe oder -fehler");
+    }
+
+    @Test
+    void namenErkenner_selbsttest_namensucheFindetDenNamen() {
+        assertTrue(enthaeltName("x " + NAME_MARKE));
+        assertFalse(enthaeltName("nichts"));
     }
 
     // ------------------------------------------------------------------ Eigene Begriffe (eigene-begriffe T-3)

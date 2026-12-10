@@ -4,6 +4,7 @@ import de.skillshield.core.model.ConfidenceLevel;
 import de.skillshield.core.model.Finding;
 import de.skillshield.core.model.FindingType;
 import de.skillshield.core.recognizer.geheimnis.GeheimnisTypen;
+import de.skillshield.core.recognizer.name.NameTypen;
 import de.skillshield.core.recognizer.server.ServerTypen;
 import de.skillshield.core.recognizer.telefon.TelefonTypen;
 import java.util.Map;
@@ -25,7 +26,8 @@ public final class Beschriftungen {
             Map.entry(GeheimnisTypen.TOKEN.name(), "Token oder Schl" + (char) 0xFC + "ssel"),
             Map.entry(ServerTypen.HOST.name(), "Server"),
             Map.entry(ServerTypen.DBDIENST.name(), "Datenbankdienst"),
-            Map.entry(TelefonTypen.TELEFON.name(), "Telefonnummer"));
+            Map.entry(TelefonTypen.TELEFON.name(), "Telefonnummer"),
+            Map.entry(NameTypen.NAME.name(), "Personenname"));
 
     private Beschriftungen() {
     }

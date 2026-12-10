@@ -411,7 +411,9 @@ class TokenKontextTest {
         // Umgestellt durch telefonnummern-erkennung T-3: Zahl der Erkenner 13 (alter Wert: 12); Index 8 und 9
         // bleiben Passwort- und Token-Erkenner, dahinter folgen Ipv6Recognizer, ServerRecognizer und
         // TelefonRecognizer
-        assertEquals(13, liste.size(), "Zahl der Erkenner");
+        // Umgestellt durch personennamen-erkennung T-3: Zahl der Erkenner 14 (alter Wert: 13); Index 8 und 9
+        // bleiben Passwort- und Token-Erkenner, dahinter folgt zuletzt der NameRecognizer
+        assertEquals(14, liste.size(), "Zahl der Erkenner");
         assertEquals(PasswortRecognizer.class, liste.get(8).getClass(), "Index 8");
         assertEquals(TokenRecognizer.class, liste.get(9).getClass(), "Index 9");
         List<Class<?>> bisherige = TextScannerStandGeheimnis.ALT.recognizers().stream()

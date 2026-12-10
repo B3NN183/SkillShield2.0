@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import de.skillshield.core.model.Finding;
 import de.skillshield.core.model.FindingType;
 import de.skillshield.core.profil.ProfilLeser;
+import de.skillshield.core.recognizer.NameStand;
 import de.skillshield.core.recognizer.ProfilScanner;
 import de.skillshield.core.recognizer.Recognizer;
 import de.skillshield.core.recognizer.ServerStand;
@@ -41,8 +42,9 @@ import org.junit.jupiter.api.Test;
  * <li>kein weiterer Fund hat die Quelle {@code zusammengelegt}.</li>
  * </ol>
  * Endstand T-7: Die Generatoren laufen vollstaendig (je 100 000 Texte, {@link #GENERATOR_TEXTE}); die Zahlen in
- * {@code SERVER_*} sind die Endzahlen. Stand T-6 (IPv6, FQDN, Oracle-Ziel und ODBC/ADO): Die Kandidaten der neuen Erkenner liefert der Parameter
- * {@code kandidaten} von {@code vergleiche} ({@code KANDIDATEN}: {@code Ipv6Recognizer} und {@code ServerRecognizer}
+ * {@code SERVER_*} sind die Endzahlen. Stand T-6 (IPv6, FQDN, Oracle-Ziel und ODBC/ADO): Die Kandidaten der neuen
+ * Erkenner liefert der Parameter {@code kandidaten} von {@code vergleiche} ({@code KANDIDATEN}:
+ * {@code Ipv6Recognizer} und {@code ServerRecognizer}
  * mit FQDN-, Oracle- und ODBC-Regel; sonst schlaegt die Abdeckungspruefung an). Die
  * Tabellen {@link #ZUSAETZLICH_OHNE}, {@link #ZUSAETZLICH_A} und {@link #ZUSAETZLICH_B} halten die Zahl der Funde
  * dieses Features je Menge exakt fest, {@link #ENTFALLEN_A} und {@link #ENTFALLEN_B} die der entfallenen Profil-Funde.
@@ -71,7 +73,12 @@ class ServerDifferenzTest {
      * Ergaenzung durch telefonnummern-erkennung T-3 (Regel 1, Plan 6.4): {@code standard()} ohne den
      * {@code TelefonRecognizer}, der Stand vor jenem Feature, gegen den dieser Test vergleicht.
      */
-    private static final TextScanner STANDARD_OHNE_TELEFON = TelefonStand.standardOhneTelefon();
+    // Umgestellt durch personennamen-erkennung T-3 (Regel 1, Plan 6.4): zusaetzlich ohne den NameRecognizer
+    // (NameStand.ohneNamenErkenner). Gemessen: ohne den Filter schlagen sechs Tests an (Bestandsmengen und Pruefstand-
+    // Mengen mit Profil A, B und ohne: "weiterer Fund ohne Quelle dieses Features", NAME), weil die Mengen Funde
+    // mit Anrede liefern. Erwartungen unveraendert.
+    private static final TextScanner STANDARD_OHNE_TELEFON = NameStand.ohneNamenErkenner(
+            TelefonStand.standardOhneTelefon());
 
     static final String PROFIL_A = "profil-a.txt";
     static final String PROFIL_B = "profil-b.txt";
@@ -694,11 +701,15 @@ class ServerDifferenzTest {
         // neue Erwartung: dahinter Ipv6Recognizer (10) und ServerRecognizer (11).
         // Umgestellt durch telefonnummern-erkennung T-3 (Regel Liste, Plan 8.1): alte Erwartung: dahinter genau
         // Ipv6Recognizer und ServerRecognizer; neue Erwartung: dahinter zusaetzlich der TelefonRecognizer (Index 12).
+        // Umgestellt durch personennamen-erkennung T-3 (Regel Liste, Plan 6.4): alte Erwartung: dahinter genau
+        // Ipv6Recognizer, ServerRecognizer und TelefonRecognizer; neue Erwartung: dahinter zusaetzlich der
+        // NameRecognizer (Index 13).
         assertEquals(List.of("de.skillshield.core.recognizer.server.Ipv6Recognizer",
                 "de.skillshield.core.recognizer.server.ServerRecognizer",
-                "de.skillshield.core.recognizer.telefon.TelefonRecognizer"),
+                "de.skillshield.core.recognizer.telefon.TelefonRecognizer",
+                "de.skillshield.core.recognizer.name.NameRecognizer"),
                 standardKlassen.subList(10, standardKlassen.size()),
-                "T-4: dahinter IPv6-, Server- und (ab telefonnummern-erkennung T-3) Telefon-Erkenner");
+                "T-4: dahinter IPv6-, Server-, Telefon- (ab telefonnummern-erkennung T-3) und Namen-Erkenner");
     }
 
     // ------------------------------------------------------------------ ServerStand

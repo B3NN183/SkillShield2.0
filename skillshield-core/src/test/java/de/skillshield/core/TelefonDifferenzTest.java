@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import de.skillshield.core.model.Finding;
 import de.skillshield.core.model.FindingType;
 import de.skillshield.core.profil.ProfilLeser;
+import de.skillshield.core.recognizer.NameStand;
 import de.skillshield.core.recognizer.ProfilScanner;
 import de.skillshield.core.recognizer.Recognizer;
 import de.skillshield.core.recognizer.ServerStand;
@@ -335,7 +336,7 @@ class TelefonDifferenzTest {
     /** Misst eine Menge ohne Profil und prueft Zahlen und Siegel von alt. */
     private static Messung messeOhneProfil(String name) {
         Messung m = vergleiche(name, texteDerMenge(name), TextScannerStandTelefon.ALT::scan,
-                TextScanner.standard()::scan, KANDIDATEN);
+                NameStand.standardOhneName()::scan, KANDIDATEN);
         pruefeZahlenGegenSiegel(name, m);
         return m;
     }
@@ -343,7 +344,7 @@ class TelefonDifferenzTest {
     /** Misst eine Menge mit einem Profil: {@code ProfilScanner(standard(), P)} gegen "alt mit Profil". */
     private static Messung messeMitProfil(String name, String profilDatei) {
         Recognizer profil = erkenner(profilDatei);
-        ProfilScanner neu = new ProfilScanner(TextScanner.standard(), profil);
+        ProfilScanner neu = new ProfilScanner(NameStand.standardOhneName(), profil);
         return vergleiche(name, texteDerMenge(name), TelefonStand.altMitProfil(profil), neu::scan, KANDIDATEN);
     }
 
@@ -536,11 +537,11 @@ class TelefonDifferenzTest {
             List<String> texte = serverTexte(name);
             Messung m;
             if (profil == null) {
-                m = vergleiche(name, texte, TextScannerStandTelefon.ALT::scan, TextScanner.standard()::scan,
+                m = vergleiche(name, texte, TextScannerStandTelefon.ALT::scan, NameStand.standardOhneName()::scan,
                         KANDIDATEN);
             } else {
                 m = vergleiche(name, texte, TelefonStand.altMitProfil(profil),
-                        new ProfilScanner(TextScanner.standard(), profil)::scan, KANDIDATEN);
+                        new ProfilScanner(NameStand.standardOhneName(), profil)::scan, KANDIDATEN);
             }
             assertEquals(List.of(), m.verstoesse(), name + ": Verstoesse");
             assertEquals(0, m.zusaetzlich(), name + ": zusaetzliche Funde (Stand T-1), Liste: "
@@ -654,11 +655,11 @@ class TelefonDifferenzTest {
             List<String> texte = telefonTexte(name);
             Messung m;
             if (profil == null) {
-                m = vergleiche(name, texte, TextScannerStandTelefon.ALT::scan, TextScanner.standard()::scan,
+                m = vergleiche(name, texte, TextScannerStandTelefon.ALT::scan, NameStand.standardOhneName()::scan,
                         KANDIDATEN);
             } else {
                 m = vergleiche(name, texte, TelefonStand.altMitProfil(profil),
-                        new ProfilScanner(TextScanner.standard(), profil)::scan, KANDIDATEN);
+                        new ProfilScanner(NameStand.standardOhneName(), profil)::scan, KANDIDATEN);
             }
             assertEquals(List.of(), m.verstoesse(), name + ": Verstoesse");
             // Umgestellt durch telefonnummern-erkennung T-4: alte Erwartung (Stand T-3) die Zahlen der Tabelle
@@ -745,11 +746,11 @@ class TelefonDifferenzTest {
 
     private static Messung messe(String name, List<String> texte, Recognizer profil) {
         if (profil == null) {
-            return vergleiche(name, texte, TextScannerStandTelefon.ALT::scan, TextScanner.standard()::scan,
+            return vergleiche(name, texte, TextScannerStandTelefon.ALT::scan, NameStand.standardOhneName()::scan,
                     KANDIDATEN);
         }
         return vergleiche(name, texte, TelefonStand.altMitProfil(profil),
-                new ProfilScanner(TextScanner.standard(), profil)::scan, KANDIDATEN);
+                new ProfilScanner(NameStand.standardOhneName(), profil)::scan, KANDIDATEN);
     }
 
     /** Haengt die Zeilen einer Messung an den Bericht und liefert die Zahl der Verstoesse. */
@@ -811,7 +812,9 @@ class TelefonDifferenzTest {
         assertEquals(12, altKlassen.size());
         // Umgestellt durch telefonnummern-erkennung T-3 (Regel Liste, Plan 8.1): standard() hat zusaetzlich den
         // TelefonRecognizer an Index 12; Stand T-1 war: standard() hat genau die Erkenner von ALT (Zahl 12).
-        assertEquals(13, standardKlassen.size());
+        // Umgestellt durch personennamen-erkennung T-3 (Regel Liste, Plan 6.4): alte Erwartung: dreizehn Erkenner;
+        // neue Erwartung: vierzehn, dahinter der NameRecognizer (Index 13); die ersten zwoelf unveraendert.
+        assertEquals(14, standardKlassen.size());
         assertEquals(altKlassen, standardKlassen.subList(0, 12), "standard() beginnt mit den Erkennern von ALT");
         assertEquals(TelefonRecognizer.class.getName(), standardKlassen.get(12), "TelefonRecognizer an Index 12");
     }
@@ -823,9 +826,13 @@ class TelefonDifferenzTest {
         // Ergaenzung durch telefonnummern-erkennung T-3: belegt, dass der Scanner ohne den Telefon-Erkenner, den
         // umgestellte Bestandstests verwenden (Regel 1), dieselben Listen liefert wie der Filter ueber standard()
         // und wie die eingefrorene Kopie ALT.
-        TextScanner ohne = TelefonStand.standardOhneTelefon();
-        Function<String, List<Finding>> gefiltert = TelefonStand.ohneTelefonFunde(TextScanner.standard()::scan);
+        // Umgestellt durch personennamen-erkennung T-3 (Regel 1, Plan 6.4): TelefonStand.standardOhneTelefon() enthaelt
+        // jetzt den NameRecognizer (13 Erkenner); der Vergleich laeuft mit dem Stand vor dem Namen-Feature, also
+        // ohne den NameRecognizer (12 Erkenner), und der Filter nimmt standard() ohne NAME-Stufe.
+        TextScanner ohne = NameStand.ohneNamenErkenner(TelefonStand.standardOhneTelefon());
+        Function<String, List<Finding>> gefiltert = TelefonStand.ohneTelefonFunde(NameStand.standardOhneName()::scan);
         assertEquals(12, ohne.recognizers().size());
+        assertEquals(13, TelefonStand.standardOhneTelefon().recognizers().size());
         List<String> mengen = new ArrayList<>(bestandsmengen());
         mengen.addAll(KORPORA);
         int geprueft = 0;
@@ -881,7 +888,7 @@ class TelefonDifferenzTest {
             "nichts Besonderes hier", "Pfad D:\\Apps\\ArvisPro\\logs\\x.log ok");
 
     private static Function<String, List<Finding>> standard() {
-        return TextScanner.standard()::scan;
+        return NameStand.standardOhneName()::scan;
     }
 
     private static Messung probe(Function<String, List<Finding>> neu, Function<String, List<Finding>> kandidaten) {

@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.skillshield.core.model.Finding;
+import de.skillshield.core.recognizer.NameStand;
 import de.skillshield.core.recognizer.Recognizer;
 import de.skillshield.core.recognizer.ServerStand;
 import de.skillshield.core.recognizer.TelefonStand;
@@ -77,7 +78,10 @@ class ScannerVergleichT5Test {
             // Umgestellt durch telefonnummern-erkennung T-3 (Regel 1, Plan 6.4): zusaetzlich ohne die Funde der drei
             // Quellen des Features telefonnummern-erkennung. Gemessen: ohne Filter schlaegt der Test an, weil die
             // Menge Generatoren (Text 3911) einen Fund des Features liefert (0049 mit Trenner).
-            List<Finding> n = TelefonStand.ohneTelefonFunde(ServerStand.ohneServerFunde(neu.scan(text)));
+            // Umgestellt durch personennamen-erkennung T-3 (Regel 1, Plan 6.4): zusaetzlich ohne die Funde der fuenf
+            // Quellen des Features; gemessen: ohne Filter schlaegt bestandsmengen_... an (Teil 1c und weitere).
+            List<Finding> n = NameStand.ohneNamenFunde(
+                    TelefonStand.ohneTelefonFunde(ServerStand.ohneServerFunde(neu.scan(text))));
             List<Finding> kandidaten = token.detect(text);
             BitSet abdA = abdeckung(a);
             BitSet abdN = abdeckung(n);

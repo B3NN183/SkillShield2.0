@@ -1,0 +1,92 @@
+Messung T-3 (personennamen-erkennung): Zusatzfunde der Quelle name-anrede in den Bestandsmengen
+================================================================================================
+
+Stand nach der Entscheidung der Hauptsitzung zur Ausnahmeliste (16 KV-Fachwoerter ergaenzt, Liste 172 Eintraege).
+Gemessen mit NameDifferenzTest (alt = TextScannerStandName.ALT, neu = TextScanner.standard() mit NameRecognizer an
+Index 13; dazu ProfilScanner mit Profil A, Profil B, gemerkten Begriffen und Profil B mit Begriffen gegen "alt mit
+Profil (und Begriffen)"). Der Bericht nennt nur Menge, Index des Textes, Bereich [start,ende) und Quelle; kein Text,
+kein Wert. Die Rohberichte entstehen bei jedem Lauf in skillshield-core/target (name-zusatzfunde-<Variante>.txt).
+
+Ergebnis des Vergleichs (alle fuenf Varianten, alle 22 versiegelten Mengen, die Korpora von Server und Telefon, die
+ersten 20 000 Texte jedes Generators der Vorgaenger, die Korpora und Generatoren dieses Features ausser dem
+gesperrten Hold-out):
+ - jeder Fund von alt steht feldgleich in der neuen Liste, auch jeder Profil- und Begriffs-Fund: 0 Verstoesse;
+ - jeder weitere Fund hat den Typ NAME und die Quelle name-anrede, ueberlappt keinen Fund von alt, hat die Quelle
+   nicht "zusammengelegt" und liegt in einer Zeile mit Ausloeser (Regel 5): 0 Verstoesse;
+ - Abdeckung neu = Abdeckung alt vereinigt mit den Kandidaten (ohne Reststuecke ohne Buchstaben): 0 Verstoesse;
+ - Profil A, Profil B und die gemerkten Begriffe aendern in keiner Bestandsmenge die Zahl der Zusatzfunde (V-8).
+
+Zahl der Zusatzfunde je Bestandsmenge (ohne Profil, mit Profil A, mit Profil B, mit Begriffen: gleich):
+ Teil 1c 23, Teil 1d 2, Teil 1e 4, Teil 1f 15, Teil 1g 184, Teil 1h 7, Korpus 2, Korpus Teil 2 1, Generatoren 112,
+ KVNR-Korpus 1, KVNR-ohne-Kontext-Korpus 1, telefon-negativkorpus 1, telefon-positivkorpus 2. Summe 355
+ (vor der Ergaenzung der Ausnahmeliste: 548; Teil 1f 24, Teil 1g 197, Teil 1h 13, Generatoren 277).
+ Alle anderen Mengen: 0. Die Vorhersage aus T-1 (959 Stellen) war die Obergrenze.
+
+Mengen dieses Features (nur Zahlen, unveraendert durch die Ergaenzung): name-positivkorpus 47 (mit gemerktem
+Baustein-Nachnamen 27), name-ticketkorpus 95 (mit Begriffen 92), name-gen-positiv (20 000 Texte) 8931 (mit Begriffen
+8822), name-negativkorpus 0, name-grenzfaelle 0, name-gen-negativ-wort 0, name-gen-negativ-verletzt 0.
+
+Einordnung der 355 Zusatzfunde (Art des Wortes hinter der Anrede):
+ - 257 Funde ueber erfundene Namensbausteine der alten Tests ("Beispiel", "Muster", "Mueller" hinter Herr, Frau,
+   Herrn): gewollt.
+ - 6 Funde: Folgen "Namensbaustein plus Fachwort der Ergaenzung" ("Muster Patienten" und aehnlich); jetzt endet der
+   Fund nach dem Namensbaustein, das Fachwort bleibt frei. Gewollt (257 + 6 = 263 Funde ueber Namensbausteine).
+   Die 193 uebrigen frueheren Fachwort-Funde entfallen.
+ - 92 sonstige Funde (Ortsname, Farbwort, kyrillisches Wort, zwei Kuerzel der Fuzz-Bausteine), alle nur in der Menge
+   Generatoren: formal ein Namenswort hinter einer Anrede, nicht unterscheidbar (Grenze G-19).
+ Kein Fund liegt in einer Zeile ohne Ausloeser, keiner ueber einem Bestandsfund.
+
+Zusatzfunde je Menge (Index des Textes : Bereich [start,ende), Quelle jeweils name-anrede; ohne Profil)
+--------------------------------------------------------------------------------------------------------
+Teil 1c (23): 1:[137,145) 133:[21,29) 157:[58,66) 174:[128,136) 268:[64,72) 352:[216,224) 357:[55,63) 370:[43,51)
+ 390:[134,142) 413:[5,13) 449:[8,16) 481:[26,34) 555:[5,13) 585:[176,184) 592:[34,42) 640:[87,95) 715:[45,53)
+ 733:[5,13) 749:[5,13) 796:[198,206) 821:[42,50) 868:[80,88) 891:[139,147)
+Teil 1d (2): 679:[5,13) 873:[183,191)
+Teil 1e (4): 279:[288,296) 643:[57,65) 760:[256,264) 920:[315,323)
+Teil 1f (15): 22:[203,211) 181:[44,52) 285:[391,397) 372:[68,74) 559:[103,109) 579:[80,86) 681:[92,100)
+ 700:[219,227) 738:[31,37) 818:[59,65) 859:[160,173) 915:[175,183) 963:[118,124) 975:[5,13) 996:[152,158)
+Teil 1g (184): 0:[261,269) 16:[193,201) 21:[29,37) 29:[72,80) 29:[102,110) 31:[163,171) 42:[132,140) 48:[172,178)
+ 50:[214,222) 55:[28,36) 56:[157,165) 57:[128,136) 60:[26,34) 61:[111,119) 63:[5,13) 67:[86,94) 72:[204,212)
+ 73:[39,47) 81:[125,133) 81:[193,201) 85:[5,13) 90:[65,73) 100:[142,150) 122:[106,114) 123:[179,185) 132:[78,84)
+ 133:[15,21) 133:[334,347) 133:[387,395) 140:[5,13) 141:[114,122) 143:[19,27) 147:[87,95) 150:[352,360)
+ 180:[29,37) 183:[59,67) 183:[88,96) 187:[127,135) 188:[50,56) 197:[131,139) 199:[211,224) 203:[94,102)
+ 205:[28,36) 217:[5,13) 218:[69,77) 222:[64,72) 222:[226,234) 240:[38,46) 243:[138,144) 243:[259,265)
+ 248:[186,194) 249:[126,134) 259:[135,143) 261:[38,46) 268:[51,57) 272:[41,49) 289:[113,121) 297:[34,42)
+ 307:[5,13) 315:[132,140) 325:[209,217) 325:[238,246) 339:[199,205) 340:[5,13) 350:[26,34) 350:[208,214)
+ 351:[181,189) 352:[102,110) 362:[40,48) 364:[67,75) 366:[88,96) 367:[26,34) 371:[5,13) 373:[64,72) 391:[87,95)
+ 403:[95,103) 405:[307,315) 407:[5,13) 408:[18,26) 412:[38,46) 418:[67,75) 421:[71,79) 436:[99,107) 437:[5,13)
+ 438:[5,13) 438:[182,190) 447:[187,195) 452:[123,131) 453:[168,176) 455:[174,182) 463:[193,201) 471:[34,42)
+ 473:[5,13) 476:[5,13) 490:[92,100) 490:[121,129) 494:[102,108) 495:[28,36) 496:[64,72) 504:[18,26) 505:[67,75)
+ 507:[102,108) 507:[121,127) 508:[111,119) 513:[159,172) 518:[44,52) 526:[180,188) 529:[5,13) 531:[57,65)
+ 531:[198,204) 538:[143,151) 558:[55,63) 561:[111,119) 563:[52,60) 576:[250,258) 580:[144,152) 582:[36,44)
+ 584:[65,73) 597:[52,58) 604:[287,295) 617:[181,187) 618:[80,88) 623:[5,13) 666:[23,31) 667:[18,26) 670:[113,121)
+ 671:[70,78) 672:[144,152) 674:[57,65) 677:[19,27) 677:[196,204) 681:[157,165) 684:[156,162) 693:[190,198)
+ 699:[117,123) 699:[142,150) 714:[127,135) 725:[72,80) 732:[155,163) 738:[14,20) 742:[109,115) 746:[107,115)
+ 750:[98,106) 772:[66,74) 774:[108,116) 777:[93,101) 778:[113,121) 781:[188,196) 781:[215,223) 783:[5,13)
+ 785:[99,107) 791:[106,114) 800:[103,111) 803:[31,39) 808:[68,76) 810:[218,226) 812:[134,142) 816:[42,50)
+ 822:[91,99) 829:[16,24) 833:[148,156) 883:[5,13) 885:[102,110) 886:[136,144) 903:[29,37) 927:[55,63)
+ 927:[146,154) 929:[36,44) 941:[40,48) 948:[28,36) 948:[56,64) 954:[91,99) 961:[106,114) 968:[109,117)
+ 969:[138,144) 973:[72,80) 974:[215,223) 978:[148,156) 981:[141,149) 982:[118,126) 982:[212,220) 993:[213,221)
+ 995:[258,266) 998:[93,99)
+Teil 1h (7): 50:[240,246) 380:[114,120) 387:[142,148) 539:[25,38) 575:[5,13) 617:[70,76) 997:[86,92)
+Korpus (2): 107:[25,33) 247:[28,36)
+Korpus Teil 2 (1): 74:[32,40)
+Generatoren (112): 32:[5,8) 59:[105,109) 63:[138,142) 84:[197,203) 88:[59,65) 105:[5,11) 113:[126,132) 151:[42,45)
+ 199:[5,11) 224:[41,44) 289:[107,113) 323:[108,112) 432:[93,97) 460:[12,18) 499:[36,42) 538:[12,15) 580:[5,8)
+ 620:[190,193) 681:[5,18) 703:[190,198) 737:[232,235) 747:[31,34) 769:[124,130) 819:[52,58) 859:[59,62)
+ 935:[145,158) 944:[102,108) 985:[12,18) 985:[64,70) 1060:[5,11) 1061:[5,18) 1072:[96,102) 1100:[101,109)
+ 1128:[111,117) 1143:[110,114) 1160:[5,8) 1176:[5,8) 1193:[5,11) 1216:[135,141) 1227:[92,95) 1240:[116,119)
+ 1264:[112,115) 1275:[5,11) 1285:[5,15) 1293:[79,85) 1327:[156,162) 1356:[10,13) 1431:[12,18) 1472:[35,41)
+ 1484:[29,33) 1536:[221,224) 1651:[127,137) 1693:[122,128) 1737:[41,44) 1827:[62,68) 1831:[48,51)
+ 1944:[93,99) 1944:[138,142) 1991:[233,236) 2008:[93,106) 2011:[102,106) 2031:[39,45) 2156:[12,18)
+ 2203:[161,167) 2217:[48,51) 2335:[5,8) 2375:[195,205) 2395:[102,105) 2445:[83,86) 2459:[84,92) 2461:[73,79)
+ 2464:[96,100) 2527:[39,45) 2539:[61,64) 2579:[140,146) 2588:[139,145) 2627:[38,44) 2679:[5,11) 2713:[111,114)
+ 2727:[104,117) 2795:[54,58) 2807:[44,50) 2827:[38,44) 2828:[95,101) 2863:[39,42) 2869:[122,128) 3004:[89,95)
+ 3015:[83,87) 3027:[5,8) 3087:[5,11) 3121:[126,129) 3196:[5,11) 3204:[86,92) 3289:[94,97) 3308:[193,201)
+ 3361:[153,159) 3384:[5,8) 3384:[64,70) 3395:[209,215) 3452:[228,231) 3527:[24,32) 3568:[33,37) 3572:[61,64)
+ 3605:[5,11) 3612:[162,168) 3640:[12,18) 3668:[81,87) 3689:[78,81) 3792:[16,19) 3816:[108,116) 3820:[224,227)
+ 3901:[5,8)
+KVNR-Korpus (1): 102:[25,32)
+KVNR-ohne-Kontext-Korpus (1): 5:[14,22)
+telefon-negativkorpus (1): 347:[5,11)
+telefon-positivkorpus (2): 82:[24,30) 125:[22,28)

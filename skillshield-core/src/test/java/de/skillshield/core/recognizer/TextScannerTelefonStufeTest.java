@@ -314,7 +314,9 @@ class TextScannerTelefonStufeTest {
     @Test
     void standard_hatDenTelefonErkennerAnIndex12_unddieZwoelfBisherigenDavor() {
         List<Recognizer> liste = TextScanner.standard().recognizers();
-        assertEquals(13, liste.size());
+        // Umgestellt durch personennamen-erkennung T-3 (Regel Liste, Plan 6.4): alte Erwartung: dreizehn Erkenner;
+        // neue Erwartung: vierzehn, der TelefonRecognizer bleibt an Index 12, dahinter der NameRecognizer (Index 13).
+        assertEquals(14, liste.size());
         assertTrue(liste.get(12) instanceof TelefonRecognizer, "Index 12");
         for (int i = 0; i < 12; i++) {
             assertFalse(liste.get(i) instanceof TelefonRecognizer, "Index " + i);

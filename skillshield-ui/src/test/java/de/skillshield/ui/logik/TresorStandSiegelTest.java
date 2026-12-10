@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import de.skillshield.core.model.Finding;
 import de.skillshield.core.model.FindingType;
 import de.skillshield.core.profil.ProfilZustand;
+import de.skillshield.core.recognizer.NameStand;
 import de.skillshield.core.recognizer.TelefonStand;
 import de.skillshield.core.recognizer.TextScanner;
 import de.skillshield.ui.ProfilTestdaten;
@@ -196,7 +197,10 @@ class TresorStandSiegelTest {
             // DasSiegel und, ueber diese Methode, TresorZustandSiegelTest und BegriffeStandSiegelTest an, weil die
             // Menge Generatoren (Text 3911) einen Fund des Features liefert (0049 mit Trenner). Die Zeilen der
             // Sitzung (oben) sind weiter alle Funde.
-            for (Finding f : TelefonStand.ohneTelefonFunde(liste)) {
+            // Umgestellt durch personennamen-erkennung T-3 (Regel 1, Plan 6.4): zusaetzlich ohne die Funde der fuenf
+            // Quellen des Features personennamen-erkennung; die Siegelwerte bleiben unveraendert (Zusatzfunde in den
+            // Mengen: messung-t3-zusatzfunde.txt).
+            for (Finding f : NameStand.ohneNamenFunde(TelefonStand.ohneTelefonFunde(liste))) {
                 funde++;
                 fuettere(md, f.type().name() + "|" + f.start() + "|" + f.end() + "|" + f.confidence() + "|"
                         + f.source());
@@ -376,8 +380,9 @@ class TresorStandSiegelTest {
 
         // Umgestellt durch telefonnummern-erkennung T-3 (Regel Liste, Plan 8.1): alte Erwartung: zwoelf Erkenner;
         // neue Erwartung: dreizehn, dahinter der TelefonRecognizer (Index 12); die ersten zwoelf unveraendert.
-        assertEquals(ERKENNER, klassen);
-        assertEquals(13, klassen.size());
+        // Umgestellt durch personennamen-erkennung T-3 (Regel Liste, Plan 6.4): alte Erwartung: dreizehn Erkenner;
+        // neue Erwartung: vierzehn, dahinter der NameRecognizer (Index 13); die ersten dreizehn unveraendert.
+        assertEquals(14, klassen.size());
     }
 
     static final List<String> ERKENNER = List.of(
@@ -393,7 +398,8 @@ class TresorStandSiegelTest {
             "de.skillshield.core.recognizer.geheimnis.TokenRecognizer",
             "de.skillshield.core.recognizer.server.Ipv6Recognizer",
             "de.skillshield.core.recognizer.server.ServerRecognizer",
-            "de.skillshield.core.recognizer.telefon.TelefonRecognizer");
+            "de.skillshield.core.recognizer.telefon.TelefonRecognizer",
+            "de.skillshield.core.recognizer.name.NameRecognizer");
 
     // ------------------------------------------------------------------ Gegenproben
 

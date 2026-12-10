@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import de.skillshield.core.model.Finding;
 import de.skillshield.core.recognizer.TextScanner;
 import de.skillshield.core.recognizer.TextScannerStandName;
+import de.skillshield.core.recognizer.name.NameRecognizer;
 import de.skillshield.core.recognizer.telefon.TelefonRecognizer;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -115,6 +116,18 @@ class NameMehrzeitMessungTest {
         }
         bericht.append("Telefon-Erkenner allein: median=").append(median(t)).append("ms einzel=")
                 .append(Arrays.toString(t)).append('\n');
+        // ab T-3: der Namen-Erkenner allein, im selben Lauf gemessen (Plan 7.4, Vergleich mit dem Telefon-Erkenner)
+        NameRecognizer namen = new NameRecognizer();
+        namen.detect(text);
+        long[] nt = new long[LAEUFE];
+        for (int i = 0; i < LAEUFE; i++) {
+            long t0 = System.nanoTime();
+            namen.detect(text);
+            nt[i] = (System.nanoTime() - t0) / 1_000_000;
+        }
+        bericht.append("Namen-Erkenner allein: median=").append(median(nt)).append("ms einzel=")
+                .append(Arrays.toString(nt)).append('\n');
+        reporter.publishEntry("namen_erkenner_ms_median", String.valueOf(median(nt)));
         reporter.publishEntry("eingabe_zeichen", String.valueOf(text.length()));
         reporter.publishEntry("alt_ms_median", String.valueOf(m.altMs()));
         reporter.publishEntry("neu_ms_median", String.valueOf(m.neuMs()));

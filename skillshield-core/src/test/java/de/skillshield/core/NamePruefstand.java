@@ -69,7 +69,8 @@ final class NamePruefstand {
     static final List<String> QUELLEN = List.of(Q_ANREDE, Q_ROLLE, Q_VON, Q_SIGNATUR, Q_GRUSS);
 
     /**
-     * Status der Quellen (Plan 6.6). Stand T-2: alle {@code AUS}, es gibt noch keinen Erkenner. Eine Quelle darf hier
+     * Status der Quellen (Plan 6.6). Stand T-3: {@code name-anrede} ist {@code AKTIV} (Task T-3), die anderen vier
+     * sind {@code AUS} (Stand T-2: alle {@code AUS}, es gab noch keinen Erkenner). Eine Quelle darf hier
      * erst {@code AKTIV} werden, wenn der Task abgenommen ist, der ihren Zweig liefert (T-3 {@code name-anrede},
      * T-4 {@code name-rolle}, T-5 die uebrigen); {@code ENTFALLEN} setzt nur die Hauptsitzung (D-19).
      */
@@ -77,7 +78,7 @@ final class NamePruefstand {
 
     private static Map<String, Status> statusTabelle() {
         Map<String, Status> m = new LinkedHashMap<>();
-        m.put(Q_ANREDE, Status.AUS);
+        m.put(Q_ANREDE, Status.AKTIV);
         m.put(Q_ROLLE, Status.AUS);
         m.put(Q_VON, Status.AUS);
         m.put(Q_SIGNATUR, Status.AUS);

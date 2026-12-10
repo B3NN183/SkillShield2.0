@@ -9,6 +9,7 @@ import de.skillshield.core.TelefonPositivKorpus.Erwartung;
 import de.skillshield.core.TelefonPositivKorpus.Fall;
 import de.skillshield.core.model.ConfidenceLevel;
 import de.skillshield.core.model.Finding;
+import de.skillshield.core.recognizer.NameStand;
 import de.skillshield.core.recognizer.TelefonStand;
 import de.skillshield.core.recognizer.TextScannerStandTelefon;
 import java.util.ArrayList;
@@ -288,7 +289,10 @@ class TelefonPositivKorpusTest {
     void standard_aktiveKategorien_liefernGenauDieErwartetenFunde() {
         // Stand T-3: AKTIVE_KATEGORIEN enthaelt nur LANDESVORWAHL, die Pruefung gilt nur fuer deren Faelle; sie wird je
         // Task mit der Freischaltung einer Kategorie scharf (T-3 LANDESVORWAHL, T-4 KONTEXT und DURCHWAHL).
-        assertEquals(List.of(), abweichungen(aktiveFaelle(), TelefonPruefstand.standard(),
+        // Umgestellt durch personennamen-erkennung T-3 (Regel 1, Plan 6.4): alt: Scanfunktion
+        // TelefonPruefstand.standard(); neu: dieselbe Funktion ohne die Funde der fuenf Quellen des Features. Gemessen:
+        // ohne Filter schlaegt der Test an (Faelle K083 und D126, je ein Fund hinter "Herr"); Erwartungen unveraendert.
+        assertEquals(List.of(), abweichungen(aktiveFaelle(), NameStand.ohneNamenFunde(TelefonPruefstand.standard()),
                 TextScannerStandTelefon.ALT::scan), "Faelle mit abweichenden Funden (aktive Kategorien)");
     }
 

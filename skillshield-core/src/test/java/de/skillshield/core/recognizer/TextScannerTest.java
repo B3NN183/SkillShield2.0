@@ -19,6 +19,7 @@ import de.skillshield.core.recognizer.kv.BsnrRecognizer;
 import de.skillshield.core.recognizer.kv.IkRecognizer;
 import de.skillshield.core.recognizer.kv.KvnrRecognizer;
 import de.skillshield.core.recognizer.kv.LanrRecognizer;
+import de.skillshield.core.recognizer.name.NameRecognizer;
 import de.skillshield.core.recognizer.server.Ipv6Recognizer;
 import de.skillshield.core.recognizer.server.ServerRecognizer;
 import de.skillshield.core.recognizer.telefon.TelefonRecognizer;
@@ -372,10 +373,12 @@ class TextScannerTest {
         // (Index 10); neue Erwartung: dahinter ServerRecognizer (Index 11, Plan Kapitel 8.1).
         // Umgestellt durch telefonnummern-erkennung T-3: alte Erwartung: die Liste endete mit ServerRecognizer
         // (Index 11); neue Erwartung: dahinter TelefonRecognizer (Index 12, Plan Kapitel 8.1, Regel Liste).
+        // Umgestellt durch personennamen-erkennung T-3: alte Erwartung: die Liste endete mit TelefonRecognizer
+        // (Index 12); neue Erwartung: dahinter NameRecognizer (Index 13, Plan Kapitel 6.4, Regel Liste).
         assertEquals(List.of(EmailRecognizer.class, Ipv4Recognizer.class, UrlRecognizer.class, PathRecognizer.class,
                 LanrRecognizer.class, IkRecognizer.class, KvnrRecognizer.class, BsnrRecognizer.class,
                 PasswortRecognizer.class, TokenRecognizer.class, Ipv6Recognizer.class, ServerRecognizer.class,
-                TelefonRecognizer.class), klassen);
+                TelefonRecognizer.class, NameRecognizer.class), klassen);
     }
 
     @Test

@@ -949,3 +949,35 @@ deshalb selbst (Leitlinie: möglichst viel schützen; bei Zielkonflikt fehlalarm
    c) Zusammengesetzte Namen im Quelltext (`"Herr " + "<Name>"`) sieht der Wächter weiter nicht (aus T-1).
 9. Vorfall: security hat bei einem Vergleich versehentlich eine Hilfsdatei im Testordner angelegt und im
    selben Befehl gelöscht (selbst gemeldet). `git status` von der Hauptsitzung geprüft: unauffällig.
+
+## Nachtrag zu T-3 (10.12.2026, Hauptsitzung): Einbau, Verlauf, Vorgaben für T-4
+
+1. Verlauf: ein Engineer-Durchlauf. reviewer PASS (keine Mängel), security PASS (niedrig), qa PASS.
+   Voller Lauf der qa über alle Module: core 7990 Tests, 1 Fehlschlag (`LaufzeitUnterLastTest`,
+   angenommene Grenze, einzeln grün), 2 übersprungen (Hold-out bis T-5, harte Mehrzeitprüfung);
+   io 186 (10 übersprungen), vault 360, ui 1023 (6 übersprungen), app 303, Integrationstests 63
+   (17 übersprungen). Nicht geprüft: die übersprungenen Bildschirm- und Umgebungstests, Sichtprüfung
+   der Oberfläche.
+2. Umgesetzt: Paket `recognizer/name` mit Quelle `name-anrede`, NAME als letzte Stufe in `TextScanner`
+   und `ProfilScanner` (14 Erkenner), Beschriftung „Personenname“. Die anderen vier Quellen stehen
+   weiter auf `AUS`.
+3. Messwerte: Zusatzfunde im Bestand 355, alle NAME mit `name-anrede` (257 über erfundene
+   Namensbausteine, 6 über Baustein plus Fachwort, 92 sonstige nur in „Generatoren“, Grenze G-19).
+   0 Fehlalarme in Negativkorpus, Negativ-Generator und Ticket-Korpus. Differenztest ohne Verstoß.
+   Mehrzeit 1,5 % (qa, Median von 7 Läufen; Grenze 10 %, Ziel 5 %; der engineer hatte unter 1 % genannt).
+4. Entscheidung der Hauptsitzung vor der Prüfung: Ausnahmeliste um 16 KV-Fachwörter ergänzt
+   (Zusatzfunde 548 -> 355), Liste jetzt 172 Einträge (Grenze 200).
+5. Vorgaben für T-4 (Entscheidungen der Hauptsitzung zu den niedrigen security-Punkten):
+   a) E-2 gilt nur für ein zweites Wort ab sechs Buchstaben. `Herr Carl Jung` wird damit ganz erfasst.
+      Ein Nachname wie `Hornung` hinter einem Vornamen bleibt stehen; das wird als Grenze dokumentiert
+      und getestet.
+   b) Ein Partikel direkt hinter der Anrede zählt zum Namen (`Herr von Beispielmann`).
+   c) Fehlt der Abstand hinter einem Punkt (`Frau Dr.Beispielfrau`, `Hr.Beispielmann`,
+      `Herr T.Beispielmann`), gibt es keinen Fund. Das wird als bekannte Grenze dokumentiert und getestet.
+   d) Kommentar zur Komma-Form in `Namensfolge.java` nachführen.
+   e) `messung-t3-zusatzfunde.txt`, Zeile 91: Fund im Telefon-Negativkorpus genauer einordnen.
+6. Offen bis T-6: Paket `recognizer/name` ist noch nicht versiegelt (Ausnahme `NAME_ORDNER` in
+   `KernQuellenSiegelTest`). Javadoc zu D- und G-Nummern auf Vollständigkeit prüfen.
+7. Offen, Schwere niedrig, nicht von selbst nachgebessert: Reflexion in `WaechterKopie` ist fragil
+   (reviewer). Die qa hat die 172 Ausnahmen nicht einzeln gezählt und die umgestellten Bestandstests
+   nicht vollständig einzeln verglichen.

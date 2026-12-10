@@ -70,17 +70,21 @@ class KvnrOhneKontextTest {
     /** Genau ein Fund der Regel 1b ueber {@code nummer} ab {@code start} (Erkenner und {@code standard()}). */
     private static void assertFund1b(String text, int start, String nummer, String name) {
         for (List<Finding> funde : List.of(erkenne(text), STANDARD.scan(text))) {
-            assertEquals(1, funde.size(), name + ": Anzahl Funde");
-            Finding f = funde.get(0);
-            assertEquals(FindingType.KVNR, f.type(), name + ": Typ");
-            assertEquals(start, f.start(), name + ": Start");
-            assertEquals(start + LAENGE, f.end(), name + ": Ende");
-            assertTrue(nummer.equals(f.originalValue()), name + ": Originalwert");
-            assertTrue(text.substring(f.start(), f.end()).equals(f.originalValue()), name + ": Teilstring");
-            assertEquals(KONFIDENZ_1B, f.confidence(), 1e-9, name + ": Konfidenz");
-            assertEquals(ConfidenceLevel.FRAGLICH, f.level(), name + ": Stufe");
-            assertTrue(QUELLE_1B.equals(f.source()), name + ": Quelle");
+            pruefeFund1b(funde, text, start, nummer, name);
         }
+    }
+
+    private static void pruefeFund1b(List<Finding> funde, String text, int start, String nummer, String name) {
+        assertEquals(1, funde.size(), name + ": Anzahl Funde");
+        Finding f = funde.get(0);
+        assertEquals(FindingType.KVNR, f.type(), name + ": Typ");
+        assertEquals(start, f.start(), name + ": Start");
+        assertEquals(start + LAENGE, f.end(), name + ": Ende");
+        assertTrue(nummer.equals(f.originalValue()), name + ": Originalwert");
+        assertTrue(text.substring(f.start(), f.end()).equals(f.originalValue()), name + ": Teilstring");
+        assertEquals(KONFIDENZ_1B, f.confidence(), 1e-9, name + ": Konfidenz");
+        assertEquals(ConfidenceLevel.FRAGLICH, f.level(), name + ": Stufe");
+        assertTrue(QUELLE_1B.equals(f.source()), name + ": Quelle");
     }
 
     /** Kein KVNR-Fund, weder vom Erkenner noch von {@code standard()}. */
@@ -110,8 +114,19 @@ class KvnrOhneKontextTest {
 
     @Test
     void ak11_kontextwortWeiterWegAlsDreiWoerter_bleibtFund060() {
+        // Umgestellt durch personennamen-erkennung T-3 (Regel 2, Plan 6.4): alte Erwartung: standard() liefert genau
+        // den KVNR-Fund; neue Erwartung: davor ein NAME-Fund (Quelle name-anrede, 0,90) ueber das Wort hinter "Frau"
+        // (Anrede mit Namenswort); der KVNR-Fund und der Erkenner allein bleiben unveraendert.
         String davor = "KVNR der Frau Beispiel von hier aus ";
-        assertFund1b(davor + G, davor.length(), G, "Kontextwort weit weg");
+        pruefeFund1b(erkenne(davor + G), davor + G, davor.length(), G, "Kontextwort weit weg (Erkenner)");
+        List<Finding> standard = STANDARD.scan(davor + G);
+        assertEquals(2, standard.size(), "Kontextwort weit weg: Anzahl Funde von standard()");
+        Finding name = standard.get(0);
+        assertTrue(de.skillshield.core.recognizer.NameStand.istNameFund(name), "erster Fund ist ein NAME-Fund");
+        assertEquals("Beispiel", name.originalValue());
+        assertEquals(0.90, name.confidence(), 1e-9);
+        assertEquals("name-anrede", name.source());
+        pruefeFund1b(standard.subList(1, 2), davor + G, davor.length(), G, "Kontextwort weit weg (standard)");
     }
 
     @Test

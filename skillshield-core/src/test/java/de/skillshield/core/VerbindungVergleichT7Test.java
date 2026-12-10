@@ -12,6 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.skillshield.core.model.Finding;
+import de.skillshield.core.recognizer.NameStand;
 import de.skillshield.core.recognizer.Recognizer;
 import de.skillshield.core.recognizer.ServerStand;
 import de.skillshield.core.recognizer.TelefonStand;
@@ -62,7 +63,10 @@ class VerbindungVergleichT7Test {
     private static final Recognizer T_NEU = new TokenRecognizer();
     private static final Recognizer T_T7 = new TokenRecognizerStandT7();
 
-    private static final TextScanner SCANNER_NEU = TextScanner.standard();
+    // Umgestellt durch personennamen-erkennung T-3 (Regel 1, Plan 6.4): alt: SCANNER_NEU = TextScanner.standard();
+    // neu: standard() ohne den NameRecognizer (NameStand.standardOhneName). Gemessen: ohne den Filter schlaegt
+    // scanner_bestandsmengen_keinUnterschied an (Teil 1c und weitere), weil die Texte Funde mit Anrede liefern.
+    private static final TextScanner SCANNER_NEU = NameStand.standardOhneName();
     private static final TextScanner SCANNER_T7 = scannerT7();
 
     private static TextScanner scannerT7() {

@@ -104,8 +104,11 @@ class TelefonGesamtTest {
         assertTrue(TelefonTypen.TELEFON.name().matches("[A-Z][A-Z0-9]{0,31}"));
         assertEquals("TELEFON", TelefonTypen.TELEFON.name());
         List<String> klassen = SCANNER.recognizers().stream().map(r -> r.getClass().getSimpleName()).toList();
-        assertEquals(13, klassen.size());
+        // Umgestellt durch personennamen-erkennung T-3 (Regel Liste, Plan 6.4): alte Erwartung: dreizehn Erkenner;
+        // neue Erwartung: vierzehn, der TelefonRecognizer bleibt an Index 12, dahinter der NameRecognizer (Index 13).
+        assertEquals(14, klassen.size());
         assertEquals("TelefonRecognizer", klassen.get(12));
+        assertEquals("NameRecognizer", klassen.get(13));
     }
 
     // ------------------------------------------------------------------ AK-31: ein Fund jeder Art

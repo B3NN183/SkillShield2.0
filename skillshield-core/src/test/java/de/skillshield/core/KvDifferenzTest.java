@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.skillshield.core.RoundtripFuzzTest.Fall;
 import de.skillshield.core.model.Finding;
+import de.skillshield.core.recognizer.NameStand;
 import de.skillshield.core.recognizer.TelefonStand;
 import de.skillshield.core.recognizer.TextScanner;
 import de.skillshield.core.recognizer.general.EmailRecognizer;
@@ -42,7 +43,10 @@ class KvDifferenzTest {
     // Umgestellt durch telefonnummern-erkennung T-4 (Regel 1, Plan 6.4): standard() ohne den Telefon-Erkenner. Mit ihm
     // liefert der Test "ak19_ak26_korpus" 2 zusaetzliche Funde (Quelle telefon-kontext, Texte ak10-rueckruf und
     // ak10-telefon des Korpus); Erwartungen unveraendert.
-    private static final TextScanner NEU = TelefonStand.standardOhneTelefon();
+    // Umgestellt durch personennamen-erkennung T-3 (Regel 1, Plan 6.4): zusaetzlich ohne den NameRecognizer
+    // (NameStand.ohneNamenErkenner). Gemessen: ohne den Filter schlaegt ak19_ak26_korpus_... an (Korpus: 2 Texte),
+    // weil die Texte Funde mit Anrede liefern. Erwartungen unveraendert.
+    private static final TextScanner NEU = NameStand.ohneNamenErkenner(TelefonStand.standardOhneTelefon());
     private static final TextScanner ALT = new TextScanner(List.of(new EmailRecognizer(), new Ipv4Recognizer(),
             new UrlRecognizer(), new PathRecognizer()));
     private static final LanrRecognizer LANR = new LanrRecognizer();

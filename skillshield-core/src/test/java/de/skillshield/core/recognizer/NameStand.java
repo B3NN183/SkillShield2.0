@@ -49,6 +49,37 @@ public final class NameStand {
         return rest;
     }
 
+    /**
+     * {@code TextScanner.standard()} ohne den {@code NameRecognizer} (Plan 6.4, ab T-3): ein Scanner mit den ersten
+     * Erkennern von {@code standard()}, ohne den letzten (den Namen-Erkenner). Er hat dieselben Erkenner in derselben
+     * Reihenfolge wie {@code TextScannerStandName.ALT}, ist aber aus den Erkennern von {@code standard()} gebaut,
+     * damit eine spaetere Aenderung der Standardliste (ein weiterer Erkenner) hier auffaellt: Der Test
+     * {@code NameStandTest} haelt fest, dass die Liste die der ALT-Kopie ist. Als Basis eines {@code ProfilScanner}
+     * ergibt er den Stand vor dem Feature.
+     */
+    public static TextScanner standardOhneName() {
+        return ohneNamenErkenner(TextScanner.standard());
+    }
+
+    /**
+     * Der Scanner mit den Erkennern des uebergebenen Scanners ohne den {@code NameRecognizer} (Plan 6.4, Regel 1, fuer
+     * Tests, die einen eigenen Stand vor diesem Feature bauen, zum Beispiel {@code TelefonStand.standardOhneTelefon()}
+     * ohne die NAME-Stufe). Die Reihenfolge der uebrigen Erkenner bleibt.
+     *
+     * @param scanner der Scanner, nicht {@code null}
+     * @return ein neuer Scanner ohne den Namen-Erkenner
+     */
+    public static TextScanner ohneNamenErkenner(TextScanner scanner) {
+        Objects.requireNonNull(scanner, "scanner");
+        List<Recognizer> ohne = new ArrayList<>();
+        for (Recognizer r : scanner.recognizers()) {
+            if (!(r instanceof de.skillshield.core.recognizer.name.NameRecognizer)) {
+                ohne.add(r);
+            }
+        }
+        return new TextScanner(ohne);
+    }
+
     /** Umhuellt eine Scanfunktion so, dass ihre Fundlisten ohne die Funde dieses Features zurueckkommen. */
     public static Function<String, List<Finding>> ohneNamenFunde(Function<String, List<Finding>> scan) {
         Objects.requireNonNull(scan, "scan");

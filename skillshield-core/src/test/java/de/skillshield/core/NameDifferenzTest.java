@@ -10,12 +10,18 @@ import de.skillshield.core.model.FindingType;
 import de.skillshield.core.profil.EigeneBegriffe;
 import de.skillshield.core.profil.ProfilLeser;
 import de.skillshield.core.recognizer.NameStand;
+import de.skillshield.core.recognizer.name.NameRecognizer;
 import de.skillshield.core.recognizer.ProfilScanner;
 import de.skillshield.core.recognizer.Recognizer;
 import de.skillshield.core.recognizer.ServerStand;
 import de.skillshield.core.recognizer.TelefonStand;
 import de.skillshield.core.recognizer.TextScanner;
 import de.skillshield.core.recognizer.TextScannerStandName;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.LinkedHashMap;
@@ -47,10 +53,12 @@ import org.junit.jupiter.api.Test;
  * der Referenzlesung von {@link NamenWaechterTest}); bei {@code name-signatur} genuegt die Formel in einer der zwei
  * Zeilen davor.</li>
  * </ol>
- * Stand T-1: {@code standard()} ist gleich {@code ALT}; {@link #AKTIV} ist leer, {@link #KANDIDATEN} liefert nichts,
- * und alle Tabellen der Zusatzfunde sind leer (0 je Menge). Spaetere Tasks tragen die gemessenen Zahlen je Menge ein
- * (jeder Fund einer Bestandsmenge steht dann im Bericht einzeln), schalten Quellen in {@link #AKTIV} frei, setzen
- * {@link #KANDIDATEN} auf {@code new NameRecognizer()::detect} und nehmen die Korpora dieses Features hinzu.
+ * Stand T-1: {@code standard()} war gleich {@code ALT}; {@link #AKTIV} war leer, {@link #KANDIDATEN} lieferte nichts,
+ * und alle Tabellen der Zusatzfunde waren leer. Stand T-3: {@code name-anrede} ist aktiv, {@link #KANDIDATEN} ist
+ * {@code new NameRecognizer()::detect}, die Tabellen tragen die gemessenen Zahlen je Menge (Bericht
+ * {@code messung-t3-zusatzfunde.txt}; der Test schreibt je Variante {@code target/name-zusatzfunde-*.txt}), und die
+ * Korpora und Generatoren dieses Features (ohne den gesperrten Hold-out) gehoeren zu den Mengen. Spaetere Tasks
+ * schalten die weiteren Quellen in {@link #AKTIV} frei.
  * Ausserdem liefert {@code ALT} ohne die Funde der Server- und der Telefon-Erkennung alle 22 Siegel von
  * {@link ProfilStandSiegelTest}: Das belegt, dass die Kopie genau der Scanner von heute ist. Meldungen nennen nur
  * Menge, Textindex, Bereich, Typ und Quelle, nie Text oder Wert. Die Gegenproben belegen, dass der Vergleich
@@ -66,19 +74,43 @@ class NameDifferenzTest {
     /** Zahl der Texte je Generator der Vorgaenger (Plan 7.2; vollstaendig in T-6). */
     static final int GENERATOR_TEXTE = 20_000;
 
-    /** Die Quellen mit dem Status {@code AKTIV}; Stand T-1: keine (die Quellen werden ab T-3 freigeschaltet). */
-    static final Set<String> AKTIV = Set.of();
+    /** Die Quellen mit dem Status {@code AKTIV}; Stand T-3: {@code name-anrede} (die uebrigen folgen in T-4/T-5). */
+    static final Set<String> AKTIV = Set.of("name-anrede");
 
-    /** Zusaetzliche Funde je Menge ohne Profil; Stand T-1: keine Menge hat einen (jede nicht genannte hat 0). */
-    static final Map<String, Integer> ZUSAETZLICH_OHNE = Map.of();
-    /** Zusaetzliche Funde je Menge mit Profil A; Stand T-1: 0. */
-    static final Map<String, Integer> ZUSAETZLICH_A = Map.of();
-    /** Zusaetzliche Funde je Menge mit Profil B; Stand T-1: 0. */
-    static final Map<String, Integer> ZUSAETZLICH_B = Map.of();
-    /** Zusaetzliche Funde je Menge mit eigenen Begriffen ohne Profil; Stand T-1: 0. */
-    static final Map<String, Integer> ZUSAETZLICH_BEGRIFFE = Map.of();
-    /** Zusaetzliche Funde je Menge mit Profil B und eigenen Begriffen; Stand T-1: 0. */
-    static final Map<String, Integer> ZUSAETZLICH_B_BEGRIFFE = Map.of();
+    /**
+     * Zusaetzliche Funde (Quelle {@code name-anrede}) je Bestandsmenge, gemessen in T-3 (Stand T-1: alle 0); jede nicht
+     * genannte Menge hat 0. Die Zahl ist in allen fuenf Varianten gleich, weil Profil A, Profil B und die gemerkten
+     * Begriffe in keiner dieser Mengen einen Namensbereich ueberlappen (V-8). Jeder Fund steht im Bericht
+     * {@code messung-t3-zusatzfunde.txt}.
+     */
+    private static final Map<String, Integer> BESTAND = Map.ofEntries(Map.entry("Teil 1c", 23),
+            Map.entry("Teil 1d", 2), Map.entry("Teil 1e", 4), Map.entry("Teil 1f", 15), Map.entry("Teil 1g", 184),
+            Map.entry("Teil 1h", 7), Map.entry("Korpus", 2), Map.entry("Korpus Teil 2", 1),
+            Map.entry("Generatoren", 112), Map.entry("KVNR-Korpus", 1), Map.entry("KVNR-ohne-Kontext-Korpus", 1),
+            Map.entry("telefon-negativkorpus", 1), Map.entry("telefon-positivkorpus", 2));
+
+    /** Die Zahlen je Variante: Bestandsmengen und die Mengen dieses Features (Positivkorpus, Ticket, Generator). */
+    private static Map<String, Integer> zahlen(int positivkorpus, int ticketkorpus, int genPositiv) {
+        Map<String, Integer> m = new java.util.HashMap<>(BESTAND);
+        m.put(NAME_POSITIVKORPUS, positivkorpus);
+        m.put(NAME_TICKETKORPUS, ticketkorpus);
+        m.put(NAME_GEN_POSITIV, genPositiv);
+        return Map.copyOf(m);
+    }
+
+    /** Zusaetzliche Funde je Menge ohne Profil (T-3). */
+    static final Map<String, Integer> ZUSAETZLICH_OHNE = zahlen(47, 95, 8931);
+    /** Zusaetzliche Funde je Menge mit Profil A (T-3). */
+    static final Map<String, Integer> ZUSAETZLICH_A = zahlen(47, 95, 8931);
+    /** Zusaetzliche Funde je Menge mit Profil B (T-3). */
+    static final Map<String, Integer> ZUSAETZLICH_B = zahlen(47, 95, 8931);
+    /**
+     * Zusaetzliche Funde je Menge mit eigenen Begriffen ohne Profil (T-3); der gemerkte Baustein-Nachname ist ein
+     * Begriffs-Fund und verdraengt dort den NAME-Kandidaten.
+     */
+    static final Map<String, Integer> ZUSAETZLICH_BEGRIFFE = zahlen(27, 92, 8822);
+    /** Zusaetzliche Funde je Menge mit Profil B und eigenen Begriffen (T-3). */
+    static final Map<String, Integer> ZUSAETZLICH_B_BEGRIFFE = zahlen(27, 92, 8822);
 
     /** Ergebnis des Vergleichs einer Menge. */
     record Messung(String menge, int texte, int funde, int zusaetzlich, List<String> verstoesse,
@@ -230,11 +262,10 @@ class NameDifferenzTest {
     // ------------------------------------------------------------------ Mengen
 
     /**
-     * Die Kandidaten des neuen Erkenners dieses Features. Stand T-1: keine (es gibt noch keinen). Die
-     * Abdeckungspruefung verlangt: Abdeckung neu = Abdeckung alt vereinigt mit diesen Kandidaten. Ab T-3 liefert sie
-     * {@code new NameRecognizer().detect(text)}.
+     * Die Kandidaten des neuen Erkenners dieses Features ({@code new NameRecognizer().detect(text)}, ab T-3; Stand
+     * T-1: keine). Die Abdeckungspruefung verlangt: Abdeckung neu = Abdeckung alt vereinigt mit diesen Kandidaten.
      */
-    static final Function<String, List<Finding>> KANDIDATEN = text -> List.of();
+    static final Function<String, List<Finding>> KANDIDATEN = new NameRecognizer()::detect;
 
     private static Recognizer erkenner(String datei) {
         return ProfilLeser.lesen(ProfilPruefstand.bytes(datei), "ab".repeat(32)).erkenner();
@@ -289,6 +320,14 @@ class NameDifferenzTest {
     static final String TELEFON_GEN_POSITIV_LANDESVORWAHL = "telefon-gen-positiv-landesvorwahl";
     static final String TELEFON_GEN_POSITIV_DURCHWAHL = "telefon-gen-positiv-durchwahl";
 
+    static final String NAME_NEGATIVKORPUS = "name-negativkorpus";
+    static final String NAME_GRENZFAELLE = "name-grenzfaelle";
+    static final String NAME_POSITIVKORPUS = "name-positivkorpus";
+    static final String NAME_TICKETKORPUS = "name-ticketkorpus";
+    static final String NAME_GEN_NEGATIV_WORT = "name-gen-negativ-wort";
+    static final String NAME_GEN_NEGATIV_VERLETZT = "name-gen-negativ-verletzt";
+    static final String NAME_GEN_POSITIV = "name-gen-positiv";
+
     private static List<String> ersteTexte(List<String> texte) {
         assertTrue(texte.size() >= GENERATOR_TEXTE, "Generator liefert zu wenige Texte");
         return texte.subList(0, GENERATOR_TEXTE);
@@ -332,6 +371,16 @@ class NameDifferenzTest {
                 TelefonPositivGenerator.SEED_LANDESVORWAHL, GENERATOR_TEXTE)));
         m.put(TELEFON_GEN_POSITIV_DURCHWAHL, () -> telefonPositiv(TelefonPositivGenerator.durchwahl(
                 TelefonPositivGenerator.SEED_DURCHWAHL, GENERATOR_TEXTE)));
+        // Korpora und Generatoren dieses Features (ohne den Hold-out, der bis T-5 gesperrt ist)
+        m.put(NAME_NEGATIVKORPUS, NamePruefstand::negativSaetze);
+        m.put(NAME_GRENZFAELLE, NamePruefstand::grenzfaelle);
+        m.put(NAME_POSITIVKORPUS, () -> NamePositivKorpus.faelle().stream().map(NamePositivKorpus.Fall::text)
+                .toList());
+        m.put(NAME_TICKETKORPUS, () -> NamePruefstand.tickets().stream().map(NamePruefstand.Ticket::text).toList());
+        m.put(NAME_GEN_NEGATIV_WORT, () -> ersteTexte(NameNegativGenerator.wortlauf().texte()));
+        m.put(NAME_GEN_NEGATIV_VERLETZT, () -> ersteTexte(NameNegativGenerator.verletztlauf().texte()));
+        m.put(NAME_GEN_POSITIV, () -> ersteTexte(NamePositivGenerator.lauf().texte().stream()
+                .map(NamePositivGenerator.Text::text).toList()));
         return m;
     }
 
@@ -341,14 +390,43 @@ class NameDifferenzTest {
                 + m.zusatzFunde().subList(0, Math.min(300, m.zusatzFunde().size())));
     }
 
-    /** Misst alle Mengen (die 22 versiegelten und die weiteren) mit einer Variante. */
+    /**
+     * Misst alle Mengen (die 22 versiegelten und die weiteren) mit einer Variante, schreibt den Bericht der
+     * Zusatzfunde (Menge, Index, Bereich, Quelle; kein Text) nach {@code target} und prueft dann jede Menge.
+     */
     private static void pruefeAlleMengen(Variante v) {
+        List<Messung> messungen = new ArrayList<>();
         for (String name : ProfilStandSiegelTest.NAMEN) {
-            pruefe(vergleiche(name, ProfilStandSiegelTest.texte(name), v.alt(), v.neu(), KANDIDATEN, AKTIV),
-                    v.zahlen());
+            messungen.add(vergleiche(name, ProfilStandSiegelTest.texte(name), v.alt(), v.neu(), KANDIDATEN, AKTIV));
         }
         for (Map.Entry<String, Supplier<List<String>>> e : weitereMengen().entrySet()) {
-            pruefe(vergleiche(e.getKey(), e.getValue().get(), v.alt(), v.neu(), KANDIDATEN, AKTIV), v.zahlen());
+            messungen.add(vergleiche(e.getKey(), e.getValue().get(), v.alt(), v.neu(), KANDIDATEN, AKTIV));
+        }
+        schreibeBericht(v.name(), messungen);
+        for (Messung m : messungen) {
+            pruefe(m, v.zahlen());
+        }
+    }
+
+    /**
+     * Schreibt je Variante {@code target/name-zusatzfunde-<variante>.txt}: je Menge die Zahl der Zusatzfunde und
+     * jeden Zusatzfund mit Menge, Index, Bereich und Quelle (nie ein Text; Plan 7.2).
+     */
+    private static void schreibeBericht(String variante, List<Messung> messungen) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("Variante ").append(variante).append('\n');
+        for (Messung m : messungen) {
+            sb.append(m.kurz()).append('\n');
+            for (String z : m.zusatzFunde()) {
+                sb.append("  ").append(z).append('\n');
+            }
+        }
+        try {
+            Path ziel = Path.of("target", "name-zusatzfunde-" + variante.replace(' ', '-') + ".txt");
+            Files.createDirectories(ziel.getParent());
+            Files.writeString(ziel, sb.toString(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
         }
     }
 
@@ -380,9 +458,9 @@ class NameDifferenzTest {
     }
 
     @Test
-    void mengen_sindErfasst_zweiundzwanzigPlusSechzehn() {
+    void mengen_sindErfasst_zweiundzwanzigPlusDreiundzwanzig() {
         assertEquals(22, ProfilStandSiegelTest.NAMEN.size());
-        assertEquals(16, weitereMengen().size());
+        assertEquals(23, weitereMengen().size());
         for (Map.Entry<String, Supplier<List<String>>> e : weitereMengen().entrySet()) {
             assertFalse(e.getValue().get().isEmpty(), e.getKey() + ": leer");
         }
@@ -406,10 +484,13 @@ class NameDifferenzTest {
                 .map(r -> r.getClass().getName()).toList();
         List<String> standardKlassen = TextScanner.standard().recognizers().stream()
                 .map(r -> r.getClass().getName()).toList();
-        // Stand T-1: standard() hat genau die Erkenner von ALT. Ab T-3 (Regel Liste, Plan 6.4): NameRecognizer an
-        // Index 13, Zahl 14; dann gilt: standard() beginnt mit den Erkennern von ALT.
+        // Umgestellt durch personennamen-erkennung T-3 (Regel Liste, Plan 6.4): Stand T-1 war "standard() hat genau
+        // die Erkenner von ALT" (13); jetzt steht der NameRecognizer an Index 13 (Zahl 14), und standard() beginnt
+        // mit den Erkennern von ALT.
         assertEquals(13, altKlassen.size());
-        assertEquals(altKlassen, standardKlassen);
+        assertEquals(14, standardKlassen.size());
+        assertEquals(altKlassen, standardKlassen.subList(0, 13));
+        assertEquals(NameRecognizer.class.getName(), standardKlassen.get(13));
     }
 
     @Test
@@ -421,8 +502,12 @@ class NameDifferenzTest {
                 texte = texte.subList(0, 5000);
             }
             for (String text : texte) {
-                assertTrue(TextScannerStandName.ALT.scan(text).equals(TextScanner.standard().scan(text)),
-                        name + ": ALT weicht von standard() ab");
+                // Umgestellt durch personennamen-erkennung T-3 (Regel 1, Plan 6.4): Stand T-1 verglich ALT objektgleich
+                // mit standard(); jetzt wird ohne die Funde dieses Features verglichen (jede Menge, siehe die
+                // Zusatzfunde je Menge in den Tests oben; NAME-Funde nur in Luecken).
+                assertTrue(TextScannerStandName.ALT.scan(text).equals(
+                        NameStand.ohneNamenFunde(TextScanner.standard().scan(text))),
+                        name + ": ALT weicht von standard() ohne NAME-Funde ab");
                 geprueft++;
             }
         }

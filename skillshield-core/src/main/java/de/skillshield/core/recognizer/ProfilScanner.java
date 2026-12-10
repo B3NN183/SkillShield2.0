@@ -42,6 +42,17 @@ import java.util.Objects;
  * Konstruktor mit zwei Argumenten ist der Ablauf Zeile fuer Zeile der bisherige (belegt durch einen Differenztest
  * gegen die eingefrorene Kopie).
  *
+ * <p>NAME als letzte Stufe (Plan personennamen-erkennung, Kapitel 1.1; D-11): {@code basis.stufen(text)} liefert die
+ * Fundliste des Standard-Scans ohne die NAME-Stufe ({@code bisher}, feldgleich die heutige Ausgabe von
+ * {@code basis.scan} vor diesem Feature) und die NAME-Kandidaten. Profil- und Begriffs-Kandidaten werden wie oben in
+ * die Luecken von {@code bisher} gelegt; danach wird {@link TextScanner#lueckenMitBuchstaben} mit den NAME-Kandidaten
+ * auf das Ergebnis angewendet. Ein gepflegtes Wort bleibt damit ein Profil-Fund oder ein Fund {@code eigener-begriff}
+ * mit seinem Typ; NAME fuellt nur die Luecken (Eigenschaften (a) bis (e) im Javadoc von {@link TextScanner};
+ * Reststuecke ohne Buchstaben entfallen). Ohne NAME-Kandidaten ist das Ergebnis die Liste der Profil- und
+ * Begriffs-Stufe selbst. Die Erkennerliste {@link #recognizers()} bleibt "Basis, Profil, Begriffe"; die NAME-Stufe
+ * laeuft trotz ihres Index 13 in der Basis als letzte. Fehler des Profil-Erkenners nennen deshalb den Index
+ * {@code basis.recognizers().size()}, die der Begriffe den Index {@code basis.recognizers().size() + 1}.
+ *
  * <p>Aufwand: der Standard-Scan wie bisher, der Profil-Erkenner linear in der Textlaenge, dazu die Lueckenregel in
  * O((k + m + s) log (k + m + s)) (Javadoc von {@link TextScanner}). Es gibt keinen regulaeren Ausdruck. Der Scanner
  * ist unveraenderlich und haelt keinen Textinhalt; sein {@code toString()} nennt nur die Zahl der Erkenner.
@@ -119,13 +130,13 @@ public final class ProfilScanner {
      */
     public List<Finding> scan(String text) {
         Objects.requireNonNull(text, "text");
-        List<Finding> alt = basis.scan(text);
+        TextScanner.Stufen s = basis.stufen(text);
         List<Finding> kandidaten = detect(profil, text, 0);
-        List<Finding> ergebnis = TextScanner.luecken(text, kandidaten, alt);
-        if (begriffe == null) {
-            return ergebnis;
+        List<Finding> ergebnis = TextScanner.luecken(text, kandidaten, s.bisher());
+        if (begriffe != null) {
+            ergebnis = TextScanner.luecken(text, detect(begriffe, text, 1), ergebnis);
         }
-        return TextScanner.luecken(text, detect(begriffe, text, 1), ergebnis);
+        return TextScanner.lueckenMitBuchstaben(text, s.namen(), ergebnis);
     }
 
     /** Ruft einen Erkenner einer Stufe auf und kapselt seine Ausnahmen klartextfrei (wie {@code TextScanner}). */

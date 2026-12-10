@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.skillshield.core.model.Finding;
 import de.skillshield.core.model.FindingType;
+import de.skillshield.core.recognizer.NameStand;
 import de.skillshield.core.recognizer.Recognizer;
 import de.skillshield.core.recognizer.TelefonStand;
 import de.skillshield.core.recognizer.TextScanner;
@@ -45,7 +46,10 @@ class BsnrScannerBestandTest {
     // standard() ohne den TelefonRecognizer (ebenso in ohneBsnr() und mitBsnrMutant()). Gemessen: ohne den
     // Filter schlaegt ak32_acht... an, weil die Menge Generatoren (Text 3911) einen Fund des Features liefert
     // (0049 mit Trenner; TelefonDifferenzTest). Erwartungen bleiben unveraendert.
-    private static final TextScanner NEU = TelefonStand.standardOhneTelefon();
+    // Umgestellt durch personennamen-erkennung T-3 (Regel 1, Plan 6.4): zusaetzlich ohne den NameRecognizer
+    // (NameStand.ohneNamenErkenner). Gemessen: ohne den Filter schlaegt ak32_acht... an (Teil 1c: 23 Abweichungen),
+    // weil die Mengen Funde mit Anrede liefern (messung-t3-zusatzfunde.txt). Erwartungen unveraendert.
+    private static final TextScanner NEU = NameStand.ohneNamenErkenner(TelefonStand.standardOhneTelefon());
     private static final TextScanner OHNE_BSNR = ohneBsnr();
     private static final TextScanner ALT = KvnrBsnrHilfen.ALT_TRENNER;
     private static final String[] NAMEN = {"Teil 1", "Teil 1b", "Teil 1c", "Teil 1d", "Teil 1e", "Korpus",
@@ -53,14 +57,14 @@ class BsnrScannerBestandTest {
     private static final int ACHT_BESTANDSMENGEN = 8;
 
     private static TextScanner ohneBsnr() {
-        List<Recognizer> liste = new ArrayList<>(TelefonStand.standardOhneTelefon().recognizers());
+        List<Recognizer> liste = new ArrayList<>(NEU.recognizers());
         liste.removeIf(r -> r instanceof BsnrRecognizer);
         return new TextScanner(liste);
     }
 
     /** Ein Scanner mit zusaetzlichem Erkenner: In jedem Text mit mindestens drei Zeichen liefert er einen BSNR-Fund. */
     private static TextScanner mitBsnrMutant() {
-        List<Recognizer> liste = new ArrayList<>(TelefonStand.standardOhneTelefon().recognizers());
+        List<Recognizer> liste = new ArrayList<>(NEU.recognizers());
         liste.add(text -> text.length() >= 3
                 ? List.of(new Finding(FindingType.BSNR, text.substring(0, 3), 0, 3, 0.90, "mutant"))
                 : List.of());

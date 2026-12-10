@@ -14,6 +14,7 @@ import de.skillshield.core.profil.ProfilZustand;
 import de.skillshield.core.pseudonymize.PseudonymizationResult;
 import de.skillshield.core.pseudonymize.Pseudonymizer;
 import de.skillshield.core.recognizer.BegriffeStufenHilfe;
+import de.skillshield.core.recognizer.NameStand;
 import de.skillshield.core.recognizer.ProfilScanner;
 import de.skillshield.core.recognizer.Recognizer;
 import de.skillshield.core.recognizer.TelefonStand;
@@ -892,7 +893,10 @@ class BegriffeVorabMessungTest {
             Map<String, Integer> teilTypen = new TreeMap<>();
             List<String> texte = ProfilStandSiegelTest.texte(name);
             for (String text : texte) {
-                List<Finding> alt = standard.scan(text);
+                // Umgestellt durch personennamen-erkennung T-3 (Regel 1, Plan 6.4): alt: standard.scan(text); neu: ohne
+                // die Funde der fuenf Quellen des Features (Gemessen: ohne Filter schlaegt der Test an, weil in den
+                // Mengen Teil 1c bis 1h, Korpus und Generatoren NAME-Funde entstehen); Erwartungen unveraendert.
+                List<Finding> alt = NameStand.ohneNamenFunde(standard.scan(text));
                 for (Finding k : satz.detect(text)) {
                     satzZahl[ueberlappung(k.start(), k.end(), alt)]++;
                     if (TICKET_WOERTER.contains(k.originalValue().toLowerCase(Locale.ROOT))) {
