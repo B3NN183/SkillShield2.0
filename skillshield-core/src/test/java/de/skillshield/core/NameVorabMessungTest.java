@@ -939,7 +939,7 @@ class NameVorabMessungTest {
         m.put("G04 Melder Anna Beispielfrau LF", wiederholt("Melder: " + SynthetischeNamen.ANNA_BEISPIELFRAU + "\n"));
         m.put("G05 Viele Gruesse LF", wiederholt("Viele Gr" + (char) 0xFC + (char) 0xDF + "e\n"));
         m.put("G06 Viele Gruesse LF LF", wiederholt("Viele Gr" + (char) 0xFC + (char) 0xDF + "e\n\n"));
-        m.put("G07 Hallo Anna und Umbruch",wiederholt("Hallo " + SynthetischeNamen.ANNA + ",\n"));
+        m.put("G07 Hallo Anna und Umbruch", wiederholt("Hallo " + SynthetischeNamen.ANNA + ",\n"));
         m.put("G08 i. A. wiederholt", wiederholt("i. A. "));
         m.put("G09 gemeldet von wiederholt", wiederholt("gemeldet von "));
         m.put("G10 Dr. wiederholt", wiederholt("Dr. "));

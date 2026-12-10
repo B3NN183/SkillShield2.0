@@ -1,0 +1,2273 @@
+# Ticket-Korpus der Personennamen-Erkennung (Plan personennamen-erkennung, Kapitel 7.3, T-2; Anforderung AK-24).
+# Synthetische Tickets (Betreff, Melderzeile, Beschreibung, Lösung, Gruß). Ein Ticket beginnt mit der Zeile
+# "=== ID" und reicht bis zur nächsten solchen Zeile. Markierung im Text: N-Markierung mit Quelle und Name
+# (an dieser Stelle muss genau dieser Fund mit dieser Quelle entstehen) und F-Markierung mit Name (freistehender
+# Name ohne Auslöser: kein Fund, wird nur gezählt). Teil EINZELN: von Hand geschrieben. Teil BAUSTEINE:
+# aus Bausteinen mit festem Seed zusammengesetzt und als Datei eingefroren (Name nur aus SynthetischeNamen).
+# Bewusst enthalten: Hauptwörter direkt hinter einem einzelnen Nachnamen, Auslöser ohne Namen, Werkzeug-,
+# Team- und Firmennamen hinter Auslösern, freistehende Namen. Ab Abnahme T-2 eingefroren.
+# Teil: EINZELN
+=== E001
+Betreff: Berechtigungsfehler im Abrechnungsexport
+Melder: {{N:name-rolle|Anna Beispielfrau}} (anna.beispielfrau@kv-beispiel.example), Tel. 030 23125-123
+Beschreibung: Seit dem Update auf Version 4.2 von ArvisPro kann der Export nicht mehr geschrieben werden.
+Lösung: Gruppe GG-ABR-Export-Schreiben ergänzt, Dienst neu gestartet.
+Viele Grüße
+{{N:name-signatur|Carl Testmann}}
+=== E002
+Betreff: Drucker im Rechenzentrum druckt nicht
+Melderin: {{N:name-rolle|Berta Probestein}} (berta.probestein@kv-beispiel.example)
+Hallo {{N:name-gruss|Carl}},
+die Druckerwarteschlange auf dem Druckserver läuft voll.
+Lösung: Warteschlange geleert und Treiber aktualisiert.
+Gruß {{N:name-signatur|Berta}}
+=== E003
+Betreff: Anmeldung am Terminalserver scheitert
+Ansprechpartner: {{N:name-rolle|Demoberg, Dora}}
+Beschreibung: Nach dem Neustart des Terminalservers bricht die Anmeldung mit einem Zeitüberschreitung-Fehler ab.
+Lösung: Gruppenrichtlinie im Verzeichnisdienst angepasst.
+=== E004
+Betreff: Zertifikat der Zertifizierungsstelle läuft ab
+Bearbeiter: {{N:name-rolle|Emil Fiktivhof}}
+Ersteller: {{N:name-rolle|Maria Prüfmann}}
+Beschreibung: Das Zertifikat läuft im Dezember ab, die Erneuerung muss im Wartungsfenster erfolgen.
+Mit freundlichen Grüßen
+{{N:name-signatur|Emil Fiktivhof}}
+=== E005
+Betreff: Backup der Datenbank unvollständig
+Das Ticket wurde gemeldet von {{N:name-von|Jürgen Probehof}}.
+Beschreibung: Das Backup der Datenbank bricht nachts mit einem Speicherfehler ab.
+Lösung: Speicherplatz auf dem Dateiserver erweitert.
+=== E006
+Betreff: Postfach voll
+Anrufer: {{N:name-rolle|Frieda Beispielberg}}, Tel. 030 23125-123
+Beschreibung: Das Postfach ist voll, Outlook meldet eine Zeitüberschreitung des Exchange Servers.
+Lösung: Postfach archiviert und Kontingent erhöht.
+Viele Grüße
+{{N:name-signatur|Dora Demoberg}}
+=== E007
+Betreff: Zugriff auf das Netzlaufwerk
+Sehr geehrte Frau {{N:name-anrede|Musterfrau}}, vielen Dank für Ihre Nachricht.
+Beschreibung: Der Zugriff auf das Netzlaufwerk wurde nach der Berechtigungsprüfung wieder erlaubt.
+Mit besten Grüßen
+{{N:name-signatur|Anna Testmann}}
+=== E008
+Betreff: Lizenz abgelaufen
+Herr Dr. {{N:name-anrede|Carl Testmann}} meldet, dass die Lizenz der Software abgelaufen ist.
+Lösung: Lizenz erneuert und im Wiki dokumentiert.
+=== E009
+Betreff: Freigabe der Änderung
+Frau Prof. Dr. med. {{N:name-anrede|Beispielfrau}} hat die Freigabe der Änderung erteilt.
+Beschreibung: Die Änderung CHG0012345 wird im Wartungsfenster am Samstag eingespielt.
+=== E010
+Betreff: Rückruf zum Incident INC0004711
+Kollegin {{N:name-anrede|Musterfrau}} bittet um Rückruf zum Incident INC0004711.
+Kollege {{N:name-anrede|Testmann}} ist im Urlaub.
+Lösung: Vertretung eingerichtet.
+=== E011
+Betreff: Konto gesperrt
+Herr {{N:name-anrede|Beispielmanns}} Konto ist nach drei Fehlversuchen gesperrt.
+Lösung: Konto im Verzeichnisdienst entsperrt.
+=== E012
+Betreff: Sammelerklärung
+Antwort i. A. {{N:name-von|Dora Probehof}}, IT-Betrieb
+Beschreibung: Im Prüfmodul wurde eine Plausibilitätsregel für die Sammelerklärung ergänzt.
+=== E013
+Betreff: Schulung im Schulungssystem
+Das Dokument wurde im Auftrag von {{N:name-von|Berta Demoberg}} angelegt.
+Beschreibung: Das Zeitfenster für die Schulung steht im Kalender.
+=== E014
+Betreff: Wiki-Seite fehlt
+Die Seite wurde erstellt von {{N:name-von|Emil Beispielstein}} und ist nach der Migration nicht mehr erreichbar.
+Lösung: Seite im Confluence wiederhergestellt.
+=== E015
+Betreff: Verteiler im Kalender
+Der Verteiler wurde angelegt von {{N:name-von|Maria Testfrau}}.
+Der Eintrag wurde bearbeitet von {{N:name-von|Carl Demofrau}} und danach gesperrt.
+=== E016
+Betreff: VPN-Verbindung bricht ab
+Gemeldet durch {{N:name-von|Frieda Probefrau}} am Montag.
+Beschreibung: Die Verbindung mit OpenVPN bricht nach dem Update auf Windows 11 ab.
+Lösung: Client neu installiert.
+=== E017
+Betreff: Hotfix für die Schnittstelle
+Moin {{N:name-gruss|Anna}},
+der Hotfix für die Schnittstelle zum Praxisverwaltungssystem ist eingespielt.
+Viele Grüße
+{{N:name-signatur|Carl}}
+=== E018
+Betreff: Wartungsfenster
+Guten Morgen {{N:name-gruss|Carl Testmann}}!
+das Wartungsfenster für die Firewall wurde auf Samstag verschoben.
+=== E019
+Betreff: Neues Notebook
+Liebe {{N:name-gruss|Berta}},
+das Notebook ist bestellt, die Lieferung dauert eine Woche.
+LG {{N:name-signatur|Dora}}
+=== E020
+Betreff: Docking Station
+Lieber {{N:name-gruss|Emil}},
+die Dockingstation erkennt den zweiten Bildschirm wieder.
+Best regards,
+{{N:name-signatur|Frieda Beispielhof}}
+=== E021
+Betreff: Hi
+Hi {{N:name-gruss|Maria}}!
+Der Konnektor meldet einen Verbindungsabbruch.
+MfG
+{{N:name-signatur|Jürgen Testberg}}
+=== E022
+Betreff: Netzwerk
+Guten Tag {{N:name-gruss|Anna}},
+im Subnetz des Serverraums liefert die Namensauflösung falsche Adressen.
+Beste Grüße
+{{N:name-signatur|Carl Probemann}}
+=== E023
+Betreff: Zeitserver
+Guten Abend {{N:name-gruss|Berta Fiktivstein}},
+die Zeitsynchronisation des Zeitservers weicht ab.
+Freundliche Grüße
+{{N:name-signatur|Dora Beispielhof}}
+=== E024
+Betreff: Archiv
+Beschreibung: Im Archiv liegen die Exportdatei und die Logdatei der letzten Woche.
+Herzliche Grüße
+{{N:name-signatur|Emil Demoberg}}
+=== E025
+Betreff: Anfrage
+Melder: unbekannt
+Beschreibung: Ein anonymer Anruf zum Thema Berechtigung ist eingegangen.
+Hallo zusammen,
+bitte um Rückmeldung.
+Viele Grüße aus dem Rechenzentrum
+=== E026
+Betreff: Monitoring
+Melder: Nagios
+Beschreibung: Der Schwellwert für die Alarmierung wurde überschritten.
+Lösung: Schwellwert im Monitoring angepasst.
+=== E027
+Betreff: Zabbix
+Das Ticket wurde gemeldet von Zabbix und danach von Hand geschlossen.
+Ersteller: Skript
+Beschreibung: Das Skript hat den Eintrag doppelt angelegt.
+=== E028
+Betreff: Support-Ticket
+Bearbeitet von Support, erstellt von System.
+Ansprechpartner: Helpdesk
+Viele Grüße
+Ihr Helpdesk
+=== E029
+Betreff: Firma als Auftraggeber
+Ansprechpartner: Firma Probefrau GmbH
+Auftraggeber: Testmann Datenbank GmbH
+Beschreibung: Die Firma liefert die Firmware für die Dockingstation.
+=== E030
+Betreff: Geschäftsführung
+Das Ticket wurde im Auftrag der Geschäftsführung angelegt.
+Melder: Team
+Beschreibung: Das Team prüft die Anforderung.
+Viele Grüße
+Support-Team
+=== E031
+Betreff: Bitte um Rückmeldung
+Bitte Frau {{N:name-anrede|Musterfrau}} Rückmeldung geben.
+Beschreibung: Die Auswertung der Kennzahlen steht im Wiki.
+=== E032
+Betreff: Dokumentation
+Herr {{N:name-anrede|Testmann}} Dokumentation bitte schicken.
+Lösung: Dokumentation im Handbuch ergänzt.
+=== E033
+Betreff: Konfiguration
+Melder: {{N:name-rolle|Beispielmann}} Konfiguration des Loadbalancers prüfen.
+Lösung: Konfiguration im Wiki dokumentiert.
+=== E034
+Betreff: Zugriff
+Herr {{N:name-anrede|Beispielfrau}} Zugriff gewähren.
+Frau {{N:name-anrede|Demoberg}} Update einspielen.
+=== E035
+Betreff: Export
+Bitte {{F|Carl Testmann}} den Export schicken.
+Kollege {{N:name-anrede|Probestein}} Export prüfen.
+=== E036
+Betreff: Schulung
+Frau {{N:name-anrede|Anna Beispielfrau}} Schulung anbieten.
+Beschreibung: Die Schulung findet im Schulungssystem statt.
+=== E037
+Betreff: Wartung
+Herr {{N:name-anrede|Fiktivhof}} Wartung ankündigen und Auslastung prüfen.
+=== E038
+Betreff: Eskalation
+Melder: {{N:name-rolle|Prüfstein}} Eskalation an den Betrieb.
+=== E039
+Betreff: Verbindung
+Gemeldet von {{N:name-von|Probehof}} Verbindung prüfen.
+=== E040
+Betreff: Rücksprache
+Rücksprache mit {{F|Anna Beispielfrau}} ergab, dass der Zugang freigeschaltet ist.
+Beschreibung: Nach Rücksprache mit {{F|Carl Testmann}} wurde das Konto entsperrt.
+=== E041
+Betreff: Zugang beantragt
+{{F|Dora Demoberg}} hat den Zugang beantragt.
+Teilnehmer: {{F|Anna Beispielfrau}}, {{F|Carl Testmann}}
+=== E042
+Betreff: Betroffen
+Betroffen: {{F|Dora Demoberg}}
+Kontakt: {{F|Emil Probemann}}
+Beschreibung: Der Benutzer kann sich nicht anmelden.
+=== E043
+Betreff: Markdown
+**Melder:** {{F|Anna Beispielfrau}}
+**Ansprechpartner:** {{F|Carl Testmann}}
+Beschreibung: Die Tabelle im Wiki ist leer.
+=== E044
+Betreff: Tabelle
+| Melder | {{F|Carl Testmann}} |
+| Bearbeiter | {{F|Berta Fiktivstein}} |
+Beschreibung: Die Auswertung steht im Bericht.
+=== E045
+Betreff: Zeilenumbruch
+Melder:
+{{F|Maria Fiktivberg}}
+Beschreibung: Der Melder steht in der Zeile darunter.
+=== E046
+Betreff: Namenszeile mit Zusatz
+Viele Grüße
+{{F|Anna Beispielfrau}}, IT-Betrieb
+=== E047
+Betreff: Possessiv
+Viele Grüße
+Dein {{F|Beispielmann}}
+=== E048
+Betreff: Zwei Leerzeilen
+Viele Grüße
+
+
+{{F|Dora Demoberg}}
+=== E049
+Betreff: Vier Wörter
+Viele Grüße
+{{F|Anna Beispielfrau}} Probestein Demoberg
+=== E050
+Betreff: Nachname Vorname
+Beschreibung: {{F|Beispielfrau, Anna}} hat sich ausgesperrt.
+Export, Import und Windows, Linux sind keine Namen.
+=== E051
+Betreff: Mehrere Namen
+Melder: {{N:name-rolle|Anna Beispielfrau}}
+Bearbeiter: {{N:name-rolle|Carl Testmann}}
+Herr {{N:name-anrede|Demoberg}} wurde informiert.
+Viele Grüße
+{{N:name-signatur|Dora Probestein}}
+=== E052
+Betreff: Weiterleitung
+Hallo {{N:name-gruss|Emil}},
+bitte an Frau {{N:name-anrede|Beispielfrau}} weiterleiten.
+Melder: {{N:name-rolle|Berta Testhof}} (berta.testhof@kv-beispiel.example)
+Gruß {{N:name-signatur|Maria}}
+=== E053
+Betreff: Rechtsform
+Melder: Beispielmann GmbH
+Ansprechpartner: Firma Testmann
+Beschreibung: Der Hersteller liefert das Update nach.
+=== E054
+Betreff: Kennungen
+Melder: INC0004711
+Bearbeiter: CHG0012345
+Ersteller: Ticket #48213
+Beschreibung: Version 4.2 ist installiert.
+=== E055
+Betreff: Datum
+Der Termin ist Fr. 12.02.2026 um 10:30 Uhr.
+Fr. Nachmittag ist Wartung, Mo. 09:00 bis Fr. 16:00 Uhr.
+=== E056
+Betreff: Anrede ohne Namen
+Herr der Ringe, Frau und Herr, Dr. Web meldet einen Fund.
+Herr Administrator und Frau Doktor sind Rollen im Verzeichnis.
+=== E057
+Betreff: Begrüßung ohne Namen
+Hallo Team,
+Hallo Kollegen,
+Liebe Grüße,
+Hallo Welt
+=== E058
+Betreff: Konto
+Melder: KVBSP\abeispiel
+Beschreibung: Das Konto wurde im Verzeichnisdienst gesperrt.
+=== E059
+Betreff: Komma-Form mit Telefon
+Melder: {{N:name-rolle|Beispielmann}}, Tel. 030 23125-123
+Ansprechpartner: {{N:name-rolle|Beispielfrau, Anna}}
+=== E060
+Betreff: Titel
+Frau Dr. {{N:name-anrede|Musterfrau}} und Herr Prof. {{N:name-anrede|Anna Demoberg}} haben zugestimmt.
+Lösung: Freigabe erteilt.
+=== E061
+Betreff: Namen mit Sonderformen
+Herr {{N:name-anrede|T. Beispielmann}} und Frau {{N:name-anrede|Dora O'Beispiel}} sind im Verteiler.
+Melder: {{N:name-rolle|Carl von Beispielmann}}
+=== E062
+Betreff: Doppelname
+Frau {{N:name-anrede|Anna Beispiel-Musterfrau}} bittet um Rückruf.
+Gemeldet von {{N:name-von|Probestein}}
+# Teil: BAUSTEINE
+=== B001
+Betreff: Schulung im Schulungssystem
+Ersteller: Firma Beispielberg GmbH
+Hallo {{N:name-gruss|Carl}},
+Beschreibung: Die Auslastung des Prozessors steigt jeden Abend durch die Aufgabenplanung.
+Im Eventlog stehen zahlreiche Ausnahmen mit einem Stacktrace.
+Outlook meldet beim Start eine Zeitüberschreitung des Exchange Servers.
+Lösung: Seite im Confluence wiederhergestellt.
+=== B002
+Betreff: Namensauflösung im Subnetz
+Melder: Icinga
+Beschreibung: Seit dem Update auf Version 4.2 von ArvisPro kann der Export nicht mehr geschrieben werden.
+Herr {{N:name-anrede|Prüfhof}} Wartung ankündigen.
+Lösung: Seite im Confluence wiederhergestellt.
+Viele Grüße
+{{N:name-signatur|Fiktivhof}}
+=== B003
+Betreff: Archiv der Exportdateien
+Antwort i. A. {{N:name-von|Prüfmann}}, IT-Betrieb
+Beschreibung: Das Testsystem wurde mit dem Produktivsystem synchronisiert.
+Lösung: Client neu installiert.
+Viele Grüße
+{{N:name-signatur|Probehof}}
+=== B004
+Betreff: Berechtigungsfehler im Abrechnungsexport
+Melder: {{N:name-rolle|Emil Musterberg}} (emil.musterberg@kv-beispiel.example), Tel. 030 23125-123
+Hallo {{N:name-gruss|Dora}},
+Beschreibung: Die Dockingstation erkennt den zweiten Bildschirm nicht mehr.
+Lösung: Firmware aktualisiert, Neustart durchgeführt.
+Mit freundlichen Grüßen
+
+{{N:name-signatur|Prüfhof}}
+=== B005
+Betreff: Wiki-Seite fehlt nach der Migration
+Melder: {{N:name-rolle|Anna Fiktivstein}} (anna.fiktivstein@kv-beispiel.example), Tel. 030 23125-123
+Beschreibung: Der Proxy blockiert die Verbindung zur Schnittstelle des Praxisverwaltungssystems.
+Die Auslastung des Prozessors steigt jeden Abend durch die Aufgabenplanung.
+Lösung: Client neu installiert.
+Viele Grüße
+{{F|Frieda Beispielhof}}, IT-Betrieb
+=== B006
+Betreff: Sicherheitsupdate für OpenSSH
+Auftraggeber: Demohof Rechenzentrum GmbH
+Beschreibung: Die Konfiguration des Loadbalancers wurde im Wiki dokumentiert.
+{{F|Fiktivhof}} hat den Zugang beantragt.
+Lösung: Speicherplatz auf dem Dateiserver erweitert.
+Beste Grüße
+Ihr Helpdesk
+=== B007
+Betreff: Rollout der neuen Firmware
+Ansprechpartner: {{N:name-rolle|Testberg, Maria}}
+Beschreibung: Seit dem Update auf Version 4.2 von ArvisPro kann der Export nicht mehr geschrieben werden.
+Lösung: Speicherplatz auf dem Dateiserver erweitert.
+Best regards,
+{{N:name-signatur|Demofrau}}
+=== B008
+Betreff: Archiv der Exportdateien
+Herr {{N:name-anrede|Jürgen Testmann}} meldet ein Problem.
+Beschreibung: Im Eventlog stehen zahlreiche Ausnahmen mit einem Stacktrace.
+Das Testsystem wurde mit dem Produktivsystem synchronisiert.
+Herr {{N:name-anrede|Prüfstein}} Konfiguration senden.
+Lösung: Konto im Verzeichnisdienst entsperrt.
+Best regards,
+{{N:name-signatur|Maria Prüfmann}}
+=== B009
+Betreff: Rollout der neuen Firmware
+Bearbeiter: {{N:name-rolle|Prüfstein}}
+Beschreibung: Die Dockingstation erkennt den zweiten Bildschirm nicht mehr.
+Mit PowerShell wurde die Gruppenrichtlinie auf alle Terminalserver verteilt.
+Die Auslastung des Prozessors steigt jeden Abend durch die Aufgabenplanung.
+Lösung: Warteschlange geleert und Treiber aktualisiert.
+Viele Grüße aus dem Rechenzentrum
+=== B010
+Betreff: Zertifikat der Zertifizierungsstelle läuft ab
+Das Ticket wurde gemeldet von {{N:name-von|Mustermann}}.
+Hallo {{N:name-gruss|Jürgen}},
+Beschreibung: Outlook meldet beim Start eine Zeitüberschreitung des Exchange Servers.
+Lösung: Speicherplatz auf dem Dateiserver erweitert.
+Viele Grüße
+{{N:name-signatur|Beispielhof}}
+=== B011
+Betreff: Firewall blockiert die Schnittstelle
+Anrufer: {{N:name-rolle|Testfrau}}, Tel. 030 23125-123
+Beschreibung: Die Konfiguration des Loadbalancers wurde im Wiki dokumentiert.
+Lösung: Gruppenrichtlinie im Verzeichnisdienst angepasst.
+Viele Grüße
+{{N:name-signatur|Jürgen Demofrau}}
+=== B012
+Betreff: Image des Containers veraltet
+Kollegin {{N:name-anrede|Probemann}} meldet ein Problem.
+Beschreibung: Die Auslastung des Prozessors steigt jeden Abend durch die Aufgabenplanung.
+Mit PowerShell wurde die Gruppenrichtlinie auf alle Terminalserver verteilt.
+Auf dem Dateiserver ist der Speicherplatz knapp geworden.
+Lösung: Schwellwert im Monitoring angepasst.
+Viele Grüße
+{{N:name-signatur|Berta Probeberg}}
+=== B013
+Betreff: Zeitsynchronisation weicht ab
+Ersteller: Firma Fiktivmann GmbH
+Hallo {{N:name-gruss|Emil}},
+Beschreibung: Der Hypervisor meldet einen Engpass im Arbeitsspeicher des Clusters.
+Siehe auch Change CHG0012345 und Incident INC0004711.
+Der Treiber für die Tastatur wurde mit dem Sicherheitsupdate ersetzt.
+Lösung: Vertretung eingerichtet.
+Beste Grüße
+Ihr Helpdesk
+=== B014
+Betreff: Schulung im Schulungssystem
+Kollegin {{N:name-anrede|Musterstein}} meldet ein Problem.
+Beschreibung: Im Archiv liegen die Exportdatei und die Logdatei der letzten Woche.
+Die Dockingstation erkennt den zweiten Bildschirm nicht mehr.
+Lösung: Gruppenrichtlinie im Verzeichnisdienst angepasst.
+Best regards,
+{{N:name-signatur|Probehof}}
+=== B015
+Betreff: Passwortrichtlinie angepasst
+Antwort i. A. {{N:name-von|Testberg}}, IT-Betrieb
+Beschreibung: Der Hypervisor meldet einen Engpass im Arbeitsspeicher des Clusters.
+Lösung: Schwellwert im Monitoring angepasst.
+Gruß {{N:name-signatur|Dora Probestein}}
+=== B016
+Betreff: Gruppenrichtlinie für Laufwerke
+Melderin: {{N:name-rolle|Jürgen Musterstein}} (juergen.musterstein@kv-beispiel.example)
+Beschreibung: Die Auslastung des Prozessors steigt jeden Abend durch die Aufgabenplanung.
+Die Schulung findet im Schulungssystem statt, der Termin steht im Kalender.
+Die Wiederherstellung aus dem Snapshot dauert wegen der Kapazität länger als geplant.
+Rücksprache mit {{F|Carl Fiktivfrau}} ergab, dass der Zugang freigeschaltet ist.
+Lösung: Speicherplatz auf dem Dateiserver erweitert.
+Viele Grüße aus dem Rechenzentrum
+=== B017
+Betreff: Loadbalancer Konfiguration
+Melder: Nagios
+Hallo {{N:name-gruss|Frieda}},
+Beschreibung: Doku: https://wiki.kvbsp.local/display/IT/Abrechnungsexport
+Betroffen: {{F|Jürgen Demohof}}
+Lösung: Firmware aktualisiert, Neustart durchgeführt.
+Beste Grüße
+Ihr Helpdesk
+=== B018
+Betreff: Berechtigungsfehler im Abrechnungsexport
+Melder: unbekannt
+Beschreibung: Der Proxy blockiert die Verbindung zur Schnittstelle des Praxisverwaltungssystems.
+Lösung: Lizenz erneuert.
+Mit freundlichen Grüßen
+
+{{N:name-signatur|Probehof}}
+=== B019
+Betreff: Zugriff auf das Netzlaufwerk
+Gemeldet von Frau {{N:name-anrede|Demostein}} und weitergeleitet.
+Beschreibung: Der Hypervisor meldet einen Engpass im Arbeitsspeicher des Clusters.
+Die Replikation zwischen den beiden Datenbankservern ist ausgefallen.
+Der Konnektor meldet nach dem Neustart eine abgelaufene Signaturkarte.
+Herr {{N:name-anrede|Prüfstein}} Schulung bitte prüfen.
+Lösung: Zertifikat erneuert und im Wiki dokumentiert.
+=== B020
+Betreff: Zugriff auf das Netzlaufwerk
+Das Ticket wurde erstellt von Hand.
+Beschreibung: Die Zeitsynchronisation des Zeitservers weicht um mehrere Minuten ab.
+Das Wartungsfenster für die Firewall wurde auf Samstag verschoben.
+Der Konnektor meldet nach dem Neustart eine abgelaufene Signaturkarte.
+Lösung: Konto im Verzeichnisdienst entsperrt.
+Best regards,
+{{N:name-signatur|Fiktivmann}}
+=== B021
+Betreff: Namensauflösung im Subnetz
+Melder: unbekannt
+Beschreibung: Die Wiederherstellung aus dem Snapshot dauert wegen der Kapazität länger als geplant.
+{{F|Maria Teststein}} hat den Zugang beantragt.
+Lösung: Gruppenrichtlinie im Verzeichnisdienst angepasst.
+Mit freundlichen Grüßen
+
+{{N:name-signatur|Prüfberg}}
+=== B022
+Betreff: Drucker im Rechenzentrum druckt nicht
+Das Ticket wurde erstellt von Servicedesk.
+Hallo {{N:name-gruss|Anna}},
+Beschreibung: Doku: https://wiki.kvbsp.local/display/IT/Abrechnungsexport
+Die Datenbank im Rechenzentrum wurde auf Oracle 19 migriert.
+Siehe auch Change CHG0012345 und Incident INC0004711.
+Betroffen: {{F|Probeberg}}
+Lösung: Konto im Verzeichnisdienst entsperrt.
+Viele Grüße
+{{N:name-signatur|Dora Musterstein}}
+=== B023
+Betreff: Neustart des Anwendungsservers
+Anrufer: {{N:name-rolle|Berta Musterberg}}, Tel. 030 23125-123
+Hallo {{N:name-gruss|Berta}},
+Beschreibung: Mit PowerShell wurde die Gruppenrichtlinie auf alle Terminalserver verteilt.
+Die Wiederherstellung aus dem Snapshot dauert wegen der Kapazität länger als geplant.
+Auf dem Dateiserver ist der Speicherplatz knapp geworden.
+Lösung: Dienst neu gestartet.
+LG {{N:name-signatur|Maria}}
+=== B024
+Betreff: Speicherplatz auf dem Dateiserver
+Anrufer: {{N:name-rolle|Emil Musterberg}}, Tel. 030 23125-123
+Beschreibung: Die Zeitsynchronisation des Zeitservers weicht um mehrere Minuten ab.
+Die Schnittstelle liefert eine Fehlermeldung zur Plausibilität.
+Der Proxy blockiert die Verbindung zur Schnittstelle des Praxisverwaltungssystems.
+Lösung: Dienst neu gestartet.
+LG {{N:name-signatur|Maria}}
+=== B025
+Betreff: Loadbalancer Konfiguration
+Ansprechpartner: {{N:name-rolle|Prüfmann, Carl}}
+Beschreibung: Die Konfiguration des Loadbalancers wurde im Wiki dokumentiert.
+Lösung: Vertretung eingerichtet.
+Viele Grüße aus dem Rechenzentrum
+=== B026
+Betreff: Sicherheitsupdate für OpenSSH
+Melder: {{N:name-rolle|Jürgen Beispielhof}} (juergen.beispielhof@kv-beispiel.example), Tel. 030 23125-123
+Beschreibung: Die Zeitsynchronisation des Zeitservers weicht um mehrere Minuten ab.
+Lösung: Seite im Confluence wiederhergestellt.
+Viele Grüße
+{{F|Berta Beispielstein}}, IT-Betrieb
+=== B027
+Betreff: Drucker im Rechenzentrum druckt nicht
+Melder: {{N:name-rolle|Emil Beispielmann}} (emil.beispielmann@kv-beispiel.example), Tel. 030 23125-123
+Beschreibung: Die Dockingstation erkennt den zweiten Bildschirm nicht mehr.
+Die Schnittstelle liefert eine Fehlermeldung zur Plausibilität.
+Doku: https://wiki.kvbsp.local/display/IT/Abrechnungsexport
+Lösung: Vertretung eingerichtet.
+Viele Grüße
+{{F|Berta Fiktivstein}}, IT-Betrieb
+=== B028
+Betreff: SharePoint und OneDrive synchronisieren nicht
+Herr {{N:name-anrede|Probehof}} meldet ein Problem.
+Beschreibung: Mit PowerShell wurde die Gruppenrichtlinie auf alle Terminalserver verteilt.
+Lösung: Schwellwert im Monitoring angepasst.
+=== B029
+Betreff: Postfach voll
+Bitte Frau {{N:name-anrede|Fiktivfrau}} Wartung geben.
+Beschreibung: Mit PowerShell wurde die Gruppenrichtlinie auf alle Terminalserver verteilt.
+Lösung: Vertretung eingerichtet.
+Beste Grüße
+Ihr Helpdesk
+=== B030
+Betreff: Namensauflösung im Subnetz
+Das Ticket wurde gemeldet von {{N:name-von|Berta Beispielmann}}.
+Beschreibung: Auf dem Dateiserver ist der Speicherplatz knapp geworden.
+Der Zugriff auf den Freigabepfad wurde nach der Berechtigungsprüfung wieder erlaubt.
+Herr {{N:name-anrede|Musterberg}} Kapazität geben.
+Lösung: Client neu installiert.
+Viele Grüße aus dem Rechenzentrum
+=== B031
+Betreff: Rollout der neuen Firmware
+Bitte Frau {{N:name-anrede|Prüfberg}} Migration geben.
+Beschreibung: Die Auslastung des Prozessors steigt jeden Abend durch die Aufgabenplanung.
+Der Konnektor meldet nach dem Neustart eine abgelaufene Signaturkarte.
+Lösung: Firmware aktualisiert, Neustart durchgeführt.
+Beste Grüße
+Ihr Helpdesk
+=== B032
+Betreff: Verteiler im Kalender
+Antwort i. A. {{N:name-von|Maria Beispielfrau}}, IT-Betrieb
+Beschreibung: Die Replikation zwischen den beiden Datenbankservern ist ausgefallen.
+Der Dienst wurde neu gestartet, danach lief der Export wieder.
+Der Zugriff auf den Freigabepfad wurde nach der Berechtigungsprüfung wieder erlaubt.
+Rücksprache mit {{F|Dora Testmann}} ergab, dass der Zugang freigeschaltet ist.
+Lösung: Vertretung eingerichtet.
+Viele Grüße
+{{N:name-signatur|Dora Probehof}}
+=== B033
+Betreff: Ticket #48213 – Berechtigungsfehler Abrechnungsexport
+Kollegin {{N:name-anrede|Testmann}} meldet ein Problem.
+Hallo {{N:name-gruss|Emil}},
+Beschreibung: Siehe auch Change CHG0012345 und Incident INC0004711.
+Seit dem Update auf Version 4.2 von ArvisPro kann der Export nicht mehr geschrieben werden.
+Die Auslastung des Prozessors steigt jeden Abend durch die Aufgabenplanung.
+Betroffen: {{F|Demostein}}
+Lösung: Dienst neu gestartet.
+LG {{N:name-signatur|Jürgen}}
+=== B034
+Betreff: Rollout der neuen Firmware
+Melder: {{N:name-rolle|Emil Prüfberg}} (emil.pruefberg@kv-beispiel.example), Tel. 030 23125-123
+Beschreibung: Die Auslastung des Prozessors steigt jeden Abend durch die Aufgabenplanung.
+Die Replikation zwischen den beiden Datenbankservern ist ausgefallen.
+Die Dockingstation erkennt den zweiten Bildschirm nicht mehr.
+Lösung: Dienst neu gestartet.
+LG {{N:name-signatur|Emil}}
+=== B035
+Betreff: Gruppenrichtlinie für Laufwerke
+Auftraggeber: Beispielhof Archiv GmbH
+Beschreibung: Im Archiv liegen die Exportdatei und die Logdatei der letzten Woche.
+Der Konnektor meldet nach dem Neustart eine abgelaufene Signaturkarte.
+Siehe auch Change CHG0012345 und Incident INC0004711.
+Rücksprache mit {{F|Prüfmann}} ergab, dass der Zugang freigeschaltet ist.
+Lösung: Konto im Verzeichnisdienst entsperrt.
+Viele Grüße
+{{F|Frieda Probestein}}, IT-Betrieb
+=== B036
+Betreff: Loadbalancer Konfiguration
+Ersteller: Firma Demoberg GmbH
+Beschreibung: Die Zeitsynchronisation des Zeitservers weicht um mehrere Minuten ab.
+Die Datenbank im Rechenzentrum wurde auf Oracle 19 migriert.
+Betroffen: {{F|Carl Beispielstein}}
+Lösung: Dienst neu gestartet.
+LG {{N:name-signatur|Maria}}
+=== B037
+Betreff: Postfach voll
+Bearbeiter: {{N:name-rolle|Demofrau}}
+Beschreibung: Die Wiederherstellung aus dem Snapshot dauert wegen der Kapazität länger als geplant.
+{{F|Carl Demohof}} hat den Zugang beantragt.
+Lösung: Lizenz erneuert.
+Viele Grüße
+{{F|Berta Teststein}}, IT-Betrieb
+=== B038
+Betreff: SharePoint und OneDrive synchronisieren nicht
+Ansprechpartner: {{N:name-rolle|Demofrau, Dora}}
+Beschreibung: Der Proxy blockiert die Verbindung zur Schnittstelle des Praxisverwaltungssystems.
+Der Proxy blockiert die Verbindung zur Schnittstelle des Praxisverwaltungssystems.
+Lösung: Lizenz erneuert.
+Viele Grüße
+{{F|Dora Probefrau}}, IT-Betrieb
+=== B039
+Betreff: Zugriff auf das Netzlaufwerk
+Melderin: {{N:name-rolle|Dora Demostein}} (dora.demostein@kv-beispiel.example)
+Beschreibung: Die Kodierung der Exportdatei ist UTF-8, der Zeichensatz stimmt.
+Im Archiv liegen die Exportdatei und die Logdatei der letzten Woche.
+Herr {{N:name-anrede|Demohof}} Rückmeldung ankündigen.
+Lösung: Firmware aktualisiert, Neustart durchgeführt.
+LG {{N:name-signatur|Jürgen}}
+=== B040
+Betreff: Testsystem synchronisieren
+Gemeldet von Frau {{N:name-anrede|Beispielberg}} und weitergeleitet.
+Beschreibung: Im Eventlog stehen zahlreiche Ausnahmen mit einem Stacktrace.
+Lösung: Warteschlange geleert und Treiber aktualisiert.
+Best regards,
+{{N:name-signatur|Carl Musterfrau}}
+=== B041
+Betreff: Hotfix für die Schnittstelle
+Bitte Frau {{N:name-anrede|Testfrau}} Überwachung ankündigen.
+Hallo {{N:name-gruss|Carl}},
+Beschreibung: Doku: https://wiki.kvbsp.local/display/IT/Abrechnungsexport
+Lösung: Lizenz erneuert.
+Viele Grüße
+{{F|Frieda Beispielmann}}, IT-Betrieb
+=== B042
+Betreff: Neues Notebook bestellt
+Gemeldet von Frau {{N:name-anrede|Beispielmann}} und weitergeleitet.
+Beschreibung: Die Schulung findet im Schulungssystem statt, der Termin steht im Kalender.
+Die Konfiguration des Loadbalancers wurde im Wiki dokumentiert.
+Doku: https://wiki.kvbsp.local/display/IT/Abrechnungsexport
+Betroffen: {{F|Dora Testmann}}
+Lösung: Speicherplatz auf dem Dateiserver erweitert.
+Best regards,
+{{N:name-signatur|Demohof}}
+=== B043
+Betreff: Sicherheitsupdate für OpenSSH
+Ansprechpartner: {{N:name-rolle|Musterberg, Anna}}
+Beschreibung: Nach dem Neustart des Terminalservers funktioniert die Anmeldung nicht mehr.
+Der Konnektor meldet nach dem Neustart eine abgelaufene Signaturkarte.
+Herr {{N:name-anrede|Fiktivstein}} Kapazität bitte prüfen.
+Lösung: Lizenz erneuert.
+Beste Grüße
+Ihr Helpdesk
+=== B044
+Betreff: Replikation der Datenbank ausgefallen
+Melder: Zabbix
+Beschreibung: Die Wiederherstellung aus dem Snapshot dauert wegen der Kapazität länger als geplant.
+Die Kodierung der Exportdatei ist UTF-8, der Zeichensatz stimmt.
+Betroffen: {{F|Probefrau}}
+Lösung: Speicherplatz auf dem Dateiserver erweitert.
+Mit freundlichen Grüßen
+
+{{N:name-signatur|Emil Probemann}}
+=== B045
+Betreff: Konto gesperrt
+Melder: {{N:name-rolle|Frieda Testfrau}} (frieda.testfrau@kv-beispiel.example), Tel. 030 23125-123
+Beschreibung: Die Zeitsynchronisation des Zeitservers weicht um mehrere Minuten ab.
+Das Wartungsfenster für die Firewall wurde auf Samstag verschoben.
+Der Konnektor meldet nach dem Neustart eine abgelaufene Signaturkarte.
+{{F|Prüffrau}} hat den Zugang beantragt.
+Lösung: Schwellwert im Monitoring angepasst.
+Viele Grüße aus dem Rechenzentrum
+=== B046
+Betreff: Firewall blockiert die Schnittstelle
+Im Auftrag von {{N:name-von|Maria Probefrau}} angelegt.
+Hallo {{N:name-gruss|Anna}},
+Beschreibung: Der Dienst wurde neu gestartet, danach lief der Export wieder.
+Der Proxy blockiert die Verbindung zur Schnittstelle des Praxisverwaltungssystems.
+Lösung: Vertretung eingerichtet.
+Best regards,
+{{N:name-signatur|Prüffrau}}
+=== B047
+Betreff: Konto gesperrt
+Auftraggeber: Prüfhof Datenbank GmbH
+Beschreibung: Das Testsystem wurde mit dem Produktivsystem synchronisiert.
+Die Wiederherstellung aus dem Snapshot dauert wegen der Kapazität länger als geplant.
+Lösung: Vertretung eingerichtet.
+Viele Grüße
+{{N:name-signatur|Demofrau}}
+=== B048
+Betreff: VPN-Verbindung bricht ab
+Anrufer: {{N:name-rolle|Probehof}}, Tel. 030 23125-123
+Beschreibung: Das Wartungsfenster für die Firewall wurde auf Samstag verschoben.
+Die Replikation zwischen den beiden Datenbankservern ist ausgefallen.
+{{F|Demoberg}} hat den Zugang beantragt.
+Lösung: Gruppe GG-ABR-Export-Schreiben ergänzt.
+Gruß {{N:name-signatur|Musterhof}}
+=== B049
+Betreff: Berechtigungsfehler im Abrechnungsexport
+Melder: unbekannt
+Beschreibung: Outlook meldet beim Start eine Zeitüberschreitung des Exchange Servers.
+Lösung: Seite im Confluence wiederhergestellt.
+Gruß {{N:name-signatur|Prüfmann}}
+=== B050
+Betreff: Wartungsfenster verschoben
+Melder: {{N:name-rolle|Frieda Demostein}} (frieda.demostein@kv-beispiel.example), Tel. 030 23125-123
+Beschreibung: Die Schulung findet im Schulungssystem statt, der Termin steht im Kalender.
+Der Hypervisor meldet einen Engpass im Arbeitsspeicher des Clusters.
+Lösung: Zertifikat erneuert und im Wiki dokumentiert.
+Mit freundlichen Grüßen
+
+{{N:name-signatur|Emil Beispielberg}}
+=== B051
+Betreff: Wiki-Seite fehlt nach der Migration
+Melder: {{N:name-rolle|Maria Prüfberg}} (maria.pruefberg@kv-beispiel.example), Tel. 030 23125-123
+Beschreibung: Im Eventlog stehen zahlreiche Ausnahmen mit einem Stacktrace.
+Die Kodierung der Exportdatei ist UTF-8, der Zeichensatz stimmt.
+Lösung: Speicherplatz auf dem Dateiserver erweitert.
+Gruß {{N:name-signatur|Musterberg}}
+=== B052
+Betreff: Konnektor meldet Verbindungsabbruch
+Melder: Nagios
+Beschreibung: Doku: https://wiki.kvbsp.local/display/IT/Abrechnungsexport
+Die Konfiguration des Loadbalancers wurde im Wiki dokumentiert.
+Lösung: Client neu installiert.
+Viele Grüße
+{{N:name-signatur|Prüffrau}}
+=== B053
+Betreff: Postfach voll
+Herr {{N:name-anrede|Jürgen Beispielhof}} meldet ein Problem.
+Beschreibung: Seit dem Update auf Version 4.2 von ArvisPro kann der Export nicht mehr geschrieben werden.
+Lösung: Warteschlange geleert und Treiber aktualisiert.
+Viele Grüße
+{{F|Maria Beispielstein}}, IT-Betrieb
+=== B054
+Betreff: Gruppenrichtlinie für Laufwerke
+Die Änderung wurde erstellt von {{N:name-von|Frieda Probemann}}.
+Beschreibung: Mit PowerShell wurde die Gruppenrichtlinie auf alle Terminalserver verteilt.
+Mit PowerShell wurde die Gruppenrichtlinie auf alle Terminalserver verteilt.
+Lösung: Dienst neu gestartet.
+Viele Grüße aus dem Rechenzentrum
+=== B055
+Betreff: Postfach voll
+Bearbeiter: {{N:name-rolle|Prüfmann}}
+Beschreibung: Mit PowerShell wurde die Gruppenrichtlinie auf alle Terminalserver verteilt.
+Rücksprache mit {{F|Fiktivhof}} ergab, dass der Zugang freigeschaltet ist.
+Lösung: Schwellwert im Monitoring angepasst.
+Viele Grüße aus dem Rechenzentrum
+=== B056
+Betreff: Sicherheitsupdate für OpenSSH
+Kollegin {{N:name-anrede|Beispielfrau}} meldet ein Problem.
+Beschreibung: Das Zertifikat läuft im Dezember ab, die Erneuerung muss im Wartungsfenster erfolgen.
+Betroffen: {{F|Probeberg}}
+Lösung: Vertretung eingerichtet.
+Gruß {{N:name-signatur|Dora Prüffrau}}
+=== B057
+Betreff: Image des Containers veraltet
+Bearbeiter: {{N:name-rolle|Berta Demohof}}
+Hallo {{N:name-gruss|Jürgen}},
+Beschreibung: Die Wiederherstellung aus dem Snapshot dauert wegen der Kapazität länger als geplant.
+Lösung: Dienst neu gestartet.
+Viele Grüße aus dem Rechenzentrum
+=== B058
+Betreff: Berechtigungsfehler im Abrechnungsexport
+Melder: Scheduler
+Beschreibung: Das Zertifikat läuft im Dezember ab, die Erneuerung muss im Wartungsfenster erfolgen.
+Lösung: Warteschlange geleert und Treiber aktualisiert.
+Viele Grüße aus dem Rechenzentrum
+=== B059
+Betreff: Anmeldung am Terminalserver scheitert
+Melder: System
+Beschreibung: Im Eventlog stehen zahlreiche Ausnahmen mit einem Stacktrace.
+{{F|Berta Beispielhof}} hat den Zugang beantragt.
+Lösung: Schwellwert im Monitoring angepasst.
+Viele Grüße
+{{F|Carl Fiktivfrau}}, IT-Betrieb
+=== B060
+Betreff: Backup der Datenbank unvollständig
+Melder: Icinga
+Beschreibung: Das Testsystem wurde mit dem Produktivsystem synchronisiert.
+Lösung: Vertretung eingerichtet.
+Viele Grüße
+{{F|Anna Fiktivfrau}}, IT-Betrieb
+=== B061
+Betreff: Neues Notebook bestellt
+Melderin: {{N:name-rolle|Frieda Probestein}} (frieda.probestein@kv-beispiel.example)
+Beschreibung: Auf dem Dateiserver ist der Speicherplatz knapp geworden.
+Im Archiv liegen die Exportdatei und die Logdatei der letzten Woche.
+Lösung: Dienst neu gestartet.
+=== B062
+Betreff: Konnektor meldet Verbindungsabbruch
+Bearbeiter: {{N:name-rolle|Testberg}}
+Beschreibung: Nach dem Neustart des Terminalservers funktioniert die Anmeldung nicht mehr.
+Der Treiber für die Tastatur wurde mit dem Sicherheitsupdate ersetzt.
+Die Wiederherstellung aus dem Snapshot dauert wegen der Kapazität länger als geplant.
+Lösung: Vertretung eingerichtet.
+=== B063
+Betreff: Archiv der Exportdateien
+Ansprechpartner: {{N:name-rolle|Demohof, Jürgen}}
+Hallo {{N:name-gruss|Berta}},
+Beschreibung: Siehe auch Change CHG0012345 und Incident INC0004711.
+Lösung: Gruppe GG-ABR-Export-Schreiben ergänzt.
+Viele Grüße
+{{N:name-signatur|Musterstein}}
+=== B064
+Betreff: VPN-Verbindung bricht ab
+Auftraggeber: Fiktivstein Archiv GmbH
+Beschreibung: Im Eventlog stehen zahlreiche Ausnahmen mit einem Stacktrace.
+Rücksprache mit {{F|Fiktivberg}} ergab, dass der Zugang freigeschaltet ist.
+Lösung: Schwellwert im Monitoring angepasst.
+=== B065
+Betreff: Drucker im Rechenzentrum druckt nicht
+Melder: unbekannt
+Hallo {{N:name-gruss|Dora}},
+Beschreibung: Die Schulung findet im Schulungssystem statt, der Termin steht im Kalender.
+Der Treiber für die Tastatur wurde mit dem Sicherheitsupdate ersetzt.
+Herr {{N:name-anrede|Prüfstein}} Bereitschaft geben.
+Lösung: Zertifikat erneuert und im Wiki dokumentiert.
+Gruß {{N:name-signatur|Maria Testberg}}
+=== B066
+Betreff: Hotfix für die Schnittstelle
+Bearbeiter: {{N:name-rolle|Demoberg}}
+Hallo {{N:name-gruss|Frieda}},
+Beschreibung: Mit PowerShell wurde die Gruppenrichtlinie auf alle Terminalserver verteilt.
+Lösung: Firmware aktualisiert, Neustart durchgeführt.
+=== B067
+Betreff: Sicherheitsupdate für OpenSSH
+Anrufer: {{N:name-rolle|Dora Fiktivstein}}, Tel. 030 23125-123
+Beschreibung: Die Kodierung der Exportdatei ist UTF-8, der Zeichensatz stimmt.
+Auf dem Dateiserver ist der Speicherplatz knapp geworden.
+Doku: https://wiki.kvbsp.local/display/IT/Abrechnungsexport
+Lösung: Dienst neu gestartet.
+=== B068
+Betreff: Ticket #48213 – Berechtigungsfehler Abrechnungsexport
+Bearbeiter: {{N:name-rolle|Anna Testhof}}
+Beschreibung: Das Zertifikat läuft im Dezember ab, die Erneuerung muss im Wartungsfenster erfolgen.
+Lösung: Gruppe GG-ABR-Export-Schreiben ergänzt.
+Best regards,
+{{N:name-signatur|Demostein}}
+=== B069
+Betreff: Wiki-Seite fehlt nach der Migration
+Gemeldet von Frau {{N:name-anrede|Fiktivmann}} und weitergeleitet.
+Beschreibung: Der Proxy blockiert die Verbindung zur Schnittstelle des Praxisverwaltungssystems.
+Die Datenbank im Rechenzentrum wurde auf Oracle 19 migriert.
+Lösung: Client neu installiert.
+LG {{N:name-signatur|Jürgen}}
+=== B070
+Betreff: Image des Containers veraltet
+Ansprechpartner: {{N:name-rolle|Musterberg, Jürgen}}
+Beschreibung: Seit dem Update auf Version 4.2 von ArvisPro kann der Export nicht mehr geschrieben werden.
+Betroffen: {{F|Prüfmann}}
+Lösung: Schwellwert im Monitoring angepasst.
+Best regards,
+{{N:name-signatur|Testmann}}
+=== B071
+Betreff: Hotfix für die Schnittstelle
+Die Änderung wurde erstellt von {{N:name-von|Anna Demomann}}.
+Hallo {{N:name-gruss|Berta}},
+Beschreibung: Die Replikation zwischen den beiden Datenbankservern ist ausgefallen.
+Siehe auch Change CHG0012345 und Incident INC0004711.
+Der Treiber für die Tastatur wurde mit dem Sicherheitsupdate ersetzt.
+Lösung: Gruppenrichtlinie im Verzeichnisdienst angepasst.
+Gruß {{N:name-signatur|Prüffrau}}
+=== B072
+Betreff: Zeitsynchronisation weicht ab
+Ansprechpartner: {{N:name-rolle|Prüfberg, Frieda}}
+Beschreibung: Die Konfiguration des Loadbalancers wurde im Wiki dokumentiert.
+Rücksprache mit {{F|Probemann}} ergab, dass der Zugang freigeschaltet ist.
+Lösung: Seite im Confluence wiederhergestellt.
+Viele Grüße
+{{N:name-signatur|Emil Prüfmann}}
+=== B073
+Betreff: Passwortrichtlinie angepasst
+Melderin: {{N:name-rolle|Berta Beispielmann}} (berta.beispielmann@kv-beispiel.example)
+Beschreibung: Die Replikation zwischen den beiden Datenbankservern ist ausgefallen.
+Auf dem Dateiserver ist der Speicherplatz knapp geworden.
+{{F|Maria Prüfstein}} hat den Zugang beantragt.
+Lösung: Vertretung eingerichtet.
+Viele Grüße
+{{F|Berta Testberg}}, IT-Betrieb
+=== B074
+Betreff: Loadbalancer Konfiguration
+Auftraggeber: Testberg Rechenzentrum GmbH
+Beschreibung: Der Druckserver nimmt keine Aufträge mehr an, die Warteschlange läuft voll.
+Das Zertifikat läuft im Dezember ab, die Erneuerung muss im Wartungsfenster erfolgen.
+Lösung: Client neu installiert.
+Viele Grüße
+{{F|Carl Probeberg}}, IT-Betrieb
+=== B075
+Betreff: Hotfix für die Schnittstelle
+Herr {{N:name-anrede|Emil Fiktivfrau}} meldet ein Problem.
+Beschreibung: Die Replikation zwischen den beiden Datenbankservern ist ausgefallen.
+Das Zertifikat läuft im Dezember ab, die Erneuerung muss im Wartungsfenster erfolgen.
+Der Konnektor meldet nach dem Neustart eine abgelaufene Signaturkarte.
+Rücksprache mit {{F|Anna Musterhof}} ergab, dass der Zugang freigeschaltet ist.
+Lösung: Firmware aktualisiert, Neustart durchgeführt.
+Viele Grüße aus dem Rechenzentrum
+=== B076
+Betreff: Rollout der neuen Firmware
+Im Auftrag von {{N:name-von|Carl Fiktivfrau}} angelegt.
+Hallo {{N:name-gruss|Maria}},
+Beschreibung: Doku: https://wiki.kvbsp.local/display/IT/Abrechnungsexport
+Die Replikation zwischen den beiden Datenbankservern ist ausgefallen.
+Die Auslastung des Prozessors steigt jeden Abend durch die Aufgabenplanung.
+Betroffen: {{F|Frieda Probefrau}}
+Lösung: Vertretung eingerichtet.
+LG {{N:name-signatur|Dora}}
+=== B077
+Betreff: VPN-Verbindung bricht ab
+Gemeldet von Frau {{N:name-anrede|Fiktivfrau}} und weitergeleitet.
+Beschreibung: Der Konnektor meldet nach dem Neustart eine abgelaufene Signaturkarte.
+Der Druckserver nimmt keine Aufträge mehr an, die Warteschlange läuft voll.
+Im Archiv liegen die Exportdatei und die Logdatei der letzten Woche.
+Lösung: Firmware aktualisiert, Neustart durchgeführt.
+Mit freundlichen Grüßen
+
+{{N:name-signatur|Musterfrau}}
+=== B078
+Betreff: Backup der Datenbank unvollständig
+Kollegin {{N:name-anrede|Demofrau}} meldet ein Problem.
+Beschreibung: Die Dockingstation erkennt den zweiten Bildschirm nicht mehr.
+Lösung: Gruppe GG-ABR-Export-Schreiben ergänzt.
+Mit freundlichen Grüßen
+
+{{N:name-signatur|Frieda Demoberg}}
+=== B079
+Betreff: Drucker im Rechenzentrum druckt nicht
+Auftraggeber: Demoberg Backup GmbH
+Hallo {{N:name-gruss|Maria}},
+Beschreibung: Der Treiber für die Tastatur wurde mit dem Sicherheitsupdate ersetzt.
+Betroffen: {{F|Frieda Testmann}}
+Lösung: Gruppe GG-ABR-Export-Schreiben ergänzt.
+Viele Grüße
+{{N:name-signatur|Beispielberg}}
+=== B080
+Betreff: Windows Server 2022 Update
+Melder: {{N:name-rolle|Emil Probestein}} (emil.probestein@kv-beispiel.example), Tel. 030 23125-123
+Beschreibung: Der Hypervisor meldet einen Engpass im Arbeitsspeicher des Clusters.
+Lösung: Speicherplatz auf dem Dateiserver erweitert.
+Viele Grüße
+{{F|Jürgen Prüfberg}}, IT-Betrieb
+=== B081
+Betreff: Konto gesperrt
+Auftraggeber: Probeberg Rechenzentrum GmbH
+Beschreibung: Die Zeitsynchronisation des Zeitservers weicht um mehrere Minuten ab.
+Doku: https://wiki.kvbsp.local/display/IT/Abrechnungsexport
+Die Schnittstelle liefert eine Fehlermeldung zur Plausibilität.
+Herr {{N:name-anrede|Fiktivmann}} Anfrage geben.
+Lösung: Vertretung eingerichtet.
+Viele Grüße
+{{N:name-signatur|Testmann}}
+=== B082
+Betreff: Windows Server 2022 Update
+Gemeldet von Frau {{N:name-anrede|Demostein}} und weitergeleitet.
+Beschreibung: Die Konfiguration des Loadbalancers wurde im Wiki dokumentiert.
+Lösung: Firmware aktualisiert, Neustart durchgeführt.
+Best regards,
+{{N:name-signatur|Testberg}}
+=== B083
+Betreff: Freigabe der Änderung
+Ansprechpartner: {{N:name-rolle|Musterfrau, Berta}}
+Beschreibung: Das Wartungsfenster für die Firewall wurde auf Samstag verschoben.
+Siehe auch Change CHG0012345 und Incident INC0004711.
+Im Eventlog stehen zahlreiche Ausnahmen mit einem Stacktrace.
+Betroffen: {{F|Maria Demohof}}
+Lösung: Gruppe GG-ABR-Export-Schreiben ergänzt.
+Beste Grüße
+Ihr Helpdesk
+=== B084
+Betreff: Fehlermeldung im Eventlog
+Auftraggeber: Demohof Netzwerk GmbH
+Beschreibung: Outlook meldet beim Start eine Zeitüberschreitung des Exchange Servers.
+Das Zertifikat läuft im Dezember ab, die Erneuerung muss im Wartungsfenster erfolgen.
+Lösung: Schwellwert im Monitoring angepasst.
+LG {{N:name-signatur|Emil}}
+=== B085
+Betreff: Drucker im Rechenzentrum druckt nicht
+Auftraggeber: Fiktivstein Datenbank GmbH
+Beschreibung: Der Zugriff auf den Freigabepfad wurde nach der Berechtigungsprüfung wieder erlaubt.
+Lösung: Zertifikat erneuert und im Wiki dokumentiert.
+=== B086
+Betreff: Passwortrichtlinie angepasst
+Ersteller: Firma Testmann GmbH
+Beschreibung: Nach dem Neustart des Terminalservers funktioniert die Anmeldung nicht mehr.
+Auf dem Dateiserver ist der Speicherplatz knapp geworden.
+Rücksprache mit {{F|Beispielstein}} ergab, dass der Zugang freigeschaltet ist.
+Lösung: Gruppe GG-ABR-Export-Schreiben ergänzt.
+Mit freundlichen Grüßen
+
+{{N:name-signatur|Demostein}}
+=== B087
+Betreff: Passwortrichtlinie angepasst
+Melder: Nagios
+Beschreibung: Siehe auch Change CHG0012345 und Incident INC0004711.
+Das Testsystem wurde mit dem Produktivsystem synchronisiert.
+Doku: https://wiki.kvbsp.local/display/IT/Abrechnungsexport
+{{F|Carl Testberg}} hat den Zugang beantragt.
+Lösung: Dienst neu gestartet.
+Gruß {{N:name-signatur|Teststein}}
+=== B088
+Betreff: Dockingstation erkennt den Bildschirm nicht
+Anrufer: {{N:name-rolle|Maria Probeberg}}, Tel. 030 23125-123
+Beschreibung: Der Druckserver nimmt keine Aufträge mehr an, die Warteschlange läuft voll.
+Der Proxy blockiert die Verbindung zur Schnittstelle des Praxisverwaltungssystems.
+Im Eventlog stehen zahlreiche Ausnahmen mit einem Stacktrace.
+{{F|Dora Probeberg}} hat den Zugang beantragt.
+Lösung: Client neu installiert.
+Viele Grüße
+{{N:name-signatur|Fiktivstein}}
+=== B089
+Betreff: Image des Containers veraltet
+Bitte Frau {{N:name-anrede|Beispielhof}} Rückmeldung ankündigen.
+Hallo {{N:name-gruss|Frieda}},
+Beschreibung: Das Zertifikat läuft im Dezember ab, die Erneuerung muss im Wartungsfenster erfolgen.
+Der Proxy blockiert die Verbindung zur Schnittstelle des Praxisverwaltungssystems.
+Betroffen: {{F|Jürgen Musterstein}}
+Lösung: Seite im Confluence wiederhergestellt.
+Viele Grüße aus dem Rechenzentrum
+=== B090
+Betreff: Testsystem synchronisieren
+Auftraggeber: Demomann Netzwerk GmbH
+Beschreibung: Das Wartungsfenster für die Firewall wurde auf Samstag verschoben.
+Im Eventlog stehen zahlreiche Ausnahmen mit einem Stacktrace.
+Rücksprache mit {{F|Demohof}} ergab, dass der Zugang freigeschaltet ist.
+Lösung: Gruppe GG-ABR-Export-Schreiben ergänzt.
+=== B091
+Betreff: Speicherplatz auf dem Dateiserver
+Antwort i. A. {{N:name-von|Emil Fiktivstein}}, IT-Betrieb
+Beschreibung: Die Zeitsynchronisation des Zeitservers weicht um mehrere Minuten ab.
+Die Schnittstelle liefert eine Fehlermeldung zur Plausibilität.
+Das Zertifikat läuft im Dezember ab, die Erneuerung muss im Wartungsfenster erfolgen.
+Betroffen: {{F|Probehof}}
+Lösung: Schwellwert im Monitoring angepasst.
+Gruß {{N:name-signatur|Berta Demoberg}}
+=== B092
+Betreff: Sammelerklärung im Prüfmodul
+Auftraggeber: Beispielmann Backup GmbH
+Beschreibung: Das Wartungsfenster für die Firewall wurde auf Samstag verschoben.
+Die Replikation zwischen den beiden Datenbankservern ist ausgefallen.
+Betroffen: {{F|Berta Prüfhof}}
+Lösung: Firmware aktualisiert, Neustart durchgeführt.
+Viele Grüße
+{{N:name-signatur|Musterstein}}
+=== B093
+Betreff: Lizenz abgelaufen
+Antwort i. A. {{N:name-von|Testhof}}, IT-Betrieb
+Hallo {{N:name-gruss|Maria}},
+Beschreibung: Im Eventlog stehen zahlreiche Ausnahmen mit einem Stacktrace.
+Rücksprache mit {{F|Prüffrau}} ergab, dass der Zugang freigeschaltet ist.
+Lösung: Konto im Verzeichnisdienst entsperrt.
+Viele Grüße
+{{N:name-signatur|Prüfhof}}
+=== B094
+Betreff: Sammelerklärung im Prüfmodul
+Kollegin {{N:name-anrede|Beispielmann}} meldet ein Problem.
+Beschreibung: Der Zugriff auf den Freigabepfad wurde nach der Berechtigungsprüfung wieder erlaubt.
+Auf dem Dateiserver ist der Speicherplatz knapp geworden.
+{{F|Testfrau}} hat den Zugang beantragt.
+Lösung: Seite im Confluence wiederhergestellt.
+Viele Grüße
+{{N:name-signatur|Maria Mustermann}}
+=== B095
+Betreff: Verteiler im Kalender
+Anrufer: {{N:name-rolle|Berta Fiktivberg}}, Tel. 030 23125-123
+Hallo {{N:name-gruss|Carl}},
+Beschreibung: Die Konfiguration des Loadbalancers wurde im Wiki dokumentiert.
+Das Wartungsfenster für die Firewall wurde auf Samstag verschoben.
+Der Proxy blockiert die Verbindung zur Schnittstelle des Praxisverwaltungssystems.
+Lösung: Lizenz erneuert.
+Viele Grüße
+{{N:name-signatur|Testfrau}}
+=== B096
+Betreff: Dockingstation erkennt den Bildschirm nicht
+Melder: {{N:name-rolle|Frieda Probehof}} (frieda.probehof@kv-beispiel.example), Tel. 030 23125-123
+Beschreibung: Der Proxy blockiert die Verbindung zur Schnittstelle des Praxisverwaltungssystems.
+Die Schulung findet im Schulungssystem statt, der Termin steht im Kalender.
+Der Proxy blockiert die Verbindung zur Schnittstelle des Praxisverwaltungssystems.
+{{F|Maria Musterstein}} hat den Zugang beantragt.
+Lösung: Lizenz erneuert.
+Viele Grüße
+{{N:name-signatur|Maria Fiktivhof}}
+=== B097
+Betreff: Firewall blockiert die Schnittstelle
+Melder: Skript
+Beschreibung: Der Konnektor meldet nach dem Neustart eine abgelaufene Signaturkarte.
+Die Kodierung der Exportdatei ist UTF-8, der Zeichensatz stimmt.
+Herr {{N:name-anrede|Probemann}} Ergebnis bitte prüfen.
+Lösung: Dienst neu gestartet.
+Beste Grüße
+Ihr Helpdesk
+=== B098
+Betreff: Hotfix für die Schnittstelle
+Ersteller: Firma Demomann GmbH
+Beschreibung: Der Druckserver nimmt keine Aufträge mehr an, die Warteschlange läuft voll.
+Herr {{N:name-anrede|Demomann}} Überwachung bitte prüfen.
+Lösung: Zertifikat erneuert und im Wiki dokumentiert.
+=== B099
+Betreff: Namensauflösung im Subnetz
+Auftraggeber: Fiktivmann Backup GmbH
+Beschreibung: Die Wiederherstellung aus dem Snapshot dauert wegen der Kapazität länger als geplant.
+Auf dem Dateiserver ist der Speicherplatz knapp geworden.
+Siehe auch Change CHG0012345 und Incident INC0004711.
+Lösung: Speicherplatz auf dem Dateiserver erweitert.
+Gruß {{N:name-signatur|Demoberg}}
+=== B100
+Betreff: Schulung im Schulungssystem
+Melder: unbekannt
+Beschreibung: Die Zeitsynchronisation des Zeitservers weicht um mehrere Minuten ab.
+Auf dem Dateiserver ist der Speicherplatz knapp geworden.
+Im Eventlog stehen zahlreiche Ausnahmen mit einem Stacktrace.
+Lösung: Konto im Verzeichnisdienst entsperrt.
+Viele Grüße
+{{F|Dora Beispielmann}}, IT-Betrieb
+=== B101
+Betreff: Wiki-Seite fehlt nach der Migration
+Bitte Frau {{N:name-anrede|Testfrau}} Kapazität ankündigen.
+Beschreibung: Der Proxy blockiert die Verbindung zur Schnittstelle des Praxisverwaltungssystems.
+Lösung: Speicherplatz auf dem Dateiserver erweitert.
+Viele Grüße
+{{N:name-signatur|Testberg}}
+=== B102
+Betreff: Loadbalancer Konfiguration
+Im Auftrag von {{N:name-von|Probefrau}} angelegt.
+Beschreibung: Seit dem Update auf Version 4.2 von ArvisPro kann der Export nicht mehr geschrieben werden.
+Die Kodierung der Exportdatei ist UTF-8, der Zeichensatz stimmt.
+Das Testsystem wurde mit dem Produktivsystem synchronisiert.
+Lösung: Gruppe GG-ABR-Export-Schreiben ergänzt.
+Beste Grüße
+Ihr Helpdesk
+=== B103
+Betreff: Gruppenrichtlinie für Laufwerke
+Ersteller: Firma Beispielfrau GmbH
+Beschreibung: Der Druckserver nimmt keine Aufträge mehr an, die Warteschlange läuft voll.
+Lösung: Schwellwert im Monitoring angepasst.
+=== B104
+Betreff: Windows Server 2022 Update
+Ersteller: Firma Beispielberg GmbH
+Hallo {{N:name-gruss|Berta}},
+Beschreibung: Die Replikation zwischen den beiden Datenbankservern ist ausgefallen.
+Seit dem Update auf Version 4.2 von ArvisPro kann der Export nicht mehr geschrieben werden.
+Herr {{N:name-anrede|Musterfrau}} Dokumentation senden.
+Lösung: Gruppenrichtlinie im Verzeichnisdienst angepasst.
+Viele Grüße
+{{F|Emil Probestein}}, IT-Betrieb
+=== B105
+Betreff: Ticket #48213 – Berechtigungsfehler Abrechnungsexport
+Bearbeiter: {{N:name-rolle|Anna Beispielhof}}
+Beschreibung: Nach dem Neustart des Terminalservers funktioniert die Anmeldung nicht mehr.
+Die Dockingstation erkennt den zweiten Bildschirm nicht mehr.
+Lösung: Schwellwert im Monitoring angepasst.
+Gruß {{N:name-signatur|Beispielstein}}
+=== B106
+Betreff: Rollout der neuen Firmware
+Herr {{N:name-anrede|Dora Musterhof}} meldet ein Problem.
+Beschreibung: Die Dockingstation erkennt den zweiten Bildschirm nicht mehr.
+Lösung: Seite im Confluence wiederhergestellt.
+Beste Grüße
+Ihr Helpdesk
+=== B107
+Betreff: Passwortrichtlinie angepasst
+Im Auftrag von {{N:name-von|Anna Prüffrau}} angelegt.
+Beschreibung: Der Proxy blockiert die Verbindung zur Schnittstelle des Praxisverwaltungssystems.
+Lösung: Konto im Verzeichnisdienst entsperrt.
+Viele Grüße aus dem Rechenzentrum
+=== B108
+Betreff: Signaturkarte im Kartenterminal
+Ansprechpartner: {{N:name-rolle|Probeberg, Emil}}
+Beschreibung: Die Datenbank im Rechenzentrum wurde auf Oracle 19 migriert.
+Auf dem Dateiserver ist der Speicherplatz knapp geworden.
+Der Dienst wurde neu gestartet, danach lief der Export wieder.
+Rücksprache mit {{F|Probehof}} ergab, dass der Zugang freigeschaltet ist.
+Lösung: Vertretung eingerichtet.
+Viele Grüße
+{{N:name-signatur|Carl Fiktivmann}}
+=== B109
+Betreff: Wartungsfenster verschoben
+Melder: {{N:name-rolle|Carl Beispielberg}} (carl.beispielberg@kv-beispiel.example), Tel. 030 23125-123
+Beschreibung: Die Datenbank im Rechenzentrum wurde auf Oracle 19 migriert.
+Die Wiederherstellung aus dem Snapshot dauert wegen der Kapazität länger als geplant.
+Die Schnittstelle liefert eine Fehlermeldung zur Plausibilität.
+Herr {{N:name-anrede|Teststein}} Anfrage bitte prüfen.
+Lösung: Client neu installiert.
+Viele Grüße
+{{N:name-signatur|Prüfstein}}
+=== B110
+Betreff: Neues Notebook bestellt
+Melder: {{N:name-rolle|Carl Teststein}} (carl.teststein@kv-beispiel.example), Tel. 030 23125-123
+Beschreibung: Doku: https://wiki.kvbsp.local/display/IT/Abrechnungsexport
+Der Druckserver nimmt keine Aufträge mehr an, die Warteschlange läuft voll.
+Die Auslastung des Prozessors steigt jeden Abend durch die Aufgabenplanung.
+Lösung: Seite im Confluence wiederhergestellt.
+Viele Grüße
+{{N:name-signatur|Frieda Fiktivstein}}
+=== B111
+Betreff: Zertifikat der Zertifizierungsstelle läuft ab
+Bearbeiter: {{N:name-rolle|Dora Probeberg}}
+Hallo {{N:name-gruss|Jürgen}},
+Beschreibung: Die Wiederherstellung aus dem Snapshot dauert wegen der Kapazität länger als geplant.
+Betroffen: {{F|Jürgen Demomann}}
+Lösung: Zertifikat erneuert und im Wiki dokumentiert.
+Best regards,
+{{N:name-signatur|Dora Testberg}}
+=== B112
+Betreff: Archiv der Exportdateien
+Melder: unbekannt
+Beschreibung: Siehe auch Change CHG0012345 und Incident INC0004711.
+Die Konfiguration des Loadbalancers wurde im Wiki dokumentiert.
+Lösung: Schwellwert im Monitoring angepasst.
+Best regards,
+{{N:name-signatur|Maria Musterstein}}
+=== B113
+Betreff: Namensauflösung im Subnetz
+Melder: {{N:name-rolle|Berta Prüffrau}} (berta.prueffrau@kv-beispiel.example), Tel. 030 23125-123
+Beschreibung: Die Auslastung des Prozessors steigt jeden Abend durch die Aufgabenplanung.
+Rücksprache mit {{F|Carl Demohof}} ergab, dass der Zugang freigeschaltet ist.
+Lösung: Gruppe GG-ABR-Export-Schreiben ergänzt.
+Viele Grüße
+{{N:name-signatur|Prüfberg}}
+=== B114
+Betreff: Zeitsynchronisation weicht ab
+Herr {{N:name-anrede|Frieda Fiktivstein}} meldet ein Problem.
+Beschreibung: Das Wartungsfenster für die Firewall wurde auf Samstag verschoben.
+Lösung: Konto im Verzeichnisdienst entsperrt.
+Viele Grüße
+{{N:name-signatur|Beispielstein}}
+=== B115
+Betreff: Zugriff auf das Netzlaufwerk
+Die Änderung wurde erstellt von {{N:name-von|Demoberg}}.
+Hallo {{N:name-gruss|Berta}},
+Beschreibung: Der Konnektor meldet nach dem Neustart eine abgelaufene Signaturkarte.
+Lösung: Lizenz erneuert.
+Gruß {{N:name-signatur|Demostein}}
+=== B116
+Betreff: Verteiler im Kalender
+Das Ticket wurde gemeldet von {{N:name-von|Demoberg}}.
+Beschreibung: Im Eventlog stehen zahlreiche Ausnahmen mit einem Stacktrace.
+{{F|Berta Prüfberg}} hat den Zugang beantragt.
+Lösung: Dienst neu gestartet.
+Gruß {{N:name-signatur|Maria Testfrau}}
+=== B117
+Betreff: Passwortrichtlinie angepasst
+Kollegin {{N:name-anrede|Probestein}} meldet ein Problem.
+Hallo {{N:name-gruss|Anna}},
+Beschreibung: Die Kodierung der Exportdatei ist UTF-8, der Zeichensatz stimmt.
+Der Zugriff auf den Freigabepfad wurde nach der Berechtigungsprüfung wieder erlaubt.
+Der Dienst wurde neu gestartet, danach lief der Export wieder.
+Herr {{N:name-anrede|Testfrau}} Konto ankündigen.
+Lösung: Gruppe GG-ABR-Export-Schreiben ergänzt.
+Best regards,
+{{N:name-signatur|Maria Fiktivfrau}}
+=== B118
+Betreff: Backup der Datenbank unvollständig
+Melder: Scheduler
+Beschreibung: Nach dem Neustart des Terminalservers funktioniert die Anmeldung nicht mehr.
+{{F|Beispielstein}} hat den Zugang beantragt.
+Lösung: Gruppenrichtlinie im Verzeichnisdienst angepasst.
+Beste Grüße
+Ihr Helpdesk
+=== B119
+Betreff: Zugriff auf das Netzlaufwerk
+Melder: Skript
+Hallo {{N:name-gruss|Berta}},
+Beschreibung: Seit dem Update auf Version 4.2 von ArvisPro kann der Export nicht mehr geschrieben werden.
+Rücksprache mit {{F|Frieda Beispielstein}} ergab, dass der Zugang freigeschaltet ist.
+Lösung: Zertifikat erneuert und im Wiki dokumentiert.
+Viele Grüße
+{{N:name-signatur|Demoberg}}
+=== B120
+Betreff: SharePoint und OneDrive synchronisieren nicht
+Kollegin {{N:name-anrede|Demoberg}} meldet ein Problem.
+Beschreibung: Siehe auch Change CHG0012345 und Incident INC0004711.
+Lösung: Dienst neu gestartet.
+Viele Grüße
+{{F|Anna Prüfberg}}, IT-Betrieb
+=== B121
+Betreff: Hotfix für die Schnittstelle
+Antwort i. A. {{N:name-von|Probemann}}, IT-Betrieb
+Beschreibung: Das Testsystem wurde mit dem Produktivsystem synchronisiert.
+Der Zugriff auf den Freigabepfad wurde nach der Berechtigungsprüfung wieder erlaubt.
+{{F|Dora Testhof}} hat den Zugang beantragt.
+Lösung: Schwellwert im Monitoring angepasst.
+Viele Grüße
+{{F|Anna Probefrau}}, IT-Betrieb
+=== B122
+Betreff: VPN-Verbindung bricht ab
+Bearbeiter: {{N:name-rolle|Berta Testmann}}
+Beschreibung: Die Schnittstelle liefert eine Fehlermeldung zur Plausibilität.
+Die Dockingstation erkennt den zweiten Bildschirm nicht mehr.
+Seit dem Update auf Version 4.2 von ArvisPro kann der Export nicht mehr geschrieben werden.
+Lösung: Client neu installiert.
+Viele Grüße
+{{N:name-signatur|Demomann}}
+=== B123
+Betreff: Sicherheitsupdate für OpenSSH
+Ersteller: Firma Fiktivstein GmbH
+Beschreibung: Mit PowerShell wurde die Gruppenrichtlinie auf alle Terminalserver verteilt.
+Die Wiederherstellung aus dem Snapshot dauert wegen der Kapazität länger als geplant.
+Der Konnektor meldet nach dem Neustart eine abgelaufene Signaturkarte.
+Lösung: Client neu installiert.
+Beste Grüße
+Ihr Helpdesk
+=== B124
+Betreff: Namensauflösung im Subnetz
+Gemeldet von Frau {{N:name-anrede|Testberg}} und weitergeleitet.
+Beschreibung: Der Treiber für die Tastatur wurde mit dem Sicherheitsupdate ersetzt.
+Der Zugriff auf den Freigabepfad wurde nach der Berechtigungsprüfung wieder erlaubt.
+Rücksprache mit {{F|Emil Testberg}} ergab, dass der Zugang freigeschaltet ist.
+Lösung: Schwellwert im Monitoring angepasst.
+Viele Grüße
+{{F|Frieda Beispielmann}}, IT-Betrieb
+=== B125
+Betreff: Firewall blockiert die Schnittstelle
+Das Ticket wurde gemeldet von {{N:name-von|Jürgen Mustermann}}.
+Beschreibung: Der Zugriff auf den Freigabepfad wurde nach der Berechtigungsprüfung wieder erlaubt.
+Die Kodierung der Exportdatei ist UTF-8, der Zeichensatz stimmt.
+{{F|Dora Testberg}} hat den Zugang beantragt.
+Lösung: Warteschlange geleert und Treiber aktualisiert.
+Beste Grüße
+Ihr Helpdesk
+=== B126
+Betreff: Neustart des Anwendungsservers
+Im Auftrag von {{N:name-von|Maria Musterstein}} angelegt.
+Beschreibung: Der Druckserver nimmt keine Aufträge mehr an, die Warteschlange läuft voll.
+Lösung: Client neu installiert.
+LG {{N:name-signatur|Dora}}
+=== B127
+Betreff: Windows Server 2022 Update
+Bitte Frau {{N:name-anrede|Fiktivmann}} Migration senden.
+Beschreibung: Die Konfiguration des Loadbalancers wurde im Wiki dokumentiert.
+Die Dockingstation erkennt den zweiten Bildschirm nicht mehr.
+Die Wiederherstellung aus dem Snapshot dauert wegen der Kapazität länger als geplant.
+{{F|Carl Demofrau}} hat den Zugang beantragt.
+Lösung: Gruppe GG-ABR-Export-Schreiben ergänzt.
+Viele Grüße
+{{N:name-signatur|Frieda Probehof}}
+=== B128
+Betreff: Postfach voll
+Das Ticket wurde erstellt von Helpdesk.
+Beschreibung: Das Zertifikat läuft im Dezember ab, die Erneuerung muss im Wartungsfenster erfolgen.
+Lösung: Dienst neu gestartet.
+Best regards,
+{{N:name-signatur|Probefrau}}
+=== B129
+Betreff: Drucker im Rechenzentrum druckt nicht
+Ersteller: Firma Fiktivfrau GmbH
+Beschreibung: Die Konfiguration des Loadbalancers wurde im Wiki dokumentiert.
+Die Wiederherstellung aus dem Snapshot dauert wegen der Kapazität länger als geplant.
+Das Wartungsfenster für die Firewall wurde auf Samstag verschoben.
+{{F|Beispielberg}} hat den Zugang beantragt.
+Lösung: Schwellwert im Monitoring angepasst.
+Viele Grüße aus dem Rechenzentrum
+=== B130
+Betreff: Firewall blockiert die Schnittstelle
+Die Änderung wurde erstellt von {{N:name-von|Probehof}}.
+Beschreibung: Siehe auch Change CHG0012345 und Incident INC0004711.
+Herr {{N:name-anrede|Musterhof}} Berechtigung ankündigen.
+Lösung: Speicherplatz auf dem Dateiserver erweitert.
+Beste Grüße
+Ihr Helpdesk
+=== B131
+Betreff: Schulung im Schulungssystem
+Auftraggeber: Musterhof Rechenzentrum GmbH
+Beschreibung: Das Testsystem wurde mit dem Produktivsystem synchronisiert.
+Lösung: Gruppenrichtlinie im Verzeichnisdienst angepasst.
+Viele Grüße
+{{N:name-signatur|Anna Prüffrau}}
+=== B132
+Betreff: Gruppenrichtlinie für Laufwerke
+Bitte Frau {{N:name-anrede|Prüfberg}} Wartung geben.
+Beschreibung: Der Konnektor meldet nach dem Neustart eine abgelaufene Signaturkarte.
+Lösung: Schwellwert im Monitoring angepasst.
+LG {{N:name-signatur|Dora}}
+=== B133
+Betreff: Image des Containers veraltet
+Die Änderung wurde erstellt von {{N:name-von|Carl Beispielmann}}.
+Beschreibung: Die Datenbank im Rechenzentrum wurde auf Oracle 19 migriert.
+Nach dem Neustart des Terminalservers funktioniert die Anmeldung nicht mehr.
+Im Archiv liegen die Exportdatei und die Logdatei der letzten Woche.
+Lösung: Warteschlange geleert und Treiber aktualisiert.
+Viele Grüße
+{{F|Jürgen Musterfrau}}, IT-Betrieb
+=== B134
+Betreff: Hotfix für die Schnittstelle
+Ansprechpartner: {{N:name-rolle|Musterstein, Carl}}
+Beschreibung: Im Eventlog stehen zahlreiche Ausnahmen mit einem Stacktrace.
+Siehe auch Change CHG0012345 und Incident INC0004711.
+Der Druckserver nimmt keine Aufträge mehr an, die Warteschlange läuft voll.
+Herr {{N:name-anrede|Teststein}} Ticket geben.
+Lösung: Speicherplatz auf dem Dateiserver erweitert.
+=== B135
+Betreff: Neues Notebook bestellt
+Bearbeiter: {{N:name-rolle|Anna Prüfstein}}
+Beschreibung: Mit PowerShell wurde die Gruppenrichtlinie auf alle Terminalserver verteilt.
+Betroffen: {{F|Testhof}}
+Lösung: Warteschlange geleert und Treiber aktualisiert.
+Viele Grüße
+{{N:name-signatur|Berta Fiktivmann}}
+=== B136
+Betreff: VPN-Verbindung bricht ab
+Auftraggeber: Testfrau Backup GmbH
+Beschreibung: Im Archiv liegen die Exportdatei und die Logdatei der letzten Woche.
+Lösung: Schwellwert im Monitoring angepasst.
+LG {{N:name-signatur|Carl}}
+=== B137
+Betreff: Hotfix für die Schnittstelle
+Auftraggeber: Musterberg Backup GmbH
+Beschreibung: Die Konfiguration des Loadbalancers wurde im Wiki dokumentiert.
+Auf dem Dateiserver ist der Speicherplatz knapp geworden.
+Betroffen: {{F|Prüfstein}}
+Lösung: Konto im Verzeichnisdienst entsperrt.
+Viele Grüße aus dem Rechenzentrum
+=== B138
+Betreff: Passwortrichtlinie angepasst
+Melderin: {{N:name-rolle|Dora Probehof}} (dora.probehof@kv-beispiel.example)
+Hallo {{N:name-gruss|Berta}},
+Beschreibung: Der Zugriff auf den Freigabepfad wurde nach der Berechtigungsprüfung wieder erlaubt.
+Betroffen: {{F|Jürgen Demostein}}
+Lösung: Seite im Confluence wiederhergestellt.
+Viele Grüße
+{{N:name-signatur|Emil Fiktivfrau}}
+=== B139
+Betreff: Zertifikat der Zertifizierungsstelle läuft ab
+Melderin: {{N:name-rolle|Emil Musterberg}} (emil.musterberg@kv-beispiel.example)
+Beschreibung: Nach dem Neustart des Terminalservers funktioniert die Anmeldung nicht mehr.
+Lösung: Dienst neu gestartet.
+Mit freundlichen Grüßen
+
+{{N:name-signatur|Testhof}}
+=== B140
+Betreff: SharePoint und OneDrive synchronisieren nicht
+Im Auftrag von {{N:name-von|Berta Fiktivhof}} angelegt.
+Beschreibung: Die Kodierung der Exportdatei ist UTF-8, der Zeichensatz stimmt.
+Im Archiv liegen die Exportdatei und die Logdatei der letzten Woche.
+Der Proxy blockiert die Verbindung zur Schnittstelle des Praxisverwaltungssystems.
+Lösung: Vertretung eingerichtet.
+Gruß {{N:name-signatur|Frieda Demoberg}}
+=== B141
+Betreff: Schulung im Schulungssystem
+Kollegin {{N:name-anrede|Musterhof}} meldet ein Problem.
+Beschreibung: Seit dem Update auf Version 4.2 von ArvisPro kann der Export nicht mehr geschrieben werden.
+Herr {{N:name-anrede|Fiktivfrau}} Zugriff geben.
+Lösung: Dienst neu gestartet.
+Beste Grüße
+Ihr Helpdesk
+=== B142
+Betreff: Sicherheitsupdate für OpenSSH
+Das Ticket wurde gemeldet von {{N:name-von|Berta Beispielhof}}.
+Beschreibung: Der Hypervisor meldet einen Engpass im Arbeitsspeicher des Clusters.
+Nach dem Neustart des Terminalservers funktioniert die Anmeldung nicht mehr.
+Herr {{N:name-anrede|Demostein}} Zugriff schicken.
+Lösung: Lizenz erneuert.
+Mit freundlichen Grüßen
+
+{{N:name-signatur|Jürgen Musterhof}}
+=== B143
+Betreff: Namensauflösung im Subnetz
+Bitte Frau {{N:name-anrede|Fiktivberg}} Genehmigung schicken.
+Beschreibung: Die Auslastung des Prozessors steigt jeden Abend durch die Aufgabenplanung.
+Outlook meldet beim Start eine Zeitüberschreitung des Exchange Servers.
+Lösung: Firmware aktualisiert, Neustart durchgeführt.
+Best regards,
+{{N:name-signatur|Fiktivberg}}
+=== B144
+Betreff: Neues Notebook bestellt
+Kollegin {{N:name-anrede|Testfrau}} meldet ein Problem.
+Beschreibung: Die Wiederherstellung aus dem Snapshot dauert wegen der Kapazität länger als geplant.
+Lösung: Dienst neu gestartet.
+=== B145
+Betreff: Neues Notebook bestellt
+Im Auftrag von {{N:name-von|Testmann}} angelegt.
+Hallo {{N:name-gruss|Emil}},
+Beschreibung: Der Zugriff auf den Freigabepfad wurde nach der Berechtigungsprüfung wieder erlaubt.
+{{F|Testfrau}} hat den Zugang beantragt.
+Lösung: Gruppe GG-ABR-Export-Schreiben ergänzt.
+LG {{N:name-signatur|Anna}}
+=== B146
+Betreff: Replikation der Datenbank ausgefallen
+Herr {{N:name-anrede|Maria Testmann}} meldet ein Problem.
+Beschreibung: Die Zeitsynchronisation des Zeitservers weicht um mehrere Minuten ab.
+Der Druckserver nimmt keine Aufträge mehr an, die Warteschlange läuft voll.
+{{F|Jürgen Prüfberg}} hat den Zugang beantragt.
+Lösung: Vertretung eingerichtet.
+Best regards,
+{{N:name-signatur|Anna Prüffrau}}
+=== B147
+Betreff: Neustart des Anwendungsservers
+Anrufer: {{N:name-rolle|Dora Probehof}}, Tel. 030 23125-123
+Beschreibung: Siehe auch Change CHG0012345 und Incident INC0004711.
+Der Proxy blockiert die Verbindung zur Schnittstelle des Praxisverwaltungssystems.
+Die Wiederherstellung aus dem Snapshot dauert wegen der Kapazität länger als geplant.
+{{F|Fiktivhof}} hat den Zugang beantragt.
+Lösung: Schwellwert im Monitoring angepasst.
+Beste Grüße
+Ihr Helpdesk
+=== B148
+Betreff: Lizenz abgelaufen
+Bearbeiter: {{N:name-rolle|Emil Demohof}}
+Beschreibung: Mit PowerShell wurde die Gruppenrichtlinie auf alle Terminalserver verteilt.
+Die Auslastung des Prozessors steigt jeden Abend durch die Aufgabenplanung.
+Doku: https://wiki.kvbsp.local/display/IT/Abrechnungsexport
+Lösung: Warteschlange geleert und Treiber aktualisiert.
+Viele Grüße
+{{N:name-signatur|Prüfhof}}
+=== B149
+Betreff: Neustart des Anwendungsservers
+Bearbeiter: {{N:name-rolle|Anna Musterstein}}
+Hallo {{N:name-gruss|Anna}},
+Beschreibung: Der Konnektor meldet nach dem Neustart eine abgelaufene Signaturkarte.
+{{F|Maria Fiktivhof}} hat den Zugang beantragt.
+Lösung: Firmware aktualisiert, Neustart durchgeführt.
+Viele Grüße
+{{N:name-signatur|Fiktivstein}}
+=== B150
+Betreff: Konto gesperrt
+Melder: unbekannt
+Beschreibung: Die Konfiguration des Loadbalancers wurde im Wiki dokumentiert.
+Die Konfiguration des Loadbalancers wurde im Wiki dokumentiert.
+Lösung: Lizenz erneuert.
+Mit freundlichen Grüßen
+
+{{N:name-signatur|Fiktivmann}}
+=== B151
+Betreff: VPN-Verbindung bricht ab
+Melder: unbekannt
+Hallo {{N:name-gruss|Jürgen}},
+Beschreibung: Die Auslastung des Prozessors steigt jeden Abend durch die Aufgabenplanung.
+Seit dem Update auf Version 4.2 von ArvisPro kann der Export nicht mehr geschrieben werden.
+Die Dockingstation erkennt den zweiten Bildschirm nicht mehr.
+Herr {{N:name-anrede|Fiktivberg}} Bereitschaft senden.
+Lösung: Lizenz erneuert.
+Best regards,
+{{N:name-signatur|Dora Teststein}}
+=== B152
+Betreff: Passwortrichtlinie angepasst
+Anrufer: {{N:name-rolle|Carl Beispielfrau}}, Tel. 030 23125-123
+Beschreibung: Die Replikation zwischen den beiden Datenbankservern ist ausgefallen.
+Die Datenbank im Rechenzentrum wurde auf Oracle 19 migriert.
+Nach dem Neustart des Terminalservers funktioniert die Anmeldung nicht mehr.
+Rücksprache mit {{F|Demohof}} ergab, dass der Zugang freigeschaltet ist.
+Lösung: Dienst neu gestartet.
+Best regards,
+{{N:name-signatur|Carl Fiktivfrau}}
+=== B153
+Betreff: Neues Notebook bestellt
+Antwort i. A. {{N:name-von|Musterfrau}}, IT-Betrieb
+Beschreibung: Die Schulung findet im Schulungssystem statt, der Termin steht im Kalender.
+{{F|Testfrau}} hat den Zugang beantragt.
+Lösung: Konto im Verzeichnisdienst entsperrt.
+Viele Grüße
+{{N:name-signatur|Prüfberg}}
+=== B154
+Betreff: Gruppenrichtlinie für Laufwerke
+Auftraggeber: Prüfberg Backup GmbH
+Beschreibung: Auf dem Dateiserver ist der Speicherplatz knapp geworden.
+{{F|Frieda Musterberg}} hat den Zugang beantragt.
+Lösung: Konto im Verzeichnisdienst entsperrt.
+Viele Grüße aus dem Rechenzentrum
+=== B155
+Betreff: Passwortrichtlinie angepasst
+Melderin: {{N:name-rolle|Maria Musterfrau}} (maria.musterfrau@kv-beispiel.example)
+Hallo {{N:name-gruss|Jürgen}},
+Beschreibung: Die Zeitsynchronisation des Zeitservers weicht um mehrere Minuten ab.
+Das Testsystem wurde mit dem Produktivsystem synchronisiert.
+Der Druckserver nimmt keine Aufträge mehr an, die Warteschlange läuft voll.
+Lösung: Dienst neu gestartet.
+Beste Grüße
+Ihr Helpdesk
+=== B156
+Betreff: Testsystem synchronisieren
+Melderin: {{N:name-rolle|Frieda Beispielhof}} (frieda.beispielhof@kv-beispiel.example)
+Hallo {{N:name-gruss|Jürgen}},
+Beschreibung: Die Kodierung der Exportdatei ist UTF-8, der Zeichensatz stimmt.
+Die Kodierung der Exportdatei ist UTF-8, der Zeichensatz stimmt.
+{{F|Testhof}} hat den Zugang beantragt.
+Lösung: Speicherplatz auf dem Dateiserver erweitert.
+Viele Grüße
+{{N:name-signatur|Beispielberg}}
+=== B157
+Betreff: Schulung im Schulungssystem
+Melder: System
+Beschreibung: Im Archiv liegen die Exportdatei und die Logdatei der letzten Woche.
+{{F|Beispielfrau}} hat den Zugang beantragt.
+Lösung: Zertifikat erneuert und im Wiki dokumentiert.
+=== B158
+Betreff: Image des Containers veraltet
+Melder: Skript
+Beschreibung: Doku: https://wiki.kvbsp.local/display/IT/Abrechnungsexport
+Der Druckserver nimmt keine Aufträge mehr an, die Warteschlange läuft voll.
+Im Archiv liegen die Exportdatei und die Logdatei der letzten Woche.
+Betroffen: {{F|Beispielberg}}
+Lösung: Konto im Verzeichnisdienst entsperrt.
+Viele Grüße aus dem Rechenzentrum
+=== B159
+Betreff: Rollout der neuen Firmware
+Bearbeiter: {{N:name-rolle|Musterberg}}
+Beschreibung: Die Zeitsynchronisation des Zeitservers weicht um mehrere Minuten ab.
+Lösung: Zertifikat erneuert und im Wiki dokumentiert.
+Viele Grüße
+{{F|Carl Mustermann}}, IT-Betrieb
+=== B160
+Betreff: Testsystem synchronisieren
+Ersteller: Firma Demostein GmbH
+Beschreibung: Die Konfiguration des Loadbalancers wurde im Wiki dokumentiert.
+Seit dem Update auf Version 4.2 von ArvisPro kann der Export nicht mehr geschrieben werden.
+Der Hypervisor meldet einen Engpass im Arbeitsspeicher des Clusters.
+Lösung: Lizenz erneuert.
+LG {{N:name-signatur|Emil}}
+=== B161
+Betreff: Zugriff auf das Netzlaufwerk
+Antwort i. A. {{N:name-von|Demofrau}}, IT-Betrieb
+Beschreibung: Die Schnittstelle liefert eine Fehlermeldung zur Plausibilität.
+Lösung: Konto im Verzeichnisdienst entsperrt.
+Viele Grüße aus dem Rechenzentrum
+=== B162
+Betreff: Image des Containers veraltet
+Melder: {{N:name-rolle|Berta Demohof}} (berta.demohof@kv-beispiel.example), Tel. 030 23125-123
+Beschreibung: Im Eventlog stehen zahlreiche Ausnahmen mit einem Stacktrace.
+Herr {{N:name-anrede|Mustermann}} Berechtigung bitte prüfen.
+Lösung: Lizenz erneuert.
+LG {{N:name-signatur|Emil}}
+=== B163
+Betreff: Fehlermeldung im Eventlog
+Anrufer: {{N:name-rolle|Beispielhof}}, Tel. 030 23125-123
+Beschreibung: Die Schulung findet im Schulungssystem statt, der Termin steht im Kalender.
+Das Zertifikat läuft im Dezember ab, die Erneuerung muss im Wartungsfenster erfolgen.
+Outlook meldet beim Start eine Zeitüberschreitung des Exchange Servers.
+Lösung: Client neu installiert.
+Viele Grüße aus dem Rechenzentrum
+=== B164
+Betreff: Sicherheitsupdate für OpenSSH
+Ansprechpartner: {{N:name-rolle|Fiktivfrau, Carl}}
+Beschreibung: Die Konfiguration des Loadbalancers wurde im Wiki dokumentiert.
+Lösung: Seite im Confluence wiederhergestellt.
+Gruß {{N:name-signatur|Testmann}}
+=== B165
+Betreff: Sicherheitsupdate für OpenSSH
+Melder: {{N:name-rolle|Dora Probestein}} (dora.probestein@kv-beispiel.example), Tel. 030 23125-123
+Hallo {{N:name-gruss|Emil}},
+Beschreibung: Die Schulung findet im Schulungssystem statt, der Termin steht im Kalender.
+Lösung: Firmware aktualisiert, Neustart durchgeführt.
+Viele Grüße
+{{N:name-signatur|Musterstein}}
+=== B166
+Betreff: Verteiler im Kalender
+Im Auftrag von {{N:name-von|Prüfstein}} angelegt.
+Beschreibung: Das Zertifikat läuft im Dezember ab, die Erneuerung muss im Wartungsfenster erfolgen.
+Auf dem Dateiserver ist der Speicherplatz knapp geworden.
+Das Testsystem wurde mit dem Produktivsystem synchronisiert.
+Lösung: Schwellwert im Monitoring angepasst.
+Viele Grüße
+{{N:name-signatur|Musterfrau}}
+=== B167
+Betreff: Lizenz abgelaufen
+Melder: System
+Beschreibung: Mit PowerShell wurde die Gruppenrichtlinie auf alle Terminalserver verteilt.
+Lösung: Client neu installiert.
+Viele Grüße aus dem Rechenzentrum
+=== B168
+Betreff: Konto gesperrt
+Anrufer: {{N:name-rolle|Anna Beispielstein}}, Tel. 030 23125-123
+Beschreibung: Doku: https://wiki.kvbsp.local/display/IT/Abrechnungsexport
+Lösung: Warteschlange geleert und Treiber aktualisiert.
+Beste Grüße
+Ihr Helpdesk
+=== B169
+Betreff: Replikation der Datenbank ausgefallen
+Ansprechpartner: {{N:name-rolle|Prüfmann, Dora}}
+Beschreibung: Die Kodierung der Exportdatei ist UTF-8, der Zeichensatz stimmt.
+Lösung: Warteschlange geleert und Treiber aktualisiert.
+=== B170
+Betreff: Berechtigungsfehler im Abrechnungsexport
+Melder: {{N:name-rolle|Dora Beispielstein}} (dora.beispielstein@kv-beispiel.example), Tel. 030 23125-123
+Beschreibung: Die Auslastung des Prozessors steigt jeden Abend durch die Aufgabenplanung.
+Outlook meldet beim Start eine Zeitüberschreitung des Exchange Servers.
+Seit dem Update auf Version 4.2 von ArvisPro kann der Export nicht mehr geschrieben werden.
+Lösung: Vertretung eingerichtet.
+Viele Grüße
+{{N:name-signatur|Demofrau}}
+=== B171
+Betreff: Image des Containers veraltet
+Das Ticket wurde erstellt von Batch.
+Beschreibung: Siehe auch Change CHG0012345 und Incident INC0004711.
+Lösung: Gruppenrichtlinie im Verzeichnisdienst angepasst.
+Mit freundlichen Grüßen
+
+{{N:name-signatur|Probemann}}
+=== B172
+Betreff: Drucker im Rechenzentrum druckt nicht
+Bitte Frau {{N:name-anrede|Prüfberg}} Genehmigung ankündigen.
+Beschreibung: Mit PowerShell wurde die Gruppenrichtlinie auf alle Terminalserver verteilt.
+Betroffen: {{F|Berta Demomann}}
+Lösung: Firmware aktualisiert, Neustart durchgeführt.
+Viele Grüße aus dem Rechenzentrum
+=== B173
+Betreff: Verteiler im Kalender
+Melder: unbekannt
+Beschreibung: Mit PowerShell wurde die Gruppenrichtlinie auf alle Terminalserver verteilt.
+Lösung: Client neu installiert.
+Mit freundlichen Grüßen
+
+{{N:name-signatur|Carl Demomann}}
+=== B174
+Betreff: Zugriff auf das Netzlaufwerk
+Die Änderung wurde erstellt von {{N:name-von|Testmann}}.
+Beschreibung: Die Kodierung der Exportdatei ist UTF-8, der Zeichensatz stimmt.
+Mit PowerShell wurde die Gruppenrichtlinie auf alle Terminalserver verteilt.
+Lösung: Client neu installiert.
+Viele Grüße aus dem Rechenzentrum
+=== B175
+Betreff: Lizenz abgelaufen
+Kollegin {{N:name-anrede|Fiktivfrau}} meldet ein Problem.
+Beschreibung: Die Konfiguration des Loadbalancers wurde im Wiki dokumentiert.
+Herr {{N:name-anrede|Demofrau}} Zugriff ankündigen.
+Lösung: Zertifikat erneuert und im Wiki dokumentiert.
+Best regards,
+{{N:name-signatur|Beispielhof}}
+=== B176
+Betreff: Berechtigungsfehler im Abrechnungsexport
+Gemeldet von Frau {{N:name-anrede|Prüfmann}} und weitergeleitet.
+Beschreibung: Die Kodierung der Exportdatei ist UTF-8, der Zeichensatz stimmt.
+Das Testsystem wurde mit dem Produktivsystem synchronisiert.
+Das Wartungsfenster für die Firewall wurde auf Samstag verschoben.
+Lösung: Vertretung eingerichtet.
+Gruß {{N:name-signatur|Fiktivberg}}
+=== B177
+Betreff: Passwortrichtlinie angepasst
+Das Ticket wurde gemeldet von {{N:name-von|Probehof}}.
+Beschreibung: Das Wartungsfenster für die Firewall wurde auf Samstag verschoben.
+Lösung: Gruppe GG-ABR-Export-Schreiben ergänzt.
+Gruß {{N:name-signatur|Anna Probeberg}}
+=== B178
+Betreff: Wiki-Seite fehlt nach der Migration
+Anrufer: {{N:name-rolle|Frieda Probehof}}, Tel. 030 23125-123
+Beschreibung: Seit dem Update auf Version 4.2 von ArvisPro kann der Export nicht mehr geschrieben werden.
+Nach dem Neustart des Terminalservers funktioniert die Anmeldung nicht mehr.
+Das Testsystem wurde mit dem Produktivsystem synchronisiert.
+Herr {{N:name-anrede|Beispielmann}} Änderung schicken.
+Lösung: Lizenz erneuert.
+Best regards,
+{{N:name-signatur|Jürgen Beispielhof}}
+=== B179
+Betreff: Sicherheitsupdate für OpenSSH
+Die Änderung wurde erstellt von {{N:name-von|Jürgen Fiktivberg}}.
+Beschreibung: Die Zeitsynchronisation des Zeitservers weicht um mehrere Minuten ab.
+Das Testsystem wurde mit dem Produktivsystem synchronisiert.
+Die Zeitsynchronisation des Zeitservers weicht um mehrere Minuten ab.
+Lösung: Client neu installiert.
+Best regards,
+{{N:name-signatur|Fiktivstein}}
+=== B180
+Betreff: Archiv der Exportdateien
+Melderin: {{N:name-rolle|Dora Testberg}} (dora.testberg@kv-beispiel.example)
+Beschreibung: Der Hypervisor meldet einen Engpass im Arbeitsspeicher des Clusters.
+Das Wartungsfenster für die Firewall wurde auf Samstag verschoben.
+Lösung: Vertretung eingerichtet.
+Beste Grüße
+Ihr Helpdesk
+=== B181
+Betreff: Konto gesperrt
+Im Auftrag von {{N:name-von|Probehof}} angelegt.
+Hallo {{N:name-gruss|Jürgen}},
+Beschreibung: Die Auslastung des Prozessors steigt jeden Abend durch die Aufgabenplanung.
+Die Wiederherstellung aus dem Snapshot dauert wegen der Kapazität länger als geplant.
+Das Wartungsfenster für die Firewall wurde auf Samstag verschoben.
+Lösung: Client neu installiert.
+Viele Grüße
+{{N:name-signatur|Probestein}}
+=== B182
+Betreff: Archiv der Exportdateien
+Melderin: {{N:name-rolle|Berta Fiktivmann}} (berta.fiktivmann@kv-beispiel.example)
+Beschreibung: Das Testsystem wurde mit dem Produktivsystem synchronisiert.
+Die Schnittstelle liefert eine Fehlermeldung zur Plausibilität.
+Die Schnittstelle liefert eine Fehlermeldung zur Plausibilität.
+{{F|Dora Probestein}} hat den Zugang beantragt.
+Lösung: Vertretung eingerichtet.
+=== B183
+Betreff: Drucker im Rechenzentrum druckt nicht
+Die Änderung wurde erstellt von {{N:name-von|Frieda Musterhof}}.
+Beschreibung: Die Datenbank im Rechenzentrum wurde auf Oracle 19 migriert.
+Herr {{N:name-anrede|Demostein}} Export schicken.
+Lösung: Client neu installiert.
+Viele Grüße
+{{F|Maria Probemann}}, IT-Betrieb
+=== B184
+Betreff: Sammelerklärung im Prüfmodul
+Melder: {{N:name-rolle|Dora Teststein}} (dora.teststein@kv-beispiel.example), Tel. 030 23125-123
+Beschreibung: Die Auslastung des Prozessors steigt jeden Abend durch die Aufgabenplanung.
+Die Schnittstelle liefert eine Fehlermeldung zur Plausibilität.
+Der Treiber für die Tastatur wurde mit dem Sicherheitsupdate ersetzt.
+Rücksprache mit {{F|Frieda Testhof}} ergab, dass der Zugang freigeschaltet ist.
+Lösung: Konto im Verzeichnisdienst entsperrt.
+=== B185
+Betreff: Namensauflösung im Subnetz
+Bearbeiter: {{N:name-rolle|Maria Probestein}}
+Hallo {{N:name-gruss|Carl}},
+Beschreibung: Der Zugriff auf den Freigabepfad wurde nach der Berechtigungsprüfung wieder erlaubt.
+Die Schulung findet im Schulungssystem statt, der Termin steht im Kalender.
+{{F|Prüfstein}} hat den Zugang beantragt.
+Lösung: Warteschlange geleert und Treiber aktualisiert.
+Viele Grüße
+{{F|Anna Musterstein}}, IT-Betrieb
+=== B186
+Betreff: Passwortrichtlinie angepasst
+Anrufer: {{N:name-rolle|Emil Probeberg}}, Tel. 030 23125-123
+Beschreibung: Die Konfiguration des Loadbalancers wurde im Wiki dokumentiert.
+Im Eventlog stehen zahlreiche Ausnahmen mit einem Stacktrace.
+Die Konfiguration des Loadbalancers wurde im Wiki dokumentiert.
+Lösung: Client neu installiert.
+Viele Grüße aus dem Rechenzentrum
+=== B187
+Betreff: SharePoint und OneDrive synchronisieren nicht
+Gemeldet von Frau {{N:name-anrede|Testfrau}} und weitergeleitet.
+Beschreibung: Doku: https://wiki.kvbsp.local/display/IT/Abrechnungsexport
+Lösung: Dienst neu gestartet.
+Viele Grüße
+{{N:name-signatur|Frieda Prüfberg}}
+=== B188
+Betreff: Sammelerklärung im Prüfmodul
+Gemeldet von Frau {{N:name-anrede|Demoberg}} und weitergeleitet.
+Beschreibung: Die Dockingstation erkennt den zweiten Bildschirm nicht mehr.
+Betroffen: {{F|Testmann}}
+Lösung: Seite im Confluence wiederhergestellt.
+=== B189
+Betreff: Anmeldung am Terminalserver scheitert
+Bitte Frau {{N:name-anrede|Mustermann}} Update schicken.
+Beschreibung: Das Zertifikat läuft im Dezember ab, die Erneuerung muss im Wartungsfenster erfolgen.
+Das Testsystem wurde mit dem Produktivsystem synchronisiert.
+Doku: https://wiki.kvbsp.local/display/IT/Abrechnungsexport
+Betroffen: {{F|Musterhof}}
+Lösung: Dienst neu gestartet.
+Viele Grüße
+{{N:name-signatur|Fiktivstein}}
+=== B190
+Betreff: VPN-Verbindung bricht ab
+Kollegin {{N:name-anrede|Probefrau}} meldet ein Problem.
+Beschreibung: Mit PowerShell wurde die Gruppenrichtlinie auf alle Terminalserver verteilt.
+Doku: https://wiki.kvbsp.local/display/IT/Abrechnungsexport
+Herr {{N:name-anrede|Fiktivstein}} Installation senden.
+Lösung: Dienst neu gestartet.
+Viele Grüße aus dem Rechenzentrum
+=== B191
+Betreff: Gruppenrichtlinie für Laufwerke
+Bearbeiter: {{N:name-rolle|Prüffrau}}
+Beschreibung: Das Testsystem wurde mit dem Produktivsystem synchronisiert.
+Die Datenbank im Rechenzentrum wurde auf Oracle 19 migriert.
+Im Eventlog stehen zahlreiche Ausnahmen mit einem Stacktrace.
+Lösung: Gruppe GG-ABR-Export-Schreiben ergänzt.
+Viele Grüße
+{{N:name-signatur|Frieda Fiktivhof}}
+=== B192
+Betreff: Drucker im Rechenzentrum druckt nicht
+Bitte Frau {{N:name-anrede|Musterhof}} Anfrage schicken.
+Beschreibung: Die Konfiguration des Loadbalancers wurde im Wiki dokumentiert.
+Betroffen: {{F|Testberg}}
+Lösung: Gruppe GG-ABR-Export-Schreiben ergänzt.
+Viele Grüße
+{{N:name-signatur|Berta Probeberg}}
+=== B193
+Betreff: Lizenz abgelaufen
+Melder: unbekannt
+Beschreibung: Die Wiederherstellung aus dem Snapshot dauert wegen der Kapazität länger als geplant.
+Das Zertifikat läuft im Dezember ab, die Erneuerung muss im Wartungsfenster erfolgen.
+Seit dem Update auf Version 4.2 von ArvisPro kann der Export nicht mehr geschrieben werden.
+{{F|Musterhof}} hat den Zugang beantragt.
+Lösung: Vertretung eingerichtet.
+Viele Grüße aus dem Rechenzentrum
+=== B194
+Betreff: Wartungsfenster verschoben
+Bitte Frau {{N:name-anrede|Musterfrau}} Verbindung ankündigen.
+Beschreibung: Nach dem Neustart des Terminalservers funktioniert die Anmeldung nicht mehr.
+Lösung: Vertretung eingerichtet.
+Gruß {{N:name-signatur|Teststein}}
+=== B195
+Betreff: Zeitsynchronisation weicht ab
+Anrufer: {{N:name-rolle|Demomann}}, Tel. 030 23125-123
+Hallo {{N:name-gruss|Maria}},
+Beschreibung: Die Schulung findet im Schulungssystem statt, der Termin steht im Kalender.
+Die Kodierung der Exportdatei ist UTF-8, der Zeichensatz stimmt.
+Der Treiber für die Tastatur wurde mit dem Sicherheitsupdate ersetzt.
+Lösung: Schwellwert im Monitoring angepasst.
+Gruß {{N:name-signatur|Maria Testhof}}
+=== B196
+Betreff: Wartungsfenster verschoben
+Herr {{N:name-anrede|Demohof}} meldet ein Problem.
+Beschreibung: Der Zugriff auf den Freigabepfad wurde nach der Berechtigungsprüfung wieder erlaubt.
+Betroffen: {{F|Testberg}}
+Lösung: Gruppe GG-ABR-Export-Schreiben ergänzt.
+Viele Grüße
+{{N:name-signatur|Carl Beispielberg}}
+=== B197
+Betreff: Ticket #48213 – Berechtigungsfehler Abrechnungsexport
+Herr {{N:name-anrede|Probeberg}} meldet ein Problem.
+Beschreibung: Der Druckserver nimmt keine Aufträge mehr an, die Warteschlange läuft voll.
+Lösung: Warteschlange geleert und Treiber aktualisiert.
+=== B198
+Betreff: Konnektor meldet Verbindungsabbruch
+Kollegin {{N:name-anrede|Probeberg}} meldet ein Problem.
+Beschreibung: Die Kodierung der Exportdatei ist UTF-8, der Zeichensatz stimmt.
+Die Dockingstation erkennt den zweiten Bildschirm nicht mehr.
+Das Wartungsfenster für die Firewall wurde auf Samstag verschoben.
+Rücksprache mit {{F|Berta Probemann}} ergab, dass der Zugang freigeschaltet ist.
+Lösung: Gruppe GG-ABR-Export-Schreiben ergänzt.
+Viele Grüße
+{{N:name-signatur|Frieda Beispielhof}}
+=== B199
+Betreff: Neustart des Anwendungsservers
+Antwort i. A. {{N:name-von|Frieda Demofrau}}, IT-Betrieb
+Beschreibung: Outlook meldet beim Start eine Zeitüberschreitung des Exchange Servers.
+Der Zugriff auf den Freigabepfad wurde nach der Berechtigungsprüfung wieder erlaubt.
+Lösung: Speicherplatz auf dem Dateiserver erweitert.
+Best regards,
+{{N:name-signatur|Frieda Prüfmann}}
+=== B200
+Betreff: Schulung im Schulungssystem
+Melderin: {{N:name-rolle|Carl Fiktivstein}} (carl.fiktivstein@kv-beispiel.example)
+Beschreibung: Das Zertifikat läuft im Dezember ab, die Erneuerung muss im Wartungsfenster erfolgen.
+Doku: https://wiki.kvbsp.local/display/IT/Abrechnungsexport
+Outlook meldet beim Start eine Zeitüberschreitung des Exchange Servers.
+Lösung: Vertretung eingerichtet.
+Beste Grüße
+Ihr Helpdesk
+=== B201
+Betreff: VPN-Verbindung bricht ab
+Melder: Skript
+Beschreibung: Der Zugriff auf den Freigabepfad wurde nach der Berechtigungsprüfung wieder erlaubt.
+Der Druckserver nimmt keine Aufträge mehr an, die Warteschlange läuft voll.
+Lösung: Vertretung eingerichtet.
+Mit freundlichen Grüßen
+
+{{N:name-signatur|Demohof}}
+=== B202
+Betreff: Konnektor meldet Verbindungsabbruch
+Die Änderung wurde erstellt von {{N:name-von|Prüfmann}}.
+Hallo {{N:name-gruss|Anna}},
+Beschreibung: Die Zeitsynchronisation des Zeitservers weicht um mehrere Minuten ab.
+Die Schnittstelle liefert eine Fehlermeldung zur Plausibilität.
+{{F|Carl Fiktivmann}} hat den Zugang beantragt.
+Lösung: Client neu installiert.
+=== B203
+Betreff: Freigabe der Änderung
+Melderin: {{N:name-rolle|Jürgen Teststein}} (juergen.teststein@kv-beispiel.example)
+Hallo {{N:name-gruss|Carl}},
+Beschreibung: Doku: https://wiki.kvbsp.local/display/IT/Abrechnungsexport
+Herr {{N:name-anrede|Fiktivfrau}} Export bitte prüfen.
+Lösung: Seite im Confluence wiederhergestellt.
+Viele Grüße
+{{F|Dora Testberg}}, IT-Betrieb
+=== B204
+Betreff: Zertifikat der Zertifizierungsstelle läuft ab
+Bearbeiter: {{N:name-rolle|Testhof}}
+Beschreibung: Die Dockingstation erkennt den zweiten Bildschirm nicht mehr.
+Rücksprache mit {{F|Probemann}} ergab, dass der Zugang freigeschaltet ist.
+Lösung: Speicherplatz auf dem Dateiserver erweitert.
+=== B205
+Betreff: Speicherplatz auf dem Dateiserver
+Anrufer: {{N:name-rolle|Probefrau}}, Tel. 030 23125-123
+Beschreibung: Doku: https://wiki.kvbsp.local/display/IT/Abrechnungsexport
+Der Treiber für die Tastatur wurde mit dem Sicherheitsupdate ersetzt.
+Die Kodierung der Exportdatei ist UTF-8, der Zeichensatz stimmt.
+Lösung: Speicherplatz auf dem Dateiserver erweitert.
+LG {{N:name-signatur|Maria}}
+=== B206
+Betreff: Speicherplatz auf dem Dateiserver
+Im Auftrag von {{N:name-von|Frieda Teststein}} angelegt.
+Hallo {{N:name-gruss|Berta}},
+Beschreibung: Die Zeitsynchronisation des Zeitservers weicht um mehrere Minuten ab.
+Im Archiv liegen die Exportdatei und die Logdatei der letzten Woche.
+Im Eventlog stehen zahlreiche Ausnahmen mit einem Stacktrace.
+Lösung: Seite im Confluence wiederhergestellt.
+LG {{N:name-signatur|Maria}}
+=== B207
+Betreff: Drucker im Rechenzentrum druckt nicht
+Bitte Frau {{N:name-anrede|Demohof}} Migration senden.
+Hallo {{N:name-gruss|Frieda}},
+Beschreibung: Die Auslastung des Prozessors steigt jeden Abend durch die Aufgabenplanung.
+Rücksprache mit {{F|Mustermann}} ergab, dass der Zugang freigeschaltet ist.
+Lösung: Client neu installiert.
+Best regards,
+{{N:name-signatur|Emil Teststein}}
+=== B208
+Betreff: Berechtigungsfehler im Abrechnungsexport
+Bitte Frau {{N:name-anrede|Musterstein}} Ergebnis bitte prüfen.
+Beschreibung: Die Schnittstelle liefert eine Fehlermeldung zur Plausibilität.
+Der Treiber für die Tastatur wurde mit dem Sicherheitsupdate ersetzt.
+Im Archiv liegen die Exportdatei und die Logdatei der letzten Woche.
+Lösung: Seite im Confluence wiederhergestellt.
+Best regards,
+{{N:name-signatur|Emil Demoberg}}
+=== B209
+Betreff: Auslastung des Clusters
+Melder: {{N:name-rolle|Frieda Prüfstein}} (frieda.pruefstein@kv-beispiel.example), Tel. 030 23125-123
+Hallo {{N:name-gruss|Berta}},
+Beschreibung: Siehe auch Change CHG0012345 und Incident INC0004711.
+Der Zugriff auf den Freigabepfad wurde nach der Berechtigungsprüfung wieder erlaubt.
+Herr {{N:name-anrede|Testberg}} Schulung schicken.
+Lösung: Zertifikat erneuert und im Wiki dokumentiert.
+LG {{N:name-signatur|Frieda}}
+=== B210
+Betreff: Neues Notebook bestellt
+Anrufer: {{N:name-rolle|Testberg}}, Tel. 030 23125-123
+Beschreibung: Die Kodierung der Exportdatei ist UTF-8, der Zeichensatz stimmt.
+Mit PowerShell wurde die Gruppenrichtlinie auf alle Terminalserver verteilt.
+Der Hypervisor meldet einen Engpass im Arbeitsspeicher des Clusters.
+{{F|Musterfrau}} hat den Zugang beantragt.
+Lösung: Client neu installiert.
+Best regards,
+{{N:name-signatur|Musterstein}}
+=== B211
+Betreff: Freigabe der Änderung
+Melder: unbekannt
+Beschreibung: Im Archiv liegen die Exportdatei und die Logdatei der letzten Woche.
+Auf dem Dateiserver ist der Speicherplatz knapp geworden.
+Nach dem Neustart des Terminalservers funktioniert die Anmeldung nicht mehr.
+Lösung: Gruppe GG-ABR-Export-Schreiben ergänzt.
+Best regards,
+{{N:name-signatur|Prüfstein}}
+=== B212
+Betreff: Gruppenrichtlinie für Laufwerke
+Auftraggeber: Beispielmann Rechenzentrum GmbH
+Beschreibung: Die Schulung findet im Schulungssystem statt, der Termin steht im Kalender.
+Seit dem Update auf Version 4.2 von ArvisPro kann der Export nicht mehr geschrieben werden.
+Lösung: Seite im Confluence wiederhergestellt.
+Viele Grüße
+{{F|Jürgen Probefrau}}, IT-Betrieb
+=== B213
+Betreff: VPN-Verbindung bricht ab
+Gemeldet von Frau {{N:name-anrede|Testfrau}} und weitergeleitet.
+Beschreibung: Die Dockingstation erkennt den zweiten Bildschirm nicht mehr.
+Seit dem Update auf Version 4.2 von ArvisPro kann der Export nicht mehr geschrieben werden.
+Doku: https://wiki.kvbsp.local/display/IT/Abrechnungsexport
+Lösung: Schwellwert im Monitoring angepasst.
+=== B214
+Betreff: Passwortrichtlinie angepasst
+Das Ticket wurde gemeldet von {{N:name-von|Prüffrau}}.
+Hallo {{N:name-gruss|Emil}},
+Beschreibung: Der Hypervisor meldet einen Engpass im Arbeitsspeicher des Clusters.
+Die Konfiguration des Loadbalancers wurde im Wiki dokumentiert.
+Die Auslastung des Prozessors steigt jeden Abend durch die Aufgabenplanung.
+Lösung: Konto im Verzeichnisdienst entsperrt.
+Beste Grüße
+Ihr Helpdesk
+=== B215
+Betreff: Wartungsfenster verschoben
+Das Ticket wurde erstellt von Batch.
+Beschreibung: Die Schnittstelle liefert eine Fehlermeldung zur Plausibilität.
+Rücksprache mit {{F|Maria Beispielfrau}} ergab, dass der Zugang freigeschaltet ist.
+Lösung: Warteschlange geleert und Treiber aktualisiert.
+Gruß {{N:name-signatur|Probehof}}
+=== B216
+Betreff: VPN-Verbindung bricht ab
+Melder: {{N:name-rolle|Dora Testberg}} (dora.testberg@kv-beispiel.example), Tel. 030 23125-123
+Beschreibung: Doku: https://wiki.kvbsp.local/display/IT/Abrechnungsexport
+Doku: https://wiki.kvbsp.local/display/IT/Abrechnungsexport
+Die Datenbank im Rechenzentrum wurde auf Oracle 19 migriert.
+Lösung: Firmware aktualisiert, Neustart durchgeführt.
+LG {{N:name-signatur|Dora}}
+=== B217
+Betreff: Konnektor meldet Verbindungsabbruch
+Melder: Scheduler
+Beschreibung: Die Kodierung der Exportdatei ist UTF-8, der Zeichensatz stimmt.
+Betroffen: {{F|Dora Beispielhof}}
+Lösung: Lizenz erneuert.
+Gruß {{N:name-signatur|Fiktivberg}}
+=== B218
+Betreff: Lizenz abgelaufen
+Ansprechpartner: {{N:name-rolle|Fiktivstein, Berta}}
+Beschreibung: Das Zertifikat läuft im Dezember ab, die Erneuerung muss im Wartungsfenster erfolgen.
+Der Druckserver nimmt keine Aufträge mehr an, die Warteschlange läuft voll.
+Betroffen: {{F|Probeberg}}
+Lösung: Speicherplatz auf dem Dateiserver erweitert.
+Beste Grüße
+Ihr Helpdesk
+=== B219
+Betreff: Fehlermeldung im Eventlog
+Antwort i. A. {{N:name-von|Berta Prüfhof}}, IT-Betrieb
+Beschreibung: Im Eventlog stehen zahlreiche Ausnahmen mit einem Stacktrace.
+Die Konfiguration des Loadbalancers wurde im Wiki dokumentiert.
+Die Schnittstelle liefert eine Fehlermeldung zur Plausibilität.
+Lösung: Warteschlange geleert und Treiber aktualisiert.
+=== B220
+Betreff: Zugriff auf das Netzlaufwerk
+Melder: Scheduler
+Beschreibung: Die Replikation zwischen den beiden Datenbankservern ist ausgefallen.
+Der Hypervisor meldet einen Engpass im Arbeitsspeicher des Clusters.
+Lösung: Gruppenrichtlinie im Verzeichnisdienst angepasst.
+Beste Grüße
+Ihr Helpdesk
+=== B221
+Betreff: Auslastung des Clusters
+Melder: {{N:name-rolle|Emil Beispielfrau}} (emil.beispielfrau@kv-beispiel.example), Tel. 030 23125-123
+Beschreibung: Das Zertifikat läuft im Dezember ab, die Erneuerung muss im Wartungsfenster erfolgen.
+Das Zertifikat läuft im Dezember ab, die Erneuerung muss im Wartungsfenster erfolgen.
+Der Treiber für die Tastatur wurde mit dem Sicherheitsupdate ersetzt.
+Lösung: Zertifikat erneuert und im Wiki dokumentiert.
+=== B222
+Betreff: Zugriff auf das Netzlaufwerk
+Antwort i. A. {{N:name-von|Dora Teststein}}, IT-Betrieb
+Hallo {{N:name-gruss|Dora}},
+Beschreibung: Der Konnektor meldet nach dem Neustart eine abgelaufene Signaturkarte.
+Der Hypervisor meldet einen Engpass im Arbeitsspeicher des Clusters.
+Lösung: Gruppe GG-ABR-Export-Schreiben ergänzt.
+Mit freundlichen Grüßen
+
+{{N:name-signatur|Demoberg}}
+=== B223
+Betreff: Berechtigungsfehler im Abrechnungsexport
+Melder: {{N:name-rolle|Jürgen Testhof}} (juergen.testhof@kv-beispiel.example), Tel. 030 23125-123
+Hallo {{N:name-gruss|Jürgen}},
+Beschreibung: Outlook meldet beim Start eine Zeitüberschreitung des Exchange Servers.
+Auf dem Dateiserver ist der Speicherplatz knapp geworden.
+Lösung: Gruppenrichtlinie im Verzeichnisdienst angepasst.
+Best regards,
+{{N:name-signatur|Carl Probemann}}
+=== B224
+Betreff: Signaturkarte im Kartenterminal
+Bearbeiter: {{N:name-rolle|Musterhof}}
+Beschreibung: Die Datenbank im Rechenzentrum wurde auf Oracle 19 migriert.
+Der Proxy blockiert die Verbindung zur Schnittstelle des Praxisverwaltungssystems.
+Lösung: Seite im Confluence wiederhergestellt.
+Viele Grüße
+{{N:name-signatur|Dora Probefrau}}
+=== B225
+Betreff: Konto gesperrt
+Das Ticket wurde gemeldet von {{N:name-von|Beispielstein}}.
+Beschreibung: Die Replikation zwischen den beiden Datenbankservern ist ausgefallen.
+Der Zugriff auf den Freigabepfad wurde nach der Berechtigungsprüfung wieder erlaubt.
+Rücksprache mit {{F|Prüfhof}} ergab, dass der Zugang freigeschaltet ist.
+Lösung: Gruppenrichtlinie im Verzeichnisdienst angepasst.
+=== B226
+Betreff: Auslastung des Clusters
+Im Auftrag von {{N:name-von|Testhof}} angelegt.
+Beschreibung: Das Zertifikat läuft im Dezember ab, die Erneuerung muss im Wartungsfenster erfolgen.
+Siehe auch Change CHG0012345 und Incident INC0004711.
+Lösung: Vertretung eingerichtet.
+Viele Grüße
+{{N:name-signatur|Jürgen Testfrau}}
+=== B227
+Betreff: Signaturkarte im Kartenterminal
+Herr {{N:name-anrede|Emil Beispielhof}} meldet ein Problem.
+Hallo {{N:name-gruss|Dora}},
+Beschreibung: Im Eventlog stehen zahlreiche Ausnahmen mit einem Stacktrace.
+Die Schnittstelle liefert eine Fehlermeldung zur Plausibilität.
+Lösung: Warteschlange geleert und Treiber aktualisiert.
+Viele Grüße
+{{F|Carl Prüfberg}}, IT-Betrieb
+=== B228
+Betreff: Sicherheitsupdate für OpenSSH
+Bitte Frau {{N:name-anrede|Probeberg}} Kapazität schicken.
+Hallo {{N:name-gruss|Frieda}},
+Beschreibung: Der Proxy blockiert die Verbindung zur Schnittstelle des Praxisverwaltungssystems.
+Im Eventlog stehen zahlreiche Ausnahmen mit einem Stacktrace.
+Lösung: Dienst neu gestartet.
+Viele Grüße
+{{N:name-signatur|Anna Musterfrau}}
+=== B229
+Betreff: Hotfix für die Schnittstelle
+Die Änderung wurde erstellt von {{N:name-von|Maria Testmann}}.
+Beschreibung: Die Konfiguration des Loadbalancers wurde im Wiki dokumentiert.
+Der Treiber für die Tastatur wurde mit dem Sicherheitsupdate ersetzt.
+Der Konnektor meldet nach dem Neustart eine abgelaufene Signaturkarte.
+Lösung: Warteschlange geleert und Treiber aktualisiert.
+LG {{N:name-signatur|Carl}}
+=== B230
+Betreff: Rollout der neuen Firmware
+Im Auftrag von {{N:name-von|Jürgen Fiktivstein}} angelegt.
+Hallo {{N:name-gruss|Dora}},
+Beschreibung: Die Schnittstelle liefert eine Fehlermeldung zur Plausibilität.
+Die Kodierung der Exportdatei ist UTF-8, der Zeichensatz stimmt.
+Die Datenbank im Rechenzentrum wurde auf Oracle 19 migriert.
+Lösung: Seite im Confluence wiederhergestellt.
+Viele Grüße aus dem Rechenzentrum
+=== B231
+Betreff: Image des Containers veraltet
+Das Ticket wurde erstellt von System.
+Hallo {{N:name-gruss|Berta}},
+Beschreibung: Der Proxy blockiert die Verbindung zur Schnittstelle des Praxisverwaltungssystems.
+Der Konnektor meldet nach dem Neustart eine abgelaufene Signaturkarte.
+Betroffen: {{F|Maria Fiktivhof}}
+Lösung: Konto im Verzeichnisdienst entsperrt.
+Gruß {{N:name-signatur|Carl Demostein}}
+=== B232
+Betreff: Schulung im Schulungssystem
+Auftraggeber: Testmann Netzwerk GmbH
+Beschreibung: Die Schulung findet im Schulungssystem statt, der Termin steht im Kalender.
+Die Dockingstation erkennt den zweiten Bildschirm nicht mehr.
+{{F|Maria Prüfberg}} hat den Zugang beantragt.
+Lösung: Warteschlange geleert und Treiber aktualisiert.
+LG {{N:name-signatur|Jürgen}}
+=== B233
+Betreff: Firewall blockiert die Schnittstelle
+Die Änderung wurde erstellt von {{N:name-von|Frieda Prüfberg}}.
+Beschreibung: Das Wartungsfenster für die Firewall wurde auf Samstag verschoben.
+Die Wiederherstellung aus dem Snapshot dauert wegen der Kapazität länger als geplant.
+Nach dem Neustart des Terminalservers funktioniert die Anmeldung nicht mehr.
+Lösung: Client neu installiert.
+Mit freundlichen Grüßen
+
+{{N:name-signatur|Beispielfrau}}
+=== B234
+Betreff: Sicherheitsupdate für OpenSSH
+Herr {{N:name-anrede|Frieda Probestein}} meldet ein Problem.
+Beschreibung: Der Dienst wurde neu gestartet, danach lief der Export wieder.
+Lösung: Seite im Confluence wiederhergestellt.
+Mit freundlichen Grüßen
+
+{{N:name-signatur|Emil Beispielberg}}
+=== B235
+Betreff: Namensauflösung im Subnetz
+Melder: {{N:name-rolle|Anna Prüffrau}} (anna.prueffrau@kv-beispiel.example), Tel. 030 23125-123
+Beschreibung: Der Zugriff auf den Freigabepfad wurde nach der Berechtigungsprüfung wieder erlaubt.
+Die Kodierung der Exportdatei ist UTF-8, der Zeichensatz stimmt.
+Lösung: Gruppenrichtlinie im Verzeichnisdienst angepasst.
+=== B236
+Betreff: Archiv der Exportdateien
+Auftraggeber: Probestein Archiv GmbH
+Hallo {{N:name-gruss|Frieda}},
+Beschreibung: Die Kodierung der Exportdatei ist UTF-8, der Zeichensatz stimmt.
+Die Datenbank im Rechenzentrum wurde auf Oracle 19 migriert.
+{{F|Probeberg}} hat den Zugang beantragt.
+Lösung: Konto im Verzeichnisdienst entsperrt.
+=== B237
+Betreff: Neues Notebook bestellt
+Antwort i. A. {{N:name-von|Carl Musterberg}}, IT-Betrieb
+Hallo {{N:name-gruss|Emil}},
+Beschreibung: Die Schnittstelle liefert eine Fehlermeldung zur Plausibilität.
+Im Archiv liegen die Exportdatei und die Logdatei der letzten Woche.
+Der Treiber für die Tastatur wurde mit dem Sicherheitsupdate ersetzt.
+Rücksprache mit {{F|Berta Musterstein}} ergab, dass der Zugang freigeschaltet ist.
+Lösung: Speicherplatz auf dem Dateiserver erweitert.
+Mit freundlichen Grüßen
+
+{{N:name-signatur|Probestein}}
+=== B238
+Betreff: Neues Notebook bestellt
+Melder: {{N:name-rolle|Maria Musterberg}} (maria.musterberg@kv-beispiel.example), Tel. 030 23125-123
+Beschreibung: Das Zertifikat läuft im Dezember ab, die Erneuerung muss im Wartungsfenster erfolgen.
+Die Kodierung der Exportdatei ist UTF-8, der Zeichensatz stimmt.
+Der Hypervisor meldet einen Engpass im Arbeitsspeicher des Clusters.
+Betroffen: {{F|Demoberg}}
+Lösung: Dienst neu gestartet.
+LG {{N:name-signatur|Anna}}
+=== B239
+Betreff: Backup der Datenbank unvollständig
+Ansprechpartner: {{N:name-rolle|Musterhof, Carl}}
+Hallo {{N:name-gruss|Dora}},
+Beschreibung: Die Schnittstelle liefert eine Fehlermeldung zur Plausibilität.
+Im Archiv liegen die Exportdatei und die Logdatei der letzten Woche.
+Die Schulung findet im Schulungssystem statt, der Termin steht im Kalender.
+Lösung: Warteschlange geleert und Treiber aktualisiert.
+Viele Grüße
+{{N:name-signatur|Anna Prüfhof}}
+=== B240
+Betreff: Image des Containers veraltet
+Das Ticket wurde erstellt von Support.
+Beschreibung: Die Schnittstelle liefert eine Fehlermeldung zur Plausibilität.
+Outlook meldet beim Start eine Zeitüberschreitung des Exchange Servers.
+{{F|Jürgen Demohof}} hat den Zugang beantragt.
+Lösung: Gruppenrichtlinie im Verzeichnisdienst angepasst.
+Viele Grüße
+{{F|Maria Beispielfrau}}, IT-Betrieb

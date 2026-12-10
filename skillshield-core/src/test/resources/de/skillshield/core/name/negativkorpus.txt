@@ -1,0 +1,547 @@
+# Negativkorpus der Personennamen-Erkennung (Plan personennamen-erkennung, Kapitel 7.3, T-2; Anforderung AK-19).
+# Synthetische Saetze aus Tickets und Betriebsdokumentation, in denen KEIN Fund einer der fuenf Quellen
+# (name-anrede, name-rolle, name-von, name-signatur, name-gruss) entstehen darf.
+# Neun Kategorien (a) bis (i), je Zeile ein Satz; \n steht fuer einen Zeilenumbruch, \t fuer einen Tabulator.
+# Alle Namen sind erfunden (Bausteine aus SynthetischeNamen). Zeichen ausserhalb von Umlauten und Zerlegungen
+# (zerlegte Umlaute, Emoji, lange Woerter) stehen nicht hier, sondern als Laufzeit-Grenzfaelle in NamePruefstand.
+# Ab Abnahme T-2 eingefroren: Ein Treffer aendert die Regel, nie diese Datei.
+# Kategorie: AUSLOESER_FACHTEXT
+Herr der Ringe wurde als Beispiel für einen langen Buchtitel genannt.
+Dr. Web meldet einen Fund im Postfach.
+Fr. 12.02. ist der Termin für das Update.
+Das Formular wendet sich an Herr und Frau.
+Frau und Herr
+Der Antrag lautet auf Herr
+Herr Administrator darf alle Rechte vergeben.
+Frau Doktor hat die Anfrage gestellt.
+Herr Kollege, bitte antworten Sie bis morgen.
+Herr 4711 ist keine Person, sondern eine Kundennummer.
+Herr tkrueger hat sich am Server angemeldet.
+Herr BEISPIELMANN steht im Log in Großbuchstaben.
+Herr ArvisPro ist der Name des Programms im Ticket.
+Herr Beispielmann_2 ist ein Dienstkonto.
+Herr Beispielmann@kv-beispiel.example schreibt an das Postfach.
+Herr Beispielmann.pdf liegt im Ordner Archiv.
+Fr. 12.02.2026
+Fr. 10:30 Uhr
+Prof. Dr.
+Prof. Dr. med. Update eingespielt
+Herr\nBeispielmann
+Herrmann Beispielmann hat nichts mit der Anrede zu tun.
+Herrschaft Zugriff
+Frauenhofer
+xHerr Beispielmann
+Kollegen Zugriff gewähren
+Die Anrede Frau steht im Feld Anrede.
+Das Feld enthält Herr oder Frau.
+Auswahl: Herr / Frau / Divers
+Das Wort Professor ist kein Auslöser.
+Dr. Web hat die Datei geprüft.
+Der Virenscanner Dr. Web läuft auf allen Rechnern.
+Dr. Web und Windows Defender laufen nebeneinander.
+Frau Kundin wurde zurückgerufen.
+Herr Mitarbeiter ist keine gültige Anrede im Formular.
+Herr 1 und Frau 2 sind Platzhalter in der Vorlage.
+Kollege tkrueger ist im Urlaub.
+Kollegin 4711 ist ein Tippfehler.
+Kollege Administrator hat die Gruppe angelegt.
+Frau und Herr sind im Dropdown vorbelegt.
+Das Dropdown enthält Herr, Frau und Divers.
+Dr. 4711 ist eine ungültige Kennung.
+Prof. 12 steht im Feld Titel.
+Herr Doktor Zugriff gesperrt
+Der Platzhalter Herr wird ersetzt.
+Beim Import wurde Frau als Anrede gelesen.
+Hr. 4 und Fr. 7 sind Raumnummern.
+Das Feld Titel enthält Dr. und Prof.
+Herr und Frau Zugriff
+Herr Administrator und Frau Doktor sind Rollen.
+# Kategorie: AUSNAHMELISTE
+Herr Professor ist als Rolle angelegt.
+Frau Kundin ruft zurück.
+Herr Chef hat die Freigabe erteilt.
+Herr Benutzer ist ein Platzhalter.
+Frau Anwender ist keine Person.
+Herr Nutzer wurde im Formular vorbelegt.
+Herr Techniker kommt am Montag.
+Frau Entwickler hat den Hotfix gebaut.
+Herr Hersteller liefert das Update nach.
+Herr Dienstleister hat den Zugang angefordert.
+Herr Lieferant bestätigt den Termin.
+Frau Leiter wurde nicht angetroffen.
+Herr Dritte hat Zugriff erhalten.
+Herr Zusammen ist ein Tippfehler.
+Melder: Team
+Melder: Support
+Bearbeiter: Helpdesk
+Ersteller: Servicedesk
+Ansprechpartner: Service
+Melder: Abteilung
+Melder: Betrieb
+Ansprechpartner: Geschäftsführung
+Melder: System
+Melder: Monitoring
+Ersteller: Skript
+gemeldet von Script
+Ersteller: Job
+bearbeitet von Batch
+Melder: Scheduler
+erstellt von Hand
+Melder: Automatik
+gemeldet von Nagios
+gemeldet von Zabbix
+Melder: Icinga
+Melder: Prometheus
+Melder: Grafana
+Melder: Splunk
+Melder: Passwort
+Melder: Konto
+Bearbeiter: Gruppe
+Ersteller: Schema
+Melder: Tabelle
+Melder: Version
+Melder: Ticket
+Melder: Change
+Melder: Incident
+Melder: Server
+Melder: Drucker
+Melder: Rechner
+Ersteller: Laptop
+Melder: Zugang
+Melder: Zugriff
+Melder: Fehler
+Melder: Problem
+Melder: Störung
+Melder: Ausfall
+Ersteller: Export
+Ersteller: Import
+Ersteller: Update
+Melder: Anfrage
+gemeldet von Kunden
+bearbeitet von Dritten
+erstellt von System
+bearbeitet von Support
+Hallo Alle,
+Hallo Zusammen,
+Hallo Leute!
+Hallo Kunden,
+Hallo Team,
+Hallo Kollegen,
+Moin Chef,
+Hi Support,
+Hallo Helpdesk,
+Hallo Server,
+Guten Morgen Team,
+Guten Tag Betrieb,
+Liebe Kollegen,
+Lieber Kunde,
+# Kategorie: KENNUNGEN
+Melder: 4711
+Melder: INC0004711
+Bearbeiter: CHG0012345
+Melder: 192.0.2.47
+Melder: Version 4.3
+Ersteller: Ticket #48213
+Melder: #48213
+Bearbeiter: KVBSP-1234
+Melder: D:\Daten\Export.log
+Melder: /var/log/messages
+Melder: C:\Temp
+Melder: Beispielmann@kv-beispiel.example
+Melder: anna.beispielfrau@kv-beispiel.example
+Herr Beispielmann_2
+Melder: Beispielmann_adm
+Melder: KVBSP\abeispiel
+Melder: Beispielmann.adm
+Herr Anna2
+Frau Beispielfrau1
+Melder: Beispielmann-2
+Melder: ID4711
+Herr A4
+gemeldet von INC0004711
+erstellt von 4711
+i. A. 4711
+im Auftrag 4711
+Hallo 4711,
+Hallo INC0004711,
+Guten Tag 4711!
+Viele Grüße\n4711
+LG 4711
+Kollege 4711
+Melder: srv-db01.kv-beispiel.example
+Ansprechpartner: kv-beispiel.example
+Herr 192.0.2.47
+Frau 4.2.1
+Melder: 2026-02-12
+Melder: 12.02.2026 10:30
+Bearbeiter: Q3
+Melder: HTTP404
+Melder: SHA256
+Melder: UTF8
+Ersteller: ABC-48213
+Auftraggeber: K4711
+Melder: Z:
+Melder: 0x80070005
+gemeldet von #48213
+erstellt von Beispielmann_2
+angelegt von Beispielmann@kv-beispiel.example
+bearbeitet von Beispielmann.log
+i. A. Beispielmann_2
+im Auftrag von Testmann@kv-beispiel.example
+Dr. 12.02.2026
+Prof. 2026-02-12
+Fr. 4711
+Herr Probestein_adm
+Frau Demoberg.xlsx
+Kollege Testmann_2
+Hallo Anna2,
+Hi Carl_2!
+# Kategorie: ROLLENFORM
+Melder war Anna Beispielfrau.
+Melder Anna Beispielfrau
+Melderliste: Anna Beispielfrau
+Melder-Konto: Anna Beispielfrau
+Betroffen: Anna Beispielfrau
+Kontakt: Anna Beispielfrau
+**Melder:** Anna Beispielfrau
+| Melder | Anna Beispielfrau |
+Melder:\nAnna Beispielfrau
+Melder\nAnna Beispielfrau
+Ansprechpartner\nCarl Testmann
+Bearbeiterin war Maria Probestein.
+Der Ersteller des Tickets ist Carl Testmann.
+Der Anrufer Carl Testmann meldet sich.
+Antragsteller Anna Beispielfrau liegt vor.
+Der Reporter Berta Demoberg hat das Problem beschrieben.
+Assignee wechselt auf Carl Testmann.
+Assigned to Anna Beispielfrau
+Kontaktperson Maria Beispielmann
+Meldernummer: Anna Beispielfrau
+Ansprechpartnerliste: Anna Beispielfrau
+Erstellerkonto: Anna Beispielfrau
+Reporterstatus: Anna Beispielfrau
+Antragstellerdaten: Carl Testmann
+Melder-ID: Anna Beispielfrau
+Rückruf-Melder: Anna Beispielfrau
+Melder:: Anna Beispielfrau
+Melder: : Anna Beispielfrau
+Melder; Anna Beispielfrau
+Melder, Anna Beispielfrau
+Melder - Anna Beispielfrau
+Melder.Anna Beispielfrau
+Melder: unbekannt
+Melder: niemand
+Melder: anonym
+Melder: n/a
+Melder: -
+Melder: ?
+Melder: (leer)
+Melder: [[NAME_1]]
+Ersteller: [[NAME_1]] hat das Ticket angelegt.
+Bearbeiter: tkrueger
+Ansprechpartner: Support-Team
+Ersteller: Hersteller-Hotline
+Auftraggeber: IT-Betrieb
+Anrufer: Helpdesk
+Caller: unknown
+Reporter: anonymous
+Requester: Monitoring
+Assignee: Nagios
+Assigned to: Support
+Kontaktperson: Betrieb
+Melderin: Team
+Antragstellerin: Abteilung
+Ansprechpartnerin: Servicedesk
+Bearbeiterin: Zabbix
+Erstellerin: Hand
+Anruferin: Kunden
+Auftraggeberin: Firma
+Ansprechpartner: Firma Beispielmann GmbH
+Melder: Version 4.2
+Melder: Ticket #48213
+Melder=unbekannt
+Melder = 4711
+Melder :
+Melder:
+Melder: \tunbekannt
+Melder\t: Anna Beispielfrau
+Melder  = Anna Beispielfrau
+Melder: tkrueger
+Melder: Nagios
+Ersteller: Support-Team
+erstellt von Skript
+bearbeitet von 2 Personen
+i. A. gilt
+im Auftrag der Geschäftsführung
+Das Ticket wurde gemeldet von
+gemeldet von\nAnna Beispielfrau
+Zugangsdaten erstellt vonAnna
+gemeldet von kleinen Teams
+erstellt von hand
+i. V. gilt der Dienstplan
+im Auftrag der Abteilung
+# Kategorie: GRUESSE_OHNE_NAME
+Hallo zusammen,
+Hallo Welt
+Hallo Anna
+Hallo Anna und Carl,
+Hallo Anna wie geht es dir
+Hallo Anna Beispielfrau
+Hallo Anna Beispielfrau;
+Hallo!
+Hallo, Team
+Wir sagen Hallo Anna,
+Er rief Hi Carl!
+Liebe Grüße,
+Beste Grüße!
+Mit freundlichen Grüßen
+MfG
+LG,
+Viele Grüße aus dem Rechenzentrum
+Viele Grüße an alle
+Liebe Grüße an das Team
+Danke und viele Grüße\nTel. 030 23125-123
+Ich schicke Viele Grüße Anna
+Danke für die Hilfe. Viele Grüße Carl Testmann
+Viele Grüße\nIhr Helpdesk
+Viele Grüße\nSupport-Team
+Viele Grüße\nIT-Betrieb
+Viele Grüße\nAnna Beispielfrau, IT-Betrieb
+Viele Grüße\nAnna Beispielfrau 4711
+Viele Grüße\nDein Beispielmann
+Viele Grüße\nEuer Support
+Viele Grüße\nAnna Beispielfrau Probestein Demoberg
+Viele Grüße\n\n\nAnna Beispielfrau
+Viele Grüße\nvom Team
+Viele Grüße\n(Anna Beispielfrau)
+Viele Grüße\n4712
+Viele Grüße\nIhr Team vom Helpdesk
+Viele Grüße\n[[NAME_1]]
+Gruß aus dem Urlaub
+Grüße gehen raus
+Gruß\nIhr Servicedesk
+Best regards\nIT Support
+Kind regards\nthe Helpdesk
+Regards,\nTeam Netzwerk
+Beste Grüße\nBetrieb
+Schöne Grüße\nAbteilung Netzwerk
+Herzliche Grüße\nZabbix
+Freundliche Grüße\nMonitoring
+Mit besten Grüßen\nHelpdesk
+Moin zusammen,
+Guten Morgen zusammen,
+Guten Tag zusammen!
+Guten Abend allerseits!
+Hey zusammen!
+Moin Moin!
+Hi, hier ist der Bericht.
+# Kategorie: FLIESSTEXT
+Ticket #48213 – Berechtigungsfehler Abrechnungsexport
+Seit dem Update auf Version 4.2 von ArvisPro kann der Export nicht mehr geschrieben werden.
+Siehe auch Change CHG0012345
+Windows Server 2022
+Microsoft Teams
+Exchange Online
+Dienst neu gestartet
+Lösung: Gruppe GG-ABR-Export-Schreiben ergänzt
+Doku: https://wiki.kvbsp.local/display/IT/Abrechnungsexport
+Der Abrechnungsexport schlägt seit dem Quartalswechsel mit einem Berechtigungsfehler fehl.
+Die Datenbank im Rechenzentrum wurde auf Oracle 19 migriert.
+Nach dem Neustart des Terminalservers funktioniert die Anmeldung wieder.
+Das Wartungsfenster für die Firewall wurde auf Samstag verschoben.
+Outlook meldet beim Start eine Zeitüberschreitung des Exchange Servers.
+Die Gruppenrichtlinie für das Netzlaufwerk wurde im Verzeichnisdienst angepasst.
+Auf dem Dateiserver ist der Speicherplatz knapp geworden.
+Das Zertifikat der Zertifizierungsstelle läuft im Dezember ab.
+Der Konnektor der Telematikinfrastruktur meldet einen Verbindungsabbruch.
+Die Signaturkarte muss im Kartenterminal neu eingelesen werden.
+Im Prüfmodul wurde eine Plausibilitätsregel für die Sammelerklärung ergänzt.
+Der Druckserver nimmt keine Aufträge mehr an, die Warteschlange läuft voll.
+Das Backup der Datenbank wurde nach dem Hotfix erfolgreich wiederhergestellt.
+Nach der Migration des Mailservers fehlen einzelne Verteiler im Kalender.
+Die Dockingstation erkennt den zweiten Bildschirm nicht mehr.
+Der Treiber für die Tastatur wurde mit dem Sicherheitsupdate ersetzt.
+Für den Rollout der neuen Firmware ist ein Wartungsfenster am Wochenende geplant.
+Die Konfiguration des Loadbalancers wurde im Wiki dokumentiert.
+SharePoint und OneDrive synchronisieren seit dem Update nicht mehr.
+Mit PowerShell wurde die Gruppenrichtlinie auf alle Terminalserver verteilt.
+In Jira wurde ein Ticket für die Auswertung der Kennzahlen angelegt.
+Confluence zeigt nach dem Umzug auf den neuen Anwendungsserver eine Fehlermeldung.
+Der Hypervisor meldet einen Engpass im Arbeitsspeicher des Clusters.
+Die Replikation zwischen den beiden Datenbankservern ist ausgefallen.
+Das Zeitfenster für die Schulung im Schulungssystem steht im Kalender.
+Der Proxy blockiert die Verbindung zur Schnittstelle des Praxisverwaltungssystems.
+Im Eventlog stehen zahlreiche Ausnahmen mit einem Stacktrace.
+Die Passwortrichtlinie wurde im Rollenkonzept angepasst und im Handbuch ergänzt.
+Nach dem Absturz des Dienstes wurde das Protokoll gesichert und der Neustart geplant.
+Die Auslastung des Prozessors steigt jeden Abend durch die Aufgabenplanung.
+Das Testsystem wurde mit dem Produktivsystem synchronisiert.
+Die Freigabe der Änderung wurde im Änderungsantrag dokumentiert.
+Der Zugriff auf den Freigabepfad wurde nach der Berechtigungsprüfung wieder erlaubt.
+Im Archiv liegen die Exportdatei und die Logdatei der letzten Woche.
+Für die Datenannahme wird ein Zertifikat und eine gültige Lizenz benötigt.
+Der Verbindungsaufbau zum VPN scheitert mit OpenVPN nach dem Update auf Windows 11.
+TeamViewer und AnyDesk sind auf den Arbeitsplätzen nicht freigegeben.
+Die Namensauflösung im Subnetz des Serverraums liefert falsche Adressen.
+Die Zeitsynchronisation des Zeitservers weicht um mehrere Minuten ab.
+Der Schwellwert für die Alarmierung wurde im Monitoring angepasst.
+PostgreSQL und MySQL laufen auf getrennten Servern im Rechenzentrum.
+Das Image des Containers wurde im Docker Registry neu gebaut.
+Die Wiederherstellung aus dem Snapshot dauert wegen der Kapazität länger als geplant.
+Zur Fehlersuche wurden der Speicherort und die Dateiendung geprüft.
+Die Kodierung der Exportdatei ist UTF-8, der Zeichensatz stimmt.
+Der Notfallplan und das Betriebshandbuch liegen im Wiki.
+Bitte die Checkliste zur Abnahme im Formular ausfüllen.
+# Kategorie: FREISTEHEND
+Anna Beispielfrau hat sich ausgesperrt.
+Beispielfrau, Anna
+Die Datei von Anna Beispielfrau fehlt.
+Berta Muster, geboren am 14.03.1958, Diagnose J45.0.
+Kollegen Beispielmann
+Beispielmann; Musterfrau; Testmann
+Carl Testmann und Dora Demoberg waren bei der Schulung.
+Das Konto von Maria Probestein ist gesperrt.
+Die Datei von Beispielmann fehlt.
+Beispielmann hat angerufen.
+Emil Fiktivhof ist im Urlaub.
+Der Fall betrifft Frieda Prüfstein.
+Teilnehmer\nAnna Beispielfrau\nCarl Testmann
+Anna Beispielfrau | Carl Testmann | Dora Demoberg
+Jürgen Probestein hat den Zugang beantragt.
+O'Beispiel hat das Ticket kommentiert.
+Beispiel-Musterfrau wurde im Verteiler ergänzt.
+Carl von Beispielmann steht im Protokoll.
+Maria Beispielmann und Emil Testberg sind eingetragen.
+Testmann, Carl
+Demoberg, Dora
+Export, Import
+Windows, Linux
+Probestein
+Frieda Beispielhof
+Das Postfach von Dora Demoberg ist voll.
+Nach Rücksprache mit Anna Beispielfrau wurde der Zugang freigeschaltet.
+Der Rückruf an Carl Testmann steht aus.
+Anna Beispielfrau\nCarl Testmann\nDora Demoberg
+Berta Fiktivstein, Emil Probehof, Maria Testberg
+Die Berechtigung für Jürgen Beispielmann läuft ab.
+Beispielmanns Konto wurde gesperrt.
+Musterfrau und Testmann sind im Verteiler.
+Die Mail von Dora Probehof liegt im Postfach.
+Es wurde mit Carl Demoberg gesprochen.
+Der Rechner von Anna Fiktivfrau wird getauscht.
+Prüfmann, Anna
+Emil Beispielstein hat sich per Telefon gemeldet.
+Das Ticket betrifft Maria Demohof.
+Berta Testfrau und Carl Probefrau arbeiten im Support.
+Frieda Prüfberg schreibt das Protokoll.
+Im Verteiler stehen Anna Beispielberg und Carl Musterhof.
+Frieda Prüfhof, Emil Fiktivberg
+Von Anna Beispielmann kam keine Rückmeldung.
+An Carl Testfrau wurde das Gerät übergeben.
+Dora Probeberg war nicht erreichbar.
+Der Termin mit Jürgen Demostein wurde verschoben.
+Maria Prüfmann hat die Schulung geleitet.
+Berta Beispielhof ist die Ansprechperson laut Liste.
+Emil Probemann wurde im Verzeichnisdienst gefunden.
+Carl Demofrau: Anmeldung gesperrt
+Anna Fiktivmann - Konto abgelaufen
+# Kategorie: RECHTSFORM
+Ansprechpartner: Firma Probefrau GmbH
+Melder: Beispielmann GmbH
+Auftraggeber: Beispielmann AG
+Ersteller: Testmann KG
+Melder: Demoberg eG
+Bearbeiter: Probestein OHG
+Melder: Fiktivhof UG
+Ansprechpartner: Prüfmann Co.
+Frau Anna Beispielfrau GmbH
+Herr Beispielmann e. V.
+Herr Testmann e.V. hat das Formular geschickt.
+gemeldet von Beispielmann GmbH
+erstellt von Firma Testmann
+erstellt von Fa. Demoberg
+Melder: Fa. Probestein
+Ansprechpartner: Firma Demoberg AG.
+Melder: Testmann Datenbank GmbH
+Melder: Demoberg Netzwerk AG
+Ansprechpartner: Probestein Rechenzentrum GmbH
+Bearbeiter: Fiktivstein Backup KG
+Melder: Beispielhof mbH
+Herr Demostein GmbH
+Frau Probefrau AG hat angerufen.
+Dr. Beispielmann GmbH
+Prof. Testmann AG
+bearbeitet von Probemann OHG
+angelegt von Firma Beispielfrau
+im Auftrag Beispielmann GmbH
+i. A. Testmann GmbH
+Ansprechpartner: Beispielmann GmbH
+Antragsteller: Musterfrau Co.
+Kollege Beispielmann GmbH
+Hallo Beispielmann GmbH,
+Ersteller: Anna Beispielfrau GmbH
+Melder: Carl Testmann AG
+Herr Carl Testmann e. V.
+Auftraggeber: Probestein e.V.
+Bearbeiter: Demoberg UG
+Firma Beispielmann GmbH ist der Hersteller.
+Melder: Beispielmann GmbH, Tel. 030 23125-123
+Ansprechpartner: Firma Testmann
+Kontaktperson: Firma Probestein
+Auftraggeber: Fa. Beispielmann
+Ersteller: Firma Demoberg GmbH
+# Kategorie: DATUM_WOCHENTAG
+Fr. 12.02.
+Fr. 13.02.2026
+Fr. 10:30
+Mo. 09:00
+Do. 14:15
+Der Termin ist Fr. Nachmittag.
+Der Termin ist Fr. Vormittag.
+Das Fenster ist Fr. Abend offen.
+Wartung: Fr. 12.02.2026 ab 22:00 Uhr.
+Fr. und Sa. bleibt das System offline.
+Mo. bis Fr. 08:00 bis 16:00 Uhr
+Am Fr. den 12.02. wird das Update eingespielt.
+Fr. ab 14 Uhr
+Fr. in KW 7 ist Wartung.
+Fr. Mittag und Sa. Vormittag
+Do. Abend, Fr. Morgen
+Fr. Nacht
+Sa. 13.02.
+Fr. 4. Dezember
+Dr. Mai
+Fr. März
+Uhrzeit 10:30
+Uhrzeit 10:30:45
+Stand: 12.02.2026 10:30
+Stand 2026-02-12
+Der Montag und der Dienstag sind Wartungstage.
+Im Januar und im Februar ruht der Abrechnungsexport.
+Ab Mittwoch gilt der neue Dienstplan.
+Am Donnerstag und Freitag ist der Server nicht erreichbar.
+Der Samstag und der Sonntag sind frei.
+Bis Ende Oktober läuft die Lizenz.
+Im November wird das Zertifikat erneuert.
+Wartung im Dezember und im April.
+Der Mai und der Juni sind Urlaubsmonate.
+Das Quartal endet im September.
+Im Juli und im August gibt es weniger Tickets.
+Fr. 12.02.2026 10:30
+Fr. 12.02. 10:30
+Fr. 2026-02-12
+Hr. 12.02.2026
+Fr. 12:00
+Fr. 08:15 Uhr
+Fr. 12.02. bis 14.02.
+Der Stichtag ist Fr. 28.02.
+Fr. 19.03.2026 ab 18:00
+Freitag, 12.02.2026
+Samstag, der 13.02.2026
+Dienstag 10:30 Uhr
+Mittwoch, 14:00 bis 15:00 Uhr
+Donnerstag 08:00
+Montag, 01.03.2026
+Sonntag, 22:00 Uhr
+Fr. 7 Uhr
+Fr. 7.30 Uhr

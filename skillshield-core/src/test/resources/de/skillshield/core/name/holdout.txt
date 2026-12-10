@@ -1,0 +1,160 @@
+# Hold-out der Personennamen-Erkennung (Plan personennamen-erkennung, Kapitel 7.3, T-2; Anforderung AK-20).
+# Synthetische Saetze, in denen KEIN Fund einer der fuenf Quellen entstehen darf. Fuenf Kategorien der Anforderung:
+# AUSLOESER_FACHTEXT (a), KENNUNGEN (c), ROLLENFORM (d), FLIESSTEXT (f), DATUM_WOCHENTAG (i).
+# Diese Datei ist von den Regeln und der Ausnahmeliste getrennt: Wer in T-3 bis T-5 Regeln oder Ausnahmeliste schreibt,
+# oeffnet sie nicht (Plan 7.3). Der Test NameHoldoutTest ist bis T-5 abgeschaltet.
+# Ab Abnahme T-2 eingefroren: Ein Treffer aendert die Regel, nie diese Datei. \n steht fuer einen Zeilenumbruch.
+# Kategorie: AUSLOESER_FACHTEXT
+Frau im Spiegel ist ein bekannter Filmtitel.
+Der Herr im Haus hat den Schlüssel.
+Herr Zugang wurde im Formular nicht gefunden.
+Frau Rolle ist als Eintrag im Verzeichnis angelegt.
+Herr Schema passt nicht zur Tabelle.
+Dr. Web läuft als Notfallscanner im Netzwerk.
+Frau Gruppe steht im Feld Anrede.
+Herr Fehler wurde als Anrede importiert.
+Fr. 14.03. ist Betriebsruhe.
+Die Anrede lautet Herr und Frau gemeinsam.
+Frau 1234 steht in der Spalte Anrede.
+Herr ID4712 ist keine Anrede.
+Herr BEISPIELBERG steht im Namensfeld in Großbuchstaben.
+Herr Probemann_adm ist ein Dienstkonto im Verzeichnis.
+Herr Testhof@kv-beispiel.example ist ein Postfach.
+Frau Demostein.docx liegt im Archiv.
+Kollege Techniker wird erwartet.
+Kollegin Leiter ist eine Funktionsbezeichnung.
+Prof. Dr. Update ist kein gültiger Titel.
+Hr. und Fr. sind Abkürzungen für die Anrede.
+Dr. Web wird beim Neustart gestartet.
+Herr Beispielfrau_3 ist ein Testkonto.
+Herr Hersteller liefert keine Ersatzteile mehr.
+Frau Lieferant ist ein Platzhalter.
+Das Wort Kollege steht in der Wortliste.
+Herr\nProbestein
+Die Datei Herrmann.txt wurde angelegt.
+Herrenzimmer Zugang
+Frauenbeauftragte Zugriff
+# Kategorie: KENNUNGEN
+Bearbeiter: REQ0098765
+Ersteller: PRB0001234
+Melder: TASK0045123
+Auftraggeber: B-48213-A
+Ansprechpartner: KVBSP-1235
+Melder: 203.0.113.9
+gemeldet von 192.0.2.88
+erstellt von srv-app02
+bearbeitet von jdoe2
+i. A. 2026-0815
+im Auftrag 0815
+Hallo 0816,
+Guten Morgen INC0004712!
+Viele Grüße\nCHG0012346
+LG REQ0098766
+Kollege INC0004713
+Frau 4.2.3
+Herr 2026-03-01
+Dr. 01.03.2026
+Herr Beispielhof_2
+Melder: Probefrau@kv-beispiel.example
+Melder: Testberg.adm
+Ersteller: Demofrau-7
+gemeldet von Fiktivhof_adm
+bearbeitet von Prüfstein@kv-beispiel.example
+Hallo Maria3,
+Moin Emil_1!
+Melder: A12
+Anrufer: X7
+Antragsteller: ABC123
+# Kategorie: ROLLENFORM
+Der Melder ist laut Ticket Carl Testmann.
+Der Melder wartet auf eine Rückmeldung.
+Ansprechpartner wechselt auf Maria Probestein.
+Bearbeiter Emil Demoberg hat übernommen.
+Ersteller: unbekannt
+Anrufer: anonym
+Ansprechpartner:\nAnna Beispielfrau
+Reporter\nCarl Testmann
+Melder-Nummer: Anna Beispielfrau
+Meldertyp: Carl Testmann
+Requester-Konto: Dora Demoberg
+Callerliste: Maria Probestein
+Assignee-Gruppe: Berta Probehof
+| Bearbeiter | Berta Testfrau |
+**Ansprechpartner:** Dora Fiktivhof
+_Melder:_ Anna Beispielfrau
+Melder = unbekannt
+Bearbeiter: (offen)
+Ersteller: [[NAME_2]]
+Auftraggeber: Support
+Antragsteller: Abteilung
+Kontaktperson: Team
+Melderin: Servicedesk
+Bearbeiterin: Monitoring
+Anruferin: Lieferant
+Ansprechpartnerin: Firma
+Reporter: Nagios
+Caller: System
+Assignee: Job
+Assigned to: Batch
+Melder: Handy
+Ersteller: Tabelle
+Melder:: Maria Probestein
+Melder; Dora Demoberg
+Bearbeiter - Frieda Testmann
+# Kategorie: FLIESSTEXT
+Nach dem Rollout der Firmware funktioniert die Dockingstation wieder.
+Die Zeitsynchronisation des Domänencontrollers wurde im Wartungsfenster korrigiert.
+Im Rechenzentrum wurde die Klimaanlage gewartet und die Stromversorgung geprüft.
+Der Konnektor meldet nach dem Neustart eine abgelaufene Signaturkarte.
+Die Replikation der Datenbank läuft seit dem Hotfix wieder stabil.
+Auf dem Terminalserver fehlen nach der Migration mehrere Druckerwarteschlangen.
+Das Wiki enthält die Anleitung zur Konfiguration des Loadbalancers.
+Die Freigabe der Änderung steht im Änderungsantrag des Berichtswesens.
+Im Eventlog des Webservers steht eine Ausnahme mit Stacktrace.
+Das Zertifikat des Proxys wurde im Verzeichnisdienst ersetzt.
+Für die Abnahme des Testsystems fehlt die Checkliste im Handbuch.
+Die Auslastung des Clusters steigt durch die Aufgabenplanung am Abend.
+Nach dem Sicherheitsupdate startet OpenSSH nicht mehr automatisch.
+Die Namensauflösung im Subnetz funktioniert mit dem neuen Zeitserver wieder.
+Beim Ladevorgang der Importdatei bricht der Dienst mit einem Speicherleck ab.
+Die Wiederherstellung des Snapshots dauert wegen der Kapazität des Datenträgers lange.
+PostgreSQL und Oracle laufen im Rechenzentrum auf getrennten Datenbankservern.
+Im Jira steht das Ticket zur Auswertung der Kennzahlen weiterhin offen.
+Die Schnittstelle zum Praxisverwaltungssystem liefert eine Fehlermeldung zur Plausibilität.
+Der Datenschutz verlangt eine Verschlüsselung der Exportdatei im Archiv.
+Die Passwortrichtlinie und das Rollenkonzept stehen im Betriebshandbuch.
+Das Image des Containers enthält eine veraltete Bibliothek.
+Der Wiederanlauf nach dem Notfallplan wurde im Schulungssystem getestet.
+Die Gruppenrichtlinie sperrt den Zugriff auf das Netzlaufwerk der Abteilung.
+Mit VMware wurde das Entwicklungssystem auf einen neuen Hypervisor verschoben.
+# Kategorie: DATUM_WOCHENTAG
+Fr. 20.03.
+Fr. 21:15
+Mo. 07:30 bis Fr. 18:00
+Fr. Nachmittag ist Wartung.
+Do. 15.03.2026 14:00
+Fr. 03.04.2026
+Fr. 3 Uhr
+Fr. Dezember
+Fr. Oktober
+Wartungstag ist der erste Fr. im Monat.
+Fr. Vormittag und Do. Abend sind reserviert.
+Fr. Mittag bleibt frei.
+Fr. 2026-03-20
+Hr. 20.03.2026
+Fr. 09:00 Uhr
+Fr. 20.03. bis 22.03.
+Der Stichtag ist Fr. 31.03.
+Fr. 27.03.2026 ab 17:30
+Freitag, 20.03.2026
+Samstag, der 21.03.2026
+Mittwoch 09:00
+Donnerstag, 16:00 bis 17:00 Uhr
+Montag, 02.03.2026
+Sonntag, 23:00 Uhr
+Fr. 8 Uhr
+Fr. 8.15 Uhr
+Fr. Mai
+Fr. April und Sa. Juni
+Im Februar ist die Wartung am Montag.
+Der Dienstag im März ist ein Wartungstag.

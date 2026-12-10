@@ -917,3 +917,35 @@ deshalb selbst (Leitlinie: möglichst viel schützen; bei Zielkonflikt fehlalarm
       umgestellt, nach Möglichkeit durch einen Baustein-Namen ersetzen.
    c) reviewer-Anmerkungen: fehlendes Leerzeichen `NameVorabMessungTest:942`; schwache Zusicherungen
       `NameVorabMessungTest:472`, `NameMehrzeitMessungTest:161`.
+
+## Nachtrag zu T-2 (10.12.2026, Hauptsitzung): Prüfstand, Verlauf, Vorgaben für T-3
+
+1. Verlauf: zwei Engineer-Durchläufe. Durchlauf 1: reviewer FAIL (drei Zeilen über 120 Zeichen, eine davon
+   schon aus T-1), security PASS (niedrig). Durchlauf 2: reviewer PASS, security PASS (niedrig), qa PASS.
+   Der in Durchlauf 2 zunächst fehlende Selbsttest zu den Formelwörtern wurde vor der Prüfung nachgeliefert
+   und nicht als eigener Durchlauf gezählt. Kern-Lauf der qa: 7842 Tests, 1 Fehlschlag
+   (`LaufzeitUnterLastTest`, angenommene Grenze), 0 Fehler, 2 übersprungen (harte Mehrzeitprüfung;
+   Hold-out gegen `standard()`, bis T-5 abgeschaltet). Nicht geprüft: io, vault, ui, app.
+2. Istwerte: Negativkorpus 531 Sätze plus 35 Grenzfälle, Hold-out 149, Ticket-Korpus 302 Tickets,
+   Positivkorpus 176 Fälle mit 185 Funden, Wortliste 371 Wörter, drei Generatorläufe je 100 000,
+   14 Grenzlast-Eingaben. Alle fünf Quellen stehen auf `AUS`.
+3. Über den Plan hinaus und so angenommen: Referenzlesung `NamePruefstand.referenz` (Attrappe eines
+   richtigen Erkenners) mit eigener Ausnahmeliste (164 Einträge, nur Testcode).
+4. Plan-Lücke, von der Referenz geschlossen und für den Erkenner verbindlich: Hinter einem Rollenwort
+   wird eine Rechtsform wie `Co.` schon nach dem ersten Namenswort geprüft.
+5. Vorgabe für T-3 (Entscheidung der Hauptsitzung): Die engere Form E-2 aus Kap. 6.6 gilt von Anfang an.
+   Ein zweites Wort mit Endung `ung`, `heit`, `keit`, `schaft`, `tion`, `tät`, `nis` gehört nicht zum
+   Namen. Grund: ohne E-2 nimmt die Basisregel im Ticket-Korpus an 35 Stellen ein Hauptwort hinter dem
+   Nachnamen mit, mit E-2 an keiner.
+6. Hold-out bleibt wie abgenommen. Anmerkung des reviewers: Kategorie Auslöser plus Fachwort besteht
+   überwiegend aus Wörtern der Ausnahmeliste. Ein Fachwort außerhalb der Liste direkt hinter einer Anrede
+   ist ohne Wörterbuch nicht von einem Namen zu unterscheiden; das wird in T-6 als Grenze dokumentiert.
+7. Namen-Wächter verschärft: Inhalt jeder Ticket-Markierung wird gegen die Bausteine geprüft; Teile
+   mehrwortiger Auslöser sind nur als erstes Wort der Folgezeile hinter einer Signatur erlaubt.
+8. Offen, Schwere niedrig (security), nicht von selbst nachgebessert:
+   a) Einwortige Auslöser und Wörter der Ausnahmeliste (`Liebe`, `Hallo`, `Mai`, `Chef` …) sind im
+      Wächter weiter überall erlaubt.
+   b) Produktnamen der Wortliste hinter einer Anrede (`Jenkins`, `Word`, `Edge`) meldet der Wächter nicht.
+   c) Zusammengesetzte Namen im Quelltext (`"Herr " + "<Name>"`) sieht der Wächter weiter nicht (aus T-1).
+9. Vorfall: security hat bei einem Vergleich versehentlich eine Hilfsdatei im Testordner angelegt und im
+   selben Befehl gelöscht (selbst gemeldet). `git status` von der Hauptsitzung geprüft: unauffällig.

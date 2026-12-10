@@ -49,8 +49,8 @@ import org.junit.jupiter.api.io.TempDir;
  * <p>In Java- und Korpusdateien gelten die Zeichenpaare Backslash-n, Backslash-r und Backslash-t als Zeilenumbruch
  * und Tabulator (wie in den Korpusdateien der Pruefstaende); in Dokumenten nicht. Meldungen nennen Datei, Zeile und
  * Art, nie den Wert. Die Selbsttests belegen jede Art; ihre Beispiele werden zur Laufzeit zusammengesetzt, damit
- * diese Datei sich selbst nicht meldet. Zur Laufzeit zusammengesetzte Namen in anderen Testklassen sieht der Waechter nicht; sie
- * pruefen reviewer und security von Hand.
+ * diese Datei sich selbst nicht meldet. Zur Laufzeit zusammengesetzte Namen in anderen Testklassen sieht der
+ * Waechter nicht; sie pruefen reviewer und security von Hand.
  *
  * <p>Die Ausloeserlisten und das Lesen sind paketintern fuer {@code NameVorabMessungTest} und
  * {@code NameDifferenzTest} sichtbar (eine Kopie fuer alle Tests, unabhaengig vom Produkt). Grenzen: Formen ueber
@@ -98,16 +98,58 @@ class NamenWaechterTest {
         return m;
     }
 
-    /**
-     * Erlaubnisliste (kleingeschrieben): Fachwoerter, Rechtsformen und die Nicht-Namen der Anforderungsbeispiele.
-     * Kein Personenname. Ab T-2 ergaenzt um die Woerter aus {@code name/wortliste.txt}.
-     */
-    static final Set<String> ERLAUBT = Set.of("administrator", "doktor", "kollege", "kollegen", "kunde", "kunden",
-            "service", "web", "welt", "server", "system", "monitoring", "nagios", "helpdesk", "support", "team",
-            "hersteller", "hotline", "hand", "skript", "dritten", "firma", "version", "ticket", "ihr", "dein",
+    /** Die Erlaubnisliste aus T-1 (Fachwoerter, Rechtsformen, Nicht-Namen der Anforderungsbeispiele). */
+    private static final Set<String> ERLAUBT_T1 = Set.of("administrator", "doktor", "kollege", "kollegen", "kunde",
+            "kunden", "service", "web", "welt", "server", "system", "monitoring", "nagios", "helpdesk", "support",
+            "team", "hersteller", "hotline", "hand", "skript", "dritten", "firma", "version", "ticket", "ihr", "dein",
             "euer", "grüße", "gruß", "arvispro", "tel", "telefon", "gmbh", "ag", "kg", "mbh", "eg",
             "ohg", "ug", "co", "rechenzentrum", "betrieb", "dr", "prof", "med", "herr", "herrn", "frau", "hr", "fr",
             "it", "konto", "bsnr", "lanr", "kvnr", "passwort");
+
+    /**
+     * Erlaubnisliste (kleingeschrieben): Fachwoerter, Rechtsformen und die Nicht-Namen der Anforderungsbeispiele.
+     * Kein Personenname. Ab T-2 ergaenzt um die Woerter aus {@code name/wortliste.txt} und die Eintraege der
+     * Ausnahmeliste der Referenzlesung des Pruefstands.
+     */
+    // ACHTUNG Initialisierungsreihenfolge: ERLAUBT liest NamePruefstand.AUSNAHMEN und die Wortliste, und
+    // NamePruefstand liest (in seinem Initialisierer) NamenWaechterTest.AUSLOESER. Deshalb muessen AUSLOESER und
+    // TITEL vor ERLAUBT stehen und ERLAUBT_T1 vor ERLAUBT; die Reihenfolge der Felder darf nicht getauscht werden.
+    static final Set<String> ERLAUBT = erlaubteWoerter();
+
+    /**
+     * Ergaenzt in T-2 (nur Fachwoerter, keine Personennamen): die Eintraege der Ausnahmeliste D-9 der Referenzlesung
+     * des Pruefstands (Woerter der Anforderung, {@link NamePruefstand#AUSNAHMEN}) und die Woerter aus
+     * {@code name/wortliste.txt}, je kleingeschrieben.
+     */
+    private static Set<String> erlaubteWoerter() {
+        Set<String> menge = new java.util.HashSet<>(ERLAUBT_T1);
+        for (String w : NamePruefstand.AUSNAHMEN) {
+            menge.add(w.toLowerCase(Locale.ROOT));
+        }
+        for (String w : NamePruefstand.wortliste()) {
+            menge.add(w.toLowerCase(Locale.ROOT));
+        }
+        return Set.copyOf(menge);
+    }
+
+    /**
+     * Die Woerter der Ausloeser selbst (Viele, Beste, Mit, Guten, ...): nie ein Name, aber nur als erstes Wort der
+     * Folgezeile hinter einer Verabschiedung erlaubt (dort steht oft die naechste Formelzeile), nicht allgemein
+     * hinter Anrede, Rollenwort, "von" oder Begruessung.
+     */
+    static final Set<String> FORMELWOERTER = formelwoerter();
+
+    private static Set<String> formelwoerter() {
+        Set<String> menge = new java.util.HashSet<>();
+        for (List<String> liste : AUSLOESER.values()) {
+            for (String eintrag : liste) {
+                for (String teil : eintrag.split(" ")) {
+                    menge.add(teil.endsWith(".") ? teil.substring(0, teil.length() - 1) : teil);
+                }
+            }
+        }
+        return Set.copyOf(menge);
+    }
 
     private static final boolean[] FRUEH = fruehbuchstaben();
 
@@ -389,6 +431,11 @@ class NamenWaechterTest {
 
     /** {@code true}, wenn das Wort aus den Bausteinen gebildet ist oder auf der Erlaubnisliste steht. */
     static boolean istErlaubt(String wort) {
+        return istErlaubt(wort, false);
+    }
+
+    /** Wie {@link #istErlaubt(String)}; mit {@code formelErlaubt} sind auch die Woerter der Ausloeser erlaubt. */
+    static boolean istErlaubt(String wort, boolean formelErlaubt) {
         String w = Normalizer.normalize(wort, Normalizer.Form.NFC);
         boolean mehrteilig = w.indexOf('-') >= 0 || w.indexOf('\'') >= 0 || w.indexOf((char) 0x2019) >= 0;
         List<String> teile = new ArrayList<>();
@@ -404,7 +451,8 @@ class NamenWaechterTest {
         }
         for (int k = 0; k < teile.size(); k++) {
             String t = teile.get(k);
-            boolean ok = ERLAUBT.contains(t) || vornameKlein(t) || nachname(t, mehrteilig)
+            boolean ok = ERLAUBT.contains(t) || (formelErlaubt && FORMELWOERTER.contains(t)) || vornameKlein(t)
+                    || nachname(t, mehrteilig)
                     || (t.length() == 1 && vorApostroph.get(k));
             if (!ok) {
                 return false;
@@ -439,6 +487,11 @@ class NamenWaechterTest {
      * Woerter (mit Initiale, Partikel oder {@code , } dazwischen).
      */
     static int ersterVerstoss(String n, int w) {
+        return ersterVerstoss(n, w, false);
+    }
+
+    /** Wie {@link #ersterVerstoss(String, int)}; {@code formelErstes}: das erste Wort darf ein Formelwort sein. */
+    static int ersterVerstoss(String n, int w, boolean formelErstes) {
         int p = w;
         int len = n.length();
         for (int k = 0; k < 2; k++) {
@@ -460,7 +513,7 @@ class NamenWaechterTest {
                 return -1; // ein einzelner Buchstabe ist kein Namenswort (D-8: mindestens zwei Zeichen)
             }
             boolean ohneKennung = !kennung(n, e);
-            if (ohneKennung && !istErlaubt(n.substring(p, e))) {
+            if (ohneKennung && !istErlaubt(n.substring(p, e), formelErstes && k == 0)) {
                 return p;
             }
             if (!ohneKennung) {
@@ -495,7 +548,7 @@ class NamenWaechterTest {
         String n = nrm.text();
         for (Stelle s : ausloeserIn(n)) {
             for (int w : namenStarts(n, s)) {
-                int v = ersterVerstoss(n, w);
+                int v = ersterVerstoss(n, w, s.art() == Art.SIGNATUR);
                 if (v >= 0 && gemeldet.add(v)) {
                     liste.add(new Verstoss(nrm.zeile()[v], s.art()));
                 }
@@ -553,6 +606,54 @@ class NamenWaechterTest {
         return treffer;
     }
 
+    /**
+     * Entfernt die Markierungen des Ticket-Korpus (zwei oeffnende Klammern mit N, Quelle und senkrechtem Strich oder
+     * mit F und senkrechtem Strich, und die zwei schliessenden Klammern), damit der Name direkt hinter dem
+     * Ausloeser steht; es werden nur Zeichen entfernt, nie ein Zeilenumbruch (Ergaenzung T-2).
+     */
+    static String entmarkiere(String text) {
+        return text.replaceAll("\\{\\{N:[a-z-]+\\|", "").replace("{{F|", "").replace("}}", "");
+    }
+
+    static final String ART_MARKIERUNG = "Namenswort in einer Markierung nicht aus den Bausteinen";
+
+    /**
+     * Prueft den Inhalt jeder Ticket-Markierung (F oder N) unabhaengig von einem Ausloeser davor: Jedes Namenswort
+     * muss aus den Bausteinen gebildet sein (Ergaenzung T-2). Meldung: Datei, Zeile, Art (F oder N), nie der Wert.
+     */
+    static List<String> markierungsMeldungen(String datei, String roh) {
+        List<String> meldungen = new ArrayList<>();
+        int i = 0;
+        while (i < roh.length()) {
+            int start = roh.indexOf("{{", i);
+            if (start < 0) {
+                break;
+            }
+            boolean frei = roh.startsWith("{{F|", start);
+            int bar = roh.indexOf('|', start);
+            int zu = roh.indexOf("}}", start);
+            if (!(frei || roh.startsWith("{{N:", start)) || bar < 0 || zu < 0 || bar > zu) {
+                i = start + 2;
+                continue;
+            }
+            for (String teil : roh.substring(bar + 1, zu).replace(",", " ").split(" ")) {
+                boolean initiale = teil.length() == 2 && teil.endsWith(".");
+                if (!teil.isEmpty() && !initiale && !SynthetischeNamen.PARTIKEL.contains(teil) && !istErlaubt(teil)) {
+                    int zeile = 1;
+                    for (int k = 0; k < start; k++) {
+                        if (roh.charAt(k) == '\n') {
+                            zeile++;
+                        }
+                    }
+                    meldungen.add(datei + ":" + zeile + ": " + ART_MARKIERUNG + " (" + (frei ? "F" : "N") + ")");
+                    break;
+                }
+            }
+            i = zu + 2;
+        }
+        return meldungen;
+    }
+
     /** Prueft Java-Dateien, Korpusdateien und Dokumente; ein fehlender Ordner hat keine Meldung. */
     static List<String> pruefe(Path javaOrdner, Path korpusOrdner, List<Path> dokumente) {
         List<String> meldungen = new ArrayList<>();
@@ -560,7 +661,8 @@ class NamenWaechterTest {
             meldungen.addAll(pruefeText(p.getFileName().toString(), lies(p), true));
         }
         for (Path p : dateien(korpusOrdner)) {
-            meldungen.addAll(pruefeText(p.getFileName().toString(), lies(p), true));
+            meldungen.addAll(pruefeText(p.getFileName().toString(), entmarkiere(lies(p)), true));
+            meldungen.addAll(markierungsMeldungen(p.getFileName().toString(), lies(p)));
         }
         for (Path p : dokumente) {
             meldungen.addAll(pruefeText(p.getFileName().toString(), lies(p), false));
@@ -585,9 +687,13 @@ class NamenWaechterTest {
     @Test
     void dateimenge_enthaeltJedeDateiNachDerRegel_selbstpruefung() {
         List<String> geprueft = javaDateien(JAVA).stream().map(p -> p.getFileName().toString()).toList();
+        // Ergaenzt in T-2 (nur Ergaenzung): die Dateien des Pruefstands
         for (String erwartet : List.of("SynthetischeNamen.java", "NamenWaechterTest.java", "NameStand.java",
                 "TextScannerStandName.java", "NameVorabMessungTest.java", "NameDifferenzTest.java",
-                "NameMehrzeitMessungTest.java")) {
+                "NameMehrzeitMessungTest.java", "NamePruefstand.java", "NamePositivKorpus.java",
+                "NameNegativGenerator.java", "NamePositivGenerator.java", "NameGrenzlastEingaben.java",
+                "NameFehlalarmTest.java", "NamePositivKorpusTest.java", "NameGeneratorTest.java",
+                "NameTicketKorpusTest.java", "NameHoldoutTest.java", "NameQuellenWaechterTest.java")) {
             assertTrue(geprueft.contains(erwartet), "Feature-Datei fehlt im Lauf: " + erwartet);
         }
         // unabhaengige Suche: jede Java-Datei, deren Name mit Name beginnt oder die die Testklasse nennt
@@ -846,6 +952,75 @@ class NamenWaechterTest {
         Files.writeString(doku, "Text\nMelder: " + FREMD + "\n");
         assertEquals(List.of("doku.md:2: " + ART_BAUSTEIN + " (ROLLE)"),
                 pruefe(ordner.resolve("gibtEsNicht"), ordner.resolve("fehlt"), List.of(doku)));
+    }
+
+    // ------------------------------------------------------------------ Ergaenzung T-2: Ticket-Markierungen, Wortliste
+
+    @Test
+    void selbsttest_ticketMarkierungen_werdenEntfernt_dahinterStehenderNameWirdGeprueft(@TempDir Path ordner)
+            throws IOException {
+        Path name = ordner.resolve("name");
+        Files.createDirectories(name);
+        String bausteine = SynthetischeNamen.ANNA_BEISPIELFRAU;
+        Files.writeString(name.resolve("gut.txt"), "=== X1\nMelder: {{N:name-rolle|" + bausteine
+                + "}} (Test)\n{{F|" + SynthetischeNamen.CARL_TESTMANN + "}} hat sich ausgesperrt.\n");
+        assertEquals(List.of(), pruefe(ordner.resolve("gibtEsNicht"), name, List.of()),
+                "Baustein-Name in einer N- und in einer F-Markierung");
+        Files.delete(name.resolve("gut.txt"));
+        Files.writeString(name.resolve("schlecht.txt"), "=== X2\nMelder: {{N:name-rolle|" + FREMD + "}}\n");
+        assertEquals(List.of("schlecht.txt:2: " + ART_BAUSTEIN + " (ROLLE)",
+                "schlecht.txt:2: " + ART_MARKIERUNG + " (N)"),
+                pruefe(ordner.resolve("gibtEsNicht"), name, List.of()), "fremder Name in einer N-Markierung");
+        Files.writeString(name.resolve("schlecht.txt"), "=== X3\n{{F|" + FREMD + "}} hat sich ausgesperrt.\n"
+                + "{{F|" + SynthetischeNamen.ANNA + " " + FREMD + "}}\n");
+        assertEquals(List.of("schlecht.txt:2: " + ART_MARKIERUNG + " (F)", "schlecht.txt:3: " + ART_MARKIERUNG
+                + " (F)"), pruefe(ordner.resolve("gibtEsNicht"), name, List.of()),
+                "fremder Name in einer F-Markierung ohne Ausloeser davor");
+        assertEquals("Melder: Anna x\ny", entmarkiere("Melder: {{N:name-rolle|Anna x}}\ny"));
+        assertEquals("a {{ b", entmarkiere("a {{ b"), "eine unvollstaendige Markierung bleibt");
+    }
+
+    @Test
+    void selbsttest_formelwoerter_nurAlsErstesWortDerFolgezeileHinterEinerSignatur() {
+        String viele = "Vie" + "le";
+        String beste = "Bes" + "te";
+        String gruesse = "Gr" + (char) 0xFC + (char) 0xDF + "e";
+        assertTrue(FORMELWOERTER.contains("viele") && FORMELWOERTER.contains("beste"), "Formelwoerter");
+        assertFalse(ERLAUBT.contains("viele") || ERLAUBT.contains("beste"), "nicht allgemein erlaubt");
+        for (String wort : List.of(viele, beste)) {
+            assertEquals(List.of("d:1: " + ART_BAUSTEIN + " (ANREDE)"),
+                    pruefeText("d", "Herr " + wort + " hat angerufen", false), "hinter Anrede");
+            assertEquals(List.of("d:1: " + ART_BAUSTEIN + " (ROLLE)"),
+                    pruefeText("d", "Melder: " + wort + " hat angerufen", false), "hinter Rollenwort");
+            assertEquals(List.of("d:1: " + ART_BAUSTEIN + " (VON)"),
+                    pruefeText("d", "gemeldet von " + wort + ".", false), "hinter von");
+            assertEquals(List.of("d:1: " + ART_BAUSTEIN + " (GRUSS)"),
+                    pruefeText("d", "Hallo " + wort + ",", false), "hinter Begruessung");
+            assertEquals(List.of(), pruefeText("d", "LG\n" + wort + " " + gruesse, false),
+                    "erstes Wort der Folgezeile hinter einer Signatur");
+        }
+        // nur das erste Wort der Folgezeile: als zweites Wort wird es gemeldet
+        assertEquals(1, pruefeText("d", "LG\n" + SynthetischeNamen.ANNA + " " + viele, false).size(),
+                "zweites Wort der Folgezeile");
+    }
+
+    @Test
+    void wortliste_alleWoerterStehenAufDerErlaubnisliste_undSindKeineBausteinNamen() {
+        List<String> woerter = NamePruefstand.wortliste();
+        assertTrue(woerter.size() >= 300, "Wortliste zu kurz");
+        for (String w : woerter) {
+            assertTrue(ERLAUBT.contains(w.toLowerCase(Locale.ROOT)), "Wort der Wortliste nicht erlaubt");
+        }
+        for (String w : NamePruefstand.AUSNAHMEN) {
+            assertTrue(ERLAUBT.contains(w.toLowerCase(Locale.ROOT)), "Wort der Ausnahmeliste nicht erlaubt");
+        }
+        // die Erlaubnisliste enthaelt weder einen Vornamen noch einen Nachnamen aus den Bausteinen
+        for (String v : SynthetischeNamen.VORNAMEN) {
+            assertFalse(ERLAUBT.contains(v.toLowerCase(Locale.ROOT)), "Vorname als Fachwort");
+        }
+        for (String n : SynthetischeNamen.alleNachnamen()) {
+            assertFalse(ERLAUBT.contains(n.toLowerCase(Locale.ROOT)), "Nachname als Fachwort");
+        }
     }
 
     @Test
