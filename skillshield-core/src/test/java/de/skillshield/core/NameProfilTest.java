@@ -23,8 +23,9 @@ import org.junit.jupiter.api.Test;
  * Anforderung AK-15, D-11, D-14): Steht ein Name im Profil, liefert {@code Herr <Name>} den Profil-Fund und keinen
  * NAME-Fund; ein Abschnitt {@code [NAME]} ist gueltig, ein Profil kann die Funde dieses Features weder abschalten
  * noch aendern ({@code ausser} bleibt ohne Wirkung auf sie); Profil B laedt mit gleichem Ergebnis; ohne Datei und im
- * Zustand "ohne Profil fortgefahren" gilt der Scan ohne Profil. Die Rollenwort-Faelle (AK-15) folgen in T-4. Alle
- * Namen stammen aus {@link SynthetischeNamen}; Meldungen nennen nie einen Text.
+ * Zustand "ohne Profil fortgefahren" gilt der Scan ohne Profil. Die Rollenwort-Faelle (AK-15: {@code Melder: <Name>}
+ * im Profil, {@code Nagios} im Profil, Komma-Form teilweise im Profil, Profil B) stehen seit T-4 am Ende der Klasse.
+ * Alle Namen stammen aus {@link SynthetischeNamen}; Meldungen nennen nie einen Text.
  */
 class NameProfilTest {
 
@@ -153,5 +154,77 @@ class NameProfilTest {
         assertEquals(standard, TextScanner.standard().scan(text), "ohne Datei");
         assertEquals(standard, new ProfilScanner(TextScanner.standard(), t -> List.of()).scan(text),
                 "leerer Profil-Erkenner (ohne Profil fortgefahren)");
+    }
+
+    // ------------------------------------------------------------------ T-4: Rollenwort-Faelle (AK-15)
+
+    @Test
+    void ak15_rolle_nameImProfil_melderName_liefertDenProfilFundUndKeinenNameFund() {
+        String text = "Melder: " + B + " ruft an";
+        List<Finding> funde = mitProfil(profil("[PROGRAMM]", "anzeige = Programm", "stufe = sicher", "wort = " + B),
+                text);
+        assertEquals(1, funde.size());
+        assertEquals(new FindingType("PROGRAMM"), funde.get(0).type());
+        assertTrue(funde.get(0).source().startsWith("profil-"), "Quelle des Profils");
+        assertEquals(B, funde.get(0).originalValue());
+        assertEquals(List.of(), nameFunde(funde));
+        List<Finding> ohne = nameFunde(ohneProfil(text));
+        assertEquals(1, ohne.size(), "ohne Profil ist es ein NAME-Fund");
+        assertEquals("name-rolle", ohne.get(0).source());
+    }
+
+    @Test
+    void ak15_rolle_nagiosImProfil_melderNagios_liefertDenProfilFund() {
+        String text = "Melder: Nagios";
+        assertEquals(List.of(), nameFunde(ohneProfil(text)), "Nagios steht auf der Ausnahmeliste");
+        List<Finding> funde = mitProfil(profil("[PROGRAMM]", "anzeige = Programm", "stufe = sicher",
+                "wort = Nagios"), text);
+        assertEquals(1, funde.size());
+        assertEquals(new FindingType("PROGRAMM"), funde.get(0).type());
+        assertEquals("Nagios", funde.get(0).originalValue());
+        assertTrue(funde.get(0).source().startsWith("profil-"));
+        assertEquals(List.of(), nameFunde(funde));
+    }
+
+    @Test
+    void ak15_rolle_kommaFormTeilweiseImProfil_jedePositionBleibtGeschuetzt() {
+        String text = "Melder: " + F + ", " + SynthetischeNamen.ANNA + " ruft an";
+        List<Finding> funde = mitProfil(profil("[PROGRAMM]", "stufe = sicher", "wort = " + F), text);
+        assertEquals(F, funde.get(0).originalValue());
+        assertTrue(funde.get(0).source().startsWith("profil-"), "der Profil-Fund hat Vorrang");
+        PseudonymizationResult p = new Pseudonymizer().pseudonymize(text, funde);
+        assertFalse(p.text().contains(F), "der Profil-Fund ist ersetzt");
+        assertFalse(p.text().contains(SynthetischeNamen.ANNA), "auch der Rest der Komma-Form ist ersetzt");
+        assertEquals(text, new Reidentifier().restore(p.text(), p.mapping()).text());
+        for (Finding f : nameFunde(funde)) {
+            assertEquals("name-rolle", f.source());
+        }
+    }
+
+    @Test
+    void ak15_rolle_mitUndOhneProfilB_gleicheNameFunde() {
+        String email = "anna." + F.toLowerCase(java.util.Locale.ROOT) + SynthetischeServer.AT + "kv-beispiel.example";
+        for (String text : List.of("Melder: " + SynthetischeNamen.ANNA_BEISPIELFRAU + ", Tel. "
+                + SynthetischeTelefon.N2, "Ansprechpartner: " + F + ", " + SynthetischeNamen.ANNA,
+                "Bearbeiter: " + SynthetischeNamen.CARL_TESTMANN + " <" + email + ">",
+                "Melder: Nagios, Ersteller: " + SynthetischeNamen.CARL + "\nBearbeiter: " + B)) {
+            List<Finding> ohne = nameFunde(ohneProfil(text));
+            assertFalse(ohne.isEmpty(), "der Text hat Funde des Features");
+            assertEquals(ohne, nameFunde(mitProfilB(text)), "Typ, Bereich, Konfidenz, Quelle gleich");
+        }
+    }
+
+    @Test
+    void ak15_rolle_eineGepflegteKontoRegel_aendertKeinenNameFundUndKeinenKontoFund() {
+        // Ersatz fuer die Domaenen-Variante (V-5, Nachtrag T-1 Nr. 5): eine Konto-Regel mit Praefix
+        String text = "Melder: svc_abr_export, Bearbeiter: " + SynthetischeNamen.CARL_TESTMANN;
+        ProfilZustand zustand = profil("[KONTO]", "anzeige = Konto", "stufe = sicher", "praefix = svc_");
+        assertEquals(ProfilZustand.Art.GELADEN, zustand.art());
+        List<Finding> funde = mitProfil(zustand, text);
+        assertEquals(2, funde.size());
+        assertEquals(new FindingType("KONTO"), funde.get(0).type());
+        assertEquals("svc_abr_export", funde.get(0).originalValue());
+        assertEquals(1, nameFunde(funde).size());
+        assertEquals(SynthetischeNamen.CARL_TESTMANN, nameFunde(funde).get(0).originalValue());
     }
 }

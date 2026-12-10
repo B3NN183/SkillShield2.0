@@ -41,7 +41,9 @@ class ProfilGesamtnachweisTest {
      */
     // Umgestellt durch telefonnummern-erkennung T-4 (Regel 2, Plan 6.4: Ticket-Stand, laeuft ueber die Sitzung, kein
     // Filter moeglich): alt neun Funde; neu zehn, dazu TELEFON[114,127)0.9:telefon-kontext (die Rufnummer nach Tel.).
-    private static final List<String> HEUTE = List.of("EMAIL[77,106)0.95:email",
+    // Umgestellt durch personennamen-erkennung T-4 (Regel 3, Plan 6.4: Ticket-Stand ueber die Sitzung, kein Filter
+    // moeglich): alt zehn Funde; neu elf, dazu NAME[62,75)0.85:name-rolle (der Name hinter Melder:).
+    private static final List<String> HEUTE = List.of("NAME[62,75)0.85:name-rolle", "EMAIL[77,106)0.95:email",
             "TELEFON[114,127)0.9:telefon-kontext", "PFAD[291,334)0.95:pfad-unc",
             "IP[419,429)0.85:ipv4", "PFAD[443,475)0.95:pfad-laufwerk", "PFAD[480,504)0.9:pfad-unix",
             "HOST[553,576)0.95:jdbc-host", "DBDIENST[582,589)0.95:jdbc-dienst",
@@ -141,10 +143,12 @@ class ProfilGesamtnachweisTest {
         // plus PROGRAMM).
         // Umgestellt durch telefonnummern-erkennung T-4: alt 10 Funde (neun plus PROGRAMM); neu 11 (zehn plus
         // PROGRAMM); der Fund der Rufnummer (TELEFON_2) schiebt den Platzhalter: alt PROGRAMM_2, neu PROGRAMM_3.
-        assertEquals(11, funde.size(), "zehn Funde ohne Profil plus einer");
-        assertTrue(funde.containsAll(HEUTE), "alle zehn Funde ohne Profil unveraendert");
+        // Umgestellt durch personennamen-erkennung T-4: alt 11 Funde (zehn plus PROGRAMM); neu 12 (elf plus
+        // PROGRAMM); der Fund des Namens (NAME_1) schiebt den Platzhalter: alt PROGRAMM_3, neu PROGRAMM_4.
+        assertEquals(12, funde.size(), "elf Funde ohne Profil plus einer");
+        assertTrue(funde.containsAll(HEUTE), "alle elf Funde ohne Profil unveraendert");
         assertEquals(List.of("PROGRAMM[261,269)0.95:profil-wort"), profilFunde(funde));
-        assertTrue(s.textFuerKi().contains("von [[PROGRAMM_3]] kann"), "Platzhalter im Ticket");
+        assertTrue(s.textFuerKi().contains("von [[PROGRAMM_4]] kann"), "Platzhalter im Ticket");
         assertFalse(s.textFuerKi().contains("ArvisPro"), "kein Klartext des Programmnamens");
         assertTrue(roundtripGleich(s, ticket()), "Roundtrip mit Profil A");
     }
@@ -174,8 +178,9 @@ class ProfilGesamtnachweisTest {
         // Umgestellt durch server-hosts-erkennung T-5: alt: 18 Funde (sieben plus elf Profil-Funde); neu: 19 (neun
         // ohne Profil plus zehn Profil-Funde).
         // Umgestellt durch telefonnummern-erkennung T-4: alt 19 Funde; neu 20 (dazu die Rufnummer)
-        assertEquals(20, funde.size(), "zwanzig Funde");
-        assertTrue(funde.containsAll(HEUTE), "alle zehn Funde ohne Profil unveraendert");
+        // Umgestellt durch personennamen-erkennung T-4: alt 20 Funde; neu 21 (dazu der Name)
+        assertEquals(21, funde.size(), "einundzwanzig Funde");
+        assertTrue(funde.containsAll(HEUTE), "alle elf Funde ohne Profil unveraendert");
         assertEquals(PROFIL_FUNDE_B, profilFunde(funde), "genau die zehn Profil-Funde");
         assertTrue(roundtripGleich(s, ticket()), "Roundtrip mit Profil B");
     }
@@ -237,7 +242,8 @@ class ProfilGesamtnachweisTest {
 
         // Umgestellt durch server-hosts-erkennung T-5: alt: 8 Funde; neu: 10 (dazu HOST und DBDIENST).
         // Umgestellt durch telefonnummern-erkennung T-4: alt 10 Funde; neu 11 (dazu die Rufnummer)
-        assertEquals(11, scan(s, ticket()).size(), "die Sitzung behaelt das beim Start geladene Profil");
+        // Umgestellt durch personennamen-erkennung T-4: alt 11 Funde; neu 12 (dazu der Name)
+        assertEquals(12, scan(s, ticket()).size(), "die Sitzung behaelt das beim Start geladene Profil");
         assertEquals(ProfilZustand.Art.KEIN_PROFIL, ProfilDatei.laden(ordner).art(), "ein Neustart sieht es");
     }
 

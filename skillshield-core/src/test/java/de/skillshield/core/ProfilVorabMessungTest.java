@@ -7,6 +7,7 @@ import de.skillshield.core.model.Finding;
 import de.skillshield.core.model.FindingType;
 import de.skillshield.core.pseudonymize.PseudonymizationResult;
 import de.skillshield.core.pseudonymize.Pseudonymizer;
+import de.skillshield.core.recognizer.NameStand;
 import de.skillshield.core.recognizer.ServerStand;
 import de.skillshield.core.recognizer.TelefonStand;
 import de.skillshield.core.recognizer.TextScanner;
@@ -280,8 +281,10 @@ class ProfilVorabMessungTest {
         // Quellen des Features (HOST und DBDIENST der Verbindungszeile), Erwartung unveraendert (Plan 6.4).
         // Umgestellt durch telefonnummern-erkennung T-4 (Regel 1): zusaetzlich ohne die Funde dieses Features (Menge
         // Referenz-Ticket, 1 Fund: die Rufnummer, Quelle telefon-kontext), Erwartung unveraendert.
-        assertEquals(erwartet, beschreibe(TelefonStand.ohneTelefonFunde(
-                ServerStand.ohneServerFunde(TextScanner.standard().scan(ticket())))));
+        // Umgestellt durch personennamen-erkennung T-4 (Regel 1): zusaetzlich ohne die Funde dieses Features (Menge
+        // Referenz-Ticket, 1 Fund: der Name hinter Melder:, Quelle name-rolle), Erwartung unveraendert.
+        assertEquals(erwartet, beschreibe(NameStand.ohneNamenFunde(TelefonStand.ohneTelefonFunde(
+                ServerStand.ohneServerFunde(TextScanner.standard().scan(ticket()))))));
     }
 
     @Test
@@ -318,7 +321,10 @@ class ProfilVorabMessungTest {
         String ticket = ticket();
         // Umgestellt durch telefonnummern-erkennung T-4 (Regel 1): ohne die Funde dieses Features (der Fund der
         // Rufnummer ginge vor PROGRAMM und schoebe den Platzhalter auf PROGRAMM_3); Erwartung unveraendert.
-        List<Finding> funde = new ArrayList<>(TelefonStand.ohneTelefonFunde(TextScanner.standard().scan(ticket)));
+        // Umgestellt durch personennamen-erkennung T-4 (Regel 1): ebenso ohne den Fund des Namens (NAME_1 ginge vor
+        // PROGRAMM und schoebe den Platzhalter auf PROGRAMM_3); Erwartung unveraendert.
+        List<Finding> funde = new ArrayList<>(NameStand.ohneNamenFunde(
+                TelefonStand.ohneTelefonFunde(TextScanner.standard().scan(ticket))));
         int von = position(ticket, "ArvisPro", 0);
         funde.add(new Finding(new FindingType("PROGRAMM"), "ArvisPro", von, von + 8, 0.95, "profil-wort"));
         PseudonymizationResult ergebnis = new Pseudonymizer().pseudonymize(ticket, funde);

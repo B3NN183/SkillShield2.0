@@ -26,15 +26,17 @@ class AusloeserTest {
         Map<String, List<String>> kopie = WaechterKopie.ausloeser();
         assertEquals(kopie.get("ANREDE"), Ausloeser.ANREDE, "Anrede gleich der Kopie");
         assertEquals(kopie.get("KOLLEGE"), Ausloeser.KOLLEGE, "Kollege gleich der Kopie");
+        assertEquals(kopie.get("ROLLE"), Ausloeser.ROLLE, "Rollenwoerter gleich der Kopie (T-4)");
         assertTrue(kopie.get("ANREDE").containsAll(Ausloeser.ANREDE));
         assertTrue(kopie.get("KOLLEGE").containsAll(Ausloeser.KOLLEGE));
+        assertTrue(kopie.get("ROLLE").containsAll(Ausloeser.ROLLE));
         assertEquals(WaechterKopie.titel(), Ausloeser.TITEL, "Titel gleich der Kopie");
     }
 
     @Test
     void listen_sindKleingeschriebenUndEindeutig() {
         Set<String> alle = new HashSet<>();
-        for (List<String> liste : List.of(Ausloeser.ANREDE, Ausloeser.KOLLEGE, Ausloeser.TITEL)) {
+        for (List<String> liste : List.of(Ausloeser.ANREDE, Ausloeser.KOLLEGE, Ausloeser.TITEL, Ausloeser.ROLLE)) {
             for (String s : liste) {
                 assertEquals(s, s.toLowerCase(java.util.Locale.ROOT), "Eintrag nicht klein geschrieben");
             }
@@ -45,16 +47,20 @@ class AusloeserTest {
         assertEquals(7, Ausloeser.ANREDE.size());
         assertEquals(2, Ausloeser.KOLLEGE.size());
         assertEquals(3, Ausloeser.TITEL.size());
+        assertEquals(20, Ausloeser.ROLLE.size());
+        assertEquals(20, new HashSet<>(Ausloeser.ROLLE).size(), "zwanzig Rollenwoerter ohne Doppelte");
+        assertFalse(alle.removeAll(Ausloeser.ROLLE), "kein Rollenwort ist zugleich Anrede oder Kollege");
     }
 
     // ------------------------------------------------------------------ Schnellfilter
 
     @Test
     void kannBeginnen_nurDieAnfangsbuchstabenDerListen_grossUndKlein() {
-        for (char c : "hHfFdDpPkK".toCharArray()) {
+        // Anrede: h f d p k; Rollenwoerter (T-4): m a b e k r c
+        for (char c : "hHfFdDpPkKmMaAbBeErRcC".toCharArray()) {
             assertTrue(Ausloeser.kannBeginnen(c), "Anfang " + (int) c);
         }
-        for (char c : "aAbBzZ0 .:".toCharArray()) {
+        for (char c : "zZ0 .:gGxX".toCharArray()) {
             assertFalse(Ausloeser.kannBeginnen(c), "kein Anfang " + (int) c);
         }
         assertFalse(Ausloeser.kannBeginnen((char) 0xE4), "kein ASCII");
@@ -111,6 +117,24 @@ class AusloeserTest {
         assertNull(treffer("a Herr", 0));
         assertEquals(6, treffer("a Herr", 2).ende());
         assertNull(treffer((char) 0xC4 + "hr", 0), "kein Treffer fuer ein Nicht-ASCII-Zeichen");
+    }
+
+    @Test
+    void rollenwoerter_ganzesWort_laengsterGewinnt_mehrwortMitMehrerenLeerzeichen() {
+        Ausloeser.Treffer t = treffer("Melderin: x", 0);
+        assertNotNull(t);
+        assertEquals(8, t.ende());
+        assertEquals(Ausloeser.Art.ROLLE, t.art());
+        assertEquals(6, treffer("Melder: x", 0).ende());
+        assertEquals(11, treffer("Assigned to: x", 0).ende());
+        assertEquals(13, treffer("Assigned   to: x", 0).ende(), "mehrere U+0020 zwischen den Woertern");
+        assertEquals(8, treffer("ASSIGNEE: x", 0).ende(), "Grossschreibung gleichgueltig");
+        assertNull(treffer("Assigned: x", 0), "assigned allein ist kein Rollenwort");
+        assertNull(treffer("Assigned\tto: x", 0), "ein Tabulator ersetzt das Leerzeichen nicht");
+        for (String s : new String[] {"Melderliste: x", "Melder_x: y", "Melder2: y", "Reporters: x",
+            "Callers: x"}) {
+            assertNull(treffer(s, 0), s);
+        }
     }
 
     @Test

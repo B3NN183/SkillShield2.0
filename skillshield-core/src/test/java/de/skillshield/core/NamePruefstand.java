@@ -69,8 +69,9 @@ final class NamePruefstand {
     static final List<String> QUELLEN = List.of(Q_ANREDE, Q_ROLLE, Q_VON, Q_SIGNATUR, Q_GRUSS);
 
     /**
-     * Status der Quellen (Plan 6.6). Stand T-3: {@code name-anrede} ist {@code AKTIV} (Task T-3), die anderen vier
-     * sind {@code AUS} (Stand T-2: alle {@code AUS}, es gab noch keinen Erkenner). Eine Quelle darf hier
+     * Status der Quellen (Plan 6.6). Stand T-4: {@code name-anrede} (Task T-3) und {@code name-rolle} (Task T-4)
+     * sind {@code AKTIV}, die anderen drei sind {@code AUS} (Stand T-2: alle {@code AUS}, es gab noch keinen
+     * Erkenner). Eine Quelle darf hier
      * erst {@code AKTIV} werden, wenn der Task abgenommen ist, der ihren Zweig liefert (T-3 {@code name-anrede},
      * T-4 {@code name-rolle}, T-5 die uebrigen); {@code ENTFALLEN} setzt nur die Hauptsitzung (D-19).
      */
@@ -79,7 +80,7 @@ final class NamePruefstand {
     private static Map<String, Status> statusTabelle() {
         Map<String, Status> m = new LinkedHashMap<>();
         m.put(Q_ANREDE, Status.AKTIV);
-        m.put(Q_ROLLE, Status.AUS);
+        m.put(Q_ROLLE, Status.AKTIV);
         m.put(Q_VON, Status.AUS);
         m.put(Q_SIGNATUR, Status.AUS);
         m.put(Q_GRUSS, Status.AUS);
@@ -598,6 +599,10 @@ final class NamePruefstand {
     }
 
     private static boolean e2(String wort) {
+        // Nachtrag T-3 Nr. 5 a: E-2 gilt nur fuer ein zweites Wort ab sechs Zeichen (Hornung bleibt stehen, Jung nicht)
+        if (wort.length() < 6) {
+            return false;
+        }
         String klein = falte(wort);
         for (String e : E2_ENDUNGEN) {
             if (klein.endsWith(e)) {
@@ -657,6 +662,20 @@ final class NamePruefstand {
             return null;
         }
         return new Folge(pos, ende, woerter);
+    }
+
+    /** Partikel, die direkt hinter einer Anrede zum Namen gehoeren (Nachtrag T-3 Nr. 5 b; nicht der, den, vom ...). */
+    private static final List<String> ANREDE_PARTIKEL = List.of("von", "van", "de", "ten", "ter");
+
+    /** Wie {@link #lese}, aber ein Partikel direkt hinter der Anrede gehoert zum Namen (nicht hinter Kollege). */
+    private static Folge leseHinterAnrede(String t, int pos, boolean engere2) {
+        for (String partikel : ANREDE_PARTIKEL) {
+            if (t.startsWith(partikel + " ", pos)) {
+                Folge name = lese(t, pos + partikel.length() + 1, false, engere2);
+                return name == null ? null : new Folge(pos, name.ende(), name.woerter() + 1);
+            }
+        }
+        return lese(t, pos, false, engere2);
     }
 
     private static int titelEnde(String t, int p) {
@@ -738,7 +757,7 @@ final class NamePruefstand {
                 }
                 int s = tr.art() == Art.ANREDE ? titelEnde(t, q) : q;
                 weiter[0] = s;
-                Folge f = lese(t, s, false, engere2);
+                Folge f = tr.art() == Art.ANREDE ? leseHinterAnrede(t, s, engere2) : lese(t, s, false, engere2);
                 if (f == null) {
                     return null;
                 }

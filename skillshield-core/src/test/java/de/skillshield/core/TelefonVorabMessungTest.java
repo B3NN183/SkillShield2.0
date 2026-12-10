@@ -13,6 +13,7 @@ import de.skillshield.core.profil.EigeneBegriffe;
 import de.skillshield.core.profil.ProfilLeser;
 import de.skillshield.core.pseudonymize.PseudonymizationResult;
 import de.skillshield.core.pseudonymize.Pseudonymizer;
+import de.skillshield.core.recognizer.NameStand;
 import de.skillshield.core.recognizer.ProfilScanner;
 import de.skillshield.core.recognizer.Recognizer;
 import de.skillshield.core.recognizer.TelefonStand;
@@ -565,7 +566,10 @@ class TelefonVorabMessungTest {
         // Umgestellt durch telefonnummern-erkennung T-4 (Regel 1, Plan 6.4): Der ProfilScanner mit standard() liefert
         // jetzt zusaetzlich den TELEFON-Fund der Rufnummer (Quelle telefon-kontext, Menge Referenz-Ticket, 1 Fund);
         // verglichen wird ohne die Funde dieses Features. Erwartung (alt) unveraendert.
-        assertEquals(beschreibeListe(alt), beschreibeListe(TelefonStand.ohneTelefonFunde(scanner)));
+        // Umgestellt durch personennamen-erkennung T-4 (Regel 1): ebenso ohne die Funde des Namens-Features (Menge
+        // Referenz-Ticket, 1 Fund: der Name hinter Melder:, Quelle name-rolle). Erwartung (alt) unveraendert.
+        assertEquals(beschreibeListe(alt),
+                beschreibeListe(NameStand.ohneNamenFunde(TelefonStand.ohneTelefonFunde(scanner))));
     }
 
     private static int startVon(String beschrieben) {

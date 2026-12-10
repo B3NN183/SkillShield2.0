@@ -10,6 +10,7 @@ import de.skillshield.core.model.Finding;
 import de.skillshield.core.model.FindingType;
 import de.skillshield.core.pseudonymize.PseudonymizationResult;
 import de.skillshield.core.pseudonymize.Pseudonymizer;
+import de.skillshield.core.recognizer.NameStand;
 import de.skillshield.core.recognizer.ServerStand;
 import de.skillshield.core.recognizer.TelefonStand;
 import de.skillshield.core.recognizer.TextScanner;
@@ -251,8 +252,10 @@ class ReferenzTicketTest {
         // die zwei neuen Funde prueft ServerReferenzTicketTest.
         // Umgestellt durch telefonnummern-erkennung T-4 (Regel 1, Plan 6.4): zusaetzlich ohne die Funde dieses
         // Features (Menge Referenz-Ticket, 1 Fund: die Rufnummer, Quelle telefon-kontext); Erwartung unveraendert.
-        List<Finding> neu = TelefonStand.ohneTelefonFunde(
-                ServerStand.ohneServerFunde(TextScanner.standard().scan(text)));
+        // Umgestellt durch personennamen-erkennung T-4 (Regel 1): zusaetzlich ohne die Funde dieses Features (Menge
+        // Referenz-Ticket, 1 Fund: der Name hinter Melder:, Quelle name-rolle); Erwartung unveraendert.
+        List<Finding> neu = NameStand.ohneNamenFunde(TelefonStand.ohneTelefonFunde(
+                ServerStand.ohneServerFunde(TextScanner.standard().scan(text))));
         assertEquals(7, neu.size(), "sechs Funde heute und ein neuer");
         assertEquals(neuErwartet(text), neu);
         for (Finding f : TextScannerStandGeheimnis.ALT.scan(text)) {
@@ -284,8 +287,10 @@ class ReferenzTicketTest {
         // Passworts und der URL); die Platzhalter der neuen Funde prueft ServerReferenzTicketTest.
         // Umgestellt durch telefonnummern-erkennung T-4 (Regel 1, Plan 6.4): zusaetzlich ohne die Funde dieses
         // Features (Rufnummer, Quelle telefon-kontext; sie schiebt die Platzhalternummern); Erwartung unveraendert.
-        List<Finding> funde = TelefonStand.ohneTelefonFunde(
-                ServerStand.ohneServerFunde(TextScanner.standard().scan(text)));
+        // Umgestellt durch personennamen-erkennung T-4 (Regel 1): zusaetzlich ohne die Funde dieses Features (der
+        // Name, Quelle name-rolle, schoebe die Platzhalternummern um eins); Erwartung unveraendert.
+        List<Finding> funde = NameStand.ohneNamenFunde(TelefonStand.ohneTelefonFunde(
+                ServerStand.ohneServerFunde(TextScanner.standard().scan(text))));
         PseudonymizationResult p = new Pseudonymizer().pseudonymize(text, funde);
         String ersetzt = p.text();
         assertFalse(ersetzt.contains(P1), "Passwort steht im Klartext");
@@ -314,8 +319,11 @@ class ReferenzTicketTest {
         // Umgestellt durch telefonnummern-erkennung T-4 (Regel 1, Plan 6.4): zusaetzlich ohne die Funde dieses
         // Features; der Test haelt die Aussage "die Rufnummer ist frei" fest (letzte Pruefung), die der alten
         // Scanfunktion gilt. Seit dem Feature ist die Rufnummer ein TELEFON-Fund (TelefonReferenzTicketTest).
-        List<Finding> funde = TelefonStand.ohneTelefonFunde(
-                ServerStand.ohneServerFunde(TextScanner.standard().scan(text)));
+        // Umgestellt durch personennamen-erkennung T-4 (Regel 1): zusaetzlich ohne die Funde dieses Features; der
+        // Test haelt auch die Aussage "der Name ist frei" fest (Wort "Thomas Krueger"), die der alten Scanfunktion
+        // gilt. Seit dem Feature ist der Name ein NAME-Fund (NameReferenzTicketTest).
+        List<Finding> funde = NameStand.ohneNamenFunde(TelefonStand.ohneTelefonFunde(
+                ServerStand.ohneServerFunde(TextScanner.standard().scan(text))));
         List<String> abgedeckt = new ArrayList<>();
         List<String> woerter = List.of("Ticket #48213", "Thomas Kr" + (char) 0xFC + "ger", "KVBSP\\tkrueger",
                 "ABR_Sachbearbeitung_RW", "GG-ABR-Export-Lesen", "GG-ABR-Export-Schreiben", "Version 4.2",

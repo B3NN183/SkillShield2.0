@@ -598,7 +598,11 @@ class NameVorabMessungTest {
         assertEquals(11, alt.size());
         assertEquals("FREI", lage(name[0], name[1], alt));
         // derselbe Stand ueber den ProfilScanner mit standard() (Stand T-1: standard() ist gleich ALT)
-        List<Finding> scanner = new ProfilScanner(TextScanner.standard(), text -> List.of(), erkenner).scan(ticket);
+        // Umgestellt durch personennamen-erkennung T-4 (Regel 1, Plan 6.4): Ohne Filter ist der Test rot, weil der
+        // Name hinter Melder: seit T-4 ein NAME-Fund ist (1 NAME-Fund, NAME[62,75)name-rolle); Erwartung und Stand
+        // bleiben, die Scanfunktion wird mit NameStand.ohneNamenFunde umhuellt.
+        List<Finding> scanner = NameStand.ohneNamenFunde(
+                new ProfilScanner(TextScanner.standard(), text -> List.of(), erkenner).scan(ticket));
         assertEquals(beschreibeListe(alt), beschreibeListe(scanner));
     }
 

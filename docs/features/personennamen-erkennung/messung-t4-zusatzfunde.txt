@@ -1,0 +1,68 @@
+Messung T-4 (personennamen-erkennung): Zusatzfunde der Quellen name-anrede und name-rolle in den Bestandsmengen
+=============================================================================================================
+
+Stand nach T-4: Quelle name-rolle (Rollenwort mit Doppelpunkt, mit Komma-Form) eingebaut und freigeschaltet; dazu die
+Vorgaben der Hauptsitzung zu T-3 Nr. 5 a und b (engere Form E-2 nur fuer ein zweites Wort ab sechs Zeichen; ein
+Partikel von, van, de, ten, ter direkt hinter einer Anrede gehoert zum Namen). Ausnahmeliste unveraendert (172
+Eintraege).
+Gemessen mit NameDifferenzTest (alt = TextScannerStandName.ALT, der Stand vor dem Feature; neu = TextScanner.standard()
+mit NameRecognizer; dazu ProfilScanner mit Profil A, Profil B, gemerkten Begriffen und Profil B mit Begriffen gegen
+"alt mit Profil (und Begriffen)"). Der Bericht nennt nur Menge, Index des Textes, Bereich [start,ende) und Quelle; kein
+Text, kein Wert. Die Rohberichte entstehen bei jedem Lauf in skillshield-core/target (name-zusatzfunde-<Variante>.txt).
+
+Ergebnis des Vergleichs (alle fuenf Varianten, alle 22 versiegelten Mengen, die Korpora von Server und Telefon, die
+ersten 20 000 Texte jedes Generators der Vorgaenger, die Korpora und Generatoren dieses Features ausser dem
+gesperrten Hold-out):
+ - jeder Fund von alt steht feldgleich in der neuen Liste, auch jeder Profil- und Begriffs-Fund: 0 Verstoesse;
+ - jeder weitere Fund hat den Typ NAME und eine Quelle mit Status AKTIV (name-anrede, name-rolle), ueberlappt keinen
+   Fund von alt, hat die Quelle nicht "zusammengelegt" und liegt in einer Zeile mit Ausloeser (Regel 5): 0 Verstoesse;
+ - Abdeckung neu = Abdeckung alt vereinigt mit den Kandidaten (ohne Reststuecke ohne Buchstaben): 0 Verstoesse;
+ - Profil A, Profil B und die gemerkten Begriffe aendern in keiner Bestandsmenge die Zahl der Zusatzfunde (V-8).
+
+Zahl der Zusatzfunde je Bestandsmenge (ohne Profil, mit Profil A, mit Profil B, mit Begriffen: gleich)
+Quelle name-anrede (unveraendert gegen T-3) und name-rolle (neu in T-4):
+ Teil 1c 23 (alle name-anrede), Teil 1d 2, Teil 1e 4, Teil 1f 15, Teil 1g 184, Teil 1h 7, Korpus 2, Korpus Teil 2 1,
+ Generatoren 112, KVNR-Korpus 1, KVNR-ohne-Kontext-Korpus 1, Referenz-Ticket 1 (name-rolle), telefon-negativkorpus 2
+ (1 name-anrede, 1 name-rolle), telefon-positivkorpus 3 (2 name-anrede, 1 name-rolle).
+ Summe 358 = 355 name-anrede + 3 name-rolle. Alle anderen Mengen: 0.
+ Die 355 Funde der Quelle name-anrede sind dieselben wie in T-3 (gleiche Menge, gleicher Index, gleicher Bereich; Zeile
+ fuer Zeile gegen messung-t3-zusatzfunde.txt verglichen: 355 von 355 gleich, 0 abweichend). Die Aenderungen E-2 ab
+ sechs Zeichen und Partikel hinter der Anrede haben im Bestand also weder einen Fund hinzugefuegt noch einen veraendert.
+
+Mengen dieses Features (nur Zahlen): name-positivkorpus ohne Profil 96 (47 name-anrede + 49 name-rolle; mit gemerktem
+Baustein-Nachnamen 74), name-ticketkorpus 192 (95 + 97; mit Begriffen 187), name-gen-positiv (20 000 Texte) 11 178
+(8931 + 2247; mit Begriffen 11 053), name-negativkorpus 0, name-grenzfaelle 0, name-gen-negativ-wort 0,
+name-gen-negativ-verletzt 0. Profil A und Profil B aendern diese Zahlen nicht.
+
+Einordnung der drei Zusatzfunde der Quelle name-rolle im Bestand (alle gewollt, ein Rollenwort mit Doppelpunkt und ein
+erfundener Name):
+ - Referenz-Ticket 0:[62,75), name-rolle, 0,85: der Name hinter "Melder:" in der Meldezeile (Plan 7.5, AK-34). Genau dieser
+   eine Fund ist die geplante Aenderung am Referenz-Ticket; Abnahme in NameReferenzTicketTest.
+ - telefon-negativkorpus 328:[17,34), name-rolle: Satz der Form "Ansprechpartner: <Vorname Nachname>, <Ziffernfolge ohne
+   Stichwort>". Der Telefon-Negativkorpus prueft, dass die Ziffernfolge ohne Stichwort kein TELEFON-Fund wird; das bleibt
+   so. Der Name hinter dem Rollenwort ist ein regulaerer Fund der Regel D-5 und kein Fehlalarm.
+ - telefon-positivkorpus 0:[8,25), name-rolle: Satz der Form "Melder: <Vorname Nachname>, Tel. <Rufnummer>" (AK-4 des
+   Telefon-Features und des Namen-Features). Der TELEFON-Fund bleibt unveraendert; der Name ist der neue Fund.
+Kein Fund liegt in einer Zeile ohne Ausloeser, keiner ueber einem Bestandsfund. Die Zeile 91 der Messung T-3
+(telefon-negativkorpus 347:[5,11)) ist in messung-t3-zusatzfunde.txt eingeordnet (Nachtrag am Ende).
+
+Fehlalarme (Weglass-Regel D-19, Plan 6.6), je Quelle name-anrede / name-rolle:
+ - Negativkorpus: 531 Saetze in neun Kategorien (AUSLOESER_FACHTEXT 50, AUSNAHMELISTE 78, KENNUNGEN 60, ROLLENFORM 83,
+   GRUESSE_OHNE_NAME 54, FLIESSTEXT 56, FREISTEHEND 52, RECHTSFORM 44, DATUM_WOCHENTAG 54) plus 35 Grenzfaelle: 0 Funde.
+ - Negativ-Generator: 100 000 Woerter-Saetze und 100 000 Saetze mit verletztem Ausloeser: 0 Funde.
+ - Ticket-Korpus (302 Tickets), richtig / Fehlalarm / uebersehen / teilweise: name-anrede 95 / 0 / 0 / 0, name-rolle
+   97 / 0 / 0 / 0. (name-von, name-signatur und name-gruss sind noch nicht gebaut: 0 Funde, erwartet; 127 freistehende
+   Namen, nicht erkannt: Grenze G-1.)
+ - Positivkorpus (176 Faelle) und Positiv-Generator (100 000 Texte): alle erwarteten Funde der aktiven Quellen, je genau
+   einer, ueber die ganze Namensfolge.
+ - Hold-out: gesperrt bis T-5, nicht gerechnet.
+ Ergebnis: kein Fehlalarm, keine Quelle zu entfernen.
+
+Partikel hinter einer Anrede (Nachtrag zu T-3 Nr. 5 b), gemessen an den Mengen dieses Features:
+ Stellen "Anrede (mit Titeln) + von/van/de/ten/ter + Leerzeichen": Negativkorpus 0, Grenzfaelle 0, Ticket-Korpus 0,
+ Negativ-Generator 0 und 0, Positiv-Generator 0. Die Korpora enthalten also keine solche Stelle (weder gewollt noch
+ ungewollt); es gibt dort keinen Fehlalarm. Stellen mit den ausgeschlossenen Partikeln der, den, vom, zur, zu hinter
+ einer Anrede: 2 (Negativkorpus), 1 (Grenzfaelle), 1 (Ticket-Korpus), 10 (Negativ-Generator, verletzte Formen), alle
+ ohne Fund. Diese Stellen waeren mit Partikel ein Fehlalarm ("Herr der Ringe", "Fr. den 12.02."); deshalb zaehlen
+ nur von, van, de, ten, ter, und nicht hinter Kollege und Kollegin (Grenze G-22). Das Restrisiko, dass ein Firmen- oder
+ Produktname hinter "Herr von" gelesen wird, entspricht G-7 und G-19 und ist nicht messbar ausschliessbar.

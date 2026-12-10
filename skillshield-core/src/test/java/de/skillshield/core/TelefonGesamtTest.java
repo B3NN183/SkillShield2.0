@@ -230,7 +230,10 @@ class TelefonGesamtTest {
 
     @Test
     void ak27_strukturBleibt_kontextwortUndZeichenDazwischenStehenByteGleich() {
-        assertEquals("Melder: Anna Beispielfrau, Tel. [[TELEFON_1]]",
+        // Umgestellt durch personennamen-erkennung T-4 (Regel 2, Plan 6.4): alt "Melder: Anna Beispielfrau, Tel.
+        // [[TELEFON_1]]" (der Name blieb stehen); neu "Melder: [[NAME_1]], Tel. [[TELEFON_2]]" (der Name hinter dem
+        // Rollenwort ist ein NAME-Fund, 1 Fund, Quelle name-rolle; der Zaehler gilt ueber alle Typen).
+        assertEquals("Melder: [[NAME_1]], Tel. [[TELEFON_2]]",
                 pseudonym("Melder: Anna Beispielfrau, Tel. " + N2));
         assertEquals("Telefon = [[TELEFON_1]]", pseudonym("Telefon = " + N1));
         assertEquals("Tel.: [[TELEFON_1]]", pseudonym("Tel.: " + N2));

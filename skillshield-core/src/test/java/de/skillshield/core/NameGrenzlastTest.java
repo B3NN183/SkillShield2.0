@@ -29,9 +29,9 @@ import org.junit.jupiter.params.provider.MethodSource;
 /**
  * Grenzlast des Namen-Erkenners (Plan personennamen-erkennung, Kapitel 7.4, T-3; Anforderung AK-30; Plan P-10): die
  * Eingaben aus {@link NameGrenzlastEingaben} mit mindestens einer Million Zeichen, soweit ihre Quelle in
- * {@link NamePruefstand#QUELLEN_STATUS} den Status {@code AKTIV} hat (Stand T-3: {@code name-anrede}, also G01, G02,
- * G10, G11 und G13, das sind die Eingaben ohne Rollen-, von- und Gruss-Ausloeser; die uebrigen kommen mit ihren Quellen
- * in T-4 und T-5). Je Eingabe gilt:
+ * {@link NamePruefstand#QUELLEN_STATUS} den Status {@code AKTIV} hat (Stand T-4: {@code name-anrede} und
+ * {@code name-rolle}, also G01 bis G04 und G10 bis G14, das sind die Eingaben ohne von- und Gruss-Ausloeser; die
+ * uebrigen kommen mit ihren Quellen in T-5). Je Eingabe gilt:
  * <ul>
  * <li>die Zahl der Funde dieses Features ist exakt die Formel der Eingabe; der Roundtrip ist zeichengleich, die Funde
  * sind ueberlappungsfrei, kein Fund ist {@code zusammengelegt}, und jeder Fund des Scanners vor dem Feature steht
@@ -145,14 +145,13 @@ class NameGrenzlastTest {
     // ------------------------------------------------------------------ Aufbau
 
     @Test
-    void eingaben_stand_dieFuenfAnredeEingaben() {
+    void eingaben_stand_dieNeunEingabenVonAnredeUndRolle() {
+        // Umgestellt durch personennamen-erkennung T-4 (Stand folgt dem Status der Quellen): alt fuenf Eingaben
+        // (nur name-anrede: G01, G02, G10, G11, G13); neu neun, dazu die vier mit Rollenwort (G03, G04, G12, G14).
         List<String> namen = eingaben().map(Eingabe::name).toList();
-        assertEquals(5, namen.size(), "Stand T-3: nur name-anrede ist aktiv");
-        assertTrue(namen.get(0).startsWith("G01"));
-        assertTrue(namen.get(1).startsWith("G02"));
-        assertTrue(namen.get(2).startsWith("G10"));
-        assertTrue(namen.get(3).startsWith("G11"));
-        assertTrue(namen.get(4).startsWith("G13"));
+        assertEquals(9, namen.size(), "Stand T-4: name-anrede und name-rolle sind aktiv");
+        List<String> nummern = namen.stream().map(n -> n.substring(0, 3)).toList();
+        assertEquals(List.of("G01", "G02", "G03", "G04", "G10", "G11", "G12", "G13", "G14"), nummern);
         assertEquals(14, NameGrenzlastEingaben.alle().size());
     }
 

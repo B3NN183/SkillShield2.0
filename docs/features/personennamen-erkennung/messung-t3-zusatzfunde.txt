@@ -88,5 +88,18 @@ Generatoren (112): 32:[5,8) 59:[105,109) 63:[138,142) 84:[197,203) 88:[59,65) 10
  3901:[5,8)
 KVNR-Korpus (1): 102:[25,32)
 KVNR-ohne-Kontext-Korpus (1): 5:[14,22)
-telefon-negativkorpus (1): 347:[5,11)
+telefon-negativkorpus (1): 347:[5,11)    (Einordnung: siehe "Nachtrag zu Zeile 91" am Ende)
 telefon-positivkorpus (2): 82:[24,30) 125:[22,28)
+
+Nachtrag zu Zeile 91 (T-4, Entscheidung der Hauptsitzung zu T-3 Nr. 5 e): telefon-negativkorpus 347:[5,11)
+--------------------------------------------------------------------------------------------------------
+Der Satz stammt aus dem Telefon-Negativkorpus (Feature telefonnummern-erkennung). Dieser Korpus prueft, dass eine
+Ziffernfolge ohne Stichwort kein TELEFON-Fund ist; er sagt nichts ueber Namen. Der Satz hat die Form "Herr <Wort>
+meldet sich unter <Rufnummer ohne Stichwort>." Hinter der Anrede steht ein erfundener Namensbaustein (die Vorsilbe
+"Muster" allein, sechs Zeichen, Bereich [5,11)). Das ist ein regulaerer Fund der Regel D-4: Anrede, ein
+grossgeschriebenes Wort, das nicht auf der Ausnahmeliste steht; Quelle name-anrede, Konfidenz 0,90. Er gehoert zur
+Gruppe der 257 Funde ueber erfundene Namensbausteine und ist kein Fehlalarm: Der Satz ist so geschrieben, dass dort
+ein Name steht. Er beruehrt den Zweck des Telefon-Negativkorpus nicht: Der Satz liefert weiterhin keinen
+TELEFON-Fund, und der Differenztest zeigt keinen Verstoss gegen den Bestand. Der Korpus wird nicht geaendert.
+In T-4 kommt in dieser Menge ein zweiter Fund dazu (Index 328, Bereich [17,34), Quelle name-rolle); er steht in
+messung-t4-zusatzfunde.txt.

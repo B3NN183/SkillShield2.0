@@ -5,8 +5,23 @@ import java.util.List;
 /**
  * Liest eine Namensfolge nach D-8, D-9 und D-10 (Plan 1.4) ab einer Position. Gelesen wird nur vorwaerts mit fester
  * Schranke: zwei Namenswoerter zu hoechstens 30 Zeichen, Initiale, Partikel und die Rechtsform dahinter, zusammen rund
- * 80 Zeichen; es gibt keine Rekursion und keinen regulaeren Ausdruck. Stand T-3 ohne Komma-Form (D-10, folgt mit dem
- * Rollenwort).
+ * 80 Zeichen; es gibt keine Rekursion und keinen regulaeren Ausdruck.
+ *
+ * <p><b>Komma-Form (D-10, ab T-4).</b> Nur hinter einem Rollenwort ({@code kommaForm}): Bestand die Folge aus genau
+ * einem Namenswort ohne Initiale und folgen direkt ein Komma, genau ein U+0020 und ein weiteres Namenswort (nach den
+ * Regeln unten, also nicht auf der Ausnahmeliste), ist {@code Wort, Wort} <b>eine</b> Folge einschliesslich des
+ * Kommas. Steht das zweite Wort auf der Ausnahmeliste ({@code Melder: Nachname, Tel.}), bleibt es bei dem ersten
+ * Wort allein. Hat die Folge schon ein zweites Wort ohne Komma, gibt es keine Komma-Form. Die engere Form E-2 gilt
+ * fuer das Wort hinter dem Komma nicht (wie in der Referenzlesung des Pruefstands); eine Rechtsform hinter dem
+ * Wort macht die ganze Folge zu keiner. Ausserhalb eines Rollenworts ist {@code Nachname, Vorname} nie ein Fund
+ * (G-3).
+ *
+ * <p><b>Partikel hinter einer Anrede (ab T-4).</b> {@link #leseHinterAnrede(String, int)}: Steht direkt hinter
+ * Anrede und Titeln eines der Woerter {@code von}, {@code van}, {@code de}, {@code ten}, {@code ter} und ein
+ * U+0020, gehoert es mit dem folgenden Namen zur Folge ({@code Herr von Beispielmann}). {@code der}, {@code den},
+ * {@code vom}, {@code zur} und {@code zu} gehoeren nicht dazu ({@code Herr der Ringe}, {@code Fr. den 12.02.}); steht
+ * hinter dem Partikel kein Namenswort ({@code Herr von der IT}), gibt es keine Folge. Hinter {@code Kollege} und
+ * {@code Kollegin} gilt das nicht ({@code Kollege von Dataport}).
  *
  * <p>Eine Folge ist (1) optional eine Initiale (Grossbuchstabe, Punkt, ein U+0020, danach muss ein Namenswort folgen),
  * (2) ein Namenswort, (3) optional ein zweites Namenswort, durch genau ein U+0020 getrennt, auf Wunsch mit einem
@@ -18,12 +33,15 @@ import java.util.List;
  * folgender Ziffer steht, und ein Wort der Ausnahmeliste. Das erste Wort der Ausnahmeliste beendet die Folge ganz
  * (keine Folge), ein zweites Wort der Liste laesst die Folge nach dem ersten Wort enden.
  *
- * <p>Engere Form E-2 (Entscheidung der Hauptsitzung zu T-2, Plan 6.6): Ein zweites Namenswort, das auf {@code ung},
- * {@code heit}, {@code keit}, {@code schaft}, {@code tion}, {@code t} mit Umlaut {@code ae} und {@code t}, oder
- * {@code nis} endet (Vergleich ohne Gross-/Kleinschreibung), gehoert nicht zum Namen; die Folge endet nach dem ersten
- * Wort, ein davor gelesener Partikel gehoert dann nicht dazu (Grenze G-18). Eine Rechtsform ({@code GmbH}, {@code AG},
- * {@code KG}, {@code mbH}, {@code eG}, {@code e. V.}, {@code e.V.}, {@code OHG}, {@code UG}, {@code Co.}) schon
- * hinter dem ersten Namenswort oder hinter dem zweiten macht die ganze Folge zu keiner (D-9 Nr. 2).
+ * <p>Engere Form E-2 (Entscheidung der Hauptsitzung zu T-2, Plan 6.6): Ein zweites Namenswort mit mindestens sechs
+ * Buchstaben, das auf {@code ung}, {@code heit}, {@code keit}, {@code schaft}, {@code tion}, {@code t} mit Umlaut
+ * {@code ae} und {@code t}, oder {@code nis} endet (Vergleich ohne Gross-/Kleinschreibung), gehoert nicht zum Namen;
+ * die Folge endet nach dem ersten Wort, ein davor gelesener Partikel gehoert dann nicht dazu (Grenze G-18). Ein
+ * kuerzeres Wort (vier oder fuenf Zeichen wie {@code Jung} oder {@code Denis}) bleibt im Namen (Entscheidung der
+ * Hauptsitzung zu T-3); ein Nachname ab sechs Zeichen mit einer dieser Endungen (wie {@code Hornung}) hinter einem
+ * Vornamen bleibt dafuer stehen (Grenze G-20). Eine Rechtsform ({@code GmbH}, {@code AG}, {@code KG}, {@code mbH},
+ * {@code eG}, {@code e. V.}, {@code e.V.}, {@code OHG}, {@code UG}, {@code Co.}) schon hinter dem ersten Namenswort
+ * oder hinter dem zweiten macht die ganze Folge zu keiner (D-9 Nr. 2).
  *
  * <p>Die Klasse hat keinen Zustand; sie wirft keine Ausnahme mit Textinhalt.
  */
@@ -35,6 +53,12 @@ final class Namensfolge {
     /** Die Partikel zwischen Vor- und Nachname (D-8), kleingeschrieben. */
     private static final List<String> PARTIKEL = List.of("von", "van", "de", "zu", "vom", "zur", "der", "den",
             "ten", "ter");
+
+    /** Die Partikel, die hinter einer Anrede zum Namen gehoeren (nicht {@code der}, {@code den}, {@code vom} ...). */
+    private static final List<String> ANREDE_PARTIKEL = List.of("von", "van", "de", "ten", "ter");
+
+    /** Kuerzeste Laenge eines zweiten Wortes, auf das die engere Form E-2 wirkt ({@code Jung} bleibt Name). */
+    private static final int MIN_LAENGE_HAUPTWORT = 6;
 
     private static final List<String> RECHTSFORMEN = List.of("GmbH", "AG", "KG", "mbH", "eG", "e. V.", "e.V.",
             "OHG", "UG", "Co.");
@@ -86,16 +110,48 @@ final class Namensfolge {
     }
 
     /**
-     * Liest eine Namensfolge ab {@code pos} (dem ersten Zeichen hinter Luecke und Titeln).
+     * Liest eine Namensfolge ab {@code pos} (dem ersten Zeichen hinter Luecke und Titeln) ohne Komma-Form.
      *
      * @param text der Text
      * @param pos  Position des ersten Zeichens der Folge
      * @return die Folge oder {@code null}, wenn dort keine Folge beginnt
      */
     static Folge lese(String text, int pos) {
+        return lese(text, pos, false);
+    }
+
+    /**
+     * Liest eine Namensfolge hinter einer Anrede: wie {@link #lese(String, int)}, aber ein Partikel direkt davor
+     * ({@code von}, {@code van}, {@code de}, {@code ten}, {@code ter}, ein U+0020, dann ein Name) gehoert zur Folge.
+     *
+     * @param text der Text
+     * @param pos  Position des ersten Zeichens hinter Luecke und Titeln
+     * @return die Folge (beginnt dann beim Partikel) oder {@code null}
+     */
+    static Folge leseHinterAnrede(String text, int pos) {
+        for (String partikel : ANREDE_PARTIKEL) {
+            int q = pos + partikel.length();
+            if (text.startsWith(partikel, pos) && q < text.length() && text.charAt(q) == ' ') {
+                Folge name = lese(text, q + 1, false);
+                return name == null ? null : new Folge(pos, name.ende(), name.woerter() + 1);
+            }
+        }
+        return lese(text, pos, false);
+    }
+
+    /**
+     * Liest eine Namensfolge ab {@code pos} (dem ersten Zeichen hinter Luecke und Titeln).
+     *
+     * @param text      der Text
+     * @param pos       Position des ersten Zeichens der Folge
+     * @param kommaForm {@code true} hinter einem Rollenwort: {@code Nachname, Vorname} ist eine Folge (D-10)
+     * @return die Folge oder {@code null}, wenn dort keine Folge beginnt
+     */
+    static Folge lese(String text, int pos, boolean kommaForm) {
         int n = text.length();
         int p = pos;
-        if (hatInitiale(text, p)) {
+        boolean initiale = hatInitiale(text, p);
+        if (initiale) {
             p += 3;
         }
         int ende = leseWort(text, p);
@@ -112,10 +168,18 @@ final class Namensfolge {
             if (zweites >= 0 && !hatHauptwortEndung(text, q, zweites)) {
                 ende = zweites;
                 woerter = 2;
-                if (ende < n && text.charAt(ende) == ' ' && steheRechtsform(text, ende + 1)) {
-                    return null;
-                }
             }
+        }
+        if (kommaForm && woerter == 1 && !initiale && ende + 1 < n && text.charAt(ende) == ','
+                && text.charAt(ende + 1) == ' ') {
+            int nachKomma = leseWort(text, ende + 2);
+            if (nachKomma >= 0) {
+                ende = nachKomma;
+                woerter = 2;
+            }
+        }
+        if (woerter == 2 && ende < n && text.charAt(ende) == ' ' && steheRechtsform(text, ende + 1)) {
+            return null;
         }
         return new Folge(pos, ende, woerter);
     }
@@ -155,6 +219,9 @@ final class Namensfolge {
     }
 
     private static boolean hatHauptwortEndung(String text, int von, int bis) {
+        if (bis - von < MIN_LAENGE_HAUPTWORT) {
+            return false;
+        }
         for (String endung : HAUPTWORT_ENDUNGEN) {
             int laenge = endung.length();
             if (bis - von >= laenge && NameZeichen.beginntMit(text, bis - laenge, endung)) {

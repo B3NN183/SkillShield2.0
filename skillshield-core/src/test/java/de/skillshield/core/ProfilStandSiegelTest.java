@@ -258,8 +258,12 @@ class ProfilStandSiegelTest {
         // Umgestellt durch telefonnummern-erkennung T-4 (Regel 1, Plan 6.4): zusaetzlich ohne die Funde der drei
         // Quellen des Telefon-Features; gemessen: ohne Filter schlaegt der Test an, weil die Menge Referenz-Ticket
         // 1 Fund liefert (die Rufnummer, Quelle telefon-kontext). Das Siegel bleibt unveraendert.
+        // Umgestellt durch personennamen-erkennung T-4 (Regel 1, Plan 6.4): zusaetzlich ohne die Funde der fuenf
+        // Quellen des Features personennamen-erkennung; gemessen: ohne Filter schlaegt der Test an, weil die Menge
+        // Referenz-Ticket 1 Fund liefert (der Name hinter Melder:, Quelle name-rolle). Das Siegel bleibt unveraendert.
         assertEquals(List.of(), abweichungen(List.of(NEGATIVKORPUS, POSITIVKORPUS, REFERENZ_TICKET),
-                TelefonStand.ohneTelefonFunde(ServerStand.ohneServerFunde(TextScanner.standard()::scan))));
+                NameStand.ohneNamenFunde(TelefonStand.ohneTelefonFunde(
+                        ServerStand.ohneServerFunde(TextScanner.standard()::scan)))));
     }
 
     @Test

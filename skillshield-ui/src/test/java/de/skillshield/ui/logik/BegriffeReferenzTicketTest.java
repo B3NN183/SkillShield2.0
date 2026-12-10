@@ -48,8 +48,11 @@ class BegriffeReferenzTicketTest {
      * durch telefonnummern-erkennung T-4 (Regel 2, Plan 6.4: Ticket-Stand, laeuft ueber die Sitzung, kein Filter
      * moeglich): alt neun Funde; neu zehn, dazu {@code TELEFON[114,127)0.9:telefon-kontext} (die Rufnummer nach
      * {@code Tel.}); die neun anderen sind unveraendert. Die Platzhalter nach dem Fund verschieben sich um eins.
+     * Umgestellt durch personennamen-erkennung T-4 (Regel 3, Plan 6.4): alt zehn Funde; neu elf, dazu
+     * {@code NAME[62,75)0.85:name-rolle} (der Name hinter {@code Melder:}); die zehn anderen sind unveraendert, die
+     * Platzhalter hinter dem Namen verschieben sich um eins.
      */
-    private static final List<String> HEUTE = List.of("EMAIL[77,106)0.95:email",
+    private static final List<String> HEUTE = List.of("NAME[62,75)0.85:name-rolle", "EMAIL[77,106)0.95:email",
             "TELEFON[114,127)0.9:telefon-kontext", "PFAD[291,334)0.95:pfad-unc",
             "IP[419,429)0.85:ipv4", "PFAD[443,475)0.95:pfad-laufwerk", "PFAD[480,504)0.9:pfad-unix",
             "HOST[553,576)0.95:jdbc-host", "DBDIENST[582,589)0.95:jdbc-dienst",
@@ -63,10 +66,12 @@ class BegriffeReferenzTicketTest {
     /**
      * Die zugehoerigen Platzhalter (global gezaehlt, Messung V-2 und hier in der Sitzung bestaetigt). Umgestellt durch
      * telefonnummern-erkennung T-4: alt {@code PROGRAMM_2}, {@code KONTO_4}, {@code HOST_5}; der Fund der Rufnummer
-     * ({@code TELEFON_2}) liegt vor ihnen und schiebt jede Nummer um eins.
+     * ({@code TELEFON_2}) liegt vor ihnen und schiebt jede Nummer um eins. Umgestellt durch personennamen-erkennung
+     * T-4: alt {@code PROGRAMM_3}, {@code KONTO_5}, {@code HOST_6}; der Fund des Namens ({@code NAME_1}) liegt vor
+     * ihnen und schiebt jede Nummer um eins.
      */
-    private static final List<String> NEU_PLATZHALTER = List.of("[[PROGRAMM_3]]", "[[KONTO_5]]", "[[HOST_6]]",
-            "[[KONTO_5]]");
+    private static final List<String> NEU_PLATZHALTER = List.of("[[PROGRAMM_4]]", "[[KONTO_6]]", "[[HOST_7]]",
+            "[[KONTO_6]]");
 
     /** Die zehn Funde des Admin-Profils B (AK-55 Punkt 5; Umstellung wie in {@code ProfilGesamtnachweisTest}). */
     private static final List<String> PROFIL_FUNDE_B = List.of("ROLLE[170,192)0.8:profil-muster",
@@ -181,7 +186,7 @@ class BegriffeReferenzTicketTest {
         dreiMerken(s, ticket);
 
         List<String> nachMerken = beschreibe(s);
-        assertTrue(nachMerken.containsAll(HEUTE), "alle neun Funde bleiben unveraendert");
+        assertTrue(nachMerken.containsAll(HEUTE), "alle elf Funde bleiben unveraendert");
         assertEquals(0, eigene(nachMerken).size(), "kein eigener Fund im aktuellen Scan (D-9)");
         long manuell = nachMerken.stream().filter(b -> b.startsWith("TEXT[")).count();
         assertEquals(nachMerken.size() - HEUTE.size(), manuell, "nur manuelle TEXT-Funde kommen hinzu (P-3)");
@@ -194,8 +199,9 @@ class BegriffeReferenzTicketTest {
         scannen(s, ticket);
 
         List<String> zweiter = beschreibe(s);
-        assertEquals(14, zweiter.size(), "zehn von heute und genau vier neue (T-4: alt 13)");
-        assertTrue(zweiter.containsAll(HEUTE), "alle zehn Funde von heute feldgleich");
+        // Umgestellt durch personennamen-erkennung T-4: alt 14 Funde (zehn plus vier); neu 15 (elf plus vier)
+        assertEquals(15, zweiter.size(), "elf von heute und genau vier neue (T-4: alt 13, personennamen T-4: alt 14)");
+        assertTrue(zweiter.containsAll(HEUTE), "alle elf Funde von heute feldgleich");
         assertEquals(NEU, eigene(zweiter), "genau die vier neuen Funde (Typ, Bereich, Konfidenz, Quelle)");
         assertEquals(NEU_PLATZHALTER, platzhalterDerEigenenFunde(s), "Platzhalter (global gezaehlt)");
         assertTrue(zweiter.contains("PFAD[443,475)0.95:pfad-laufwerk"), "D:\\Apps\\...\\export.log bleibt PFAD");
@@ -226,8 +232,8 @@ class BegriffeReferenzTicketTest {
         scannen(neu, ticket);
 
         List<String> funde = beschreibe(neu);
-        assertEquals(14, funde.size()); // T-4: alt 13
-        assertTrue(funde.containsAll(HEUTE), "alle zehn von heute unveraendert");
+        assertEquals(15, funde.size()); // T-4: alt 13; personennamen-erkennung T-4: alt 14
+        assertTrue(funde.containsAll(HEUTE), "alle elf von heute unveraendert");
         assertEquals(NEU, eigene(funde), "genau die vier neuen Funde nach Neustart und Entsperren");
         assertEquals(NEU_PLATZHALTER, platzhalterDerEigenenFunde(neu), "gleiche Platzhalter wie vor dem Neustart");
         roundtrip(neu, ticket, "nach Neustart");
@@ -262,7 +268,7 @@ class BegriffeReferenzTicketTest {
             String id = "Inhalt " + i;
             Sitzung s = sitzung(entsperrt(ablageMit(inhalte.get(i))), dialoge);
             scannen(s, ticket);
-            assertEquals(14, s.zeilen().size(), id + ": vier neue Funde (T-4: alt 13)");
+            assertEquals(15, s.zeilen().size(), id + ": vier neue Funde (alt 13; personennamen T-4: alt 14)");
             String fuerKi = roundtrip(s, ticket, id);
             for (String wort : KLARTEXT) {
                 assertTrue(ticket.contains(wort), id + ": das Wort steht im Ticket (Wortlaut " + wort.length() + ")");
@@ -284,7 +290,7 @@ class BegriffeReferenzTicketTest {
         List<String> funde = beschreibe(s);
         assertTrue(funde.containsAll(HEUTE), "Obermenge des Stands von heute");
         assertEquals(NEU, eigene(funde), "genau die vier Funde der drei Ticket-Woerter, kein Fund eines anderen");
-        assertEquals(14, funde.size()); // T-4: alt 13
+        assertEquals(15, funde.size()); // T-4: alt 13; personennamen-erkennung T-4: alt 14
     }
 
     // ------------------------------------------------------------------ (5) Admin-Profile
@@ -303,7 +309,7 @@ class BegriffeReferenzTicketTest {
         assertTrue(funde.containsAll(HEUTE.stream().filter(h -> !h.startsWith("HOST[553")).toList()),
                 "die Funde von heute bleiben");
         assertEquals(0, eigene(funde).size(), "alle drei Woerter sind Profil-B-Funde (Vorrang, V-2)");
-        assertEquals(20, funde.size(), "Gesamtzahl wie gemessen (V-2; T-4: alt 19)");
+        assertEquals(21, funde.size(), "Gesamtzahl wie gemessen (V-2; T-4: alt 19; personennamen T-4: alt 20)");
         roundtrip(s, ticket, "Profil B");
     }
 
@@ -321,8 +327,9 @@ class BegriffeReferenzTicketTest {
         assertTrue(funde.contains("PROGRAMM[261,269)0.95:profil-wort"), "ArvisPro: Fund des Admin-Profils");
         assertEquals(3, eigene(funde).size(), "drei eigene Funde (V-2)");
         assertFalse(funde.contains("PROGRAMM[261,269)0.95:eigener-begriff"), "kein zweiter Fund");
-        assertEquals(14, funde.size()); // T-4: alt 13
+        assertEquals(15, funde.size()); // T-4: alt 13; personennamen-erkennung T-4: alt 14
         String fuerKi = roundtrip(s, ticket, "Profil A");
-        assertTrue(fuerKi.contains("[[PROGRAMM_3]]"), "Platzhalter des Profil-Fundes (T-4: alt PROGRAMM_2)");
+        assertTrue(fuerKi.contains("[[PROGRAMM_4]]"),
+                "Platzhalter des Profil-Fundes (T-4: alt PROGRAMM_2; personennamen T-4: alt PROGRAMM_3)");
     }
 }

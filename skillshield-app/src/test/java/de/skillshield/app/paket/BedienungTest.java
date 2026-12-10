@@ -173,7 +173,9 @@ class BedienungTest {
         assertEquals("scan-fundliste", fehler.schritt());
         // Umgestellt durch telefonnummern-erkennung T-4 (Freigabe des Nutzers, ReferenzTicketStand): alte Erwartung
         // "Zahl 9 statt 8" (neun Funde im Ticket); neu zehn Funde, also "Zahl 10 statt 9"; die Stelle bleibt 3.
-        assertEquals("Fundliste weicht ab, Zahl 10 statt 9, erste Abweichung bei 3", fehler.grund());
+        // Umgestellt durch personennamen-erkennung T-4 (Regel 3, Freigabepunkt 2): alte Erwartung "Zahl 10 statt 9"
+        // (zehn Funde im Ticket); neu elf Funde (dazu NAME[62,75)), also "Zahl 11 statt 10"; die Stelle bleibt 3.
+        assertEquals("Fundliste weicht ab, Zahl 11 statt 10, erste Abweichung bei 3", fehler.grund());
     }
 
     @Test

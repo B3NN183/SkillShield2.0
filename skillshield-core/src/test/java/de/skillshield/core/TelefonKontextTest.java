@@ -78,7 +78,10 @@ class TelefonKontextTest {
     void ak1_referenz_einFundUndPlatzhalter() {
         String text = "Melder: Anna Beispielfrau, Tel. " + N2;
         genauEinFund("ak1", text, N2);
-        assertTrue("Melder: Anna Beispielfrau, Tel. [[TELEFON_1]]".equals(pseudonymisiert(text)), "pseudonymisiert");
+        // Umgestellt durch personennamen-erkennung T-4 (Regel 2, Plan 6.4): alt "Melder: Anna Beispielfrau, Tel.
+        // [[TELEFON_1]]" (der Name blieb stehen); neu "Melder: [[NAME_1]], Tel. [[TELEFON_2]]" (der Name hinter dem
+        // Rollenwort ist ein NAME-Fund, 1 Fund, Quelle name-rolle; der Zaehler gilt ueber alle Typen).
+        assertTrue("Melder: [[NAME_1]], Tel. [[TELEFON_2]]".equals(pseudonymisiert(text)), "pseudonymisiert");
     }
 
     // ------------------------------------------------------------------ AK-2

@@ -981,3 +981,30 @@ deshalb selbst (Leitlinie: möglichst viel schützen; bei Zielkonflikt fehlalarm
 7. Offen, Schwere niedrig, nicht von selbst nachgebessert: Reflexion in `WaechterKopie` ist fragil
    (reviewer). Die qa hat die 172 Ausnahmen nicht einzeln gezählt und die umgestellten Bestandstests
    nicht vollständig einzeln verglichen.
+
+## Nachtrag zu T-4 (11.12.2026, Hauptsitzung): Rollenwort, Verlauf, Vorgaben für T-5
+
+1. Verlauf: ein Engineer-Durchlauf. reviewer PASS (keine Mängel; nicht alle Testrümpfe einzeln gelesen),
+   security PASS (niedrig), qa PASS. Voller Lauf der qa: core 8079 Tests, 1 Fehlschlag
+   (`LaufzeitUnterLastTest`, angenommene Grenze, einzeln grün), 2 übersprungen; io 186 (10 übersprungen),
+   vault 360, ui 1023 (6 übersprungen), app 303, Integrationstests 63 (17 übersprungen). Nicht geprüft:
+   die übersprungenen Bildschirm- und Umgebungstests, Sichtprüfung der Oberfläche.
+2. Umgesetzt: Quelle `name-rolle` (20 Rollenwörter, Komma-Form), Referenz-Ticket mit genau einem neuen
+   Fund NAME[62,75) (Zahlen 11/21/12). `name-von`, `name-signatur`, `name-gruss` stehen weiter auf `AUS`.
+3. Messwerte: Zusatzfunde im Bestand 358 = 355 `name-anrede` + 3 `name-rolle`. 0 Fehlalarme in
+   Negativkorpus, Negativ-Generator und Ticket-Korpus (`name-anrede` 95/0/0/0, `name-rolle` 97/0/0/0).
+   Mehrzeit: qa -0,1 %, engineer 1,2 % (Grenze 10 %).
+4. Entscheidung der Hauptsitzung, Abweichung von Nachtrag T-3 Nr. 5 b angenommen: Hinter der Anrede
+   zählen nur `von, van, de, ten, ter` zum Namen, nicht `der, den, vom, zur, zu`, und nicht hinter
+   Kollege/Kollegin (Grenze G-22). Grund: AK-3 (`Herr der Ringe`) und Negativkorpus. Die Regel ist nur
+   durch Einzeltests belegt (`NameGrenzenTest`, `NamensfolgeTest`); diese Tests bleiben dauerhaft.
+5. Neue Grenzen: G-20 (E-2 ab sechs Zeichen, `Hornung` hinter Vorname bleibt stehen), G-21 (kein Abstand
+   hinter Punkt), G-22 (Partikel). In der Komma-Form gilt E-2 für das Wort hinter dem Komma nicht.
+6. Vorgaben für T-5 (niedrige security-Punkte; jede Regel nur, wenn Negativkorpus, Negativ-Generator und
+   Ticket-Korpus dabei ohne Fehlalarm bleiben, sonst als Grenze dokumentieren und testen):
+   a) Gegenderte Rollenwörter: `/in`, `*in`, `:in`, `(in)`, `_in` direkt hinter einem Rollenwort und vor
+      `:` oder `=` zulassen (`Melder/in: …`).
+   b) Komma-Form auch ohne Leerzeichen hinter dem Komma (`Melder: Beispielmann,Anna`).
+   c) Doppelpartikel `van der`, `van den`, `von der`, `von dem`, `van de` direkt hinter der Anrede und
+      zwischen zwei Namenswörtern, wenn ein Namenswort folgt (`Herr von der IT` bleibt ohne Fund).
+7. Offen bis T-6: Siegel für `recognizer/name`; G-20 bis G-22 in die Dokumente; Javadoc D/G vollständig.

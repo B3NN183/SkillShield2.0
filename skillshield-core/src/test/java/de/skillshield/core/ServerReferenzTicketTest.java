@@ -8,6 +8,7 @@ import de.skillshield.core.model.Finding;
 import de.skillshield.core.profil.ProfilLeser;
 import de.skillshield.core.pseudonymize.PseudonymizationResult;
 import de.skillshield.core.pseudonymize.Pseudonymizer;
+import de.skillshield.core.recognizer.NameStand;
 import de.skillshield.core.recognizer.ProfilScanner;
 import de.skillshield.core.recognizer.ServerStand;
 import de.skillshield.core.recognizer.TelefonStand;
@@ -52,8 +53,15 @@ class ServerReferenzTicketTest {
     private static ProfilScanner scanner(byte[] profil) {
         // Umgestellt durch telefonnummern-erkennung T-4 (Regel 1, Plan 6.4): ohne den Telefon-Erkenner (Menge
         // Referenz-Ticket, 1 Fund: die Rufnummer, Quelle telefon-kontext); Zahlen und Erwartungen unveraendert.
-        return new ProfilScanner(TelefonStand.standardOhneTelefon(), ProfilLeser.lesen(profil, "ab".repeat(32))
-                .erkenner());
+        return new ProfilScanner(basis(), ProfilLeser.lesen(profil, "ab".repeat(32)).erkenner());
+    }
+
+    // Umgestellt durch personennamen-erkennung T-4 (Regel 1, Plan 6.4): ohne den Namen-Erkenner (Menge
+    // Referenz-Ticket, 1 Fund: der Name hinter Melder:, Quelle name-rolle; er schiebt die Platzhalternummern und
+    // zaehlt in vier Tests mit); Zahlen und Erwartungen unveraendert. Die Basis ist der Standard-Scanner ohne
+    // Telefon- und ohne Namen-Erkenner.
+    private static TextScanner basis() {
+        return NameStand.ohneNamenErkenner(TelefonStand.standardOhneTelefon());
     }
 
     private static boolean frei(String text, String wort, List<Finding> funde) {
@@ -75,7 +83,7 @@ class ServerReferenzTicketTest {
     void ohneProfil_dieSiebenFundeVonHeuteFeldgleich_undGenauZweiNeue() {
         String text = ticket();
         List<Finding> alt = TextScannerStandServer.ALT.scan(text);
-        List<Finding> neu = TelefonStand.standardOhneTelefon().scan(text); // Umgestellt durch T-4 (Regel 1)
+        List<Finding> neu = basis().scan(text); // Umgestellt durch T-4 (Regel 1) und personennamen T-4 (Regel 1)
         assertEquals(9, neu.size());
         // alt ist die Kopie des Scanners von vor dem Feature (ohne Passwort-Erkenner); das Passwort bleibt Fund
         for (Finding f : alt) {
@@ -96,7 +104,7 @@ class ServerReferenzTicketTest {
     @Test
     void ohneProfil_pseudonymisiert_verbindungszeileMitHost6UndDienst7_portUndSchemaBleiben() {
         String text = ticket();
-        List<Finding> funde = TelefonStand.standardOhneTelefon().scan(text); // Umgestellt durch T-4 (Regel 1)
+        List<Finding> funde = basis().scan(text); // Umgestellt durch T-4 (Regel 1) und personennamen T-4 (Regel 1)
         PseudonymizationResult p = new Pseudonymizer().pseudonymize(text, funde);
         String ersetzt = p.text();
         // P-1: der Zaehler gilt ueber alle Typen; V-11 gemessen: HOST ist der sechste, DBDIENST der siebte Fund

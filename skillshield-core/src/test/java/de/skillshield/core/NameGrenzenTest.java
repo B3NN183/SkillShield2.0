@@ -19,8 +19,13 @@ import org.junit.jupiter.api.Test;
  * <b>nicht</b> tut. Die Grenzen, die ein Rollenwort, "von", eine Grussformel oder die Komma-Form brauchen (G-2, G-3
  * mit Rollenwort, G-5, G-7, G-9, G-12, G-13 teilweise), kommen mit ihren Quellen (T-4, T-5). Neue Grenzen dieses
  * Tasks: G-14 bis G-17 (Plan) und G-18 (engere Form E-2) und G-19 (ein Fachwort ausserhalb der Ausnahmeliste direkt
- * hinter einer Anrede wird als Name gelesen). Alle Namen stammen aus {@link SynthetischeNamen}; Meldungen nennen
- * nur Zahlen.
+ * hinter einer Anrede wird als Name gelesen). Neue Grenzen in T-4 (Nachtrag zu T-3 Nr. 5): G-20 (die engere Form E-2
+ * gilt nur fuer ein zweites Wort ab sechs Zeichen; ein Nachname wie ein siebenstelliges Wort auf {@code ung} hinter
+ * einem Vornamen bleibt stehen), G-21 (kein Abstand hinter einem Punkt: {@code Frau Dr.Beispielfrau},
+ * {@code Hr.Beispielmann}, {@code Herr T.Beispielmann} sind kein Fund) und G-22 (nur {@code von}, {@code van},
+ * {@code de}, {@code ten}, {@code ter} gehoeren direkt hinter der Anrede zum Namen, nicht hinter {@code Kollege}).
+ * Dazu die Grenzen mit Rollenwort aus Plan und Anforderung (G-2, G-3 mit Rollenwort, G-7, G-9). Alle Namen stammen
+ * aus {@link SynthetischeNamen}; Meldungen nennen nur Zahlen.
  */
 class NameGrenzenTest {
 
@@ -188,5 +193,106 @@ class NameGrenzenTest {
             assertEquals(List.of(M), werte("Frau " + M + " " + hauptwort));
         }
         assertEquals(List.of(CARL + " " + F), werte("Herr " + CARL + " " + F), "ein zweiter Nachname bleibt dabei");
+    }
+
+    // ------------------------------------------------------------------ G-20 (Nachtrag zu T-3 Nr. 5 a)
+
+    @Test
+    void bekannteGrenze_G20_eZweiGiltNurAbSechsZeichen_einKurzesWortBleibtImNamen_einLangerNachnameNicht() {
+        // Wortbildung zur Laufzeit aus den Bausteinen (Wortlaenge 7 wie ein Nachname auf "ung"): bleibt stehen
+        String lang = SynthetischeNamen.VORSILBEN.get(2) + "ung";
+        assertEquals(List.of(CARL), werte("Herr " + CARL + " " + lang), "ein siebenstelliges Wort auf ung");
+        assertEquals(List.of(CARL), werte("Melder: " + CARL + " " + lang));
+        assertEquals(List.of(CARL), werte("Frau " + CARL + " " + lang + " hat angerufen"));
+        // genau sechs Zeichen gelten noch als Hauptwort, fuenf nicht mehr
+        String sechs = "Ma" + "nung";
+        String fuenf = "Na" + "nis";
+        assertEquals(6, sechs.length());
+        assertEquals(5, fuenf.length());
+        assertEquals(List.of(CARL), werte("Herr " + CARL + " " + sechs));
+        assertEquals(List.of(CARL + " " + fuenf), werte("Herr " + CARL + " " + fuenf));
+        // kuerzere Woerter mit den Endungen bleiben im Namen, laengere nicht
+        for (String kurz : new String[] {"Anis", "Heit", "Tion", "Nanis", "Bnung", "Cheit"}) {
+            String erwartet = CARL + " " + kurz;
+            assertEquals(List.of(erwartet), werte("Herr " + CARL + " " + kurz), "Wortlaenge " + kurz.length());
+            assertEquals(List.of(erwartet), werte("Melder: " + CARL + " " + kurz));
+        }
+    }
+
+    // ------------------------------------------------------------------ G-21 (Nachtrag zu T-3 Nr. 5 c)
+
+    @Test
+    void bekannteGrenze_G21_keinAbstandHinterEinemPunkt_keinFund() {
+        for (String text : new String[] {"Frau Dr." + F, "Hr." + B, "Herr T." + B, "Dr." + B, "Prof." + T,
+            "Fr." + M, "Herr Prof.Dr. " + B, "Kollege Dr." + B}) {
+            assertEquals(List.of(), namen(text), "Text der Laenge " + text.length());
+        }
+        // hinter einem ersten Namenswort ist eine Initiale ohne Abstand kein zweites Wort: nur das erste Wort
+        assertEquals(List.of(ANNA), werte("Herr " + ANNA + " T." + B));
+        // mit Abstand ist es ein Fund (Gegenprobe)
+        assertEquals(List.of(F), werte("Frau Dr. " + F));
+        assertEquals(List.of(B), werte("Hr. " + B));
+        assertEquals(List.of("T. " + B), werte("Herr T. " + B));
+    }
+
+    // ------------------------------------------------------------------ G-22 (Nachtrag zu T-3 Nr. 5 b)
+
+    @Test
+    void bekannteGrenze_G22_nurVonVanDeTenTerGehoerenHinterDerAnredeZumNamen() {
+        assertEquals(List.of("von " + B), werte("Herr von " + B));
+        assertEquals(List.of("van " + B), werte("Frau van " + B));
+        assertEquals(List.of("de " + T), werte("Dr. de " + T));
+        assertEquals(List.of("ten " + M), werte("Hr. ten " + M));
+        assertEquals(List.of("ter " + M), werte("Fr. ter " + M));
+        assertEquals(List.of("von " + B), werte("Frau Prof. Dr. med. von " + B));
+        // nicht: der, den, vom, zur, zu (gewoehnliche Woerter vor einem Hauptwort)
+        for (String partikel : new String[] {"der", "den", "vom", "zur", "zu"}) {
+            assertEquals(List.of(), namen("Herr " + partikel + " " + B), "Partikel der Laenge " + partikel.length());
+        }
+        // nicht hinter Kollege und Kollegin (Kollege von <Firma> ist ein haeufiger Satz)
+        assertEquals(List.of(), namen("Kollege von " + B));
+        assertEquals(List.of(), namen("Kollegin van " + M));
+        // zwei Partikel hintereinander: kein Fund (es wird nur ein Partikel gelesen)
+        assertEquals(List.of(), namen("Herr von der " + B));
+    }
+
+    // ------------------------------------------------------------------ G-2, G-3, G-7, G-9 mit Rollenwort (T-4)
+
+    @Test
+    void bekannteGrenze_G02_dieselbePersonMehrerePlatzhalter_einFreistehendesVorkommenBleibtStehen() {
+        String text = "Herr " + B + ". Melder: " + B + ". Herr " + SynthetischeNamen.genitiv(B) + " Konto. Melder: "
+                + ANNA + " " + B + ". Ansprechpartner: " + B + ", " + ANNA + ". Danach " + B + ".";
+        String ersetzt = new de.skillshield.core.pseudonymize.Pseudonymizer().pseudonymize(text, SCANNER.scan(text))
+                .text();
+        assertEquals("Herr [[NAME_1]]. Melder: [[NAME_1]]. Herr [[NAME_2]] Konto. Melder: [[NAME_3]]. "
+                + "Ansprechpartner: [[NAME_4]]. Danach " + B + ".", ersetzt);
+    }
+
+    @Test
+    void bekannteGrenze_G03_mitRollenwort_nurDieKommaFormUndNurZweiWoerter() {
+        assertEquals(List.of(B + ", " + M), werte("Ansprechpartner: " + B + ", " + M + ", " + T));
+        assertEquals(List.of(B), werte("Melder: " + B + "; " + M + "; " + T));
+        assertEquals(List.of(), namen(B + "; " + M + "; " + T));
+        // hinter einer Initiale gilt die Komma-Form nicht
+        assertEquals(List.of("T. " + B), werte("Melder: T. " + B + ", " + ANNA));
+    }
+
+    @Test
+    void bekannteGrenze_G07_einWerkzeugOderProduktnameHinterDemRollenwortWirdAlsNameGelesen() {
+        assertEquals(List.of("Outlook"), werte("Melder: Outlook"));
+        assertEquals(List.of("Netzwerk"), werte("Ersteller: Netzwerk"));
+        assertEquals(List.of("Jenkins"), werte("Bearbeiter: Jenkins"));
+        // die Ausnahmeliste faengt die haeufigen Faelle ab
+        assertEquals(List.of(), namen("Melder: Nagios"));
+        assertEquals(List.of(), namen("Ersteller: Support-Team"));
+    }
+
+    @Test
+    void bekannteGrenze_G09_tabelleMarkdownUndFolgezeile_keinFund() {
+        for (String text : new String[] {"**Melder:** " + ANNA + " " + F, "| Melder | " + ANNA + " " + F + " |",
+            "Melder:\n" + ANNA + " " + F, "Ansprechpartner\n" + ANNA + " " + F, "| Melder: | " + ANNA + " |",
+            "Melder:\r\n" + ANNA + " " + F}) {
+            assertEquals(List.of(), namen(text), "Text der Laenge " + text.length());
+        }
     }
 }

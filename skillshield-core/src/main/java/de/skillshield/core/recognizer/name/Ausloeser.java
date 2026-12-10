@@ -6,7 +6,7 @@ import java.util.List;
 
 /**
  * Die geschlossenen Ausloeserlisten (Anforderung D-4 bis D-7, Plan 1.3) und der Abgleich an einem Wortanfang. Stand
- * T-3: {@link Art#ANREDE}, {@link Art#KOLLEGE} und die Titel; die Listen der Rollenwoerter, der "von"-Formeln und der
+ * T-4: {@link Art#ANREDE}, {@link Art#KOLLEGE}, {@link Art#ROLLE} und die Titel; die Listen der "von"-Formeln und der
  * Grussformeln folgen mit ihren Quellen.
  *
  * <p>Alle Eintraege sind kleingeschrieben und werden ohne Beachtung der Gross-/Kleinschreibung verglichen
@@ -15,13 +15,13 @@ import java.util.List;
  * Eintraege mit gleichem Anfangsbuchstaben liegen in einem Eimer, laengster Eintrag zuerst ({@code herrn} vor
  * {@code herr}); der erste Eintrag, dessen Ende passt, ist der laengste Treffer. Ein Eintrag, der mit einem
  * Buchstaben endet, gilt nur als ganzes Wort (dahinter kein Wortzeichen); damit sind {@code Herrmann},
- * {@code Herrschaft}, {@code Frauenhofer} und {@code Kollegen} keine Ausloeser. Ob ein Wortanfang vorliegt, prueft der
- * Aufrufer.
+ * {@code Herrschaft}, {@code Frauenhofer} und {@code Kollegen} keine Ausloeser. Ein Leerzeichen in einem Eintrag
+ * ({@code assigned to}) steht fuer ein oder mehrere U+0020 im Text. Ob ein Wortanfang vorliegt, prueft der Aufrufer.
  */
 final class Ausloeser {
 
     /** Die Art eines Ausloesers; sie bestimmt die Regel und die Konfidenz. */
-    enum Art { ANREDE, KOLLEGE }
+    enum Art { ANREDE, KOLLEGE, ROLLE }
 
     /** Ein gefundener Ausloeser: Ende (ausschliesslich) und Art; enthaelt nur Zahlen. */
     record Treffer(int ende, Art art) {
@@ -35,6 +35,15 @@ final class Ausloeser {
 
     /** Kollege und Kollegin (D-4), geschlossene Liste; {@code kollegen} ist bewusst kein Ausloeser. */
     static final List<String> KOLLEGE = List.of("kollege", "kollegin");
+
+    /**
+     * Rollenwoerter (D-5), geschlossene Liste; gelten nur, wenn unmittelbar {@code :} oder {@code =} folgt (hoechstens
+     * ein U+0020 dazwischen), das prueft der Erkenner.
+     */
+    static final List<String> ROLLE = List.of("melder", "melderin", "ansprechpartner", "ansprechpartnerin",
+            "bearbeiter", "bearbeiterin", "anrufer", "anruferin", "ersteller", "erstellerin", "antragsteller",
+            "antragstellerin", "auftraggeber", "auftraggeberin", "kontaktperson", "reporter", "requester", "caller",
+            "assignee", "assigned to");
 
     /** Titel, die hinter einer Anrede stehen duerfen und nicht zum Namen gehoeren (D-4), geschlossene Liste. */
     static final List<String> TITEL = List.of("dr.", "prof.", "med.");
@@ -51,6 +60,9 @@ final class Ausloeser {
         }
         for (String s : KOLLEGE) {
             alle.add(new Eintrag(s, Art.KOLLEGE));
+        }
+        for (String s : ROLLE) {
+            alle.add(new Eintrag(s, Art.ROLLE));
         }
         alle.sort(Comparator.comparingInt((Eintrag e) -> e.text().length()).reversed());
         Eintrag[][] eimer = new Eintrag[128][];
@@ -92,11 +104,39 @@ final class Ausloeser {
             return null;
         }
         for (Eintrag e : kandidaten) {
-            if (NameZeichen.beginntMit(text, pos, e.text()) && endetAlsWort(text, pos + e.text().length(), e)) {
-                return new Treffer(pos + e.text().length(), e.art());
+            int ende = passtBis(text, pos, e.text());
+            if (ende >= 0 && endetAlsWort(text, ende, e)) {
+                return new Treffer(ende, e.art());
             }
         }
         return null;
+    }
+
+    /**
+     * Ende des Eintrags im Text ab {@code pos} (ausschliesslich) oder {@code -1}. Ein Leerzeichen im Eintrag steht
+     * fuer ein oder mehr U+0020; sonst gilt der gefaltete Vergleich.
+     */
+    private static int passtBis(String text, int pos, String eintrag) {
+        int n = text.length();
+        int i = pos;
+        for (int k = 0; k < eintrag.length(); k++) {
+            char e = eintrag.charAt(k);
+            if (e == ' ') {
+                int start = i;
+                while (i < n && text.charAt(i) == ' ') {
+                    i++;
+                }
+                if (i == start) {
+                    return -1;
+                }
+            } else {
+                if (i >= n || NameZeichen.falte(text.charAt(i)) != e) {
+                    return -1;
+                }
+                i++;
+            }
+        }
+        return i;
     }
 
     /** Ein Eintrag, der mit einem Buchstaben endet, ist ein ganzes Wort: dahinter kein Wortzeichen. */

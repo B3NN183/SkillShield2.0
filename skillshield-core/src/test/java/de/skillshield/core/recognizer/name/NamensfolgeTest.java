@@ -206,6 +206,110 @@ class NamensfolgeTest {
         assertEquals(B + "ung", gelesen(B + "ung"), "das erste Wort darf so enden");
     }
 
+    // ------------------------------------------------------------------ Komma-Form (D-10, T-4)
+
+    private static String kommaGelesen(String text) {
+        Namensfolge.Folge f = Namensfolge.lese(text, 0, true);
+        return f == null ? null : text.substring(f.start(), f.ende());
+    }
+
+    @Test
+    void kommaForm_einFundMitKomma_nurMitSchalter() {
+        assertEquals(F + ", " + ANNA, kommaGelesen(F + ", " + ANNA));
+        assertEquals(2, Namensfolge.lese(F + ", " + ANNA, 0, true).woerter());
+        assertEquals(F, gelesen(F + ", " + ANNA), "ohne Schalter nur das erste Wort");
+        assertEquals(F, kommaGelesen(F + ", " + ANNA.toLowerCase(java.util.Locale.ROOT)));
+        assertEquals(F + ", " + ANNA, kommaGelesen(F + ", " + ANNA + ", " + CARL), "nur zwei Woerter");
+    }
+
+    @Test
+    void kommaForm_grenzen_zweiLeerzeichenKeinLeerzeichenAusnahmeInitialeUndZweiWoerter() {
+        assertEquals(F, kommaGelesen(F + ",  " + ANNA));
+        assertEquals(F, kommaGelesen(F + "," + ANNA));
+        assertEquals(F, kommaGelesen(F + " , " + ANNA));
+        assertEquals(F, kommaGelesen(F + ", Tel. 4711"), "Ausnahmeliste hinter dem Komma");
+        assertEquals(F, kommaGelesen(F + ", Server"));
+        assertEquals(F, kommaGelesen(F + ", 4711"));
+        assertEquals(F, kommaGelesen(F + ","), "Komma am Ende");
+        assertEquals(F, kommaGelesen(F + ", "), "Komma und Leerzeichen am Ende");
+        assertEquals(ANNA + " " + F, kommaGelesen(ANNA + " " + F + ", " + CARL), "zwei Woerter: keine Komma-Form");
+        assertEquals("T. " + B, kommaGelesen("T. " + B + ", " + ANNA), "mit Initiale: keine Komma-Form");
+    }
+
+    @Test
+    void kommaForm_rechtsformHinterDemZweitenWort_keineFolge() {
+        assertNull(kommaGelesen(F + ", " + M + " GmbH"));
+        assertNull(kommaGelesen(F + ", " + M + " AG"));
+        assertNull(kommaGelesen(F + ", " + M + " Co."));
+        assertEquals(F + ", " + M, kommaGelesen(F + ", " + M + " GmbHx"), "kein ganzes Wort GmbH");
+        assertNull(kommaGelesen(F + " GmbH, " + ANNA), "Rechtsform schon hinter dem ersten Wort");
+        assertNull(kommaGelesen(F + " Co. KG, " + ANNA), "Co. hinter dem ersten Namenswort (Nachtrag T-2 Nr. 4)");
+    }
+
+    @Test
+    void kommaForm_dieEngereFormE2GiltNichtFuerDasWortHinterDemKomma() {
+        // wie die Referenzlesung des Pruefstands: das Wort hinter dem Komma ist ein Namenswort wie jedes andere
+        String hauptwort = "Berechtigung";
+        assertEquals(F + ", " + hauptwort, kommaGelesen(F + ", " + hauptwort));
+        assertEquals(F, gelesen(F + " " + hauptwort), "ohne Komma gilt E-2");
+    }
+
+    // ------------------------------------------------------------------ E-2 ab sechs Zeichen (Nachtrag T-3 Nr. 5 a)
+
+    @Test
+    void e2_gilt_nurFuerEinZweitesWortAbSechsZeichen() {
+        assertEquals(CARL, gelesen(CARL + " Manung"), "sechs Zeichen auf ung: Hauptwort");
+        assertEquals(CARL, gelesen(CARL + " Testung"), "sieben Zeichen: Hauptwort (Grenze G-20)");
+        assertEquals(CARL + " Nanis", gelesen(CARL + " Nanis"), "fuenf Zeichen auf nis: Name");
+        assertEquals(CARL + " Anis", gelesen(CARL + " Anis"));
+        assertEquals(CARL + " Heit", gelesen(CARL + " Heit"));
+        assertEquals(CARL + " Bnung", gelesen(CARL + " Bnung"));
+        assertEquals(CARL, gelesen(CARL + " Cheitnis"), "acht Zeichen auf nis");
+        assertEquals(CARL, gelesen(CARL + " Aktion"));
+    }
+
+    // ------------------------------------------------------------------ Partikel hinter der Anrede (T-4)
+
+    private static String hinterAnrede(String text) {
+        Namensfolge.Folge f = Namensfolge.leseHinterAnrede(text, 0);
+        return f == null ? null : text.substring(f.start(), f.ende());
+    }
+
+    @Test
+    void hinterAnrede_partikelVonVanDeTenTer_gehoertZumNamen() {
+        for (String partikel : new String[] {"von", "van", "de", "ten", "ter"}) {
+            assertEquals(partikel + " " + B, hinterAnrede(partikel + " " + B + " hat"), "Partikel " + partikel);
+            assertEquals(3, Namensfolge.leseHinterAnrede(partikel + " " + B + " " + F, 0).woerter(),
+                    "Partikel zaehlt als Wort: " + partikel);
+        }
+        assertEquals("von " + CARL + " " + B, hinterAnrede("von " + CARL + " " + B));
+        assertEquals("von T. " + B, hinterAnrede("von T. " + B));
+    }
+
+    @Test
+    void hinterAnrede_keinPartikelDerDenVomZurZu_keinPartikelOhneNamenswortDahinter() {
+        for (String partikel : new String[] {"der", "den", "vom", "zur", "zu"}) {
+            assertNull(hinterAnrede(partikel + " " + B), "Partikel " + partikel);
+        }
+        assertNull(hinterAnrede("von der IT"));
+        assertNull(hinterAnrede("von"));
+        assertNull(hinterAnrede("von "));
+        assertNull(hinterAnrede("von hier"));
+        assertNull(hinterAnrede("von  " + B));
+        assertNull(hinterAnrede("von " + "Support"), "Ausnahmeliste hinter dem Partikel");
+        assertNull(hinterAnrede("von GmbH"));
+        assertNull(hinterAnrede("von " + B + " GmbH"), "Rechtsform hinter dem Namen");
+        assertNull(hinterAnrede("von der " + B), "nur ein Partikel");
+    }
+
+    @Test
+    void hinterAnrede_ohnePartikel_wieLese() {
+        assertEquals(B, hinterAnrede(B));
+        assertEquals(CARL + " " + B, hinterAnrede(CARL + " " + B));
+        assertNull(hinterAnrede("4711"));
+        assertNull(hinterAnrede(""));
+    }
+
     // ------------------------------------------------------------------ Luecke und Titel
 
     @Test

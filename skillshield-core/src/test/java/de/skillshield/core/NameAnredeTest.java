@@ -146,6 +146,41 @@ class NameAnredeTest {
     }
 
     @Test
+    void ak2_partikelDirektHinterDerAnrede_gehoertZumNamen_nachtragT3Nr5b() {
+        genauEinFund("Herr von " + B, "von " + B, 0.90);
+        genauEinFund("Frau van " + M, "van " + M, 0.90);
+        genauEinFund("Dr. de " + T, "de " + T, 0.90);
+        genauEinFund("Hr. ten " + D, "ten " + D, 0.90);
+        genauEinFund("Fr. ter " + F, "ter " + F, 0.90);
+        genauEinFund("Herr Prof. Dr. von " + B, "von " + B, 0.90);
+        genauEinFund("Sehr geehrter Herr von " + B + ", vielen Dank.", "von " + B, 0.90);
+        genauEinFund("Herr von " + SynthetischeNamen.CARL + " " + B, "von " + SynthetischeNamen.CARL + " " + B, 0.90);
+        genauEinFund("Herr von " + SynthetischeNamen.genitiv(B), "von " + SynthetischeNamen.genitiv(B), 0.90);
+        String text = "Herr von " + B + " hat angerufen";
+        PseudonymizationResult p = new Pseudonymizer().pseudonymize(text, SCANNER.scan(text));
+        assertEquals("Herr [[NAME_1]] hat angerufen", p.text());
+        assertEquals(text, new Reidentifier().restore(p.text(), p.mapping()).text());
+    }
+
+    @Test
+    void ak3_partikelHinterDerAnrede_ohneNamenswortDahinter_keinFund_keinFehlalarm() {
+        for (String text : new String[] {"Herr von der IT", "Herr von", "Frau von ", "Herr von Support",
+            "Herr von IT-Betrieb", "Herr von 4711", "Herr von Montag", "Herr von hier", "Herr von\n" + B,
+            "Herr von Hand", "Herr von Version 4.2", "Kollege von Support", "Kollege von " + B, "Herr der Ringe",
+            "Am Fr. den 12.02. wird es eingespielt", "Frau van\t" + F, "Herr von  " + B, "Herr von" + B,
+            "Herr von " + B.toUpperCase(Locale.ROOT), "Herr von " + B + "_2", "Herr von " + B + AT + "x.example"}) {
+            keinNamenFund(text);
+        }
+    }
+
+    @Test
+    void ak2_partikelGrossGeschriebenIstSelbstEinNamenswort() {
+        // "Von" gross ist kein Partikel (Partikel sind kleingeschrieben), sondern ein Namenswort wie jedes andere
+        String grossVon = Character.toUpperCase('v') + "on";
+        genauEinFund("Herr " + grossVon + " " + B, grossVon + " " + B, 0.90);
+    }
+
+    @Test
     void ak2_genitivUndKonto_derPlatzhalterErsetztDasWortMitS() {
         String text = "Herr " + SynthetischeNamen.genitiv(B) + " Konto";
         PseudonymizationResult p = new Pseudonymizer().pseudonymize(text, SCANNER.scan(text));

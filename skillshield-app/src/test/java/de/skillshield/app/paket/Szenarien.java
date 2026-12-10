@@ -800,7 +800,10 @@ final class Szenarien {
     /** Name und Rufnummer stehen im Testtext ein zweites Mal; beide Stellen sind nach dem Markieren ersetzt (AK-25). */
     void zweitesVorkommen() {
         String schritt = "zweites-vorkommen";
-        String name = ReferenzTicketStand.HANDARBEIT_MIT_PROFIL.get(0);
+        // Umgestellt durch personennamen-erkennung T-4 (Freigabepunkt 2): alte Quelle HANDARBEIT_MIT_PROFIL.get(0)
+        // (der Name); er ist seit T-4 ein NAME-Fund und steht nicht mehr in der Handarbeitsliste. Der Ablauf und die
+        // Aussage bleiben: das zweite Vorkommen ohne Ausloeser wird durch das Markieren mitgeschuetzt.
+        String name = ReferenzTicketStand.PFLICHT_SCHUTZ.get(1);
         // Umgestellt durch telefonnummern-erkennung T-4 (Freigabe des Nutzers): alte Quelle
         // HANDARBEIT_MIT_PROFIL.get(1) (die Rufnummer); sie ist seit T-4 ein Fund und steht nicht mehr in der
         // Handarbeitsliste. Der Ablauf bleibt: das zweite Vorkommen ohne Stichwort wird durch das Markieren

@@ -22,9 +22,17 @@ import java.util.Objects;
  * Grossbuchstaben, innerer Grossbuchstabe, Wort der Ausnahmeliste, Rechtsform dahinter) ist es kein Fund; liest die
  * Folge nicht, liest die Hauptschleife am Anfang des Worts hinter der Luecke weiter (P-8), nie davor.
  *
+ * <p><b>Stand T-4: Quelle {@link #QUELLE_ROLLE}.</b> Steht ein Rollenwort der geschlossenen Liste D-5 ({@code Melder},
+ * {@code Bearbeiter}, {@code Ansprechpartner}, {@code Assigned to} u. a.) an einem Wortanfang und folgt hoechstens ein
+ * U+0020 und dann {@code :} oder {@code =}, dahinter Leerzeichen oder Tabulatoren (auch keine, kein Zeilenumbruch),
+ * dann eine Namensfolge, ist sie ein Fund mit Konfidenz 0,85 ({@link #KONFIDENZ_ROLLE}). Hier gilt zusaetzlich die
+ * Komma-Form {@code Nachname, Vorname} (D-10, Klasse {@code Namensfolge}). Ohne Doppelpunkt ({@code Melder war ...})
+ * gibt es keinen Fund. Hinter einer Anrede zaehlt ein Partikel ({@code von}, {@code van}, {@code de}, {@code ten},
+ * {@code ter}) zum Namen.
+ *
  * <p><b>Ausnahmeliste und engere Form.</b> Die geschlossene Liste D-9 Nr. 1 steht in {@code Ausnahmen}; ein zweites
- * Namenswort auf {@code ung}, {@code heit}, {@code keit}, {@code schaft}, {@code tion}, {@code taet} (mit Umlaut) oder
- * {@code nis} gehoert nicht zum Namen (E-2, Entscheidung der Hauptsitzung).
+ * Namenswort ab sechs Zeichen auf {@code ung}, {@code heit}, {@code keit}, {@code schaft}, {@code tion},
+ * {@code taet} (mit Umlaut) oder {@code nis} gehoert nicht zum Namen (E-2, Entscheidung der Hauptsitzung).
  *
  * <p><b>Vorrang des Bestands (D-11).</b> Der {@code TextScanner} ordnet Kandidaten dieses Typs als letzte Luecken-
  * stufe ein, auch hinter Profil und eigenen Begriffen (siehe dessen Javadoc und das des {@code ProfilScanner}).
@@ -48,6 +56,12 @@ public final class NameRecognizer implements Recognizer {
 
     /** Konfidenz hinter {@code Kollege} und {@code Kollegin} (D-3). */
     public static final double KONFIDENZ_KOLLEGE = 0.85;
+
+    /** Quelle: Name hinter einem Rollenwort mit Doppelpunkt oder Gleichheitszeichen (D-3, D-5, D-10). */
+    public static final String QUELLE_ROLLE = "name-rolle";
+
+    /** Konfidenz hinter einem Rollenwort ({@code Melder:}, {@code Bearbeiter:} ...; D-3). */
+    public static final double KONFIDENZ_ROLLE = 0.85;
 
     /**
      * Durchsucht den Text.
@@ -99,18 +113,46 @@ public final class NameRecognizer implements Recognizer {
      *         der Luecke und den Titeln, nie davor)
      */
     private static int liesHinterAusloeser(String text, Ausloeser.Treffer treffer, List<Finding> funde) {
+        if (treffer.art() == Ausloeser.Art.ROLLE) {
+            return liesHinterRollenwort(text, treffer.ende(), funde);
+        }
         int luecke = Namensfolge.lueckeEnde(text, treffer.ende(), false);
         if (luecke == treffer.ende()) {
             return luecke;
         }
         boolean anrede = treffer.art() == Ausloeser.Art.ANREDE;
         int start = anrede ? Namensfolge.titelEnde(text, luecke) : luecke;
-        Namensfolge.Folge folge = Namensfolge.lese(text, start);
+        Namensfolge.Folge folge = anrede ? Namensfolge.leseHinterAnrede(text, start) : Namensfolge.lese(text, start);
         if (folge == null) {
             return start;
         }
         funde.add(new Finding(NameTypen.NAME, text.substring(folge.start(), folge.ende()), folge.start(),
                 folge.ende(), anrede ? KONFIDENZ_ANREDE : KONFIDENZ_KOLLEGE, QUELLE_ANREDE));
+        return folge.ende();
+    }
+
+    /**
+     * Rollenwort (D-5): hoechstens ein U+0020, dann {@code :} oder {@code =}, dahinter beliebig viele Leerzeichen und
+     * Tabulatoren (auch keine), kein Zeilenumbruch, dann eine Namensfolge mit Komma-Form (D-10).
+     *
+     * @return die Position, an der die Hauptschleife weiterliest (hinter dem Fund, sonst am Anfang des Worts hinter
+     *         der Luecke, ohne Doppelpunkt hinter dem Rollenwort)
+     */
+    private static int liesHinterRollenwort(String text, int ende, List<Finding> funde) {
+        int p = ende;
+        if (p < text.length() && text.charAt(p) == ' ') {
+            p++;
+        }
+        if (p >= text.length() || (text.charAt(p) != ':' && text.charAt(p) != '=')) {
+            return ende;
+        }
+        int start = Namensfolge.lueckeEnde(text, p + 1, true);
+        Namensfolge.Folge folge = Namensfolge.lese(text, start, true);
+        if (folge == null) {
+            return start;
+        }
+        funde.add(new Finding(NameTypen.NAME, text.substring(folge.start(), folge.ende()), folge.start(),
+                folge.ende(), KONFIDENZ_ROLLE, QUELLE_ROLLE));
         return folge.ende();
     }
 }

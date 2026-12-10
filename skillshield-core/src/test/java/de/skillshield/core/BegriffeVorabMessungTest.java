@@ -200,7 +200,10 @@ class BegriffeVorabMessungTest {
         String ticket = referenzTicket();
         // Umgestellt durch telefonnummern-erkennung T-4 (Regel 1, Plan 6.4): Menge Referenz-Ticket, 1 Fund (die
         // Rufnummer, Quelle telefon-kontext); Erwartung (SOLL_V1) unveraendert.
-        List<Finding> funde = TelefonStand.ohneTelefonFunde(TextScanner.standard().scan(ticket));
+        // Umgestellt durch personennamen-erkennung T-4 (Regel 1): ebenso ohne die Funde dieses Features (Menge
+        // Referenz-Ticket, 1 Fund: der Name hinter Melder:, Quelle name-rolle); Erwartung (SOLL_V1) unveraendert.
+        List<Finding> funde = NameStand.ohneNamenFunde(TelefonStand.ohneTelefonFunde(
+                TextScanner.standard().scan(ticket)));
         Map<String, String> ist = new LinkedHashMap<>();
         ist.put("v1.anzahl", String.valueOf(funde.size()));
         for (int i = 0; i < funde.size(); i++) {
@@ -252,10 +255,14 @@ class BegriffeVorabMessungTest {
         // Umgestellt durch telefonnummern-erkennung T-4 (Regel 1, Plan 6.4): Menge Referenz-Ticket, 1 Fund (die
         // Rufnummer, Quelle telefon-kontext, schiebt die Platzhalternummern); beide Listen ohne die Funde dieses
         // Features, Erwartung (SOLL_V2) unveraendert.
-        List<Finding> alt = TelefonStand.ohneTelefonFunde(profil == null ? TextScanner.standard().scan(ticket)
-                : new ProfilScanner(TextScanner.standard(), profil).scan(ticket));
+        // Umgestellt durch personennamen-erkennung T-4 (Regel 1): beide Listen zusaetzlich ohne die Funde dieses
+        // Features (Menge Referenz-Ticket, 1 Fund: der Name hinter Melder:, Quelle name-rolle, schiebt die
+        // Platzhalternummern); Erwartung (SOLL_V2) unveraendert.
+        List<Finding> alt = NameStand.ohneNamenFunde(TelefonStand.ohneTelefonFunde(profil == null
+                ? TextScanner.standard().scan(ticket)
+                : new ProfilScanner(TextScanner.standard(), profil).scan(ticket)));
         Function<String, List<Finding>> prototyp = BegriffeStufenHilfe.prototyp(profil, erkenner(inhalt));
-        List<Finding> neu = TelefonStand.ohneTelefonFunde(prototyp.apply(ticket));
+        List<Finding> neu = NameStand.ohneNamenFunde(TelefonStand.ohneTelefonFunde(prototyp.apply(ticket)));
         for (Finding f : alt) {
             assertTrue(neu.contains(f), id + ": Fund von alt veraendert");
         }

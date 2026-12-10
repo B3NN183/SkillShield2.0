@@ -9,6 +9,7 @@ import de.skillshield.core.profil.EigeneBegriffe;
 import de.skillshield.core.profil.ProfilLeser;
 import de.skillshield.core.pseudonymize.PseudonymizationResult;
 import de.skillshield.core.pseudonymize.Pseudonymizer;
+import de.skillshield.core.recognizer.NameStand;
 import de.skillshield.core.recognizer.ProfilScanner;
 import de.skillshield.core.recognizer.TelefonStand;
 import de.skillshield.core.recognizer.TextScanner;
@@ -49,8 +50,17 @@ class TelefonReferenzTicketTest {
         return liste;
     }
 
+    // Umgestellt durch personennamen-erkennung T-4 (Regel 1, Plan 6.4): Menge Referenz-Ticket, 1 NAME-Fund (der Name
+    // hinter Melder:, Quelle name-rolle). Ohne Filter ist der Test rot (fuenf Tests; der Fund zaehlt in den
+    // Fundzahlen mit und schiebt die Platzhalternummern); die Scanner dieses Tests laufen deshalb ohne den
+    // Namen-Erkenner (Stand vor dem Feature). Zahlen und Erwartungen bleiben; die Abnahme mit dem Namen steht in
+    // NameReferenzTicketTest.
+    private static TextScanner standard() {
+        return NameStand.standardOhneName();
+    }
+
     private static ProfilScanner scanner(byte[] profil) {
-        return new ProfilScanner(TextScanner.standard(), ProfilLeser.lesen(profil, "ab".repeat(32)).erkenner());
+        return new ProfilScanner(standard(), ProfilLeser.lesen(profil, "ab".repeat(32)).erkenner());
     }
 
     private static boolean frei(String text, String wort, List<Finding> funde) {
@@ -71,8 +81,8 @@ class TelefonReferenzTicketTest {
     @Test
     void ohneProfil_dieNeunFundeVonHeuteFeldgleich_plusGenauDieRufnummer() {
         String text = ticket();
-        List<Finding> alt = TelefonStand.ohneTelefonFunde(TextScanner.standard().scan(text));
-        List<Finding> neu = TextScanner.standard().scan(text);
+        List<Finding> alt = TelefonStand.ohneTelefonFunde(standard().scan(text));
+        List<Finding> neu = standard().scan(text);
         assertEquals(NEUN_VON_HEUTE, beschreibe(alt), "die neun Funde von heute");
         assertEquals(10, neu.size(), "zehn Funde");
         for (Finding f : alt) {
@@ -90,7 +100,7 @@ class TelefonReferenzTicketTest {
     @Test
     void ohneProfil_pseudonymisiert_dieMeldezeileHatTelefon2_alleFolgenden_platzhalterVerschiebenSichUmEins() {
         String text = ticket();
-        PseudonymizationResult p = new Pseudonymizer().pseudonymize(text, TextScanner.standard().scan(text));
+        PseudonymizationResult p = new Pseudonymizer().pseudonymize(text, standard().scan(text));
         String ersetzt = p.text();
         assertTrue(ersetzt.contains("Melder: Thomas Kr" + (char) 0xFC + "ger ([[EMAIL_1]]), Tel. [[TELEFON_2]]"),
                 "Meldezeile (P-1: der Zaehler gilt ueber alle Typen; der Name bleibt bis Feature 7 stehen)");
@@ -105,7 +115,7 @@ class TelefonReferenzTicketTest {
     @Test
     void ohneProfil_dieFachbegriffeAusAk37Punkt3_stehenUnveraendert() {
         String text = ticket();
-        List<Finding> neu = TextScanner.standard().scan(text);
+        List<Finding> neu = standard().scan(text);
         String ae = String.valueOf((char) 0xE4);
         String oe = String.valueOf((char) 0xF6);
         String ue = String.valueOf((char) 0xFC);
@@ -161,7 +171,7 @@ class TelefonReferenzTicketTest {
     void mitGemerktemArvisPro_zehnFundePlusDieRufnummer() {
         String text = ticket();
         EigeneBegriffe begriffe = EigeneBegriffe.leer().mitBegriff("ArvisPro", "PROGRAMM", "Programm");
-        List<Finding> funde = new ProfilScanner(TextScanner.standard(), t -> List.of(),
+        List<Finding> funde = new ProfilScanner(standard(), t -> List.of(),
                 begriffe.erkenner().orElseThrow()).scan(text);
         assertEquals(11, funde.size());
         List<String> beschrieben = beschreibe(funde);

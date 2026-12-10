@@ -57,8 +57,9 @@ import org.junit.jupiter.api.Test;
  * und alle Tabellen der Zusatzfunde waren leer. Stand T-3: {@code name-anrede} ist aktiv, {@link #KANDIDATEN} ist
  * {@code new NameRecognizer()::detect}, die Tabellen tragen die gemessenen Zahlen je Menge (Bericht
  * {@code messung-t3-zusatzfunde.txt}; der Test schreibt je Variante {@code target/name-zusatzfunde-*.txt}), und die
- * Korpora und Generatoren dieses Features (ohne den gesperrten Hold-out) gehoeren zu den Mengen. Spaetere Tasks
- * schalten die weiteren Quellen in {@link #AKTIV} frei.
+ * Korpora und Generatoren dieses Features (ohne den gesperrten Hold-out) gehoeren zu den Mengen. Stand T-4:
+ * {@code name-rolle} ist aktiv, die Zahlen sind nachgemessen (Bericht {@code messung-t4-zusatzfunde.txt}); die
+ * Pruefregeln 1 bis 5 sind unveraendert. Spaetere Tasks schalten die weiteren Quellen in {@link #AKTIV} frei.
  * Ausserdem liefert {@code ALT} ohne die Funde der Server- und der Telefon-Erkennung alle 22 Siegel von
  * {@link ProfilStandSiegelTest}: Das belegt, dass die Kopie genau der Scanner von heute ist. Meldungen nennen nur
  * Menge, Textindex, Bereich, Typ und Quelle, nie Text oder Wert. Die Gegenproben belegen, dass der Vergleich
@@ -74,20 +75,27 @@ class NameDifferenzTest {
     /** Zahl der Texte je Generator der Vorgaenger (Plan 7.2; vollstaendig in T-6). */
     static final int GENERATOR_TEXTE = 20_000;
 
-    /** Die Quellen mit dem Status {@code AKTIV}; Stand T-3: {@code name-anrede} (die uebrigen folgen in T-4/T-5). */
-    static final Set<String> AKTIV = Set.of("name-anrede");
+    /**
+     * Die Quellen mit dem Status {@code AKTIV}; Stand T-4: {@code name-anrede} und {@code name-rolle} (die uebrigen
+     * folgen in T-5).
+     */
+    static final Set<String> AKTIV = Set.of("name-anrede", "name-rolle");
 
     /**
-     * Zusaetzliche Funde (Quelle {@code name-anrede}) je Bestandsmenge, gemessen in T-3 (Stand T-1: alle 0); jede nicht
-     * genannte Menge hat 0. Die Zahl ist in allen fuenf Varianten gleich, weil Profil A, Profil B und die gemerkten
-     * Begriffe in keiner dieser Mengen einen Namensbereich ueberlappen (V-8). Jeder Fund steht im Bericht
-     * {@code messung-t3-zusatzfunde.txt}.
+     * Zusaetzliche Funde (Quellen {@code name-anrede} und {@code name-rolle}) je Bestandsmenge, gemessen in T-3 und T-4
+     * (Stand T-1: alle 0); jede nicht genannte Menge hat 0. Die Zahl ist in allen fuenf Varianten gleich, weil Profil
+     * A, Profil B und die gemerkten Begriffe in keiner dieser Mengen einen Namensbereich ueberlappen (V-8). Jeder Fund
+     * steht in den Berichten {@code messung-t3-zusatzfunde.txt} und {@code messung-t4-zusatzfunde.txt}. Seit T-4
+     * (Ist-Zahlen eingetragen, Pruefregel unveraendert): {@code Referenz-Ticket} 1, {@code telefon-negativkorpus} 2
+     * (vorher 1) und {@code telefon-positivkorpus} 3 (vorher 2), je ein Fund der Quelle {@code name-rolle}; die Summe
+     * der Bestandsmengen steigt von 355 auf 358, alle {@code name-anrede}-Zahlen bleiben.
      */
     private static final Map<String, Integer> BESTAND = Map.ofEntries(Map.entry("Teil 1c", 23),
             Map.entry("Teil 1d", 2), Map.entry("Teil 1e", 4), Map.entry("Teil 1f", 15), Map.entry("Teil 1g", 184),
             Map.entry("Teil 1h", 7), Map.entry("Korpus", 2), Map.entry("Korpus Teil 2", 1),
             Map.entry("Generatoren", 112), Map.entry("KVNR-Korpus", 1), Map.entry("KVNR-ohne-Kontext-Korpus", 1),
-            Map.entry("telefon-negativkorpus", 1), Map.entry("telefon-positivkorpus", 2));
+            Map.entry("Referenz-Ticket", 1), Map.entry("telefon-negativkorpus", 2),
+            Map.entry("telefon-positivkorpus", 3));
 
     /** Die Zahlen je Variante: Bestandsmengen und die Mengen dieses Features (Positivkorpus, Ticket, Generator). */
     private static Map<String, Integer> zahlen(int positivkorpus, int ticketkorpus, int genPositiv) {
@@ -98,19 +106,22 @@ class NameDifferenzTest {
         return Map.copyOf(m);
     }
 
-    /** Zusaetzliche Funde je Menge ohne Profil (T-3). */
-    static final Map<String, Integer> ZUSAETZLICH_OHNE = zahlen(47, 95, 8931);
-    /** Zusaetzliche Funde je Menge mit Profil A (T-3). */
-    static final Map<String, Integer> ZUSAETZLICH_A = zahlen(47, 95, 8931);
-    /** Zusaetzliche Funde je Menge mit Profil B (T-3). */
-    static final Map<String, Integer> ZUSAETZLICH_B = zahlen(47, 95, 8931);
     /**
-     * Zusaetzliche Funde je Menge mit eigenen Begriffen ohne Profil (T-3); der gemerkte Baustein-Nachname ist ein
-     * Begriffs-Fund und verdraengt dort den NAME-Kandidaten.
+     * Zusaetzliche Funde je Menge ohne Profil (T-3: 47, 95, 8931 nur {@code name-anrede}; T-4 mit
+     * {@code name-rolle}: 96 = 47 + 49, 192 = 95 + 97, 11178 = 8931 + 2247).
      */
-    static final Map<String, Integer> ZUSAETZLICH_BEGRIFFE = zahlen(27, 92, 8822);
-    /** Zusaetzliche Funde je Menge mit Profil B und eigenen Begriffen (T-3). */
-    static final Map<String, Integer> ZUSAETZLICH_B_BEGRIFFE = zahlen(27, 92, 8822);
+    static final Map<String, Integer> ZUSAETZLICH_OHNE = zahlen(96, 192, 11178);
+    /** Zusaetzliche Funde je Menge mit Profil A (T-3: 47, 95, 8931; T-4: wie ohne Profil). */
+    static final Map<String, Integer> ZUSAETZLICH_A = zahlen(96, 192, 11178);
+    /** Zusaetzliche Funde je Menge mit Profil B (T-3: 47, 95, 8931; T-4: wie ohne Profil). */
+    static final Map<String, Integer> ZUSAETZLICH_B = zahlen(96, 192, 11178);
+    /**
+     * Zusaetzliche Funde je Menge mit eigenen Begriffen ohne Profil (T-3: 27, 92, 8822; T-4: 74, 187, 11053); der
+     * gemerkte Baustein-Nachname ist ein Begriffs-Fund und verdraengt dort den NAME-Kandidaten.
+     */
+    static final Map<String, Integer> ZUSAETZLICH_BEGRIFFE = zahlen(74, 187, 11053);
+    /** Zusaetzliche Funde je Menge mit Profil B und eigenen Begriffen (T-3: 27, 92, 8822; T-4: 74, 187, 11053). */
+    static final Map<String, Integer> ZUSAETZLICH_B_BEGRIFFE = zahlen(74, 187, 11053);
 
     /** Ergebnis des Vergleichs einer Menge. */
     record Messung(String menge, int texte, int funde, int zusaetzlich, List<String> verstoesse,

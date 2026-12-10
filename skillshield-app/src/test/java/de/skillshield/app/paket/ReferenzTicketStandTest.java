@@ -115,36 +115,45 @@ class ReferenzTicketStandTest {
     // ------------------------------------------------------------------ die drei Fassungen
 
     @Test
-    void ohneProfil_zehnFunde_feldgleichZumProdukt_neunVonHeutePlusDieRufnummer() {
+    void ohneProfil_elfFunde_feldgleichZumProdukt_neunVonHeutePlusRufnummerPlusName() {
         // Umgestellt durch telefonnummern-erkennung T-4 (Freigabe des Nutzers): alte Erwartung neun Funde; neue
-        // Erwartung zehn Funde, die neun von heute unveraendert plus TELEFON[114,127) (Rufnummer nach Tel.)
+        // Erwartung zehn Funde, die neun von heute unveraendert plus TELEFON[114,127) (Rufnummer nach Tel.).
+        // Umgestellt durch personennamen-erkennung T-4 (Freigabepunkt 2): alte Erwartung zehn Funde; neue Erwartung
+        // elf Funde, die zehn unveraendert plus NAME[62,75)0.85:name-rolle (Name hinter Melder:)
         List<String> ist = beschreibe(TextScanner.standard().scan(ReferenzTicketStand.ticket()));
         assertEquals(ReferenzTicketStand.OHNE_PROFIL, ist, "OHNE_PROFIL gegen Produkt");
-        assertEquals(10, ReferenzTicketStand.OHNE_PROFIL.size(), "zehn Funde");
-        assertEquals(9, ReferenzTicketStand.OHNE_PROFIL.stream().filter(b -> !b.startsWith("TELEFON[")).count(),
+        assertEquals(11, ReferenzTicketStand.OHNE_PROFIL.size(), "elf Funde");
+        assertEquals(9, ReferenzTicketStand.OHNE_PROFIL.stream()
+                .filter(b -> !b.startsWith("TELEFON[") && !b.startsWith("NAME[")).count(),
                 "die neun Funde von heute");
+        assertEquals(1, ReferenzTicketStand.OHNE_PROFIL.stream().filter(b -> b.startsWith("NAME[")).count(),
+                "genau ein NAME-Fund");
     }
 
     @Test
-    void beispielprofil_zwanzigFunde_feldgleichZumProdukt_zehnOhneProfilPlusZehnProfilFunde() throws IOException {
+    void beispielprofil_einundzwanzigFunde_feldgleichZumProdukt_elfOhneProfilPlusZehnProfilFunde()
+            throws IOException {
         // Umgestellt durch telefonnummern-erkennung T-4 (Freigabe des Nutzers): alte Erwartung neunzehn Funde, neue
-        // Erwartung zwanzig (die neunzehn unveraendert plus TELEFON[114,127))
+        // Erwartung zwanzig (die neunzehn unveraendert plus TELEFON[114,127)).
+        // Umgestellt durch personennamen-erkennung T-4: alte Erwartung zwanzig, neue einundzwanzig (die zwanzig
+        // unveraendert plus NAME[62,75)).
         List<String> ist = beschreibe(scanMitProfilB());
         assertEquals(ReferenzTicketStand.BEISPIELPROFIL, ist, "BEISPIELPROFIL gegen Produkt");
-        assertEquals(20, ReferenzTicketStand.BEISPIELPROFIL.size(), "zwanzig Funde");
+        assertEquals(21, ReferenzTicketStand.BEISPIELPROFIL.size(), "einundzwanzig Funde");
         long profilFunde = ReferenzTicketStand.BEISPIELPROFIL.stream().filter(b -> b.contains(":profil-")).count();
         assertEquals(10, profilFunde, "zehn Profil-Funde (ServerReferenzTicketTest, BegriffeReferenzTicketTest)");
         assertTrue(ReferenzTicketStand.BEISPIELPROFIL.containsAll(ReferenzTicketStand.OHNE_PROFIL),
-                "die zehn Funde ohne Profil bleiben unveraendert enthalten");
+                "die elf Funde ohne Profil bleiben unveraendert enthalten");
     }
 
     @Test
-    void ohneProfilMitArvisPro_elfFunde_dieZehnUnveraendertPlusEinProgramm() {
-        // Umgestellt durch telefonnummern-erkennung T-4: alte Erwartung zehn Funde (neun plus Programm), neue elf
+    void ohneProfilMitArvisPro_zwoelfFunde_dieElfUnveraendertPlusEinProgramm() {
+        // Umgestellt durch telefonnummern-erkennung T-4: alte Erwartung zehn Funde (neun plus Programm), neue elf.
+        // Umgestellt durch personennamen-erkennung T-4: alte Erwartung elf, neue zwoelf (plus NAME[62,75)).
         List<String> ist = beschreibe(scanMitArvisPro());
         assertEquals(ReferenzTicketStand.MIT_ARVISPRO, ist, "MIT_ARVISPRO gegen Produkt");
-        assertEquals(11, ReferenzTicketStand.MIT_ARVISPRO.size(), "elf Funde");
-        assertTrue(ist.containsAll(ReferenzTicketStand.OHNE_PROFIL), "die zehn Funde bleiben unveraendert");
+        assertEquals(12, ReferenzTicketStand.MIT_ARVISPRO.size(), "zwoelf Funde");
+        assertTrue(ist.containsAll(ReferenzTicketStand.OHNE_PROFIL), "die elf Funde bleiben unveraendert");
         assertEquals(ReferenzTicketStand.OHNE_PROFIL.size() + 1, ist.size(), "genau ein Fund kommt dazu");
         assertEquals(1, ist.stream().filter(b -> b.startsWith("PROGRAMM[")).count(), "ein PROGRAMM-Fund");
     }
@@ -172,6 +181,15 @@ class ReferenzTicketStandTest {
                 + ")0.9:telefon-kontext"), "Rufnummer ist TELEFON-Fund");
         assertFalse(ReferenzTicketStand.HANDARBEIT_MIT_PROFIL.contains(rufnummer), "Rufnummer nicht in Handarbeit");
         assertFalse(ReferenzTicketStand.HANDARBEIT_OHNE_PROFIL.contains(rufnummer), "Rufnummer nicht in Handarbeit");
+        // Umgestellt durch personennamen-erkennung T-4: alte Pruefung "Name steht in der Handarbeit"; neue Pruefung
+        // "Name ist NAME-Fund, in keiner Handarbeitsliste" (der Name wird dem Ticket entnommen, nicht geschrieben)
+        String name = ReferenzTicketStand.PFLICHT_SCHUTZ.get(1);
+        int nameVon = ticket.indexOf(name);
+        assertEquals(62, nameVon, "Beginn des Namens");
+        assertTrue(ReferenzTicketStand.OHNE_PROFIL.contains("NAME[" + nameVon + "," + (nameVon + name.length())
+                + ")0.85:name-rolle"), "Name ist NAME-Fund");
+        assertFalse(ReferenzTicketStand.HANDARBEIT_MIT_PROFIL.contains(name), "Name nicht in Handarbeit");
+        assertFalse(ReferenzTicketStand.HANDARBEIT_OHNE_PROFIL.contains(name), "Name nicht in Handarbeit");
         for (int i = 0; i < ReferenzTicketStand.PFLICHT_SCHUTZ.size(); i++) {
             assertTrue(ticket.contains(ReferenzTicketStand.PFLICHT_SCHUTZ.get(i)), "Pflichtwert " + i + " im Ticket");
         }
