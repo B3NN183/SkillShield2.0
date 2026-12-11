@@ -241,10 +241,26 @@ class OracleRegelTest {
     }
 
     @Test
-    void ak14_hoechstensZweiOptionen_dreiOptionenSindKeinZiel() {
+    void ak14_bisAchtOptionen_neunOptionenSindKeinZiel() {
+        // Umgestellt durch oracle-passwortluecke T-2: alt hoechstens zwei Optionen (drei: leer); neu 3 und 8 Optionen
+        // geben Host und Dienst, neun sind leer.
         String ziel = "scott/" + P3 + AT + "dbsrv-ora01:1521/" + DIENST;
         assertEquals(hostUndDienst("dbsrv-ora01", DIENST), kurz("sqlplus -S -L " + ziel));
-        assertEquals(List.of(), kurz("sqlplus -S -L -M " + ziel));
+        assertEquals(hostUndDienst("dbsrv-ora01", DIENST), kurz("sqlplus -S -L -M " + ziel));
+        assertEquals(hostUndDienst("dbsrv-ora01", DIENST), kurz("sqlplus -a -b -c -d -e -f -g -h " + ziel));
+        assertEquals(List.of(), kurz("sqlplus -a -b -c -d -e -f -g -h -i " + ziel));
+    }
+
+    @Test
+    void ak14_anfuehrungVorDemBenutzer_passwortEndetAmZeichen() {
+        String ziel = "scott/" + P3 + AT + "dbsrv-ora01:1521/" + DIENST;
+        assertEquals(hostUndDienst("dbsrv-ora01", DIENST), kurz("sqlplus \"" + ziel + "\""));
+        assertEquals(hostUndDienst("dbsrv-ora01", DIENST), kurz("sqlplus -S -L -M '" + ziel));
+        assertEquals(hostUndDienst("dbsrv-ora01", DIENST), kurz("sqlplus \"scott" + AT + "dbsrv-ora01:1521/" + DIENST));
+        assertEquals(List.of(), kurz("sqlplus \"scott/" + P3 + "\"" + AT + "dbsrv-ora01:1521/" + DIENST));
+        assertEquals(List.of(), kurz("sqlplus \\\"" + ziel));
+        assertEquals(List.of(), kurz("sqlplus \" " + ziel));
+        assertEquals(List.of(), kurz("sqlplus \"\"" + ziel));
     }
 
     @Test

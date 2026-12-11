@@ -68,7 +68,9 @@ class GeheimnisJavadocTest {
         m.put(pg + "odbcWertAusEinemWiederholtenZeichen_gilltAlsMaske", "G-9");
         m.put(pg + "g20_odbcPlatzhalterMitSonderzeichen_istEinFund", "G-20");
         m.put(vt + "g20_odbcPlatzhalterMitSonderzeichen_istEinFund", "G-20");
-        m.put(vt + "oracleMitAnfuehrungszeichenUmDieZeichenfolge_keinFund", "G-5");
+        // Umgestellt durch oracle-passwortluecke T-2: VerbindungTest#bekannteGrenze_oracleMitAnfuehrungszeichenUmDie-
+        // Zeichenfolge_keinFund (G-5) ist kein Grenzentest mehr (die Anfuehrung ist Fund, Positivfall); die Grenzen
+        // stehen als B-1 bis B-7 in OraclePasswortGrenzenTest und im Javadoc der Verbindungsregel.
         // Teilfaelle der Grenzen aus den Abnahmen von T-4 bis T-8
         m.put(pg + "auszeichnung_folgeOhneGegenstueckBleibtTeilDesWerts", "Auszeichnung mit einem Zeichen");
         m.put(pg + "anfuehrung_rueckstricheImWertKoennenMitEinemPfadFundZerfallen",

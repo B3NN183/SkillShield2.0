@@ -135,6 +135,21 @@ class OracleVorabMessungTest {
         }
     }
 
+    /** Die Zahl der Zeichen von {@code schutz} (erstes Vorkommen), die in einem Fund liegen. */
+    static int gedeckteZeichen(List<Finding> funde, String text, String schutz) {
+        int von = text.indexOf(schutz);
+        int innen = 0;
+        for (int i = von; i < von + schutz.length(); i++) {
+            for (Finding f : funde) {
+                if (f.start() <= i && i < f.end()) {
+                    innen++;
+                    break;
+                }
+            }
+        }
+        return innen;
+    }
+
     /** Die Beschreibung der Funde einer Zeile (Klassenbeschreibung). */
     static String beschreibe(List<Finding> funde, String text, String schutz) {
         StringBuilder sb = new StringBuilder();
@@ -179,7 +194,7 @@ class OracleVorabMessungTest {
     }
 
     @Test
-    void istWerte_alt_stehenFest_undStandardIstGleich() throws IOException {
+    void istWerte_alt_stehenFest_undStandardSchuetztMindestensSoViel() throws IOException {
         Map<String, String> alt = messe(OracleStand.ALT::scan);
         Map<String, String> neu = messe(TextScanner.standard()::scan);
         StringBuilder sb = new StringBuilder();
@@ -187,7 +202,30 @@ class OracleVorabMessungTest {
         Path ziel = Path.of("target", "oracle-vorab.txt");
         Files.createDirectories(ziel.getParent());
         Files.writeString(ziel, sb.toString(), StandardCharsets.UTF_8);
-        assertEquals(alt, neu, "ALT und standard() sind in T-1 gleich");
+        // Umgestellt durch oracle-passwortluecke T-2: alt assertEquals(alt, neu) (T-1: beide gleich); neu: der neue
+        // Stand schuetzt ueberall, wo der alte das Passwort ganz schuetzte, ebenfalls ganz, und unterscheidet sich
+        // sonst nur in den Faellen mit Anker und drei Optionen oder Anfuehrung (siehe OracleDifferenzTest).
+        assertEquals(alt.keySet(), neu.keySet(), "Schluessel alt und neu");
+        List<String> geschwaecht = new ArrayList<>();
+        alt.forEach((k, v) -> {
+            if (v.endsWith("pw=voll") && !neu.get(k).endsWith("pw=voll")) {
+                geschwaecht.add(k);
+            }
+        });
+        assertEquals(List.of(), geschwaecht, "Fall-IDs, die neu weniger schuetzen als alt");
+        // genauer (Durchlauf 2): neu deckt nie weniger Zeichen des geschuetzten Teils als alt, auch bei "teil"
+        List<String> weniger = new ArrayList<>();
+        List<Fall> alleFaelle = new ArrayList<>(faelle(ZIEL));
+        alleFaelle.addAll(faelle(ZIEL_PUNKT));
+        alleFaelle.addAll(randfaelle());
+        for (Fall f : alleFaelle) {
+            if (!f.schutz().isEmpty() && f.text().contains(f.schutz())
+                    && gedeckteZeichen(TextScanner.standard().scan(f.text()), f.text(), f.schutz())
+                    < gedeckteZeichen(OracleStand.ALT.scan(f.text()), f.text(), f.schutz())) {
+                weniger.add(f.id());
+            }
+        }
+        assertEquals(List.of(), weniger, "Fall-IDs, in denen neu weniger Zeichen deckt als alt");
         assertEquals(OracleVorabIst.IST.keySet(), alt.keySet(), "Schluessel");
         List<String> abweichend = new ArrayList<>();
         alt.forEach((k, v) -> {

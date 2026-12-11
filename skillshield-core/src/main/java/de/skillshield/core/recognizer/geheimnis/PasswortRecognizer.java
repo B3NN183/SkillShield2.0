@@ -141,8 +141,10 @@ import java.util.Objects;
  * <li>Ein Element mit Attribut ({@code <password type="x">Wert</password>}) ist kein Fund: Das Kontextwort steht
  * unmittelbar zwischen {@code <} und {@code >}.</li>
  * <li>G-5 (T-8): Nicht erfasste Aufrufformen bleiben sichtbar: {@code -p}, {@code sshpass -p}, {@code net use},
- * {@code curl -u}, {@code mysql -pWert}, {@code Benutzer:Passwort@Host} ohne Schema, positionelle Argumente, eine
- * die ganze Oracle-Zeichenfolge in Anfuehrungszeichen und {@code sqlldr userid=...}. Test
+ * {@code curl -u}, {@code mysql -pWert}, {@code Benutzer:Passwort@Host} ohne Schema, positionelle Argumente,
+ * die Oracle-Zeichenfolge mit maskiertem ({@code \"scott/...}) oder doppeltem Anfuehrungszeichen und
+ * {@code sqlldr userid=...} (die Oracle-Zeichenfolge in einfachen oder doppelten Anfuehrungszeichen und mit bis zu
+ * acht Optionen ist erfasst, siehe {@link Verbindungsregel}, Grenzen B-1 bis B-10). Test
  * {@code bekannteGrenze_g5_nichtErfassteAufrufformen_keinFund}. Dazu Oracle: Ein Passwort mit {@code /} ohne
  * Anfuehrungszeichen ist kein Fund, eines mit {@code @} nur bis zum ersten {@code @} geschuetzt (in doppelten
  * Anfuehrungszeichen, {@code scott/"a@b/c"@ORCL}, ist es erfasst); Kommandozeile: zwei Leerzeichen hinter der Option

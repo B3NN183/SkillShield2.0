@@ -34,9 +34,12 @@ import org.junit.jupiter.api.Test;
  *
  * <p><b>Die einzige Stelle, die T-2 aendert,</b> sind {@link #ERWARTET_VERPASST_POSITIV} und
  * {@link #ERWARTET_VERPASST_GENERATOR} (T-1: gemessene Zahl, genau die Faelle mit mindestens drei Optionen oder
- * Anfuehrung, ohne Punkt im Ziel und ohne {@code $} im Benutzer; T-2: 0). <b>Ein Treffer im Korpus aendert die Regel,
- * nie den Korpus.</b> Faelle mit Punkt im Ziel sind schon heute geschuetzt: Der Bestandsfund E-Mail deckt die
- * Zeichenfolge (Plan V-2, G-6). Dasselbe gilt fuer Benutzer mit {@code $} ({@code app$x}): Der Bestandsfund Pfad
+ * Anfuehrung, ohne Punkt im Ziel und ohne {@code $} im Benutzer; T-2: 0, gilt fuer {@code standard()}). Der alte
+ * Stand bleibt in {@link #ALT_VERPASST_POSITIV} und {@link #ALT_VERPASST_GENERATOR} fuer die Pruefung von
+ * {@code ALT} (eingefroren). Die Berichte nach {@code target} nennen nur Fall-ID, Typ, Bereich und Quelle.
+ * <b>Ein Treffer im Korpus aendert die Regel, nie den Korpus.</b> Faelle mit Punkt im Ziel sind schon heute
+ * geschuetzt: Der Bestandsfund E-Mail deckt die Zeichenfolge (Plan V-2, G-6). Dasselbe gilt fuer Benutzer mit
+ * {@code $} ({@code app$x}): Der Bestandsfund Pfad
  * ({@code pfad-umgebung}, Umgebungsvariable) deckt sie (Messung T-1). Beide zaehlen als {@code BESTAND}, nicht als
  * verpasst. Abweichung von der Vermutung des Plans (Abnahme T-1: "gleich der Zahl der Faelle mit 3-8 Optionen oder
  * Anfuehrung"): Diese Zahl ist um die Faelle mit Punkt oder {@code $} kleiner.
@@ -46,11 +49,17 @@ import org.junit.jupiter.api.Test;
  */
 class OraclePruefstandTest {
 
-    /** Verpasste Passwoerter (Hosts) im Positivkorpus. Stand T-1: gemessen; T-2: 0. */
-    static final int ERWARTET_VERPASST_POSITIV = 79;
+    /** Verpasste Passwoerter (Hosts) im Positivkorpus mit {@code standard()}. Stand T-1: 79; seit T-2: 0. */
+    static final int ERWARTET_VERPASST_POSITIV = 0;
 
-    /** Verpasste Passwoerter in den Positivzeilen des Generators (k = 0 bis 8). Stand T-1: gemessen; T-2: 0. */
-    static final int ERWARTET_VERPASST_GENERATOR = 26_579;
+    /** Verpasste Passwoerter in den Positivzeilen des Generators (k = 0 bis 8). Stand T-1: 26 579; seit T-2: 0. */
+    static final int ERWARTET_VERPASST_GENERATOR = 0;
+
+    /** Der gemessene Stand von {@link OracleStand#ALT} im Positivkorpus (eingefroren, T-1). */
+    static final int ALT_VERPASST_POSITIV = 79;
+
+    /** Der gemessene Stand von {@link OracleStand#ALT} im Generator (eingefroren, T-1). */
+    static final int ALT_VERPASST_GENERATOR = 26_579;
 
     /** Siegel des Negativkorpus (nach dem Ersetzen der Platzhalter). */
     static final String SIEGEL_NEGATIVKORPUS = "26d562b6";
@@ -180,15 +189,17 @@ class OraclePruefstandTest {
     void positivkorpus_alt_verpasstGenauDieErwartetenFaelle_mitPunktIstBestand() {
         List<Fall> faelle = OraclePositivKorpus.faelle();
         Auswertung a = OraclePruefstand.bewertePositiv(faelle, ALT);
-        pruefePositiv(a, faelle, ERWARTET_VERPASST_POSITIV);
-        assertTrue(ERWARTET_VERPASST_POSITIV == 0 || ERWARTET_VERPASST_POSITIV == betroffenOhnePunkt(faelle),
-                "Stand T-1: genau die betroffenen Faelle ohne Punkt; Stand T-2: 0");
+        pruefePositiv(a, faelle, ALT_VERPASST_POSITIV);
+        assertEquals(betroffenOhnePunkt(faelle), ALT_VERPASST_POSITIV, "genau die betroffenen Faelle ohne Punkt");
     }
 
     @Test
-    void positivkorpus_standard_gleichAlt_inT1() {
+    void positivkorpus_standard_verpasstNichts_jederFallGeschuetzt() {
         List<Fall> faelle = OraclePositivKorpus.faelle();
-        assertEquals(OraclePruefstand.bewertePositiv(faelle, ALT), OraclePruefstand.bewertePositiv(faelle, STANDARD));
+        Auswertung a = OraclePruefstand.bewertePositiv(faelle, STANDARD);
+        pruefePositiv(a, faelle, ERWARTET_VERPASST_POSITIV);
+        assertEquals(0, ERWARTET_VERPASST_POSITIV);
+        assertEquals(faelle.size() - a.bestand(), a.richtig(), "alle anderen Faelle sind richtig gefunden");
     }
 
     @Test
@@ -261,7 +272,8 @@ class OraclePruefstandTest {
         int geprueft = 0;
         for (OracleGenerator.Text t : lauf()) {
             if (t.gruppe().equals(OracleGenerator.POSITIV)) {
-                assertEquals(t.betroffen(), OracleStand.betroffen(t.text()), "Zeile " + t);
+                assertEquals(t.betroffen(), OracleStand.betroffen(t.text()),
+                        "Zeile " + t.gruppe() + " k=" + t.optionen());
                 geprueft++;
             }
         }
@@ -288,7 +300,7 @@ class OraclePruefstandTest {
     void generator_alt_verpasstGenauDieErwartetenZeilen() {
         List<OracleGenerator.Text> zeilen = lauf();
         Auswertung a = OraclePruefstand.bewerteGenerator(zeilen, ALT);
-        assertEquals(ERWARTET_VERPASST_GENERATOR, a.verpasst(), "verpasst, Beispiele: " + a.verpasstIds());
+        assertEquals(ALT_VERPASST_GENERATOR, a.verpasst(), "verpasst, Beispiele: " + a.verpasstIds());
         assertEquals(0, a.falscheQuelle(), "falsche Quelle");
         long positive = zeilen.stream().filter(OracleGenerator.Text::positiv).count();
         assertEquals(positive, a.summe());
@@ -296,9 +308,17 @@ class OraclePruefstandTest {
                 "Zeilen mit Punkt im Ziel (E-Mail) oder $ im Benutzer (Pfad) sind durch einen Bestandsfund gedeckt");
         long betroffenOhnePunkt = zeilen.stream()
                 .filter(t -> t.positiv() && t.betroffen() && !t.punkt() && !t.dollar()).count();
-        assertTrue(ERWARTET_VERPASST_GENERATOR == 0 || ERWARTET_VERPASST_GENERATOR == betroffenOhnePunkt,
-                "Stand T-1: genau die betroffenen Zeilen ohne Punkt; Stand T-2: 0");
-        assertEquals(a, OraclePruefstand.bewerteGenerator(zeilen, STANDARD), "standard() gleich ALT in T-1");
+        assertEquals(betroffenOhnePunkt, ALT_VERPASST_GENERATOR, "genau die betroffenen Zeilen ohne Punkt");
+    }
+
+    @Test
+    void generator_standard_verpasstNichts_keinePositivzeileOffen() {
+        List<OracleGenerator.Text> zeilen = lauf();
+        Auswertung a = OraclePruefstand.bewerteGenerator(zeilen, STANDARD);
+        assertEquals(ERWARTET_VERPASST_GENERATOR, a.verpasst(), "verpasst, Beispiele: " + a.verpasstIds());
+        assertEquals(0, a.falscheQuelle(), "falsche Quelle");
+        assertEquals(zeilen.stream().filter(OracleGenerator.Text::positiv).count(), a.summe());
+        assertEquals(zeilen.stream().filter(t -> t.positiv() && (t.punkt() || t.dollar())).count(), a.bestand());
     }
 
     // ------------------------------------------------------------------ Gegenproben
@@ -399,7 +419,8 @@ class OraclePruefstandTest {
             List<Finding> funde = OracleStand.ALT.scan(f.text());
             Ergebnis e = OraclePruefstand.bewerte(von, von + f.schutz().length(), f.istPasswort(), funde);
             if (e == Ergebnis.BESTAND && !f.punkt()) {
-                sb.append(f.id()).append(" | ").append(f.text()).append(" | ");
+                // Nur Fall-ID, Typ, Bereich und Quelle, nie der Text (oracle-passwortluecke T-2, Nachtrag Nr. 7)
+                sb.append(f.id()).append(" | ");
                 for (Finding x : funde) {
                     sb.append(x.type().name()).append('[').append(x.start()).append(',').append(x.end()).append(")")
                             .append(x.source()).append(' ');
@@ -426,7 +447,7 @@ class OraclePruefstandTest {
                 }
                 ursachen.merge(art.toString() + " k=" + t.optionen() + " q=" + t.anfuehrung(), 1, Integer::sum);
                 if (gezeigt++ < 15) {
-                    sb.append("gen#").append(i).append(" | ").append(t.text()).append(" | ").append(art).append('\n');
+                    sb.append("gen#").append(i).append(" | ").append(art).append('\n');
                 }
             }
         }

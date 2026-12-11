@@ -2,6 +2,7 @@ package de.skillshield.core;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -33,9 +34,9 @@ import org.junit.jupiter.api.Test;
  * Waechter fuer Testdaten lesen jede Zeile unter {@code src/test/java}, auch Javadoc; ohne die Aenderung waeren sie
  * rot. Der Code der Kopien ist davon bis auf das Zerlegen einer Zeichenkette in zwei Literale nicht beruehrt.
  *
- * <p><b>Stand T-1:</b> {@link #ERLAUBT_VERSCHIEDEN} ist leer, jede Kopie ist gleich dem Original. Ab T-2 (die Regeln
- * werden geaendert) stehen dort genau {@code Verbindungsregel.java}, {@code OracleRegel.java} und die Dateien mit
- * geaendertem Javadoc (Plan D-13); jede andere Datei bleibt gleich. Das ersetzt fuer {@code server/} (Ausnahme in
+ * <p><b>Stand T-2:</b> {@link #ERLAUBT_VERSCHIEDEN} nennt genau {@code Verbindungsregel.java}, {@code OracleRegel.java}
+ * und {@code PasswortRecognizer.java} (geaendertes Javadoc, Plan D-13); jede andere Datei bleibt gleich dem Original
+ * (in T-1 war die Menge leer). Das ersetzt fuer {@code server/} (Ausnahme in
  * {@code KernQuellenSiegelTest}) den Siegelnachweis. Meldungen nennen nur Datei und Zeilennummer, nie den Inhalt.
  */
 class OracleKopieTest {
@@ -43,8 +44,12 @@ class OracleKopieTest {
     private static final Path MAIN = Path.of("src", "main", "java", "de", "skillshield", "core", "recognizer");
     private static final Path TEST = Path.of("src", "test", "java", "de", "skillshield", "core", "recognizer");
 
-    /** Dateien, die ab T-2 vom Original abweichen duerfen (Stand T-1: keine). */
-    static final Set<String> ERLAUBT_VERSCHIEDEN = Set.of();
+    /**
+     * Dateien, die ab T-2 vom Original abweichen (Stand T-2: die beiden Regeln und {@code PasswortRecognizer} mit
+     * geaendertem Javadoc; die Kopien unter {@code standoracle/} bleiben der Stand vor dem Feature).
+     */
+    static final Set<String> ERLAUBT_VERSCHIEDEN = Set.of("Verbindungsregel.java", "OracleRegel.java",
+            "PasswortRecognizer.java");
 
     private static final String AT = SynthetischeServer.AT;
 
@@ -233,8 +238,14 @@ class OracleKopieTest {
     }
 
     @Test
-    void stand_t1_keineDateiDarfVomOriginalAbweichen() {
-        assertEquals(Set.of(), ERLAUBT_VERSCHIEDEN);
+    void stand_t2_genauDieGeaendertenDateienWeichenAb() {
+        assertEquals(Set.of("Verbindungsregel.java", "OracleRegel.java", "PasswortRecognizer.java"),
+                ERLAUBT_VERSCHIEDEN);
+        for (String name : ERLAUBT_VERSCHIEDEN) {
+            String paket = name.equals("OracleRegel.java") ? "server" : "geheimnis";
+            assertNotEquals(zeilen(MAIN.resolve(paket).resolve(name)),
+                    zeilen(TEST.resolve(paket).resolve("standoracle").resolve(name)), name + ": gleich dem Original");
+        }
     }
 
     // ------------------------------------------------------------------ Gegenproben

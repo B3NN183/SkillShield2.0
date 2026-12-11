@@ -589,7 +589,9 @@ class PasswortGrenzenTest {
         keinFund("Benutzer:Passwort@Host ohne Schema", "svc_x:" + P1 + AT + "host.example");
         keinFund("positionell", "tool svc_x " + P1);
         keinFund("sqlldr userid=", "sqlldr userid=scott/" + P3 + AT + "ORCL control=a.ctl");
-        keinFund("Oracle in Anfuehrungszeichen", "sqlplus \"scott/" + P3 + AT + "ORCL\"");
+        // Umgestellt durch oracle-passwortluecke T-2: alt "Oracle in Anfuehrungszeichen" ohne Fund; neu ist die
+        // Anfuehrung erfasst (Positivfall in VerbindungTest), die Grenze gilt fuer die maskierte Anfuehrung (B-4).
+        keinFund("maskierte Anfuehrung", "sqlplus \\\"scott/" + P3 + AT + "ORCL");
     }
 
     @Test

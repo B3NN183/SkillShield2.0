@@ -1,6 +1,7 @@
 package de.skillshield.core.recognizer.server;
 
 import de.skillshield.core.model.Finding;
+import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -19,10 +20,15 @@ import java.util.List;
  * Stellung aus (mehr Schutz; der Port ist Pflicht und die Form {@code Benutzer@Host:Port} eng).
  *
  * <p><b>Form hinter dem Anker:</b> JDBC-Anker: unmittelbar danach {@code @} oder {@code Benutzer[/Passwort]@}.
- * Wort-Anker: Leerraum derselben Zeile, hoechstens zwei Optionen ({@code -} und bis zu 64 Zeichen ohne Leerraum, je
+ * Wort-Anker: Leerraum derselben Zeile, hoechstens acht Optionen ({@code -} und bis zu 64 Zeichen ohne Leerraum, je
  * gefolgt von Leerraum), dann {@code Benutzer[/Passwort]@} als Pflicht ({@code sqlplus @skript.sql} ist ein
- * Skriptaufruf, kein Ziel). Benutzer: ASCII-Buchstabe und bis zu 29 aus {@code A-Z a-z 0-9 _ $ #}; Passwort: 1 bis
- * 128 Zeichen ohne Leerraum, {@code /} und {@code @}; {@code Benutzer@} ohne Passwort zaehlt ebenfalls (P-4).
+ * Skriptaufruf, kein Ziel). Unmittelbar vor dem Benutzer darf genau ein {@code "} oder {@code '} stehen (die ganze
+ * Angabe in Anfuehrungszeichen, {@code sqlplus "scott/pw@dbx:1521/ABRX"}); es wird uebersprungen, bleibt im Text und
+ * ist dann das Ende des Passworts (D-9 b; {@code "scott/pw"@dbx} ist kein Ziel). Ein maskiertes ({@code \"scott}),
+ * von Leerraum gefolgtes oder doppeltes Zeichen ist keine Anfuehrung. Benutzer: ASCII-Buchstabe und bis zu 29 aus
+ * {@code A-Z a-z 0-9 _ $ #}; Passwort: 1 bis
+ * 128 Zeichen ohne Leerraum, {@code /} und {@code @}; {@code Benutzer@} ohne Passwort zaehlt ebenfalls (P-4), auch
+ * mit mehr als zwei Optionen und in Anfuehrung (D-10).
  *
  * <p><b>Ziel:</b> optional {@code //}, dann der Host (1 bis 253 Zeichen aus {@code A-Z a-z 0-9 - _ .}), {@code :} und
  * der Port (1 bis 5 ASCII-Ziffern; <b>Pflicht</b>, G-6). Danach {@code /} oder {@code :} und der Dienst (1 bis 128
@@ -42,13 +48,20 @@ import java.util.List;
  * Anker ueberlappen einander nicht: ein Ziel endet an Leerraum, Komma oder einem Zeichen ausserhalb der Mengen, ein
  * Anker beginnt mit einem Buchstaben und endet hinter dem Doppelpunkt (JDBC) oder an Leerraum (Wort).
  *
+ * <p><b>Reihenfolge (Durchlauf 2, S-2):</b> Liest ein aeusserer Anker ueber eine Option mit innerem Anker hinweg
+ * ({@code sqlplus -a -b -c -url=jdbc:oracle:thin:@h2:1521/XY scott/pw@h:1521/X}), kommt das hintere Ziel vor dem
+ * inneren an; {@link #finde} ordnet die angehaengten Kandidaten am Ende nach {@code start} (fast sortiert, linear),
+ * damit der {@code ServerRecognizer} beide behaelt.
+ *
  * <p><b>Fehlalarmschutz:</b> {@code jdbc:postgresql://...} und {@code jdbc:sqlserver://...} haben keinen Anker dieser
  * Liste (URL-Bestand, D-12); ohne Anker kein Fund ({@code scott/pw@host:1521/x}, {@code pfad/name@host:1521/x});
  * Platzhalter, Variablen und Standardwerte nach D-8.
  *
- * <p><b>Laufzeit:</b> Jeder Anker liest hoechstens zwei Optionen (je bis 66 Zeichen), Benutzer (30), Passwort (129),
- * {@code //}, Host (254), Port (6), Dienst (129) und den Leerraum hinter dem Anker (jeder Leerraum-Lauf gehoert zu
- * hoechstens einem Anker), also eine feste Schranke je Anker. Die Suche selbst liest jede Stelle einmal als
+ * <p><b>Laufzeit:</b> Jeder Anker liest hoechstens acht Optionen (je bis 66 Zeichen), ein Anfuehrungszeichen,
+ * Benutzer (30), Passwort (129),
+ * {@code //}, Host (254), Port (6), Dienst (129) und den Leerraum hinter dem Anker (ein Leerraum-Lauf gehoert zur
+ * Kette eines Ankers; steckt in einer Option wieder ein Anker ({@code -x/sqlplus}), liest dessen Kette den Lauf
+ * noch einmal, hoechstens achtmal), also eine feste Schranke je Anker. Die Suche selbst liest jede Stelle einmal als
  * moegliche Ankerstelle (feste Vorausschau von hoechstens 17 Zeichen). Keine Rekursion, kein Zuruecksetzen der
  * Leseposition ueber diese Schranken hinaus, zusaetzlicher Speicher konstant plus Kandidaten.
  *
@@ -83,7 +96,7 @@ final class OracleRegel {
     /** Konfidenz der Funde dieser Regel (D-10), Stufe sicher. */
     static final double KONFIDENZ = 0.95;
 
-    private static final int MAX_OPTIONEN = 2;
+    private static final int MAX_OPTIONEN = 8;
     private static final int MAX_OPTION = 65;
     private static final int MAX_BENUTZER = 30;
     private static final int MAX_PASSWORT = 128;
@@ -106,6 +119,7 @@ final class OracleRegel {
      */
     static void finde(String text, List<Finding> ziel) {
         int n = text.length();
+        int vorher = ziel.size();
         int i = 0;
         while (i < n) {
             int ankerEnde = ankerEnde(text, i);
@@ -119,6 +133,9 @@ final class OracleRegel {
             }
             i = ankerEnde;
         }
+        // Liest ein aeusserer Anker ueber eine Option mit innerem Anker hinweg ({@code -url=jdbc:oracle:thin:@h:1/x}),
+        // kommt das hintere Ziel vor dem inneren an; die Kandidaten werden nach start geordnet (S-2; fast sortiert).
+        ziel.subList(vorher, ziel.size()).sort(Comparator.comparingInt(Finding::start));
     }
 
     /** Ob an {@code i} ein JDBC-Anker beginnt (die Grenze davor ist dann schon geprueft). */
@@ -184,7 +201,7 @@ final class OracleRegel {
 
     /**
      * Die Stelle hinter dem {@code @} (dort beginnt das Ziel), sonst {@code -1}. JDBC: sofort {@code @} oder
-     * {@code Benutzer[/Passwort]@}; Wort-Anker: Leerraum, bis zu zwei Optionen, dann {@code Benutzer[/Passwort]@}.
+     * {@code Benutzer[/Passwort]@}; Wort-Anker: Leerraum, bis zu acht Optionen, dann {@code Benutzer[/Passwort]@}.
      */
     private static int zielStart(String text, int ankerEnde, boolean jdbc) {
         int n = text.length();
@@ -224,8 +241,15 @@ final class OracleRegel {
     }
 
     /** Liest {@code Benutzer[/Passwort]@} ab {@code p}; liefert die Stelle hinter dem {@code @}, sonst {@code -1}. */
-    private static int benutzerTeil(String text, int p) {
+    private static int benutzerTeil(String text, int start) {
         int n = text.length();
+        int p = start;
+        int zeichen = -1; // das oeffnende Anfuehrungszeichen der Angabe, sonst -1 (kein Zeichen ist -1)
+        if (p + 1 < n && (text.charAt(p) == '"' || text.charAt(p) == '\'')
+                && ServerZeichen.istAsciiBuchstabe(text.charAt(p + 1))) {
+            zeichen = text.charAt(p);
+            p++;
+        }
         if (p >= n || !ServerZeichen.istAsciiBuchstabe(text.charAt(p))) {
             return -1;
         }
@@ -244,7 +268,7 @@ final class OracleRegel {
         }
         int pw = u + 1;
         int e = pw;
-        while (e < n && e - pw <= MAX_PASSWORT && istPasswortzeichen(text.charAt(e))) {
+        while (e < n && e - pw <= MAX_PASSWORT && istPasswortzeichen(text.charAt(e)) && text.charAt(e) != zeichen) {
             e++;
         }
         if (e == pw || e - pw > MAX_PASSWORT || e >= n || text.charAt(e) != '@') {

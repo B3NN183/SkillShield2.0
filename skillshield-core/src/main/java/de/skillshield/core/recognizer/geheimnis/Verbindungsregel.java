@@ -4,6 +4,7 @@ import de.skillshield.core.model.Finding;
 import de.skillshield.core.recognizer.geheimnis.KontextRegel.Klasse;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -44,14 +45,35 @@ import java.util.List;
  * {@code sqlplus}, {@code sqlldr}, {@code expdp}, {@code impdp}, {@code connect}, {@code conn} (die letzten beiden nur
  * am Zeilenanfang oder hinter einem Prompt {@code SQL>}, {@code RMAN>}, {@code >}, {@code $ }, {@code # }), dann
  * Leerraum und
- * bis zu zwei Optionen (ein {@code -} und hoechstens 64 Zeichen). Benutzername: Buchstabe, dann bis 29 Buchstaben,
+ * bis zu acht Optionen (ein {@code -} und hoechstens 64 Zeichen). Unmittelbar vor dem Benutzernamen darf genau ein
+ * {@code "} oder {@code '} stehen (die Angabe in Anfuehrungszeichen, {@code sqlplus "scott/Wert@dbx:1521/ABRX"}); es
+ * wird uebersprungen und bleibt im Text. Benutzername: Buchstabe, dann bis 29 Buchstaben,
  * Ziffern, {@code _}, {@code $}, {@code #}; dann {@code /}, das Passwort (ein bis 128 Zeichen ohne Leerraum, {@code /}
- * und {@code @}; keine Maske) oder in doppelten Anfuehrungszeichen (Inhalt ein bis 128 Zeichen, auch mit {@code /},
- * {@code @}, Leerraum), {@code @} und mindestens ein Zeichen Ziel. Fund ist nur das Passwort (0,95, Quelle
- * {@code passwort-verbindung}); Benutzername, {@code @} und Ziel bleiben. Ohne Anker kein Fund
+ * und {@code @}, in einer angefuehrten Angabe auch ohne das oeffnende Zeichen; keine Maske) oder in doppelten
+ * Anfuehrungszeichen (Inhalt ein bis 128 Zeichen, auch mit {@code /}, {@code @}, Leerraum), {@code @} und mindestens
+ * ein Zeichen Ziel (in einer angefuehrten Angabe weder Leerraum noch das oeffnende Zeichen). Ein schliessendes Zeichen
+ * ist nicht noetig. Fund ist nur das Passwort (0,95, Quelle
+ * {@code passwort-verbindung}); Benutzername, {@code @}, Ziel und Anfuehrungszeichen bleiben. Ohne Anker kein Fund
  * ({@code pfad/name@host}), ohne Benutzer ({@code jdbc:oracle:thin:@host:1521/dienst}) auch nicht. Steht ein Punkt im
  * Ziel, erfasst der bestehende E-Mail-Erkenner die ganze Zeichenfolge (G-6); der Fund bleibt EMAIL, das Passwort
- * ist darin geschuetzt.
+ * ist darin geschuetzt (bei Anfuehrung beginnt der EMAIL-Fund hinter dem oeffnenden Zeichen).
+ *
+ * <p><b>Grenzen der Oracle-Form (oracle-passwortluecke, Tests {@code bekannteGrenze_b1...} bis {@code ..._b7...} in
+ * {@code OraclePasswortGrenzenTest}).</b> B-1: Mehr als acht Optionen: kein Fund. B-2: Eine Option mit eigenem Wert
+ * ({@code sqlplus -c wert scott/...}) beendet die Suche. B-3: Anfuehrung nur vor dem Benutzernamen;
+ * {@code "scott/pw"@x} (das Passwort endet am oeffnenden Zeichen, dahinter fehlt das {@code @}) ist kein Fund.
+ * B-4: Ein maskiertes ({@code \"scott}), von Leerraum gefolgtes ({@code " scott}) oder doppeltes
+ * ({@code ""scott}) Zeichen vor dem Benutzernamen ist kein Fund. B-5: Ein Passwort mit Leerraum ohne Anfuehrung
+ * ist kein Fund. B-6: Mit Punkt im Ziel bleibt es beim EMAIL-Fund (G-6). B-7: Steht {@code $} im Benutzernamen
+ * ({@code app$x/pw@dbx:1521/ABRX}), bleibt der
+ * bestehende PFAD-Fund ueber die Zeichenfolge (Umgebungsvariable {@code $x/...}); das Passwort ist darin vollstaendig
+ * geschuetzt, ein PASSWORT-Fund entsteht nicht. B-8 (Altbestand): Bei null bis zwei Optionen ohne Anfuehrung geht
+ * die Suche nach einem Oracle-Treffer wie vor dem Feature hinter dem Passwort weiter; ein Geheimnis in einer Option
+ * davor ({@code sqlplus -a --pwd=Wert scott/pw@dbx:1521/ABRX}) wird dann nicht gelesen. Bei drei bis acht Optionen
+ * und bei Anfuehrung geht die Suche hinter dem Anker weiter, die Optionen werden wie im alten Stand ausgewertet
+ * (gleiche Funde, auch die Quelle bei {@code --password=}). B-9 (bekannter Fehlalarm): Fliesstext in Anfuehrung mit
+ * {@code /} und {@code @} hinter einem Anker ({@code Bitte sqlplus "Wort/Wort@Wort" eingeben}) ist ein Fund, wie
+ * schon ohne Anfuehrung. B-10: {@code sqlplus "scott/pw@"} und {@code sqlplus "scott/pw"} sind kein Fund.
  *
  * <p><b>Kommandozeile (D-12 Fall 3).</b> {@code --password}, {@code --passwd}, {@code --pwd}, {@code --pass}
  * ({@link Art#PASSWORT}) und {@code --secret}, {@code --client-secret}, {@code --token}, {@code --access-token},
@@ -73,7 +95,9 @@ import java.util.List;
  * sind nicht erfasst.
  *
  * <p><b>Linearitaet (AK-46).</b> Der Haupt-Durchlauf besucht jedes Zeichen einmal und liest je Wortkoerper hoechstens
- * den Anker, den Benutzernamen (30 Zeichen), das Passwort (129 Zeichen), den Wert einer ODBC-Zeichenfolge (257
+ * den Anker (bei {@code sqlplus} usw. bis zu acht Optionen zu je 66 Zeichen; steckt in einer Option wieder ein Anker,
+ * liest dessen Kette denselben Leerraum-Lauf noch einmal, hoechstens achtmal), ein Anfuehrungszeichen, den
+ * Benutzernamen (30 Zeichen), das Passwort (129 Zeichen), den Wert einer ODBC-Zeichenfolge (257
  * Zeichen, danach geht es hinter dem gelesenen Bereich weiter) oder den Wert der Kommandozeile (wie die
  * Kontextregel). Die Paar-Zaehlung je Zeile laeuft einmal je Zeile (Zwischenspeicher); dazu sucht die Regel den
  * Zeilenanfang einmal je Zeile rueckwaerts und liest vor einem Schluessel den Leerraum unmittelbar davor
@@ -154,7 +178,7 @@ final class Verbindungsregel {
     /** Hoechstlaenge einer Option des Oracle-Ankers: ein {@code -} und 64 Zeichen. */
     private static final int MAX_OPTION = 65;
     /** Hoechstzahl der Optionen des Oracle-Ankers. */
-    private static final int MAX_OPTIONEN = 2;
+    private static final int MAX_OPTIONEN = 8;
     /** Hoechstlaenge des Benutzernamens der Oracle-Form. */
     private static final int MAX_BENUTZER = 30;
     /** Hoechstlaenge des Passworts der Oracle-Form. */
@@ -193,6 +217,8 @@ final class Verbindungsregel {
         private int gezaehltBis;
         private int anzahlDoppelt;
         private int anzahlEinfach;
+        /** Zahl der Optionen, die der letzte Oracle-Anker gelesen hat (0 bis {@link #MAX_OPTIONEN}). */
+        private int optionenGelesen;
 
         Lauf(String text, Art art) {
             this.text = text;
@@ -218,6 +244,10 @@ final class Verbindungsregel {
                 }
                 i = Math.max(ende, auswerten(i, ende));
             }
+            // Die Suche geht nach einem Oracle-Treffer hinter dem Anker weiter; Kandidaten aus den Optionen davor
+            // (Kommandozeile, innerer Anker) kommen deshalb nach dem Passwort an und werden hier eingeordnet
+            // (fast sortierte Liste: linear).
+            kandidaten.sort(Comparator.comparingInt(Finding::start));
             return new Ergebnis(List.copyOf(kandidaten), Arrays.copyOf(ausgenommen, anzahlAusgenommen));
         }
 
@@ -640,13 +670,15 @@ final class Verbindungsregel {
             return c == '>' || ((c == '$' || c == '#') && p < von - 1);
         }
 
-        /** Position des Benutzernamens hinter Leerraum und bis zu zwei Optionen, sonst -1. */
+        /** Position des Benutzernamens (oder des Anfuehrungszeichens davor) hinter Leerraum und bis zu 8 Optionen. */
         private int nachAnkerWort(int ende) {
             int p = KontextRegel.ueberspringeLeerraum(text, ende);
             if (p == ende) {
                 return -1;
             }
+            optionenGelesen = 0;
             for (int o = 0; o < MAX_OPTIONEN && p < n && text.charAt(p) == '-'; o++) {
+                optionenGelesen = o + 1;
                 int w = p;
                 while (w < n && w - p <= MAX_OPTION && !GeheimnisZeichen.istLeerraum(text.charAt(w))
                         && !GeheimnisZeichen.istZeilenumbruch(text.charAt(w))) {
@@ -663,6 +695,7 @@ final class Verbindungsregel {
 
         /** Position unmittelbar hinter {@code jdbc:oracle:thin:} oder {@code jdbc:oracle:oci:}, sonst -1. */
         private int nachJdbcAnker(int ende) {
+            optionenGelesen = 0;
             for (String anker : ORACLE_JDBC) {
                 if (beginntMit(ende, anker)) {
                     return ende + anker.length();
@@ -683,8 +716,18 @@ final class Verbindungsregel {
             return true;
         }
 
-        /** Liest {@code Benutzer/Passwort@Ziel} ab {@code p}; meldet nur das Passwort. Liefert die Weitersuche. */
-        private int benutzerUndPasswort(int p, int ende) {
+        /**
+         * Liest {@code Benutzer/Passwort@Ziel} ab {@code p}; meldet nur das Passwort. Liefert die Weitersuche (siehe
+         * die Begruendung beim Rueckgabewert: hinter dem Passwort oder hinter dem Anker).
+         */
+        private int benutzerUndPasswort(int start, int ende) {
+            int p = start;
+            int zeichen = -1; // das oeffnende Anfuehrungszeichen der Angabe, sonst -1 (kein Zeichen ist -1)
+            if (p + 1 < n && (text.charAt(p) == '"' || text.charAt(p) == '\'')
+                    && istAsciiBuchstabe(text.charAt(p + 1))) {
+                zeichen = text.charAt(p);
+                p++;
+            }
             if (p >= n || !istAsciiBuchstabe(text.charAt(p))) {
                 return ende;
             }
@@ -697,19 +740,25 @@ final class Verbindungsregel {
             }
             int pw = u + 1;
             if (pw < n && text.charAt(pw) == '"') {
-                return oracleMitAnfuehrung(pw, ende);
+                return oracleMitAnfuehrung(pw, ende, zeichen < 0 && optionenGelesen <= 2);
             }
             int e = pw;
-            while (e < n && e - pw <= MAX_PASSWORT && istPasswortZeichen(text.charAt(e))) {
+            while (e < n && e - pw <= MAX_PASSWORT && istPasswortZeichen(text.charAt(e))
+                    && text.charAt(e) != zeichen) {
                 e++;
             }
             if (e == pw || e - pw > MAX_PASSWORT || e + 1 >= n || text.charAt(e) != '@'
                     || GeheimnisZeichen.istLeerraum(text.charAt(e + 1))
-                    || GeheimnisZeichen.istZeilenumbruch(text.charAt(e + 1))) {
+                    || GeheimnisZeichen.istZeilenumbruch(text.charAt(e + 1))
+                    || text.charAt(e + 1) == zeichen) {
                 return ende;
             }
             melde(pw, e);
-            return e;
+            // Bei null bis zwei Optionen ohne Anfuehrung geht die Suche wie im Stand vor dem Feature hinter dem
+            // Passwort weiter (Grenze B-8: ein Geheimnis in einer Option davor wird dann nicht gelesen). Sonst
+            // (drei bis acht Optionen oder Anfuehrung: dort las der alte Stand nichts) geht sie hinter dem Anker
+            // weiter, damit Optionen, Benutzer und Passwort noch ausgewertet werden (S-1).
+            return zeichen < 0 && optionenGelesen <= 2 ? e : ende;
         }
 
         /**
@@ -719,7 +768,7 @@ final class Verbindungsregel {
          * dahinter folgen {@code @} und mindestens ein Zeichen Ziel. {@code oeffnend} ist die Stelle des ersten
          * Anfuehrungszeichens.
          */
-        private int oracleMitAnfuehrung(int oeffnend, int ende) {
+        private int oracleMitAnfuehrung(int oeffnend, int ende, boolean wieAlt) {
             int j = oeffnend + 1;
             while (j < n && j - oeffnend <= MAX_PASSWORT + 1 && text.charAt(j) != '"'
                     && !GeheimnisZeichen.istZeilenumbruch(text.charAt(j))) {
@@ -731,7 +780,7 @@ final class Verbindungsregel {
                 return ende;
             }
             melde(oeffnend + 1, j);
-            return j + 1;
+            return wieAlt ? j + 1 : ende;
         }
 
         private static boolean istAsciiBuchstabe(char c) {

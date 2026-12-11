@@ -43,12 +43,17 @@ class OracleBetroffenZaehlungTest {
      * {@code OracleRegelTest} (Z. 247), {@code VerbindungTest} (Z. 310 und 565), {@code PasswortGrenzenTest}
      * (Z. 592), {@code VerbindungVergleichT7Test} (Z. 505, Baustein {@code sqlplus -a -b -c }).
      */
+    // Umgestellt durch oracle-passwortluecke T-2 (Stand T-1: OracleAnkerAbgleichTest 1, OracleRegelTest 1,
+    // VerbindungVergleichT7Test 1, PasswortGrenzenTest 1, VerbindungTest 2): Die sechs Stellen sind umgestellt
+    // (PasswortGrenzenTest hat nur noch die maskierte Anfuehrung, 0 betroffene Zeilen); die Zahlen steigen, weil die
+    // umgestellten Tests nun Positivfaelle mit drei bis acht Optionen und Anfuehrung nennen und KlartextFreiheitTest
+    // die neuen Formen (AK-24) prueft. Keine neue Stelle mit der Erwartung "kein Fund".
     static final Map<String, Integer> DATEIEN = Map.of(
-            "skillshield-core/java/de/skillshield/core/OracleAnkerAbgleichTest.java", 1,
-            "skillshield-core/java/de/skillshield/core/OracleRegelTest.java", 1,
-            "skillshield-core/java/de/skillshield/core/VerbindungVergleichT7Test.java", 1,
-            "skillshield-core/java/de/skillshield/core/recognizer/geheimnis/PasswortGrenzenTest.java", 1,
-            "skillshield-core/java/de/skillshield/core/recognizer/geheimnis/VerbindungTest.java", 2);
+            "skillshield-core/java/de/skillshield/core/KlartextFreiheitTest.java", 5,
+            "skillshield-core/java/de/skillshield/core/OracleAnkerAbgleichTest.java", 2,
+            "skillshield-core/java/de/skillshield/core/OracleRegelTest.java", 6,
+            "skillshield-core/java/de/skillshield/core/VerbindungVergleichT7Test.java", 3,
+            "skillshield-core/java/de/skillshield/core/recognizer/geheimnis/VerbindungTest.java", 11);
 
     /**
      * Die Dateien dieses Features (neu in T-1 bis T-3), sie zaehlen nicht. Die bestehenden Dateien
@@ -59,7 +64,7 @@ class OracleBetroffenZaehlungTest {
             "OracleMehrzeitMessungTest.java", "OracleGrenzlastEingaben.java", "OracleGrenzlastTest.java",
             "OraclePruefstand.java", "OraclePruefstandTest.java", "OraclePositivKorpus.java", "OracleGenerator.java",
             "OracleMengen.java", "OracleBetroffenZaehlungTest.java", "OraclePasswortGrenzenTest.java",
-            "OracleAbgleichKorpusTest.java", "OracleDokumenteTest.java");
+            "OracleAbgleichKorpusTest.java", "OracleDokumenteTest.java", "OracleOptionenMengeTest.java");
 
     private static final List<String> MODULE = List.of("skillshield-core", "skillshield-io", "skillshield-vault",
             "skillshield-ui", "skillshield-app");

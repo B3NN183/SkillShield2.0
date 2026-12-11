@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.skillshield.core.model.Finding;
 import de.skillshield.core.recognizer.NameStand;
+import de.skillshield.core.recognizer.OracleStand;
 import de.skillshield.core.recognizer.Recognizer;
 import de.skillshield.core.recognizer.ServerStand;
 import de.skillshield.core.recognizer.TelefonStand;
@@ -594,10 +595,15 @@ class VerbindungVergleichT7Test {
         // T-7-Kontextregel liefert auf dem Rest allein keinen Kandidaten, der fehlt. Der Generator enthaelt seit
         // Durchlauf 3 zweite Geheimnisse hinter dem Semikolon (Password, Pwd, Passwort, Kennwort, SslPassword,
         // CertificatePassword, DbPassword, --password, token=) auch hinter einer Maske.
+        // Umgestellt durch oracle-passwortluecke T-2: alt oracle=11130 und textMitUnterschied=61905; neu 12346 und
+        // 62544. Die Differenz (1 216 Oracle-Kandidaten in 639 Texten) stammt ganz aus dem Baustein "sqlplus -a -b -c "
+        // (drei Optionen, jetzt gelesen); alle anderen Zahlen sind unveraendert, die Verstoesse bleiben 0. Dass die
+        // Differenz zum Stand vor dem Feature nur aus betroffenen Zeilen stammt, belegt
+        // zufallslauf_differenzZumStandVorDemFeature_nurBetroffeneZeilen.
         assertEquals("texte=120000|t7=122427|identisch=87778|ersetzt=12048|fehlend=22601|zusaetzlich={attribut=12438, "
-                + "kommandozeile=8445, odbc=48512, oracle=11130, restNachSchluessel=4887, stueck=8324}|"
+                + "kommandozeile=8445, odbc=48512, oracle=12346, restNachSchluessel=4887, stueck=8324}|"
                 + "frei={maskeLaeufe=6457, maskeZeichen=114500, restLaeufe=16080, restZeichen=247834}|"
-                + "textMitUnterschied=61905", z.kurz());
+                + "textMitUnterschied=62544", z.kurz());
     }
 
     // ------------------------------------------------------------------ Scanner-Ebene
@@ -719,7 +725,19 @@ class VerbindungVergleichT7Test {
         // Ist-Stand (T-8, Durchl. 3): 60 401 Texte mit anderer Fundliste; 357 996 Positionen frei (Rest hinter dem Wert
         // und leere oder maskierte ODBC-Werte samt Rest, jede von einem T-7-Kandidaten gedeckt und im Kandidaten-
         // Vergleich klassifiziert), 765 722 Positionen neu geschuetzt.
-        assertEquals("texte=120000|mitUnterschied=60401|freiePositionen=357996|neuePositionen=765722", z.kurz());
+        // Umgestellt durch oracle-passwortluecke T-2: alt mitUnterschied=60401 und neuePositionen=765722; neu 60906
+        // und 775323 (Baustein "sqlplus -a -b -c ", drei Optionen); freiePositionen unveraendert.
+        assertEquals("texte=120000|mitUnterschied=60906|freiePositionen=357996|neuePositionen=775323", z.kurz());
+    }
+
+    @Test
+    void zufallslauf_differenzZumStandVorDemFeature_nurBetroffeneZeilen() {
+        List<String> texte = verbindungZufall(new LinkedHashMap<>());
+        OracleDifferenzTest.Messung m = OracleDifferenzTest.vergleiche("Zufall Verbindung", texte,
+                OracleStand.ALT::scan, TextScanner.standard()::scan);
+        assertEquals(List.of(), m.verstoesse(), "Verstoesse (veraenderter oder fehlender Fund, Zusatzfund anderer Art"
+                + " oder in einer nicht betroffenen Zeile)");
+        assertTrue(m.zusaetzlich() > 0, "der Baustein mit drei Optionen liefert Zusatzfunde");
     }
 
     // ------------------------------------------------------------------ Gegenproben und Einzelfaelle

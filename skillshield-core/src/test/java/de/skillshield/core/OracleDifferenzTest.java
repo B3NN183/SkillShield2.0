@@ -8,6 +8,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import de.skillshield.core.model.Finding;
 import de.skillshield.core.model.FindingType;
 import de.skillshield.core.profil.ProfilLeser;
+import de.skillshield.core.pseudonymize.PseudonymizationResult;
+import de.skillshield.core.pseudonymize.Pseudonymizer;
+import de.skillshield.core.reidentify.Reidentifier;
 import de.skillshield.core.recognizer.OracleStand;
 import de.skillshield.core.recognizer.ProfilScanner;
 import de.skillshield.core.recognizer.Recognizer;
@@ -42,11 +45,25 @@ import org.junit.jupiter.api.Test;
  * mindestens drei Optionen oder Anfuehrung vor einem Buchstaben);</li>
  * <li>die Abdeckung der neuen Liste ist die von alt vereinigt mit den weiteren Funden (nichts darueber hinaus).</li>
  * </ol>
- * <b>Stand T-1:</b> {@code standard()} ist gleich {@code ALT}; alle Zahlen der Zusatzfunde in {@link #ZUSAETZLICH}
- * sind 0 (jede nicht genannte Menge hat 0). <b>Stand T-2</b> traegt dort die gemessenen Zahlen je Menge ein (jeder
- * Zusatzfund steht dann einzeln in {@code messung-t2-zusatzfunde.txt}); die Pruefregeln 1 bis 4 bleiben unveraendert.
- * Meldungen nennen nur Menge, Textindex, Bereich, Typ und Quelle, nie Text oder Wert; der Test schreibt je Variante
- * {@code target/oracle-zusatzfunde-*.txt}. Die Gegenproben belegen, dass der Vergleich anschlaegt.
+ * <b>Stand T-1:</b> {@code standard()} war gleich {@code ALT}; alle Zahlen der Zusatzfunde in {@link #ZUSAETZLICH}
+ * waren 0. <b>Stand T-2</b> traegt dort die gemessenen Zahlen je Menge ein (jede nicht genannte Menge hat 0; jeder
+ * Zusatzfund steht einzeln in {@code messung-t2-zusatzfunde.txt}); die Pruefregeln 1 bis 4 bleiben unveraendert.
+ * <p><b>Einzige Ausnahme von Regel 1 und 2 (Aufwertung, siehe architektur.md "Nachtrag zu T-2", Nr. 1 und 2):</b>
+ * Unter Profil B wird ein HOST aus dem Profil ({@code profil-praefix}, 0,8) durch den HOST der Oracle-Regel
+ * ({@code jdbc-host}, 0,95)
+ * mit gleichem Bereich und Wert ersetzt, wenn die Zeile betroffen ist. Typ, Bereich, Wert und Platzhalter bleiben,
+ * kein Zeichen wird frei; bei 0 bis 2 Optionen verhielt sich der Stand schon vorher so. Die Aufwertungen zaehlt der
+ * Test je Menge und Variante fest ({@link #AUFWERTUNGEN_PROFIL_B}, ohne Profil und Profil A: 0); jede andere
+ * Abweichung bleibt ein Verstoss.
+ *
+ * <p><b>Dritte Art Zusatzfund (siehe "Nachtrag zu T-2", Nr. 8):</b> Ein Zusatzfund in einer Zeile ohne Anker mit drei
+ * Optionen oder Anfuehrung ist erlaubt, wenn er in einem Wort liegt, das mit {@code -} beginnt ({@link #inOption}):
+ * HOST oder DBDIENST einer URL-Option bei null bis zwei Optionen. Die Zahl steht fest in {@link #OPTIONSFUNDE}
+ * (0 in allen 49 Mengen; die Menge {@code OracleOptionenMengeTest} hat 72). Ein Zusatzfund ausserhalb einer Option in
+ * einer nicht betroffenen Zeile bleibt ein Verstoss (Gegenproben unten).
+ *
+ * <p>Meldungen nennen nur Menge, Textindex, Bereich, Typ und Quelle, nie Text oder Wert; der Test schreibt je
+ * Variante {@code target/oracle-zusatzfunde-*.txt}. Die Gegenproben belegen, dass der Vergleich anschlaegt.
  */
 class OracleDifferenzTest {
 
@@ -58,17 +75,51 @@ class OracleDifferenzTest {
     static final Set<String> QUELLEN = Set.of("passwort-verbindung", "jdbc-host", "jdbc-dienst");
 
     /**
-     * Zusaetzliche Funde je Menge (alle drei Varianten gleich; Stand T-1: keine). Eine nicht genannte Menge hat 0.
+     * Zusaetzliche Funde je Menge (alle drei Varianten gleich; Stand T-1: keine; Stand T-2: gemessen). Eine nicht
+     * genannte Menge hat 0: Die 46 Bestandsmengen und der Negativkorpus haben keinen Zusatzfund. Der Generator
+     * zaehlt hier seine ersten {@link OracleMengen#GENERATOR_TEXTE} Texte; jeder Fund steht einzeln in
+     * {@code messung-t2-zusatzfunde.txt}.
      */
-    static final Map<String, Integer> ZUSAETZLICH = Map.of();
+    static final Map<String, Integer> ZUSAETZLICH = Map.of(OracleMengen.ORACLE_POSITIVKORPUS, 234,
+            OracleMengen.ORACLE_GENERATOR, 11_990);
+
+    /** Zusatzfunde unter Profil B: wie {@link #ZUSAETZLICH}, im Generator ohne die aufgewerteten Hosts. */
+    static final Map<String, Integer> ZUSAETZLICH_PROFIL_B = Map.of(OracleMengen.ORACLE_POSITIVKORPUS, 234,
+            OracleMengen.ORACLE_GENERATOR, 11_990 - 1_315);
+
+    /** Quelle eines Hosts aus dem Profil (praefix), ALT-Seite der Aufwertung. */
+    static final String QUELLE_PROFIL_HOST = "profil-praefix";
+
+    /** Quelle des Hosts der Oracle-Regel, neue Seite der Aufwertung. */
+    static final String QUELLE_JDBC_HOST = "jdbc-host";
+
+    /**
+     * Aufwertungen je Menge unter Profil B (Nachtrag zu T-2): ein HOST aus dem Profil ({@code profil-praefix}, 0,8)
+     * wird durch den HOST der Oracle-Regel ({@code jdbc-host}, 0,95) mit gleichem Bereich und Wert ersetzt. Ohne
+     * Profil und mit Profil A: 0 (nicht genannte Menge: 0).
+     */
+    static final Map<String, Integer> AUFWERTUNGEN_PROFIL_B = Map.of(OracleMengen.ORACLE_GENERATOR, 1_315);
 
     /** Ergebnis des Vergleichs einer Menge. */
     record Messung(String menge, int texte, int funde, int zusaetzlich, List<String> verstoesse,
-            List<String> zusatzFunde) {
+            List<String> zusatzFunde, int aufwertungen, List<String> aufwertungFunde, int optionsfunde) {
 
         String kurz() {
-            return menge + "|texte=" + texte + "|funde=" + funde + "|zusaetzlich=" + zusaetzlich;
+            return menge + "|texte=" + texte + "|funde=" + funde + "|zusaetzlich=" + zusaetzlich + "|aufwertungen="
+                    + aufwertungen + "|optionsfunde=" + optionsfunde;
         }
+    }
+
+    /**
+     * Ob die Stelle {@code pos} in einem Wort liegt, das mit {@code -} beginnt (eine Option der Kommandozeile): das
+     * Wort reicht vom Leerraum davor bis zum Leerraum dahinter.
+     */
+    static boolean inOption(String text, int pos) {
+        int von = pos;
+        while (von > 0 && !Character.isWhitespace(text.charAt(von - 1))) {
+            von--;
+        }
+        return text.charAt(von) == '-';
     }
 
     // ------------------------------------------------------------------ Vergleich
@@ -107,8 +158,11 @@ class OracleDifferenzTest {
             Function<String, List<Finding>> neu) {
         int funde = 0;
         int zusaetzlich = 0;
+        int aufwertungen = 0;
+        int optionsfunde = 0;
         List<String> verstoesse = new ArrayList<>();
         List<String> zusatz = new ArrayList<>();
+        List<String> aufwertung = new ArrayList<>();
         for (int i = 0; i < texte.size(); i++) {
             String text = texte.get(i);
             String ort = menge + "#" + i + ": ";
@@ -119,19 +173,34 @@ class OracleDifferenzTest {
                 continue;
             }
             List<Finding> weitere = new ArrayList<>();
+            List<Finding> aufgewertet = new ArrayList<>();
             for (Finding f : a) {
-                if (!n.contains(f)) {
+                if (n.contains(f)) {
+                    continue;
+                }
+                Finding g = aufwertungVon(text, f, n);
+                if (g != null) {
+                    aufgewertet.add(g);
+                    aufwertungen++;
+                    aufwertung.add(ort + bereich(f) + " -> " + bereich(g));
+                } else {
                     verstoesse.add(ort + "Fund von alt fehlt oder ist veraendert " + bereich(f));
                 }
             }
             for (Finding g : n) {
-                if (a.contains(g)) {
+                if (a.contains(g) || aufgewertet.contains(g)) {
                     continue;
                 }
                 weitere.add(g);
                 zusaetzlich++;
                 zusatz.add(ort + bereich(g));
-                pruefeZusatzfund(ort, text, g, a, verstoesse);
+                // dritte Art (Durchlauf 2, S-1/S-2): Geheimnis oder Ziel in einer Option einer nicht betroffenen
+                // Zeile (null bis zwei Optionen, ohne Anfuehrung); der Altbestand verlor sie hinter dem Anker
+                boolean inOption = !OracleStand.betroffen(zeileVon(text, g.start())) && inOption(text, g.start());
+                if (inOption) {
+                    optionsfunde++;
+                }
+                pruefeZusatzfund(ort, text, g, a, verstoesse, inOption);
             }
             BitSet soll = abdeckung(a);
             soll.or(abdeckung(weitere));
@@ -139,11 +208,33 @@ class OracleDifferenzTest {
                 verstoesse.add(ort + "Abdeckung neu ist nicht alt plus weitere Funde");
             }
         }
-        return new Messung(menge, texte.size(), funde, zusaetzlich, verstoesse, zusatz);
+        return new Messung(menge, texte.size(), funde, zusaetzlich, verstoesse, zusatz, aufwertungen, aufwertung,
+                optionsfunde);
+    }
+
+    /**
+     * Die einzige Ausnahme von Regel 1 (Aufwertung, Nachtrag zu T-2): Der Fund {@code f} von alt fehlt in neu, aber
+     * neu hat einen Fund {@code g} mit gleichem Typ HOST, gleichem Bereich und gleichem Wert, ALT-Quelle genau
+     * {@code profil-praefix}, neuer Quelle genau {@code jdbc-host} und hoeherer Konfidenz, und die Zeile ist
+     * betroffen. Sonst {@code null} (ein Verstoss).
+     */
+    static Finding aufwertungVon(String text, Finding f, List<Finding> neu) {
+        if (!"HOST".equals(f.type().name()) || !QUELLE_PROFIL_HOST.equals(f.source())
+                || !OracleStand.betroffen(zeileVon(text, f.start()))) {
+            return null;
+        }
+        for (Finding g : neu) {
+            if (g.type().equals(f.type()) && g.start() == f.start() && g.end() == f.end()
+                    && g.originalValue().equals(f.originalValue()) && QUELLE_JDBC_HOST.equals(g.source())
+                    && g.confidence() > f.confidence()) {
+                return g;
+            }
+        }
+        return null;
     }
 
     private static void pruefeZusatzfund(String ort, String text, Finding g, List<Finding> a,
-            List<String> verstoesse) {
+            List<String> verstoesse, boolean inOption) {
         if (Finding.SOURCE_MERGED.equals(g.source())) {
             verstoesse.add(ort + "zusammengelegter Fund " + bereich(g));
         }
@@ -159,7 +250,7 @@ class OracleDifferenzTest {
                 break;
             }
         }
-        if (!OracleStand.betroffen(zeileVon(text, g.start()))) {
+        if (!inOption && !OracleStand.betroffen(zeileVon(text, g.start()))) {
             verstoesse.add(ort + "weiterer Fund in einer Zeile ohne Anker mit drei Optionen oder Anfuehrung "
                     + bereich(g));
         }
@@ -186,20 +277,34 @@ class OracleDifferenzTest {
     }
 
     private static void pruefe(Messung m) {
-        assertEquals(List.of(), m.verstoesse(), m.menge() + ": Verstoesse");
-        assertEquals(ZUSAETZLICH.getOrDefault(m.menge(), 0), m.zusaetzlich(),
-                m.menge() + ": zusaetzliche Funde, Liste: "
-                + m.zusatzFunde().subList(0, Math.min(300, m.zusatzFunde().size())));
+        pruefe(m, ZUSAETZLICH, Map.of());
     }
 
+    private static void pruefe(Messung m, Map<String, Integer> zusaetzlich, Map<String, Integer> aufwertungen) {
+        assertEquals(List.of(), m.verstoesse(), m.menge() + ": Verstoesse");
+        assertEquals(zusaetzlich.getOrDefault(m.menge(), 0), m.zusaetzlich(),
+                m.menge() + ": zusaetzliche Funde, Liste: "
+                + m.zusatzFunde().subList(0, Math.min(300, m.zusatzFunde().size())));
+        assertEquals(aufwertungen.getOrDefault(m.menge(), 0), m.aufwertungen(), m.menge() + ": Aufwertungen");
+        assertEquals(OPTIONSFUNDE.getOrDefault(m.menge(), 0), m.optionsfunde(), m.menge() + ": Optionsfunde");
+    }
+
+    /**
+     * Dritte Art Zusatzfund (Durchlauf 2, S-1 und S-2): Geheimnis oder Ziel in einer Option einer nicht betroffenen
+     * Zeile (null bis zwei Optionen). Der Altbestand verlor sie, weil die Suche nach einem Oracle-Treffer erst hinter
+     * dem Passwort weiterging. Je Menge fest (alle Varianten gleich); nicht genannte Menge: 0.
+     */
+    static final Map<String, Integer> OPTIONSFUNDE = Map.of();
+
     private static void pruefeAlleMengen(Variante v) {
+        boolean profilB = v.name().equals(PROFIL_B);
         List<Messung> messungen = new ArrayList<>();
         for (OracleMengen.Menge menge : OracleMengen.alle()) {
             messungen.add(vergleiche(menge.name(), menge.vergleichsTexte(), v.alt(), v.neu()));
         }
         schreibeBericht(v.name(), messungen);
         for (Messung m : messungen) {
-            pruefe(m);
+            pruefe(m, profilB ? ZUSAETZLICH_PROFIL_B : ZUSAETZLICH, profilB ? AUFWERTUNGEN_PROFIL_B : Map.of());
         }
     }
 
@@ -210,6 +315,9 @@ class OracleDifferenzTest {
             sb.append(m.kurz()).append('\n');
             for (String z : m.zusatzFunde()) {
                 sb.append("  ").append(z).append('\n');
+            }
+            for (String z : m.aufwertungFunde()) {
+                sb.append("  Aufwertung ").append(z).append('\n');
             }
         }
         try {
@@ -275,20 +383,31 @@ class OracleDifferenzTest {
     }
 
     @Test
-    void alt_istGleichStandard_aufAllenMengen_objektgleichInJederListe() {
+    void alt_istGleichStandard_aufAllenBestandsmengen_undAufNichtBetroffenenTexten_objektgleichInJederListe() {
+        // Umgestellt durch oracle-passwortluecke T-2: alt (T-1) ALT gleich standard() auf allen 49 Mengen; neu gilt
+        // das auf den 46 Bestandsmengen und im Negativkorpus ganz, in den beiden Mengen mit Positivzeilen auf jedem
+        // Text, fuer den OracleStand.betroffen nicht gilt (Zeilen mit Anker und drei Optionen oder Anfuehrung).
         int geprueft = 0;
+        int betroffene = 0;
         for (OracleMengen.Menge menge : OracleMengen.alle()) {
             List<String> texte = menge.vergleichsTexte();
             if (texte.size() > 5000) {
                 texte = texte.subList(0, 5000);
             }
+            boolean mitPositiv = menge.name().equals(OracleMengen.ORACLE_POSITIVKORPUS)
+                    || menge.name().equals(OracleMengen.ORACLE_GENERATOR);
             for (String text : texte) {
+                if (mitPositiv && OracleStand.betroffen(text)) {
+                    betroffene++;
+                    continue;
+                }
                 assertTrue(OracleStand.ALT.scan(text).equals(TextScanner.standard().scan(text)),
                         menge.name() + ": ALT weicht von standard() ab");
                 geprueft++;
             }
         }
         assertTrue(geprueft > 50_000, "geprueft: " + geprueft);
+        assertTrue(betroffene > 3_000, "betroffene Texte der beiden Mengen: " + betroffene);
     }
 
     // ------------------------------------------------------------------ Gegenproben
@@ -387,6 +506,41 @@ class OracleDifferenzTest {
         assertThrows(AssertionError.class, () -> pruefe(mitVerstoss), "Verstoss");
     }
 
+    // ------------------------------------------------------------------ Dritte Art Zusatzfund (Nachtrag zu T-2, Nr. 8)
+
+    private static final String W = SynthetischeGeheimnisse.P1;
+    private static final String OPTION_ZEILE = "sqlplus -a --pwd=" + W + " scott/" + P + AT + "dbx:1521/ABRX";
+
+    @Test
+    void gegenprobe_dritteArt_zusatzfundInEinerOption_wirdGezaehlt_keinVerstoss() {
+        int w = OPTION_ZEILE.indexOf(W);
+        Messung m = probe(List.of(OPTION_ZEILE), alsFund("PASSWORT", "passwort-verbindung", 0.95, w, w + W.length()));
+        assertEquals(List.of(), m.verstoesse());
+        assertEquals(1, m.optionsfunde());
+        assertEquals(1, m.zusaetzlich());
+    }
+
+    @Test
+    void gegenprobe_dritteArt_zusatzfundAusserhalbEinerOption_inNichtBetroffenerZeile_istEinVerstoss() {
+        int p = OPTION_ZEILE.indexOf(P);
+        Messung m = probe(List.of(OPTION_ZEILE), alsFund("PASSWORT", "passwort-verbindung", 0.95, p, p + P.length()));
+        assertEquals(0, m.optionsfunde(), "das Passwort steht nicht in einer Option");
+        assertEquals(1, m.verstoesse().size());
+        assertTrue(m.verstoesse().get(0).contains("Zeile ohne Anker"));
+        assertTrue(inOption(OPTION_ZEILE, OPTION_ZEILE.indexOf(W)));
+        assertFalse(inOption(OPTION_ZEILE, p));
+    }
+
+    @Test
+    void gegenprobe_dritteArt_abweichendeZahlSchlaegtAn_undFalscheQuelleBleibtVerstoss() {
+        int w = OPTION_ZEILE.indexOf(W);
+        Messung m = probe(List.of(OPTION_ZEILE), alsFund("PASSWORT", "passwort-verbindung", 0.95, w, w + W.length()));
+        // Tabelle erwartet 0 Optionsfunde (Menge "Probe"), gemessen ist 1
+        assertThrows(AssertionError.class, () -> pruefe(m, Map.of("Probe", 1), Map.of()), "Zahl weicht ab");
+        Messung quelle = probe(List.of(OPTION_ZEILE), alsFund("PASSWORT", "passwort-kontext", 0.95, w, w + W.length()));
+        assertTrue(quelle.verstoesse().stream().anyMatch(s -> s.contains("Quelle gehoert nicht")), "Quelle");
+    }
+
     @Test
     void gegenprobe_zeileVon_undMeldungenOhneText() {
         assertEquals("b c", zeileVon("a\nb c\nd", 3));
@@ -396,5 +550,61 @@ class OracleDifferenzTest {
             assertFalse(s.contains("scott") || s.contains(P) || s.contains("sqlplus"), "Inhalt in der Meldung");
         }
         assertFalse(m.kurz().contains("scott"));
+    }
+
+    // ------------------------------------------------------------------ Aufwertung (Nachtrag zu T-2)
+
+    private static Function<String, List<Finding>> alsFund(String typ, String quelle, double konfidenz, int start,
+            int ende) {
+        return text -> List.of(new Finding(new FindingType(typ), text.substring(start, ende), start, ende, konfidenz,
+                quelle));
+    }
+
+    private static Messung aufwertungsProbe(String text, Function<String, List<Finding>> alt,
+            Function<String, List<Finding>> neu) {
+        return vergleiche("Probe", List.of(text), alt, neu);
+    }
+
+    @Test
+    void gegenprobe_aufwertung_inBetroffenerZeile_wirdGezaehlt_keinVerstoss() {
+        int h = BETROFFEN.indexOf("dbx");
+        Messung m = aufwertungsProbe(BETROFFEN, alsFund("HOST", "profil-praefix", 0.8, h, h + 3),
+                alsFund("HOST", "jdbc-host", 0.95, h, h + 3));
+        assertEquals(List.of(), m.verstoesse());
+        assertEquals(1, m.aufwertungen());
+        assertEquals(0, m.zusaetzlich());
+    }
+
+    @Test
+    void gegenprobe_aufwertung_unzulaessigeFormen_sindVerstoesse() {
+        int h = BETROFFEN.indexOf("dbx");
+        Function<String, List<Finding>> alt = alsFund("HOST", "profil-praefix", 0.8, h, h + 3);
+        int hn = NORMAL.indexOf("dbx");
+        assertFalse(aufwertungsProbe(NORMAL, alsFund("HOST", "profil-praefix", 0.8, hn, hn + 3),
+                alsFund("HOST", "jdbc-host", 0.95, hn, hn + 3)).verstoesse().isEmpty(), "nicht betroffene Zeile");
+        assertFalse(aufwertungsProbe(BETROFFEN, alt, alsFund("HOST", "jdbc-host", 0.95, h, h + 2)).verstoesse()
+                .isEmpty(), "anderer Bereich");
+        assertFalse(aufwertungsProbe(BETROFFEN, alt, alsFund("DBDIENST", "jdbc-host", 0.95, h, h + 3)).verstoesse()
+                .isEmpty(), "anderer Typ");
+        assertFalse(aufwertungsProbe(BETROFFEN, alt, alsFund("HOST", "jdbc-host", 0.7, h, h + 3)).verstoesse()
+                .isEmpty(), "niedrigere Konfidenz");
+        assertFalse(aufwertungsProbe(BETROFFEN, alsFund("HOST", "profil-wort", 0.8, h, h + 3),
+                alsFund("HOST", "jdbc-host", 0.95, h, h + 3)).verstoesse().isEmpty(), "andere ALT-Quelle");
+        assertFalse(aufwertungsProbe(BETROFFEN, alt, alsFund("HOST", "jdbc-dienst", 0.95, h, h + 3)).verstoesse()
+                .isEmpty(), "andere neue Quelle");
+    }
+
+    @Test
+    void profilB_hostPraefix_dreiOptionen_gleicherPseudonymisierterTextWieOhneOptionen_roundtripByteGleich() {
+        Recognizer profil = erkenner(PROFIL_B);
+        ProfilScanner scanner = new ProfilScanner(TextScanner.standard(), profil);
+        String ohne = "sqlplus scott/" + P + AT + "dbsrv-ora01:1521/ABRX";
+        String mit = "sqlplus -S -L -M scott/" + P + AT + "dbsrv-ora01:1521/ABRX";
+        Pseudonymizer pseudonymizer = new Pseudonymizer();
+        PseudonymizationResult a = pseudonymizer.pseudonymize(ohne, scanner.scan(ohne));
+        PseudonymizationResult b = pseudonymizer.pseudonymize(mit, scanner.scan(mit));
+        assertEquals(a.text(), b.text().replace(" -S -L -M", ""), "gleicher Text bis auf die Optionen");
+        assertFalse(b.text().contains("dbsrv-ora01") || b.text().contains(P), "Host und Passwort ersetzt");
+        assertEquals(mit, new Reidentifier().restore(b.text(), b.mapping()).text(), "Roundtrip");
     }
 }

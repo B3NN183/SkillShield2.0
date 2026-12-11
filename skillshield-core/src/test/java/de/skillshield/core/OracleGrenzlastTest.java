@@ -34,7 +34,8 @@ import org.junit.jupiter.params.provider.MethodSource;
  * <li>der Scan ist nicht langsamer als {@code ALT} ({@link Laufzeitvergleich#nichtLangsamerAls}): {@code t <= FAKTOR *
  * t(ALT) + ZUSCHLAG_MS} mit den Werten des Telefon- und des Namen-Features; gelockert wird nichts.</li>
  * </ul>
- * T-2 stellt die Fundzahl auf {@link Eingabe#erwartetNeu()} um und belegt damit die Formeln. Jeder Einzellauf ist durch
+ * Seit T-2 gilt die Fundzahl {@link Eingabe#erwartetNeu()} (Formeln: G1 bis G4 null, G5 und G6 je 3n).
+ * Jeder Einzellauf ist durch
  * {@link Laufzeitvergleich#HAENGEN} nur gegen Endlosschleifen begrenzt. Meldungen nennen nur Namen und Zahlen.
  */
 class OracleGrenzlastTest {
@@ -57,9 +58,9 @@ class OracleGrenzlastTest {
         return funde.stream().filter(OraclePruefstand::istOracleFund).count();
     }
 
-    /** Die erwartete Zahl der Funde im aktuellen Stand: T-1 "alt", T-2 "neu". */
+    /** Die erwartete Zahl der Funde im aktuellen Stand: T-1 "alt", seit T-2 "neu" (Formeln der Eingaben). */
     private static int erwartet(Eingabe e) {
-        return e.erwartetAlt();
+        return e.erwartetNeu();
     }
 
     // ------------------------------------------------------------------ Fundzahl, Roundtrip, Schutz

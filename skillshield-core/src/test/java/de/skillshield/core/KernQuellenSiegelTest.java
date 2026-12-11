@@ -41,7 +41,10 @@ import org.junit.jupiter.api.io.TempDir;
  * {@code de/skillshield/core/recognizer/name/}, und {@code TextScanner.java} hat erneut einen neuen Wert (Luecken-
  * stufe NAME, Erkenner an Index 13). Siegel-Nachtrag personennamen-erkennung T-6 (Plan Kapitel 6.5): Die Ausnahme fuer
  * {@code name/} entfaellt; die sieben Dateien des Pakets haben feste Siegelwerte (es bleiben die Ausnahmen
- * {@code profil/}, {@code ProfilScanner.java} und {@code server/}). Ab
+ * {@code profil/}, {@code ProfilScanner.java} und {@code server/}). Siegel-Nachtrag oracle-passwortluecke T-2
+ * (Plan D-13): {@code Verbindungsregel.java} (Optionen bis 8, Anfuehrung vor dem Benutzer) und
+ * {@code PasswortRecognizer.java} (nur Javadoc) haben neue Siegelwerte; kein anderer Siegelwert ist veraendert
+ * ({@code server/OracleRegel.java} liegt in der Ausnahme {@code server/}). Ab
  * Abnahme von T-1 ist dieser Test eingefroren (Plan,
  * Kapitel 6.2): Das Siegel wird nie angepasst (ausser durch genau diese dokumentierten Nachtraege).
  *
@@ -125,7 +128,8 @@ class KernQuellenSiegelTest {
         Map.entry("de/skillshield/core/recognizer/geheimnis/KontextRegel.java",
             hex("0fafb548", "0ad34954", "c52f8175", "a363722e", "330b669a", "e2f78ce7", "5f59752b", "af7449c6")),
         Map.entry("de/skillshield/core/recognizer/geheimnis/PasswortRecognizer.java",
-            hex("f1b6ac29", "3d0d5177", "f3f9e0ec", "8f567cbc", "4f6eb0bb", "7d4a117d", "77144a2a", "1c47cb7f")),
+            // Siegel-Nachtrag oracle-passwortluecke T-2: Optionen bis 8, Anfuehrung vor dem Benutzer (nur Javadoc)
+            hex("b20b129f", "72c7c025", "82d1bb37", "3d82129e", "51dba34e", "cac9fe06", "4568022b", "a772656a")),
         Map.entry("de/skillshield/core/recognizer/geheimnis/SchwacheVerbinder.java",
             hex("7fb9a273", "94af7397", "31ee79b2", "a4a60da3", "dce81c80", "50a9c1b0", "0561aff5", "4ac3a6bd")),
         Map.entry("de/skillshield/core/recognizer/geheimnis/TokenFormen.java",
@@ -135,7 +139,9 @@ class KernQuellenSiegelTest {
         Map.entry("de/skillshield/core/recognizer/geheimnis/TokenRecognizer.java",
             hex("8a8e0993", "ccf38139", "eb688426", "0e8097f1", "3e12139f", "3e9fae2d", "d2456d6d", "0cb43ed0")),
         Map.entry("de/skillshield/core/recognizer/geheimnis/Verbindungsregel.java",
-            hex("8ca22800", "984d7fd1", "6a703e66", "3f74b315", "bd7e3149", "76b1051f", "40c209e1", "a37a76ff")),
+            // Siegel-Nachtrag oracle-passwortluecke T-2: Optionen bis 8, Anfuehrung vor dem Benutzer; Durchlauf 2:
+            // Suche hinter dem Anker bei drei bis acht Optionen oder Anfuehrung (S-1), Kandidaten geordnet
+            hex("b4e71c27", "d320bc10", "21ec9338", "6b662dbf", "104f1396", "5b585141", "21aeb0a6", "95760a6a")),
         Map.entry("de/skillshield/core/recognizer/geheimnis/Vereinigung.java",
             hex("006cc17a", "7dbc9878", "9d65ec3a", "d255c12e", "488e4e35", "b163438c", "31dbb93c", "2dace096")),
         Map.entry("de/skillshield/core/recognizer/geheimnis/Werttest.java",

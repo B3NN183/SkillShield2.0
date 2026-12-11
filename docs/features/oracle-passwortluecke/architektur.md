@@ -278,3 +278,61 @@ Keine. `Plan.md` nennt die Oracle-Form nicht; es wird nicht geändert.
    Bereich und Quelle schreiben, wie die anderen Berichte; `messung-t1.txt` Zeile 8 stimmt dann.
 8. Hinweis: AK-19 nennt 9 Funde im Referenz-Ticket; heute sind es 11 (seit Telefon und Name). Maßgeblich
    ist die Gleichheit zwischen ALT und neu, nicht die Zahl.
+
+## Nachtrag zu T-2 (10.12.2026, Hauptsitzung): Aufwertung unter Profil B, Abweichungen
+
+1. Aufwertung, Entscheidung der Hauptsitzung (angenommen, Abweichung vom Wortlaut AK-16): Hat ein Profil
+   ein Host-Präfix (`[HOST] praefix`, Profil B), fand im alten Stand in betroffenen Zeilen (Anker mit
+   drei bis acht Optionen oder Anführung) nur die Profil-Regel den Host: HOST, Quelle `profil-praefix`,
+   Konfidenz 0,8. Jetzt findet ihn auch die Oracle-Regel; bei gleichem Bereich gewinnt der stärkere
+   Kandidat: HOST, Quelle `jdbc-host`, Konfidenz 0,95. Typ, Bereich, Wert und Platzhalter bleiben
+   gleich, kein Zeichen wird frei. Bei null bis zwei Optionen verhält sich der Stand schon bisher so.
+   Regel und `ConflictResolver` bleiben unverändert.
+2. Form der Ausnahme in `OracleDifferenzTest` (Regel 1 und 2): Typ HOST, ALT-Quelle genau
+   `profil-praefix`, neue Quelle genau `jdbc-host`, gleicher Bereich, gleicher Wert, höhere Konfidenz,
+   Zeile betroffen. Feste Zahl: 1315 im Generator (erste 20 000 Texte) unter Profil B; ohne Profil,
+   unter Profil A und in allen anderen Mengen 0. Jede andere Abweichung bleibt ein Verstoß.
+3. Abweichung von D-8, angenommen: Steckt in einer Option wieder ein Anker (`-x/sqlplus`), wird
+   derselbe Leerraum-Lauf bis zu achtmal gelesen, nicht nur ein zweites Mal. Die Zahl ist fest, die
+   Laufzeit bleibt linear (gemessen in `OracleGrenzlastTest`).
+4. Zusätzlich umgestellt, nicht in Kap. 6 genannt: `OracleDifferenzTest.alt_istGleichStandard…` und
+   `OracleVorabMessungTest.istWerte…` (ALT gleich `standard()` gilt nach T-2 nur noch für nicht
+   betroffene Texte), `OracleBetroffenZaehlungTest` (Dateizahlen), `GeheimnisJavadocTest` (Eintrag für
+   einen umbenannten Test), `OraclePruefstandTest` (Konstanten `ALT_VERPASST_*` für den alten Stand).
+5. Durchlauf 2 (11.12.2026), Anlass: security fand zwei Verluste mittlerer Schwere. Die Regel übersprang
+   nach einem Oracle-Treffer alles zwischen Anker und Benutzername; ein Geheimnis in einer Option
+   (`sqlplus -a -b -c --pwd=… scott/…`) und Host/Dienst einer URL-Option gingen bei drei bis acht
+   Optionen verloren. Kein Korpus und kein Generator enthielt solche Zeilen.
+6. Entscheidung der Hauptsitzung, Weitersuche hinter dem Anker: Bei drei bis acht Optionen oder
+   Anführung sucht `Verbindungsregel` nach einem Oracle-Treffer hinter dem Anker weiter, nicht hinter
+   dem Passwort; die Kandidaten werden am Ende nach `start` geordnet. `OracleRegel.finde` ordnet ihre
+   Kandidaten ebenfalls nach `start`, damit der Filter im `ServerRecognizer` innere Ziele behält.
+   `ServerRecognizer` bleibt unverändert. Die Laufzeit bleibt linear (jedes Wort einmal, Ketten fest
+   begrenzt). Das ergänzt D-8.
+7. Neue Grenze B-8 (Altbestand, angenommen): Bei null bis zwei Optionen ohne Anführung sucht die Regel
+   wie im alten Stand hinter dem Passwort weiter. Ein Geheimnis in einer Option davor
+   (`sqlplus --pwd=… scott/…`) bleibt dort ungeschützt, wie bisher. Grund: Null bis zwei
+   Optionen suchen einheitlich wie im alten Stand. Eine Behebung würde bei `--password=` und `--passwd=`
+   einen bestehenden Fund verändern (Quelle `passwort-kontext` wird `passwort-verbindung`); bei `--pwd=`,
+   `--pass=` und der JDBC-Option gäbe es keinen alten Fund, dort käme nur Schutz hinzu. Offene
+   Schutzlücke, Schließen ist ein Folgeschritt; dem Nutzer im Abschlussbericht genannt.
+8. Dritte Art Zusatzfund, Entscheidung der Hauptsitzung (angenommen, Abweichung vom Wortlaut AK-17):
+   Zusatzfunde sind auch außerhalb betroffener Zeilen zulässig, wenn sie in einer Option hinter einem
+   Anker liegen (Geheimnis, Host oder Dienst; gemessen: Ziele einer URL-Option, die der Filter früher
+   verwarf). Kein ALT-Fund ändert sich dadurch. Feste Zahl in `OracleDifferenzTest.OPTIONSFUNDE`: 72 in
+   der Menge „Optionen mit Geheimnis oder Ziel“, 0 in allen 49 anderen Mengen.
+9. Neue feste Menge `OracleOptionenMengeTest`: 2160 Texte (6 Anker, null bis neun Optionen, sieben
+   Optionsarten an erster und letzter Stelle, ohne Anführung, mit `"`, mit `'`). Alt gegen neu:
+   0 Verstöße, auch unter Profil B; 5400 Zusatzfunde, davon 72 der dritten Art; 0 Aufwertungen.
+10. Neue Grenzen B-9 und B-10, angenommen: B-9 ist ein bekannter Fehlalarm. Fließtext in Anführung mit
+    `/` und `@` hinter einem Anker (`sqlplus "Wort/Wort@Wort"`) liefert einen PASSWORT-Fund, wie im
+    alten Stand ohne Anführung (Gleichheitsregel D-9). Der eingefrorene Negativkorpus enthält die Form
+    nicht und wird nicht geändert. B-10: `sqlplus "scott/…@"` und `sqlplus "scott/…"` bleiben ohne Fund.
+11. Durchlauf 3 (11.12.2026), bekannte Auswirkung, angenommen (Abweichung vom Wortlaut AK-16 und AK-17):
+    Überlappt das neue Oracle-Passwort einen alten Fund, legt die Vereinigung beide zu einem größeren
+    Fund zusammen (Quelle `zusammengelegt`; in konstruierten Fällen wechselt der Typ von TOKEN zu
+    PASSWORT). Das ist eine Erweiterung, keine Feldgleichheit; kein Zeichen wird frei. Die Mengen des
+    Differenztests enthalten solche Zeilen nicht; sechs feste Fälle stehen in
+    `OracleOptionenMengeTest.s5_…` (Abdeckung neu enthält die von alt, überlappungsfrei, umkehrbar).
+12. Offen, niedrig, nicht nachgebessert: Instanzfeld `optionenGelesen` statt Parameter und der
+    dreifach wiederholte Ausdruck in `Verbindungsregel` (reviewer). B-8 schließen ist ein Folgeschritt.

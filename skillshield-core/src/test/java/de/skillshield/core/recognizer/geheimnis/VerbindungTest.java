@@ -307,7 +307,11 @@ class VerbindungTest {
 
     @Test
     void oracleForm_grenzenDerFormUndDesAnkers() {
-        keinFund("drei Optionen", "sqlplus -a -b -c scott/" + P3 + AT + "ORCL");
+        // Umgestellt durch oracle-passwortluecke T-2: alt keinFund("drei Optionen", ...); neu Fund bis acht Optionen,
+        // die alte Erwartung (kein Fund) gilt jetzt fuer neun Optionen.
+        passwort("drei Optionen", "sqlplus -a -b -c scott/" + P3 + AT + "ORCL", P3);
+        passwort("acht Optionen", "sqlplus -a -b -c -d -e -f -g -h scott/" + P3 + AT + "ORCL", P3);
+        keinFund("neun Optionen", "sqlplus -a -b -c -d -e -f -g -h -i scott/" + P3 + AT + "ORCL");
         keinFund("ohne Ziel", "sqlplus scott/" + P3 + AT);
         keinFund("Ziel mit Leerraum", "sqlplus scott/" + P3 + AT + " ORCL");
         keinFund("Benutzer mit 31 Zeichen", "sqlplus " + "u".repeat(31) + "/" + P3 + AT + "ORCL");
@@ -561,8 +565,20 @@ class VerbindungTest {
     }
 
     @Test
-    void bekannteGrenze_oracleMitAnfuehrungszeichenUmDieZeichenfolge_keinFund() {
-        keinFund("Anfuehrung", "sqlplus \"scott/" + P3 + AT + "ORCL\"");
+    void oracleMitAnfuehrungszeichenUmDieZeichenfolge_passwortIstFund_maskierteUndGetrennteNicht() {
+        // Umgestellt durch oracle-passwortluecke T-2: alt keinFund("Anfuehrung", ...); neu Fund (D-9 a). Die alte
+        // Erwartung (kein Fund) gilt jetzt fuer maskiertes, von Leerraum gefolgtes und doppeltes Zeichen (B-4).
+        passwort("Anfuehrung", "sqlplus \"scott/" + P3 + AT + "ORCL\"", P3);
+        passwort("Anfuehrung ohne Ende", "sqlplus \"scott/" + P3 + AT + "dbx:1521/ABRX", P3);
+        passwort("einfaches Zeichen", "sqlplus 'scott/" + P3 + AT + "ORCL'", P3);
+        passwort("mit Optionen", "sqlplus -S -L -M \"scott/" + P3 + AT + "ORCL\"", P3);
+        passwort("as sysdba", "sqlplus \"scott/" + P3 + AT + "ORCL as sysdba\"", P3);
+        keinFund("maskiert", "sqlplus \\\"scott/" + P3 + AT + "ORCL");
+        keinFund("Leerraum nach dem Zeichen", "sqlplus \" scott/" + P3 + AT + "ORCL");
+        keinFund("zwei Zeichen", "sqlplus \"\"scott/" + P3 + AT + "ORCL");
+        keinFund("Passwort endet am Zeichen", "sqlplus \"scott/" + P3 + "\"" + AT + "ORCL");
+        keinFund("Ziel nur das Zeichen", "sqlplus \"scott/" + P3 + AT + "\"");
+        keinFund("Ziel mit Leerraum", "sqlplus \"scott/" + P3 + AT + " ORCL");
     }
 
     @Test

@@ -91,11 +91,60 @@ class OracleAnkerAbgleichTest {
         }
     }
 
+    private static String optionen(int k) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < k; i++) {
+            sb.append(" -").append((char) ('a' + i));
+        }
+        return sb.toString();
+    }
+
+    // Umgestellt durch oracle-passwortluecke T-2: alte Erwartung (drei Optionen: keine Regel findet) wandert nach
+    // neunOptionen_keineRegelFindet; neu: bis acht Optionen finden beide Regeln.
     @Test
-    void dreiOptionen_keineRegelFindet() {
-        String zeile = "sqlplus -S -L -M scott/" + P3 + AT + ZIEL;
-        assertEquals(List.of(), SERVER.detect(zeile));
-        assertEquals(List.of(), PASSWORT.detect(zeile));
+    void dreiBisAchtOptionen_beideRegelnFinden() {
+        for (int k = 3; k <= 8; k++) {
+            pruefeZeile("sqlplus" + optionen(k) + " scott/" + P3 + AT + ZIEL);
+        }
+        pruefeZeile("sqlplus -S -L -M scott/" + P3 + AT + ZIEL);
+    }
+
+    @Test
+    void neunOptionen_keineRegelFindet() {
+        for (String zeile : List.of("sqlplus" + optionen(9) + " scott/" + P3 + AT + ZIEL,
+                "sqlplus -S -L -M -a -b -c -d -e -f scott/" + P3 + AT + ZIEL)) {
+            assertEquals(List.of(), SERVER.detect(zeile));
+            assertEquals(List.of(), PASSWORT.detect(zeile));
+        }
+    }
+
+    @Test
+    void nullBisNeunOptionen_ohneUndMitAnfuehrung_sechsAnker_dreiSchreibweisen_beideRegelnGleich() {
+        int geprueft = 0;
+        for (String anker : WORT_ANKER) {
+            for (int v = 0; v < 3; v++) {
+                for (int k = 0; k <= 9; k++) {
+                    for (String q : List.of("", "\"", "'")) {
+                        String zeile = grossKlein(anker, v) + optionen(k) + " " + q + "scott/" + P3 + AT + ZIEL;
+                        if (k <= 8) {
+                            pruefeZeile(zeile);
+                        } else {
+                            assertEquals(List.of(), SERVER.detect(zeile), "Server, k=9");
+                            assertEquals(List.of(), PASSWORT.detect(zeile), "Passwort, k=9");
+                        }
+                        geprueft++;
+                    }
+                }
+            }
+        }
+        assertEquals(540, geprueft);
+    }
+
+    @Test
+    void anfuehrungUmDieAngabe_jdbcAnker_beideRegelnFinden() {
+        for (String q : List.of("\"", "'")) {
+            pruefeZeile("jdbc:oracle:thin:" + q + "scott/" + P3 + AT + ZIEL);
+        }
     }
 
     @Test

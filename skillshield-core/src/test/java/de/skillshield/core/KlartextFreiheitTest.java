@@ -1032,7 +1032,13 @@ class KlartextFreiheitTest {
                 "--password=" + wert, "--password " + wert, "--passwd=" + wert, "tool --pass " + wert + " --verbose",
                 "--client-secret=" + token, "--token " + token, "--api-key=" + token,
                 "<add key=\"DbPassword\" value=\"" + wert + "\" />", "<property name=\"password\" value=\"" + wert
-                        + "\"/>", "<add key=\"ApiToken\" value=\"" + token + "\" />");
+                        + "\"/>", "<add key=\"ApiToken\" value=\"" + token + "\" />",
+                // oracle-passwortluecke T-2 (AK-24): bis acht Optionen, Anfuehrung vor dem Benutzernamen
+                "sqlplus -S -L -M scott/" + wert + "@dbsrv-ora01:1521/dienst",
+                "sqlplus -a -b -c -d -e -f -g -h scott/" + wert + "@dbsrv-ora01:1521/dienst",
+                "sqlplus \"scott/" + wert + "@dbsrv-ora01:1521/dienst\"",
+                "sqlplus -S 'scott/" + wert + "@dbsrv-ora01:1521/dienst as sysdba",
+                "sqlplus \"scott/" + wert + "@orcl.kv-beispiel.example\"");
         Ausgabe ausgabe = erfasse(() -> {
             int gefunden = 0;
             for (int i = 0; i < texte.size(); i++) {
