@@ -1,0 +1,81 @@
+Messung T-3 (oracle-passwortluecke): Dokumente, Abschluss
+==========================================================
+
+Stand: 11.12.2026, Ende T-3. Kein Produktcode der Erkenner geaendert (KernQuellenSiegelTest unveraendert, gruen).
+Alle Werte und Zeilen in Tests und Dokumenten sind erfunden.
+
+Dokumente
+---------
+erste-schritte.md: 898 Woerter (Grenze 900; vorher 897). Punkt 4 nennt das Oracle-Passwort nicht mehr; das Beispiel
+  (Passwort ohne Stichwort, Kaffeetasse47 im Satz) bleibt und wird von ErsteSchritteBeispielTest und
+  OracleDokumenteTest belegt. Ein kurzer Hinweis auf Oracle-Aufrufe steht ausserhalb von Punkt 4 (vor der Liste).
+  ErsteSchritteTest.GRENZEN Punkt 4: "sqlplus", "drei oder mehr Optionen" und "Anfuehrungszeichen" entfallen
+  (Kap. 6 Nr. 9).
+README.md: Oracle-Passwort steht bei "Was heute erkannt wird" (nur in den Schreibweisen der Profil-Anleitung); bei
+  "Was noch nicht erkannt wird" steht die offene Luecke B-8 statt der alten Luecke; Stand 11.12.2026.
+profil-anleitung.md: Verbindungsziele und G-18 angepasst; Punkt "Oracle-Aufrufe" mit B-1 bis B-16 in Nummernfolge
+  (B-8 offene Schutzluecke mit Rat, B-9 bekannter Fehlalarm, B-11 bis B-16 aus Durchlauf 2) und 24 Beispielen
+  (OracleDokumenteTest prueft die genaue Zahl 24).
+Plan.md: keine Aussage zum Oracle-Passwort, nicht geaendert.
+
+Differenztest (OracleDifferenzTest), alle Generatoren vollstaendig (je 100 000 Texte), drei Varianten
+--------------------------------------------------------------------------------------------------
+Verstoesse: 0 in allen 49 Mengen und allen drei Varianten. Fehlalarme: 0 (Negativkorpus und alle Negativgeneratoren
+ohne Zusatzfund). Die 46 Bestandsmengen: 0 Zusatzfunde, 0 Aufwertungen.
+Zahlen von T-2, unveraendert (gezaehlt auf den ersten 20 000 Texten des Generators, wie in T-2):
+  oracle-positivkorpus 234 Zusatzfunde; oracle-generator 11 990 Zusatzfunde; unter Profil B 1 315 Aufwertungen
+  (Zusatzfunde unter Profil B 11 990 - 1 315 = 10 675); Bestandsmengen 0.
+Zahlen ueber alle 100 000 Texte des Generators (neu festgehalten, weil T-3 alle Texte vergleicht):
+  oracle-generator: 100 000 Texte, 49 526 Funde in ALT (ohne Profil und Profil A), 59 994 Zusatzfunde; unter Profil B
+  6 616 Aufwertungen und 59 994 - 6 616 = 53 378 Zusatzfunde (68 592 Funde in ALT mit Profil B). Die Zahlen der ersten
+  20 000 Texte sind darin enthalten.
+Abweichung vom Auftragswortlaut: "Zahlen unveraendert (234 / 11 990 / 1 315)" und "alle Generatoren vollstaendig"
+  lassen sich fuer den oracle-generator nicht zugleich als Gesamtsumme erfuellen. Der Test prueft beides: die Zahlen
+  von T-2 auf den ersten 20 000 Texten (unveraendert) und die neuen Gesamtzahlen (59 994 / 53 378 / 6 616).
+  Alle anderen Generatoren (Server, Telefon, Name, je 100 000 Texte) haben 0 Zusatzfunde.
+Laufzeit OracleDifferenzTest: etwa 360 s (vorher 190 s mit nur 20 000 Texten).
+
+Mehrzeit (OracleMehrzeitMessungTest im vollen Lauf Endstand; Datei target/oracle-mehrzeit.txt)
+----------------------------------------------------------------------------------------------
+Kein Produktcode geaendert; die Messung wiederholt den Stand von T-2 (dort 1,3 %). LaufzeitUnterLast-Eingabe
+(4 160 000 Zeichen, 7 Laeufe): alt 2 058 ms, neu 1 963 ms, Mehrzeit -4,6 % (Grenze 10 %, Ziel 5 %). Der Wert
+schwankt je Lauf mit dem Rechner (fruehere Einzelmessung: -2,2 %). Gilt nur als Zahl aus dem Lauf, nicht als
+Gewinn durch das Feature.
+
+LaufzeitUnterLastTest
+---------------------
+Im vollen Lauf Endstand: 1 Fehlschlag (angenommene Grenze, unter Volllast). Einzeln (-pl skillshield-core -am
+-Dtest=LaufzeitUnterLastTest): 2 Tests, 0 Fehlschlaege, 165 s, gruen (Durchlauf 2).
+
+Nachtraege aus den Durchlaeufen 2 und 3 (nur Dokumente und Tests)
+-----------------------------------------------------------------
+Durchlauf 3: Vergleiche in den in T-3 neu geschriebenen Tests ohne Textausgabe bei Fehlschlag; Beispielzahl exakt.
+Neue Grenzen B-11 bis B-16 (Verhalten von standard() gemessen, in allen Faellen gleich OracleStand.ALT):
+  B-11 userid= bei sqlldr/expdp/impdp (auch USERID="..."): kein Fund.
+  B-12 sqlplus.exe: kein Fund; mit Pfad davor nur PFAD-Fund ueber den Pfad, Passwort bleibt.
+  B-13 ohne @ziel und ohne Anfuehrung (sqlplus scott/pw, SQL> conn scott/pw): kein Fund.
+  B-14 conn/connect in einer Aufzaehlung (1. conn, - conn): Passwort bleibt, Host und Dienst ersetzt.
+  B-15 --pwd Wert (Leerzeichen): Optionswert ersetzt, Verbindungspasswort bleibt, Host/Dienst bleiben.
+  B-16 / im Passwort ohne Anfuehrung: kein Fund; @ im Passwort: nur der Teil vor dem ersten @ ersetzt.
+  Alle Angaben der security bestaetigt. Test: bekannteGrenze_b11 bis b16, Beispiele: OracleDokumenteTest.
+B-9: Die Aussage "ohne Anfuehrung schon vorher" gilt nur fuer null bis zwei Optionen (gemessen: ALT findet bei drei
+  Optionen ohne Anfuehrung nichts); Dokument berichtigt, Test gegen ALT.
+B-8: Gegen ALT belegt (kein Schutz der Option auch im alten Stand).
+
+Belege der Dokumentaussagen (Auswahl, Tests)
+--------------------------------------------
+Siehe Bericht des engineers; Beispiele des Punktes "Oracle-Aufrufe": OracleDokumenteTest (App). Verhalten der Regel:
+OraclePasswortGrenzenTest (Core), Tests dokument_* und bekannteGrenze_b1 bis b16.
+
+Testzahlen des vollen Laufs ueber den Endstand (mvn -B -o clean verify -Dmaven.test.failure.ignore=true)
+----------------------------------------------------------------------------------------------------
+core   8 339 Tests, 1 Fehlschlag (LaufzeitUnterLastTest, angenommene Grenze), 2 uebersprungen (T-2: 8 325)
+io       186 Tests, 0 Fehlschlaege, 10 uebersprungen
+vault    360 Tests, 0 Fehlschlaege
+ui     1 025 Tests, 0 Fehlschlaege, 6 uebersprungen
+app      332 Tests, 0 Fehlschlaege (T-2: 311; 21 neue in OracleDokumenteTest)
+Integrationstests 63, 0 Fehlschlaege, 17 uebersprungen
+Core +14 gegenueber T-2: OraclePasswortGrenzenTest +14 (dokument_* und bekannteGrenze_b11 bis b16), 0 neue in
+OracleOptionenMengeTest (s5 umgebaut), OracleDifferenzTest unveraendert in der Zahl.
+Bildschirmtests nicht geprueft (kein Lauf mit Bildschirm).
+Build: Maven meldet BUILD SUCCESS (-Dmaven.test.failure.ignore=true); Zahlen aus der Zusammenfassung je Modul.

@@ -339,8 +339,10 @@ class ErsteSchritteTest {
             // Angepasst durch telefonnummern-erkennung T-5: Stichwoerter kommen hinzu (AK-36.2), keines entfaellt
             2, List.of("Telefon-", "Fax-", "Mobilnummern", "ohne Stichwort davor", "+49", "0049"),
             3, List.of("Postanschriften", "Geburtsdaten", "Arzt-", "Patienten-", "Praxisnamen", "ICD-10-Codes"),
-            4, List.of("ohne Stichwort", "nur aus Buchstaben", "nur aus Ziffern", "sqlplus",
-                    "drei oder mehr Optionen", "Anfuehrungszeichen"),
+            // Angepasst durch oracle-passwortluecke T-3 (Kap. 6 Nr. 9): das Oracle-Passwort bei sqlplus mit drei oder
+            // mehr Optionen oder in Anfuehrung ist keine Einsatzgrenze mehr (erfasst); es entfallen "sqlplus",
+            // "drei oder mehr Optionen" und "Anfuehrungszeichen"
+            4, List.of("ohne Stichwort", "nur aus Buchstaben", "nur aus Ziffern"),
             5, List.of("zweiten Stelle", "von Hand markiert", "jedes Vorkommen"),
             6, List.of("Konten, Rollen, Gruppen, Datenbankobjekte und Servernamen", "Profil", "gemerkten Begriffen",
                     "User Id="),

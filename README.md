@@ -8,10 +8,12 @@ Agentensteuerung: [CLAUDE.md](CLAUDE.md)). Diese Datei beschreibt, was zum Bauen
 - **Einsatzzweck:** Der Schwerpunkt liegt auf internen IT-Tickets und Betriebsdokumentation. Sie werden
   pseudonymisiert, damit eine KI an Beispielen lernt, wie Tickets und Dokumentation geschrieben werden.
   Abrechnungsfälle sind vorerst nachrangig.
-- **Was heute erkannt wird (Stand 07.12.2026):** Pfade, Webadressen, E-Mail-Adressen, IPv4- und IPv6-Adressen,
+- **Was heute erkannt wird (Stand 11.12.2026):** Pfade, Webadressen, E-Mail-Adressen, IPv4- und IPv6-Adressen,
   Passwörter, Tokens und Schlüssel mit Kontextwort davor (und wenige eindeutige Formen ohne Kontext), Servernamen
   mit internem Suffix (`.local`, `.intern`, `.lan`, `.corp`, `.internal`), Host und Dienstname in Datenbank-
-  Verbindungen (Oracle, ODBC), Telefon-, Fax- und Mobilnummern mit Stichwort davor (zum Beispiel `Tel.`) oder mit
+  Verbindungen (Oracle, ODBC), das Passwort in Oracle-Aufrufen wie `sqlplus benutzer/passwort@host:1521/dienst`
+  (nur in den Schreibweisen der Profil-Anleitung, Punkt „Oracle-Aufrufe“, Grenzen B-1 bis B-16; bis zu acht Optionen
+  davor, auch in Anführungszeichen), Telefon-, Fax- und Mobilnummern mit Stichwort davor (zum Beispiel `Tel.`) oder mit
   `+49` beziehungsweise `0049`, Namen von Personen hinter Anrede oder Titel (`Herr`, `Frau`, `Dr.`), hinter einem
   Rollenwort mit Doppelpunkt (`Melder:`), nach `gemeldet von`, `erstellt von`, `i. A.` und in Grußformeln sowie die
   KV-Nummern LANR, IK, KVNR und BSNR. Mit einer **Profildatei** dazu Programme,
@@ -22,11 +24,14 @@ Agentensteuerung: [CLAUDE.md](CLAUDE.md)). Diese Datei beschreibt, was zum Bauen
   Tabellen oder in der Zeile unter dem Rollenwort), Telefon-, Fax- und Mobilnummern ohne Stichwort davor und ohne
   `+49`/`0049` (auch Durchwahlen und Kurznummern ohne Stichwort), Postanschriften,
   Geburtsdaten, Arzt-, Patienten- und Praxisnamen, ICD-10-Codes, Passwörter ohne Kontextwort, derselbe erkannte Wert
-  an einer zweiten Stelle ohne Kontext, das Oracle-Passwort bei `sqlplus` mit drei oder mehr Optionen (es bleibt
-  stehen), Benutzerkennungen in Verbindungen, Konten, Rollen, Gruppen und
-  Datenbankobjekte ohne Profil, Dateien und Screenshots (nur eingefügter Text). Die vollständige Liste für Anwender
+  an einer zweiten Stelle ohne Kontext, ein Geheimnis in einer Option vor dem Anmeldenamen bei `sqlplus` ohne
+  Anführung und mit höchstens zwei Optionen (zum Beispiel `sqlplus --pwd=… scott/…`, offene Lücke B-8; die Zeile vor
+  dem Weitergeben selbst prüfen), Benutzerkennungen in Verbindungen, Konten, Rollen, Gruppen und
+  Datenbankobjekte ohne Profil, Dateien und Screenshots (nur eingefügter Text). Die Liste für Anwender
   steht in `docs/betrieb/erste-schritte.md` (Abschnitt „Was das Programm nicht für Sie erledigt“), die für
-  Administratoren in `docs/betrieb/profil-anleitung.md`.
+  Administratoren in `docs/betrieb/profil-anleitung.md`. Die Grenzen bei Oracle-Aufrufen (`sqlplus` und ähnliche)
+  stehen nur in der Profil-Anleitung, Punkt „Oracle-Aufrufe“; auch diese Liste nennt nur die bekannten Grenzen und muss
+  nicht vollständig sein.
 - **Prüfbericht:** Was am ausgelieferten Paket geprüft ist und was nicht, steht in
   [docs/features/einsatzreife/pruefbericht.md](docs/features/einsatzreife/pruefbericht.md).
 - **Geplante Reihenfolge und Zielbild:** siehe

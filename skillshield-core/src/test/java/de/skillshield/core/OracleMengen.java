@@ -17,8 +17,12 @@ import java.util.function.Supplier;
  */
 final class OracleMengen {
 
-    /** Zahl der Texte je Generator im Vergleich (T-1 und T-2: die ersten 20 000; ab T-3 vollstaendig). */
-    static final int GENERATOR_TEXTE = 20_000;
+    /**
+     * Zahl der Texte je Generator im Vergleich (T-1 und T-2: die ersten 20 000; ab T-3 vollstaendig, bis zu 100 000;
+     * kein Generator ist groesser). Die Zahl der ersten Texte, auf die sich die Zahlen von T-2 beziehen, steht in
+     * {@link OracleDifferenzTest#ERSTE}.
+     */
+    static final int GENERATOR_TEXTE = 100_000;
 
     static final String NAME_HOLDOUT = "name-holdout";
     static final String ORACLE_NEGATIVKORPUS = "oracle-negativkorpus";
@@ -28,10 +32,11 @@ final class OracleMengen {
     /** Eine Menge: Name, ob Generator, und die Texte (je Aufruf neu erzeugt). */
     record Menge(String name, boolean generator, Supplier<List<String>> texte) {
 
-        /** Die Texte fuer den Vergleich: bei einem Generator die ersten {@link #GENERATOR_TEXTE}. */
+        /** Die Texte fuer den Vergleich: seit T-3 alle, auch bei einem Generator (hoechstens GENERATOR_TEXTE). */
         List<String> vergleichsTexte() {
             List<String> alle = texte.get();
-            return generator ? alle.subList(0, Math.min(GENERATOR_TEXTE, alle.size())) : alle;
+            assertTrue(alle.size() <= GENERATOR_TEXTE, name + ": mehr Texte als die Obergrenze");
+            return alle;
         }
     }
 

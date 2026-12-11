@@ -45,10 +45,20 @@ nur deshalb offen, weil die Regel fuer null bis zwei Optionen einheitlich wie im
 einer Option bleibt dort ungeschuetzt (Altbestand). Das Schliessen von B-8 ist als Folgeschritt offen.
 Bekannte Auswirkung bei Ueberlappung (S-5, Abweichung vom Wortlaut AK-16 und AK-17): Ueberlappt das neue
 Oracle-Passwort einen ALT-Fund, legt die Vereinigung beide zu einem groesseren Fund (Quelle zusammengelegt) zusammen:
-Erweiterung statt Feldgleichheit, nur bei Ueberlappung, nie weniger Schutz. Belegt durch sechs feste Faelle in
-OracleOptionenMengeTest (s5_ueberlappungMitAltFund_...): Abdeckung neu enthaelt die von alt, kein Zeichen des
-Geheimnisses frei, Funde sortiert und ueberlappungsfrei, Rueckuebersetzung byte-gleich; alle sechs erfuellt. Die
-Mengen des Differenztests enthalten solche Zeilen nicht.
+Erweiterung statt Feldgleichheit, nur bei Ueberlappung, nie weniger Schutz. Belegt durch feste Faelle in
+OracleOptionenMengeTest (s5_ueberlappungMitAltFund_...). Je Fall wird geprueft: Abdeckung neu enthaelt die von alt,
+kein Zeichen des Geheimnisses frei, Funde sortiert und ueberlappungsfrei, Rueckuebersetzung byte-gleich. Das gilt in
+allen Faellen; es ist keine Aussage, dass jeder Fall zu einem zusammengelegten Fund fuehrt.
+Nachgeschaerft in T-3 (11.12.2026): Der Test haelt je Fall fest, was entsteht. Von den ersten sechs Faellen ergeben nur
+3 einen Fund mit Quelle zusammengelegt (pwd und password mit Passwort in Anfuehrung, Passwort das wie --token aussieht;
+dort bleibt TOKEN ein TOKEN); 3 bleiben getrennte Funde (Passwort mit Anfuehrung und Semikolon, Passwort das wie
+--password aussieht, Anfuehrung vor dem Benutzer), jeder ALT-Fund ist dort feldgleich. Ein Typwechsel TOKEN zu
+PASSWORT kam in diesen sechs nicht vor. Zwei weitere Faelle treffen ihn: (7) ein Passwort in Anfuehrung, das ein
+--token= enthaelt: ein neuer PASSWORT-Fund ersetzt den ALT-TOKEN-Fund (Quelle passwort-verbindung, nicht
+zusammengelegt); (8) eine conn-Zeile mit --token= als Passwort: ALT-TOKEN wird mit dem neuen Passwort zu einem
+PASSWORT-Fund zusammengelegt (Quelle zusammengelegt). Also 4 von 8 Faellen mit zusammengelegtem Fund, 2 von 8 mit
+Typwechsel; in allen 8 sind die vier Pruefungen oben erfuellt. Die Mengen des Differenztests enthalten solche Zeilen
+nicht.
 Bekannter Fehlalarm (S-3, Grenze B-9): Fliesstext in Anfuehrung mit / und @ hinter einem Anker, z. B. Bitte sqlplus
 "Wort/Wort@Wort" eingeben, liefert einen PASSWORT-Fund, im alten Stand ohne Anfuehrung ebenso. Der Negativkorpus
 (Gruppe h) hat keine Zeile mit @ und bleibt unveraendert; die Zahl 0 Fehlalarme gilt fuer seine Zeilen.

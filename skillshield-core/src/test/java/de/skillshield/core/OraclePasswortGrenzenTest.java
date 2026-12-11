@@ -17,8 +17,10 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * Grenzen B-1 bis B-7 der Oracle-Form und Pseudonymisierung der Funde (Feature oracle-passwortluecke, Plan T-2;
- * Anforderung AK-1 bis AK-11, AK-21 bis AK-23): je ein Test {@code bekannteGrenze_b1...} bis {@code ..._b7...}, dazu
+ * Grenzen B-1 bis B-16 der Oracle-Form und Pseudonymisierung der Funde (Feature oracle-passwortluecke, Plan T-2 und
+ * T-3; Anforderung AK-1 bis AK-11, AK-21 bis AK-23, AK-32): je ein Test {@code bekannteGrenze_b1...} bis
+ * {@code ..._b16...} (B-11 bis B-16 aus dem Durchlauf 2 von T-3), dazu die Tests {@code dokument_*} als Belege fuer die
+ * Aussagen der Profil-Anleitung, dazu
  * die Randfaelle, die Pseudonymisierung mit und ohne abgewaehlten Fund und die Rueckuebersetzung ueber den ganzen
  * Positivkorpus. Alle Werte sind erfunden; Meldungen nennen nur Fall-Kennungen, Typen und Bereiche, nie einen Text.
  */
@@ -60,6 +62,24 @@ class OraclePasswortGrenzenTest {
     }
 
     private static final String W = SynthetischeGeheimnisse.P1;
+
+    /** Ob die Funde {@code funde} jedes Zeichen von {@code wert} im Text decken. */
+    private static boolean gedecktVon(List<Finding> funde, String text, String wert) {
+        int von = text.indexOf(wert);
+        assertTrue(von >= 0, "Wert nicht im Text");
+        for (int i = von; i < von + wert.length(); i++) {
+            boolean frei = true;
+            for (Finding f : funde) {
+                if (f.start() <= i && i < f.end()) {
+                    frei = false;
+                }
+            }
+            if (frei) {
+                return false;
+            }
+        }
+        return true;
+    }
 
     private static void keinPasswortFund(String id, String text) {
         assertEquals(0, funde(text, "PASSWORT").size(), id + ": PASSWORT-Fund");
@@ -151,6 +171,7 @@ class OraclePasswortGrenzenTest {
                 "sqlplus -a --pwd=" + W + " scott/" + P + AT + "ORCL",
                 "sqlplus -a -url=jdbc:oracle:thin:scott/" + W + AT + "dbx2:1521/XY scott/" + P + AT + ZIEL)) {
             assertFalse(gedeckt(text, W), "B-8: Option geschuetzt");
+            assertFalse(gedecktVon(OracleStand.ALT.scan(text), text, W), "B-8: auch ALT schuetzt die Option nicht");
             assertTrue(SCANNER.scan(text).containsAll(OracleStand.ALT.scan(text)), "B-8: jeder ALT-Fund bleibt");
             assertTrue(gedeckt(text, P), "B-8: Passwort der Verbindung geschuetzt");
         }
@@ -165,9 +186,18 @@ class OraclePasswortGrenzenTest {
         String[][] paare = {{"Bitte sqlplus \"Wort/Wort@Wort\" eingeben", "Bitte sqlplus Wort/Wort@Wort"},
             {"sqlplus -x -y -z \"und/oder@beide\"", "sqlplus -x -y -z und/oder@beide"},
             {"sqlplus 'Ein/Aus@Taste'", "sqlplus Ein/Aus@Taste"}};
+        // Im alten Stand war die Form ohne Anfuehrung nur bei null bis zwei Optionen ein Fund (zweites Paar: drei
+        // Optionen, im alten Stand kein Fund); die Anleitung sagt "schon vorher" nur fuer null bis zwei Optionen.
+        long[] altOhneAnfuehrung = {1, 0, 1};
+        int i = 0;
         for (String[] f : paare) {
             assertEquals(1, funde(f[0], "PASSWORT").size(), "B-9: Fund mit Anfuehrung");
             assertEquals(1, funde(f[1], "PASSWORT").size(), "B-9: wie ohne Anfuehrung");
+            assertEquals(0, OracleStand.ALT.scan(f[0]).stream().filter(x -> x.type().name().equals("PASSWORT")).count(),
+                    "B-9: mit Anfuehrung war es im alten Stand kein Fund");
+            assertEquals(altOhneAnfuehrung[i++],
+                    OracleStand.ALT.scan(f[1]).stream().filter(x -> x.type().name().equals("PASSWORT")).count(),
+                    "B-9: ohne Anfuehrung im alten Stand");
         }
     }
 
@@ -177,6 +207,184 @@ class OraclePasswortGrenzenTest {
                 "sqlplus 'scott/" + P + AT + "'", "sqlplus 'scott/" + P + "'")) {
             assertEquals(0, funde(text, "PASSWORT").size(), "B-10: PASSWORT");
             assertEquals(OracleStand.ALT.scan(text), SCANNER.scan(text), "B-10: wie alt");
+        }
+    }
+
+    // ------------------------------------------------------------------ Belege fuer die Aussagen der Dokumente (T-3)
+    // Punkt "Oracle-Aufrufe" in docs/betrieb/profil-anleitung.md; die Beispiele dort prueft OracleDokumenteTest (App).
+
+    @Test
+    void dokument_alleSechsAnker_bisAchtOptionen_passwortHostUndDienstErsetzt() {
+        for (String anker : List.of("sqlplus", "sqlldr", "expdp", "impdp", "connect", "conn")) {
+            for (int k = 0; k <= 8; k++) {
+                String text = anker + " -a".repeat(k) + " scott/" + P + AT + ZIEL;
+                passwortFund(anker + " mit " + k + " Optionen", text);
+                assertEquals(1, funde(text, "HOST").size(), anker + " " + k + ": Host");
+                assertEquals(1, funde(text, "DBDIENST").size(), anker + " " + k + ": Dienst");
+            }
+            keinPasswortFund(anker + " mit neun Optionen", anker + " -a".repeat(9) + " scott/" + P + AT + ZIEL);
+        }
+    }
+
+    @Test
+    void dokument_connUndConnect_nurAmZeilenanfangOderHinterEinerEingabeaufforderung() {
+        for (String text : List.of("conn scott/" + P + AT + ZIEL, "connect scott/" + P + AT + ZIEL,
+                "SQL> conn scott/" + P + AT + ZIEL, "RMAN> connect scott/" + P + AT + ZIEL,
+                "> conn scott/" + P + AT + ZIEL, "$ conn scott/" + P + AT + ZIEL, "# conn scott/" + P + AT + ZIEL)) {
+            passwortFund("Anfang oder Prompt", text);
+        }
+        for (String text : List.of("Bitte conn scott/" + P + AT + ZIEL, "Bitte connect scott/" + P + AT + ZIEL)) {
+            assertEquals(0, funde(text, "PASSWORT").size(), "mitten im Satz: kein PASSWORT-Fund");
+            assertFalse(gedeckt(text, P), "mitten im Satz: das Passwort bleibt im Klartext");
+            assertEquals(1, funde(text, "HOST").size(), "mitten im Satz: Host wird ersetzt");
+            assertEquals(1, funde(text, "DBDIENST").size(), "mitten im Satz: Dienst wird ersetzt");
+        }
+    }
+
+    @Test
+    void dokument_einAnfuehrungszeichenVorDemBenutzer_beideArten_undPasswortMitLeerraumInAnfuehrung() {
+        passwortFund("doppelt", "sqlplus -S \"scott/" + P + AT + ZIEL + "\" as sysdba");
+        passwortFund("einfach", "sqlplus -S 'scott/" + P + AT + ZIEL + "' as sysdba");
+        String mitLeerraum = "sqlplus scott/\"Kaffee tasse47\"" + AT + ZIEL;
+        List<Finding> p = funde(mitLeerraum, "PASSWORT");
+        assertEquals(1, p.size(), "Passwort mit Leerraum in doppelten Anfuehrungszeichen: ein Fund");
+        assertEquals(mitLeerraum.indexOf("Kaffee tasse47"), p.get(0).start(), "Beginn");
+        assertEquals(mitLeerraum.indexOf("Kaffee tasse47") + "Kaffee tasse47".length(), p.get(0).end(), "Ende");
+        assertEquals(0, funde(mitLeerraum, "HOST").size() + funde(mitLeerraum, "DBDIENST").size(),
+                "G-18: Host und Dienst bleiben stehen");
+    }
+
+    @Test
+    void dokument_b1BisB5UndB10_dasPasswortBleibtImKlartext() {
+        for (String text : List.of("sqlplus -a -b -c -d -e -f -g -h -i scott/" + P + AT + ZIEL,
+                "sqlplus -c wert scott/" + P + AT + ZIEL, "sqlplus \"scott/" + P + "\"" + AT + ZIEL,
+                "sqlplus \"\"scott/" + P + AT + ZIEL, "sqlplus scott/Wolke Fuchs7" + AT + ZIEL,
+                "sqlplus \"scott/" + P + "\"", "sqlplus \"scott/" + P + AT + "\"")) {
+            assertTrue(SCANNER.scan(text).isEmpty(), "kein Fund");
+            assertTrue(text.equals(PSEUDONYMIZER.pseudonymize(text, SCANNER.scan(text)).text()), "Text unveraendert");
+        }
+    }
+
+    @Test
+    void dokument_b6_punktImZiel_emailFundUmfasstPasswortUndHost_dienstWirdErsetzt() {
+        String text = "sqlplus scott/" + P + AT + ZIEL_PUNKT;
+        assertEquals(0, funde(text, "PASSWORT").size(), "kein PASSWORT-Fund");
+        assertEquals(1, funde(text, "EMAIL").size(), "EMAIL-Fund");
+        assertEquals(0, funde(text, "HOST").size(), "der Host hat keinen eigenen Fund");
+        assertEquals(1, funde(text, "DBDIENST").size(), "der Dienst wird ersetzt");
+        assertTrue(gedeckt(text, P), "das Passwort ist geschuetzt");
+    }
+
+    @Test
+    void dokument_b7_dollarImBenutzernamen_pfadFundUmfasstAlles_keinHostKeinDienst() {
+        String text = "sqlplus app$x/" + P + AT + ZIEL;
+        assertEquals(0, funde(text, "PASSWORT").size(), "kein PASSWORT-Fund");
+        assertEquals(0, funde(text, "HOST").size() + funde(text, "DBDIENST").size(), "kein Host, kein Dienst");
+        assertEquals(1, funde(text, "PFAD").size(), "PFAD-Fund");
+        assertTrue(gedeckt(text, P), "das Passwort ist geschuetzt");
+    }
+
+    @Test
+    void dokument_b8_alleGenanntenFormen_offenBeiNullBisZweiOptionen_geschuetztAbDreiOderMitAnfuehrung() {
+        for (String option : List.of("--pwd=" + W, "--pass=" + W,
+                "-url=jdbc:oracle:thin:scott/" + W + AT + "dbx2:1521/XY")) {
+            for (int davor = 0; davor <= 1; davor++) {
+                String text = "sqlplus " + "-a ".repeat(davor) + option + " scott/" + P + AT + ZIEL;
+                assertFalse(gedeckt(text, W), "B-8 offen: " + (davor + 1) + " Optionen");
+                assertTrue(gedeckt(text, P), "B-8: das Passwort der Verbindung ist ersetzt");
+            }
+            String drei = "sqlplus -a -b " + option + " scott/" + P + AT + ZIEL;
+            assertTrue(gedeckt(drei, W) && gedeckt(drei, P), "ab drei Optionen geschuetzt");
+            String anfuehrung = "sqlplus " + option + " \"scott/" + P + AT + ZIEL;
+            assertTrue(gedeckt(anfuehrung, W) && gedeckt(anfuehrung, P), "mit Anfuehrung geschuetzt");
+        }
+    }
+
+    // ------------------------------------------------------------------ B-11 bis B-16 (Durchlauf 2, Maengel S-2, S-3)
+    // Gemessenes Verhalten von standard(); in allen Faellen gleich dem alten Stand (OracleStand.ALT): Der Altbestand
+    // hatte diese Luecken schon, das Feature hat sie nicht geschlossen und nicht geoeffnet.
+
+    private static final String Z = AT + ZIEL;
+
+    private static void keinFundGleichAlt(String id, String text) {
+        assertTrue(SCANNER.scan(text).isEmpty(), id + ": kein Fund");
+        assertTrue(OracleStand.ALT.scan(text).equals(SCANNER.scan(text)), id + ": wie alt");
+        assertFalse(gedeckt(text, P), id + ": Passwort im Klartext");
+    }
+
+    @Test
+    void bekannteGrenze_b11_useridBeiSqlldrExpdpImpdp_keinFund() {
+        for (String text : List.of("expdp userid=scott/" + P + Z, "sqlldr userid=scott/" + P + Z,
+                "impdp userid=scott/" + P + Z, "impdp USERID=\"scott/" + P + Z + "\"",
+                "expdp USERID=scott/" + P + Z + " directory=dump_dir")) {
+            keinFundGleichAlt("B-11", text);
+        }
+    }
+
+    @Test
+    void bekannteGrenze_b12_sqlplusExe_keinPasswortFund_beiPfadNurDerPfad() {
+        keinFundGleichAlt("B-12 sqlplus.exe", "sqlplus.exe scott/" + P + Z);
+        String mitPfad = "C:\\oracle\\bin\\sqlplus.exe scott/" + P + Z;
+        assertEquals(0, funde(mitPfad, "PASSWORT").size(), "B-12: kein PASSWORT-Fund");
+        assertEquals(1, funde(mitPfad, "PFAD").size(), "B-12: nur der Pfad");
+        assertEquals(mitPfad.indexOf(" scott"), funde(mitPfad, "PFAD").get(0).end(),
+                "B-12: der Pfad endet am Leerraum");
+        assertFalse(gedeckt(mitPfad, P), "B-12: Passwort im Klartext");
+        assertTrue(OracleStand.ALT.scan(mitPfad).equals(SCANNER.scan(mitPfad)), "B-12: wie alt");
+    }
+
+    @Test
+    void bekannteGrenze_b13_ohneZielUndOhneAnfuehrung_keinFund() {
+        keinFundGleichAlt("B-13 sqlplus", "sqlplus scott/" + P);
+        keinFundGleichAlt("B-13 Prompt", "SQL> conn scott/" + P);
+        keinFundGleichAlt("B-13 Optionen", "sqlplus -S -L -M scott/" + P);
+    }
+
+    @Test
+    void bekannteGrenze_b14_connInEinerAufzaehlung_passwortBleibt_hostUndDienstWerdenErsetzt() {
+        for (String text : List.of("1. conn scott/" + P + Z, "- conn scott/" + P + Z,
+                "2. connect scott/" + P + Z)) {
+            assertEquals(0, funde(text, "PASSWORT").size(), "B-14: kein PASSWORT-Fund");
+            assertFalse(gedeckt(text, P), "B-14: Passwort im Klartext");
+            assertEquals(1, funde(text, "HOST").size(), "B-14: Host ersetzt");
+            assertEquals(1, funde(text, "DBDIENST").size(), "B-14: Dienst ersetzt");
+            assertTrue(OracleStand.ALT.scan(text).equals(SCANNER.scan(text)), "B-14: wie alt");
+        }
+    }
+
+    @Test
+    void bekannteGrenze_b15_optionMitLeerzeichenVorDemWert_wertErsetzt_verbindungspasswortBleibt() {
+        for (String text : List.of("sqlplus --pwd " + W + " scott/" + P + Z,
+                "sqlplus --password " + W + " scott/" + P + Z)) {
+            assertTrue(gedeckt(text, W), "B-15: der Optionswert ist ersetzt");
+            assertFalse(gedeckt(text, P), "B-15: das Passwort der Verbindung bleibt im Klartext");
+            assertEquals(0, funde(text, "HOST").size() + funde(text, "DBDIENST").size(),
+                    "B-15: Host und Dienst bleiben");
+            assertTrue(OracleStand.ALT.scan(text).equals(SCANNER.scan(text)), "B-15: wie alt");
+        }
+    }
+
+    @Test
+    void bekannteGrenze_b16_schraegstrichOderAtImPasswortOhneAnfuehrung_teilweiseOderKeinFund() {
+        String mitSchraegstrich = "sqlplus scott/Kaff/ee47" + Z;
+        assertTrue(SCANNER.scan(mitSchraegstrich).isEmpty(), "B-16: kein Fund");
+        assertTrue(OracleStand.ALT.scan(mitSchraegstrich).equals(SCANNER.scan(mitSchraegstrich)), "B-16: wie alt");
+        String mitAt = "sqlplus scott/Kaff" + AT + "ee47" + Z;
+        List<Finding> p = funde(mitAt, "PASSWORT");
+        assertEquals(1, p.size(), "B-16: ein PASSWORT-Fund");
+        assertTrue("Kaff".equals(p.get(0).originalValue()), "B-16: nur der Teil vor dem ersten @");
+        assertFalse(gedeckt(mitAt, "ee47"), "B-16: der Rest bleibt im Klartext");
+        assertEquals(0, funde(mitAt, "HOST").size() + funde(mitAt, "DBDIENST").size(), "B-16: Host und Dienst bleiben");
+        assertTrue(OracleStand.ALT.scan(mitAt).equals(SCANNER.scan(mitAt)), "B-16: wie alt");
+    }
+
+    @Test
+    void dokument_passwortMitLeerraumAtOderSchraegstrich_inDoppeltenAnfuehrungszeichen_wirdErsetzt() {
+        for (String pw : List.of("Kaffee tasse47", "Kaff/ee47", "Kaff" + AT + "ee47")) {
+            String text = "sqlplus scott/\"" + pw + "\"" + Z;
+            List<Finding> p = funde(text, "PASSWORT");
+            assertEquals(1, p.size(), "ein PASSWORT-Fund");
+            assertTrue(pw.equals(p.get(0).originalValue()), "das ganze Passwort");
         }
     }
 

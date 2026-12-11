@@ -43,6 +43,8 @@ Beim Beenden leert das Programm die Zwischenablage.
 
 ## Was das Programm nicht für Sie erledigt
 
+Bei Oracle-Aufrufen (etwa `sqlplus`) bleibt das Passwort teils stehen. Prüfen Sie solche Zeilen selbst. Liste: Profil-Anleitung, Punkt Oracle-Aufrufe.
+
 Das Programm erkennt nicht alles. Diese Dinge bleiben stehen, wenn Sie sie nicht von Hand markieren:
 
 1. **Namen von Personen ohne Anrede oder Stichwort davor** (zum Beispiel im Fließtext).
@@ -51,7 +53,7 @@ Das Programm erkennt nicht alles. Diese Dinge bleiben stehen, wenn Sie sie nicht
    Beispiel: `Den Kollegen erreichen Sie über 23125 123.` → `Den Kollegen erreichen Sie über 23125 123.`
 3. **Postanschriften, Geburtsdaten, Arzt-, Patienten- und Praxisnamen, ICD-10-Codes (Diagnoseschlüssel).**
    Beispiel: `Berta Muster, geboren am 14.03.1958, Diagnose J45.0.` → `Berta Muster, geboren am 14.03.1958, Diagnose J45.0.`
-4. **Passwörter ohne Stichwort davor**, solche nur aus Buchstaben oder nur aus Ziffern, und das Oracle-Passwort bei `sqlplus` mit drei oder mehr Optionen oder in einer ganz in Anführungszeichen gesetzten Angabe.
+4. **Passwörter ohne Stichwort davor** und solche nur aus Buchstaben oder nur aus Ziffern.
    Beispiel: `Für den Dienst gilt jetzt Kaffeetasse47.` → `Für den Dienst gilt jetzt Kaffeetasse47.`
 5. **Derselbe Wert an einer zweiten Stelle** ohne Stichwort. Von Hand markiert wird dagegen jedes Vorkommen.
    Beispiel: `Passwort: Kaffeetasse47! Später wieder Kaffeetasse47! eingegeben.` → `Passwort: [[PASSWORT_1]] Später wieder Kaffeetasse47! eingegeben.`

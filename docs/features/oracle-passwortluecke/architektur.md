@@ -336,3 +336,53 @@ Keine. `Plan.md` nennt die Oracle-Form nicht; es wird nicht geändert.
     `OracleOptionenMengeTest.s5_…` (Abdeckung neu enthält die von alt, überlappungsfrei, umkehrbar).
 12. Offen, niedrig, nicht nachgebessert: Instanzfeld `optionenGelesen` statt Parameter und der
     dreifach wiederholte Ausdruck in `Verbindungsregel` (reviewer). B-8 schließen ist ein Folgeschritt.
+
+## Nachtrag zu T-3 (11.12.2026)
+
+Entscheidungen der Hauptsitzung zu T-3. Sie gehen dem älteren Wortlaut von Kap. 9 (T-3) vor.
+
+1. Grenzen: Kap. 9 nennt „B-1 bis B-6“. Gültig sind B-1 bis B-10 (Nachtrag zu T-2). Der neue Punkt
+   „Oracle-Aufrufe“ in `profil-anleitung.md` nennt alle zehn; B-8 als offene Schutzlücke mit dem Rat, die
+   Zeile selbst zu prüfen, B-9 als bekannten Fehlalarm.
+2. README, Abweichung vom Wortlaut AK-30, angenommen: Die alte Lücke („drei oder mehr Optionen“,
+   Anführungszeichen) steht nicht mehr im README. Dafür nennt das README unter „Was noch nicht erkannt
+   wird“ die offene Lücke B-8. Ein Dokument, das eine bekannte Schutzlücke verschweigt, wäre schlechter.
+3. Differenztest, alle Generatoren vollständig: Die Zahlen aus T-2 (234, 11 990, 1315) gelten für die
+   ersten 20 000 Texte des Generators und bleiben dort fest geprüft (Konstante `ERSTE`). Neu fest für
+   den ganzen Generator (100 000 Texte): 59 994 Zusatzfunde ohne Profil und mit Profil A; mit Profil B
+   53 378 Zusatzfunde und 6616 Aufwertungen. 0 Verstöße in 49 Mengen und drei Varianten; alle
+   Bestandsmengen 0 Zusatzfunde.
+4. `conn` und `connect` mitten im Satz (`Bitte conn scott/…`): Das Passwort bleibt im Klartext, Host und
+   Dienst werden ersetzt. Das ist Altbestand (Anker nur am Zeilenanfang oder hinter einer
+   Eingabeaufforderung), keine neue Grenze mit eigener Nummer; es steht jetzt in der Anleitung und ist
+   durch `OraclePasswortGrenzenTest#dokument_connUndConnect_…` belegt.
+5. Vorgabe aus der Prüfung von T-2 (security, qa), in T-3 umgesetzt: `OracleOptionenMengeTest.s5_…`
+   prüft je Fall, ob ein Fund mit Quelle `zusammengelegt` entsteht und ob der Typ wechselt. Acht Fälle:
+   vier mit zusammengelegtem Fund, zwei mit Typwechsel TOKEN zu PASSWORT (Fälle 7 und 8, neu). Nachtrag
+   zu T-2 Nr. 11 nennt noch „sechs feste Fälle“; maßgeblich ist dieser Punkt.
+6. Messbericht für T-3: `messung-t3.txt`. Wortzahl `erste-schritte.md` 880 (Grenze 900).
+7. Kein Produktcode geändert; Siegel unverändert. `Plan.md` unverändert, weil es keine Aussage zur
+   Oracle-Lücke enthält.
+8. Offen bleibt nach dem Feature: B-8 schließen (Folgeschritt), die niedrigen Punkte aus Nachtrag zu
+   T-2 Nr. 12, Bildschirmtests nicht geprüft.
+9. Durchlauf 2 (11.12.2026), nach FAIL von reviewer und security (höchste Schwere mittel). Entscheidungen:
+   - Neue Grenzen B-11 bis B-16, alle Altbestand (gleich `OracleStand.ALT`), nur dokumentiert und durch
+     Tests belegt, kein Produktcode: B-11 `userid=` bei `sqlldr`, `expdp`, `impdp`; B-12 `sqlplus.exe`
+     (auch mit Pfad davor); B-13 ohne `@ziel` und ohne Anführung; B-14 `conn` und `connect` hinter
+     einem Aufzählungszeichen; B-15 Option mit Wert hinter Leerzeichen (`--pwd Wert`); B-16 `/` oder `@`
+     im Passwort ohne Anführung. Die Regel für diese Formen zu erweitern ist ein Folgeschritt und
+     braucht den Auftrag des Nutzers.
+   - Die Anleitung verspricht keinen pauschalen Schutz mehr: ersetzt wird in den gezeigten
+     Schreibweisen; die Grenzliste nennt die bekannten Grenzen und muss nicht vollständig sein.
+   - `erste-schritte.md` bekommt außerhalb von Punkt 4 einen Hinweis auf Oracle-Zeilen (898 Wörter,
+     Grenze 900; Nr. 6 nennt noch 880). AK-29 bleibt erfüllt.
+   - B-9 berichtigt: Der Fehlalarm ohne Anführung bestand vorher nur bis zu zwei Optionen; ab drei
+     Optionen ist er neu. Angenommen als bekannte Auswirkung der Erweiterung (Gleichheitsregel D-9).
+   - Der Javadoc von `Verbindungsregel` nennt weiter B-1 bis B-10. Er wird in T-3 nicht geändert
+     (kein Produktcode, Siegel bleibt); Nachziehen ist ein Folgeschritt.
+   - `OracleDifferenzTest` läuft durch „alle Generatoren vollständig“ rund 360 s statt 190 s.
+10. Durchlauf 3 (11.12.2026) und Abnahme: `messung-t3.txt` auf einen Endstand gebracht; Vergleiche in
+    den in T-3 neuen Tests ohne Textausgabe; genaue Zahl der Beispiele (24). reviewer PASS, security
+    PASS (kein offener Mangel), qa PASS. Voller Lauf der qa: core 8339 (1 Fehlschlag
+    `LaufzeitUnterLastTest`, angenommene Grenze, einzeln grün), io 186, vault 360, ui 1025, app 332,
+    IT 63. Mehrzeit einzeln -1,2 %. Bildschirmtests nicht geprüft.

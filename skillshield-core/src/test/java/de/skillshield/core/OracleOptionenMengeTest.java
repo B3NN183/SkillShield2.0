@@ -200,20 +200,64 @@ class OracleOptionenMengeTest {
                 id + ": Rueckuebersetzung");
     }
 
+    /** Was bei der Ueberlappung mit einem ALT-Fund entsteht: ein zusammengelegter Fund und/oder ein Typwechsel. */
+    private static void pruefeAusgang(String id, String text, boolean zusammengelegt, boolean typwechsel) {
+        List<Finding> a = alt(text);
+        List<Finding> n = neu(text);
+        assertEquals(zusammengelegt, hatQuelle(n, "zusammengelegt"), id + ": Fund mit Quelle zusammengelegt");
+        boolean gewechselt = false;
+        for (Finding x : a) {
+            for (Finding y : n) {
+                if (y.start() <= x.start() && x.end() <= y.end() && !y.type().equals(x.type())) {
+                    gewechselt = true;
+                }
+            }
+        }
+        assertEquals(typwechsel, gewechselt, id + ": Typwechsel eines ALT-Funds");
+        if (!zusammengelegt && !typwechsel) {
+            assertTrue(n.containsAll(a), id + ": getrennte Funde, jeder ALT-Fund feldgleich");
+        }
+    }
+
+    /**
+     * Sechs feste Faelle der bekannten Auswirkung (S-5) und zwei, die den Typwechsel treffen. Je Fall steht fest, was
+     * entsteht: Drei der sechs ersten ergeben einen zusammengelegten Fund (Quelle {@code zusammengelegt}), drei
+     * bleiben getrennte Funde; ein Typwechsel TOKEN zu PASSWORT kommt in ihnen nicht vor. Die beiden letzten Faelle
+     * (Passwort in Anfuehrung mit einem {@code --token=} darin; {@code conn}-Zeile mit {@code --token=} als Passwort)
+     * wechseln den Typ eines ALT-Funds zu PASSWORT, einmal ohne und einmal mit zusammengelegtem Fund. Je Fall gilt:
+     * Abdeckung neu enthaelt die von alt, kein Zeichen des Geheimnisses ist frei, die Funde sind sortiert und
+     * ueberlappungsfrei, die Rueckuebersetzung ist byte-gleich.
+     */
     @Test
     void s5_ueberlappungMitAltFund_neuDecktMindestensSoVielWieAlt_keinZeichenFrei_roundtripByteGleich() {
-        pruefeErweiterung("pwd mit Passwort in Anfuehrung",
-                "sqlplus -a -b -c --pwd U1/\"in q\"" + AT + "dbx:1521/ABRX", "in q");
-        pruefeErweiterung("password mit Passwort in Anfuehrung",
-                "sqlplus -a -b -c --password U1/\"in q\"" + AT + "dbx:1521/ABRX", "in q");
-        pruefeErweiterung("Passwort mit Anfuehrung, Semikolon und ODBC-Schluessel",
-                "sqlplus -a -b -c scott/x\"Pwd=abc;a=b" + AT + "dbx:1521/ABRX", "x\"Pwd=abc;a=b");
-        pruefeErweiterung("Passwort sieht wie --token aus",
-                "sqlplus -a -b -c scott/--token=Abcdefgh12345" + AT + "dbx:1521/ABRX", "--token=Abcdefgh12345");
-        pruefeErweiterung("Passwort sieht wie --password aus",
-                "sqlplus -a -b -c scott/--password=Abcdefgh12345" + AT + "dbx:1521/ABRX", "--password=Abcdefgh12345");
-        pruefeErweiterung("mit Anfuehrung vor dem Benutzer",
-                "sqlplus -a 'scott/x\"Pwd=abc;a=b" + AT + "dbx:1521/ABRX", "x\"Pwd=abc;a=b");
+        String ziel = AT + "dbx:1521/ABRX";
+        record Fall(String id, String text, String geheimnis, boolean zusammengelegt, boolean typwechsel) { }
+        List<Fall> faelle = List.of(
+                new Fall("pwd mit Passwort in Anfuehrung (zusammengelegt)",
+                        "sqlplus -a -b -c --pwd U1/\"in q\"" + ziel, "in q", true, false),
+                new Fall("password mit Passwort in Anfuehrung (zusammengelegt)",
+                        "sqlplus -a -b -c --password U1/\"in q\"" + ziel, "in q", true, false),
+                new Fall("Passwort mit Anfuehrung, Semikolon und ODBC-Schluessel (getrennt)",
+                        "sqlplus -a -b -c scott/x\"Pwd=abc;a=b" + ziel, "x\"Pwd=abc;a=b", false, false),
+                new Fall("Passwort sieht wie --token aus (zusammengelegt, TOKEN bleibt TOKEN)",
+                        "sqlplus -a -b -c scott/--token=Abcdefgh12345" + ziel, "--token=Abcdefgh12345", true, false),
+                new Fall("Passwort sieht wie --password aus (getrennt)",
+                        "sqlplus -a -b -c scott/--password=Abcdefgh12345" + ziel, "--password=Abcdefgh12345",
+                        false, false),
+                new Fall("mit Anfuehrung vor dem Benutzer (getrennt)",
+                        "sqlplus -a 'scott/x\"Pwd=abc;a=b" + ziel, "x\"Pwd=abc;a=b", false, false),
+                new Fall("Typwechsel TOKEN zu PASSWORT, ein Fund ersetzt den alten (nicht zusammengelegt)",
+                        "sqlplus -a -b -c scott/\"in --token=Abcdefgh12345 q\"" + ziel,
+                        "in --token=Abcdefgh12345 q", false, true),
+                new Fall("Typwechsel TOKEN zu PASSWORT und zusammengelegt (conn mit --token als Passwort)",
+                        "conn -c=0 --token=Abcdefgh12345 --pwd --client-secret=Qwertzuiop987 "
+                                + "sys/--token=Zyxwvuts4321" + AT + "ORCL\" as sysdba",
+                        "--token=Zyxwvuts4321", true, true));
+        assertEquals(3, faelle.subList(0, 6).stream().filter(Fall::zusammengelegt).count(), "drei von sechs");
+        for (Fall f : faelle) {
+            pruefeErweiterung(f.id(), f.text(), f.geheimnis());
+            pruefeAusgang(f.id(), f.text(), f.zusammengelegt(), f.typwechsel());
+        }
     }
 
     // ------------------------------------------------------------------ Die Faelle der Sicherheitspruefung

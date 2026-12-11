@@ -32,9 +32,9 @@ import org.junit.jupiter.api.Test;
  * Differenztest alt gegen neu fuer das Feature oracle-passwortluecke (Plan D-11, D-12, T-1; Anforderung AK-16 bis
  * AK-20): Er vergleicht {@code TextScanner.standard()} (neu) mit {@link OracleStand#ALT} (alt, der Scanner vor dem
  * Feature) auf allen Mengen von {@link OracleMengen} (die 22 versiegelten, die Korpora und Generatoren der Vorgaenger
- * samt Hold-out der Namen, die Mengen dieses Features; Generatoren mit den ersten {@link OracleMengen#GENERATOR_TEXTE}
- * Texten) in drei Varianten: ohne Profil, mit Profil A und mit Profil B ({@link ProfilScanner} mit {@code standard()}
- * gegen {@link OracleStand#altMitProfil(Recognizer)}). Je Text gilt:
+ * samt Hold-out der Namen, die Mengen dieses Features; ab T-3 laufen alle Generatoren vollstaendig, bis T-2 nur mit den
+ * ersten {@link #ERSTE} Texten) in drei Varianten: ohne Profil, mit Profil A und mit Profil B
+ * ({@link ProfilScanner} mit {@code standard()} gegen {@link OracleStand#altMitProfil(Recognizer)}). Je Text gilt:
  * <ol>
  * <li>jeder Fund von alt steht feldgleich in der neuen Liste (Typ, Bereich, Konfidenz, Quelle, Originalwert; auch die
  * der KV-Erkenner und der Profile);</li>
@@ -76,16 +76,34 @@ class OracleDifferenzTest {
 
     /**
      * Zusaetzliche Funde je Menge (alle drei Varianten gleich; Stand T-1: keine; Stand T-2: gemessen). Eine nicht
-     * genannte Menge hat 0: Die 46 Bestandsmengen und der Negativkorpus haben keinen Zusatzfund. Der Generator
-     * zaehlt hier seine ersten {@link OracleMengen#GENERATOR_TEXTE} Texte; jeder Fund steht einzeln in
-     * {@code messung-t2-zusatzfunde.txt}.
+     * genannte Menge hat 0: Die 46 Bestandsmengen und der Negativkorpus haben keinen Zusatzfund. Stand T-3: der
+     * Generator zaehlt alle seine Texte; die Zahl der ersten {@link #ERSTE} Texte (Stand T-2) steht in
+     * {@link #ZUSAETZLICH_ERSTE}. Die Funde der ersten Texte stehen einzeln in {@code messung-t2-zusatzfunde.txt}.
      */
     static final Map<String, Integer> ZUSAETZLICH = Map.of(OracleMengen.ORACLE_POSITIVKORPUS, 234,
-            OracleMengen.ORACLE_GENERATOR, 11_990);
+            OracleMengen.ORACLE_GENERATOR, 59_994);
 
     /** Zusatzfunde unter Profil B: wie {@link #ZUSAETZLICH}, im Generator ohne die aufgewerteten Hosts. */
     static final Map<String, Integer> ZUSAETZLICH_PROFIL_B = Map.of(OracleMengen.ORACLE_POSITIVKORPUS, 234,
+            OracleMengen.ORACLE_GENERATOR, 59_994 - 6_616);
+
+    /**
+     * Die Zahl der ersten Texte jeder Menge, auf die sich die Zahlen von T-2 beziehen (bis T-2 verglich der Test von
+     * jedem Generator nur diese ersten Texte; ab T-3 laufen alle Generatoren vollstaendig). Die Zahlen von T-2
+     * bleiben als Zaehlung auf diesem Praefix erhalten ({@link #ZUSAETZLICH_ERSTE}, {@link #AUFWERTUNGEN_ERSTE}).
+     */
+    static final int ERSTE = 20_000;
+
+    /** Zusatzfunde in den ersten {@link #ERSTE} Texten je Menge, unveraendert gegenueber T-2 (ohne Profil/A). */
+    static final Map<String, Integer> ZUSAETZLICH_ERSTE = Map.of(OracleMengen.ORACLE_POSITIVKORPUS, 234,
+            OracleMengen.ORACLE_GENERATOR, 11_990);
+
+    /** Wie {@link #ZUSAETZLICH_ERSTE} unter Profil B (ohne die aufgewerteten Hosts), unveraendert gegenueber T-2. */
+    static final Map<String, Integer> ZUSAETZLICH_PROFIL_B_ERSTE = Map.of(OracleMengen.ORACLE_POSITIVKORPUS, 234,
             OracleMengen.ORACLE_GENERATOR, 11_990 - 1_315);
+
+    /** Aufwertungen unter Profil B in den ersten {@link #ERSTE} Texten, unveraendert gegenueber T-2. */
+    static final Map<String, Integer> AUFWERTUNGEN_ERSTE = Map.of(OracleMengen.ORACLE_GENERATOR, 1_315);
 
     /** Quelle eines Hosts aus dem Profil (praefix), ALT-Seite der Aufwertung. */
     static final String QUELLE_PROFIL_HOST = "profil-praefix";
@@ -98,7 +116,7 @@ class OracleDifferenzTest {
      * wird durch den HOST der Oracle-Regel ({@code jdbc-host}, 0,95) mit gleichem Bereich und Wert ersetzt. Ohne
      * Profil und mit Profil A: 0 (nicht genannte Menge: 0).
      */
-    static final Map<String, Integer> AUFWERTUNGEN_PROFIL_B = Map.of(OracleMengen.ORACLE_GENERATOR, 1_315);
+    static final Map<String, Integer> AUFWERTUNGEN_PROFIL_B = Map.of(OracleMengen.ORACLE_GENERATOR, 6_616);
 
     /** Ergebnis des Vergleichs einer Menge. */
     record Messung(String menge, int texte, int funde, int zusaetzlich, List<String> verstoesse,
@@ -304,8 +322,25 @@ class OracleDifferenzTest {
         }
         schreibeBericht(v.name(), messungen);
         for (Messung m : messungen) {
+            // zuerst die Zahlen von T-2 auf den ersten ERSTE Texten (unveraendert), dann die Summe ueber alle Texte
+            assertEquals((profilB ? ZUSAETZLICH_PROFIL_B_ERSTE : ZUSAETZLICH_ERSTE).getOrDefault(m.menge(), 0),
+                    inErsten(m.zusatzFunde()), m.menge() + ": Zusatzfunde in den ersten " + ERSTE + " Texten");
+            assertEquals((profilB ? AUFWERTUNGEN_ERSTE : Map.<String, Integer>of()).getOrDefault(m.menge(), 0),
+                    inErsten(m.aufwertungFunde()), m.menge() + ": Aufwertungen in den ersten " + ERSTE + " Texten");
             pruefe(m, profilB ? ZUSAETZLICH_PROFIL_B : ZUSAETZLICH, profilB ? AUFWERTUNGEN_PROFIL_B : Map.of());
         }
+    }
+
+    /** Die Zahl der Eintraege ({@code menge#index: ...}), deren Textindex kleiner als {@link #ERSTE} ist. */
+    static int inErsten(List<String> eintraege) {
+        int n = 0;
+        for (String e : eintraege) {
+            int raute = e.indexOf('#');
+            if (Integer.parseInt(e.substring(raute + 1, e.indexOf(':', raute))) < ERSTE) {
+                n++;
+            }
+        }
+        return n;
     }
 
     private static void schreibeBericht(String variante, List<Messung> messungen) {

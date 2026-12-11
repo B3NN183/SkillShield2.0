@@ -446,7 +446,9 @@ die eingebauten Regeln dieses Abschnitts aber weder abschalten noch ändern.
   `internal`, mindestens drei Teilen (`rechner.domäne.suffix`) und einem Buchstaben im ersten Teil, zum Beispiel
   `app01.kvbsp.local`. Typ `HOST`, Platzhalter `[[HOST_n]]`. Ein abschließender Punkt am Satzende gehört nicht dazu.
 - **Verbindungsziele:** Oracle (`jdbc:oracle:thin:@host:1521/dienst`, `sqlplus benutzer/passwort@host:1521/dienst`
-  und die Wörter `sqlldr`, `expdp`, `impdp`, `connect`, `conn`; der Port ist Pflicht) und ODBC/ADO-Zeichenfolgen
+  und die Wörter `sqlldr`, `expdp`, `impdp`, `connect`, `conn`; der Port ist Pflicht; bis zu acht Optionen vor dem
+  Benutzernamen und Anführungszeichen davor sind erfasst, Grenzen B-1 bis B-16 unten unter „Oracle-Aufrufe“) und
+  ODBC/ADO-Zeichenfolgen
   (`Server=…;Database=…`, `Data Source=…`, `Initial Catalog=…`, `Host=…`; mindestens zwei Paare in einer Zeile).
   Verlassen Sie sich nicht darauf, dass jeder Name einer Verbindung ersetzt wird: Die Regeln greifen nur in den
   genannten Formen und mit den Ausnahmen unter „Grenzen“ weiter unten. **Prüfen Sie die Fundtabelle immer.**
@@ -542,10 +544,78 @@ Profil den Namen fassen kann“).
 - **G-17, TNS-Deskriptor:** In `@(DESCRIPTION=(ADDRESS=(HOST=db01)(PORT=1521)))` bleiben Host und Dienst stehen.
   *Rat:* `wort` oder Präfix im Profil (ein Name mit Suffix im freien Text ist ein Fund, siehe oben).
 - **G-18, Passwort in Anführungszeichen mit `@` oder `/`:** In `sqlplus scott/"a@b"@db01:1521/ABRPROD` bleiben Host
-  und Dienst stehen; das Passwort wird trotzdem als Passwort ersetzt. *Rat:* Host und Dienst als `wort` im Profil.
+  und Dienst stehen; das Passwort wird trotzdem als Passwort ersetzt, auch wenn die ganze Angabe in Anführungszeichen
+  steht (`sqlplus "scott/"a@b"@db01:1521/ABRPROD"`). Das Feature `oracle-passwortluecke` hat daran nichts geändert.
+  *Rat:* Host und Dienst als `wort` im Profil.
 - **G-1, URLs, UNC-Pfade, E-Mail-Adressen:** Server darin gehen im jeweiligen Fund (`[[URL_n]]`, `[[PFAD_n]]`,
   `[[EMAIL_n]]`) auf und haben keinen eigenen Platzhalter; geschützt sind sie trotzdem. Ein Kurzname und derselbe Name
   mit Domäne erhalten verschiedene Platzhalter (G-5).
+- **Oracle-Aufrufe (`sqlplus`, `sqlldr`, `expdp`, `impdp`, `connect`, `conn`), Grenzen B-1 bis B-16:** Stand Feature
+  `oracle-passwortluecke`. Hinter einem dieser Wörter ersetzt SkillShield das Passwort in `benutzer/passwort@ziel`,
+  aber nur in den hier gezeigten Schreibweisen. **Die Liste nennt die bekannten Grenzen; sie muss nicht vollständig
+  sein. Prüfen Sie jede Zeile mit einem Oracle-Aufruf selbst, bevor Sie sie weitergeben.**
+  `connect` und `conn` zählen nur am Zeilenanfang oder hinter einer Eingabeaufforderung wie `SQL>`; mitten im Satz
+  (`Bitte conn scott/…`) bleibt das Passwort stehen. Vor dem Benutzernamen dürfen bis zu acht Optionen
+  stehen (`-S`, `-L`, `-M`) und genau ein Anführungszeichen (`"` oder `'`). Mit Port im Ziel werden auch Host und
+  Dienst ersetzt. Benutzername, `@`, Port und Anführungszeichen bleiben stehen. Ein Passwort mit Leerraum,
+  `@` oder `/` muss in doppelten Anführungszeichen stehen (`scott/"a b"@ziel`; dann bleiben Host und Dienst stehen,
+  siehe G-18).
+  Beispiel: `sqlplus scott/Kaffeetasse47@dbx:1521/ABRX` → `sqlplus scott/[[PASSWORT_1]]@[[HOST_2]]:1521/[[DBDIENST_3]]`
+  Beispiel: `sqlplus -S -L -M scott/Kaffeetasse47@dbx:1521/ABRX` → `sqlplus -S -L -M scott/[[PASSWORT_1]]@[[HOST_2]]:1521/[[DBDIENST_3]]`
+  Beispiel: `sqlplus -S "scott/Kaffeetasse47@dbx:1521/ABRX" as sysdba` → `sqlplus -S "scott/[[PASSWORT_1]]@[[HOST_2]]:1521/[[DBDIENST_3]]" as sysdba`
+  Beispiel: `SQL> conn scott/Kaffeetasse47@dbx:1521/ABRX` → `SQL> conn scott/[[PASSWORT_1]]@[[HOST_2]]:1521/[[DBDIENST_3]]`
+  Beispiel: `Bitte conn scott/Kaffeetasse47@dbx:1521/ABRX eingeben` → `Bitte conn scott/Kaffeetasse47@[[HOST_1]]:1521/[[DBDIENST_2]] eingeben`
+  Was nicht oder nicht vollständig geschützt wird. **In allen Fällen außer B-6, B-7 und B-9 bleibt ein Geheimnis im
+  Klartext stehen: Markieren Sie es von Hand.**
+  - **B-1, mehr als acht Optionen:** kein Fund.
+    Beispiel: `sqlplus -a -b -c -d -e -f -g -h -i scott/Kaffeetasse47@dbx:1521/ABRX` → `sqlplus -a -b -c -d -e -f -g -h -i scott/Kaffeetasse47@dbx:1521/ABRX`
+  - **B-2, Option mit eigenem Wert** (`-c wert`): Sie beendet die Suche, kein Fund.
+    Beispiel: `sqlplus -c wert scott/Kaffeetasse47@dbx:1521/ABRX` → `sqlplus -c wert scott/Kaffeetasse47@dbx:1521/ABRX`
+  - **B-3, Anführungszeichen hinter dem Passwort** statt hinter dem Ziel: kein Fund.
+    Beispiel: `sqlplus "scott/Kaffeetasse47"@dbx:1521/ABRX` → `sqlplus "scott/Kaffeetasse47"@dbx:1521/ABRX`
+  - **B-4, maskiertes (`\"`), von Leerraum gefolgtes oder doppeltes Anführungszeichen** vor dem Benutzernamen: kein Fund.
+    Beispiel: `sqlplus ""scott/Kaffeetasse47@dbx:1521/ABRX` → `sqlplus ""scott/Kaffeetasse47@dbx:1521/ABRX`
+  - **B-5, Passwort mit Leerraum ohne doppelte Anführungszeichen:** kein Fund.
+    Beispiel: `sqlplus scott/Wolke Fuchs7@dbx:1521/ABRX` → `sqlplus scott/Wolke Fuchs7@dbx:1521/ABRX`
+  - **B-6, Punkt im Ziel:** Es bleibt beim Fund der E-Mail-Adresse (G-6): Sie umfasst Benutzername, Passwort und Host.
+    Das Passwort ist geschützt, der Host hat keinen eigenen Platzhalter, der Dienst wird ersetzt.
+    Beispiel: `sqlplus scott/Kaffeetasse47@dbsrv-ora01.kvbsp.local:1521/ABRPROD` → `sqlplus [[EMAIL_1]]:1521/[[DBDIENST_2]]`
+  - **B-7, `$` im Benutzernamen:** Es bleibt beim Fund des Pfad-Erkenners (er liest `$x/…` als Umgebungsvariable). Das
+    Passwort ist geschützt, es gibt keinen eigenen Passwort-Fund, Host und Dienst werden nicht einzeln ersetzt.
+    Beispiel: `sqlplus app$x/Kaffeetasse47@dbx:1521/ABRX` → `sqlplus app[[PFAD_1]]`
+  - **B-8, offene Schutzlücke:** Bei null bis zwei Optionen ohne Anführungszeichen bleibt ein Geheimnis in einer
+    Option vor dem Benutzernamen im Klartext, zum Beispiel `--pwd=…`, `--pass=…` oder eine JDBC-Adresse mit Passwort.
+    So war es schon vor diesem Feature. Ab drei Optionen oder mit Anführungszeichen wird es geschützt. Bei der Form
+    `--pwd=…` wird das Passwort der Verbindung selbst auch hier ersetzt (bei `--pwd …` mit Leerzeichen nicht, siehe B-15). *Rat:* **Prüfen Sie solche Zeilen vor dem Weitergeben selbst** und
+    markieren Sie das Geheimnis von Hand.
+    Beispiel: `sqlplus --pwd=Laterne5821 scott/Kaffeetasse47@dbx:1521/ABRX` → `sqlplus --pwd=Laterne5821 scott/[[PASSWORT_1]]@[[HOST_2]]:1521/[[DBDIENST_3]]`
+  - **B-9, bekannter Fehlalarm:** Fließtext in Anführungszeichen mit `/` und `@` hinter einem dieser Wörter wird
+    wie Zugangsdaten gelesen; das Mittelstück wird ersetzt (ohne Anführungszeichen und mit höchstens zwei Optionen war das
+    schon vorher so; ab drei Optionen ist es neu).
+    *Rat:* Wählen Sie den Fund in der Fundtabelle ab, wenn es kein Passwort ist.
+    Beispiel: `Bitte sqlplus "Wort/Wort@Wort" eingeben` → `Bitte sqlplus "Wort/[[PASSWORT_1]]@Wort" eingeben`
+  - **B-10, Anführung ohne Ziel oder ohne `@`:** kein Fund.
+    Beispiel: `sqlplus "scott/Kaffeetasse47"` → `sqlplus "scott/Kaffeetasse47"`
+  - **B-11, `userid=` bei `sqlldr`, `expdp` und `impdp`** (auch `USERID="…"`): kein Fund.
+    Beispiel: `expdp userid=scott/Kaffeetasse47@dbx:1521/ABRX` → `expdp userid=scott/Kaffeetasse47@dbx:1521/ABRX`
+  - **B-12, `sqlplus.exe` statt `sqlplus`:** kein Passwort-Fund. Steht ein Pfad davor (`C:\oracle\bin\sqlplus.exe`),
+    wird nur der Pfad ersetzt.
+    Beispiel: `sqlplus.exe scott/Kaffeetasse47@dbx:1521/ABRX` → `sqlplus.exe scott/Kaffeetasse47@dbx:1521/ABRX`
+    Beispiel: `C:\oracle\bin\sqlplus.exe scott/Kaffeetasse47@dbx:1521/ABRX` → `[[PFAD_1]] scott/Kaffeetasse47@dbx:1521/ABRX`
+  - **B-13, ohne `@ziel` und ohne Anführungszeichen:** kein Fund.
+    Beispiel: `sqlplus scott/Kaffeetasse47` → `sqlplus scott/Kaffeetasse47`
+    Beispiel: `SQL> conn scott/Kaffeetasse47` → `SQL> conn scott/Kaffeetasse47`
+  - **B-14, `conn` oder `connect` in einer Aufzählung** (`1. conn …`, `- conn …`): Das Passwort bleibt im
+    Klartext, Host und Dienst werden ersetzt.
+    Beispiel: `1. conn scott/Kaffeetasse47@dbx:1521/ABRX` → `1. conn scott/Kaffeetasse47@[[HOST_1]]:1521/[[DBDIENST_2]]`
+  - **B-15, Option mit Leerzeichen vor dem Wert** (`--pwd Wert` statt `--pwd=Wert`): Der Optionswert wird ersetzt, das
+    Passwort der Verbindung bleibt im Klartext, Host und Dienst bleiben stehen (technisch ein Fall von B-2).
+    Beispiel: `sqlplus --pwd Laterne5821 scott/Kaffeetasse47@dbx:1521/ABRX` → `sqlplus --pwd [[PASSWORT_1]] scott/Kaffeetasse47@dbx:1521/ABRX`
+  - **B-16, `/` oder `@` im Passwort ohne doppelte Anführungszeichen:** Bei `/` kein Fund. Bei `@` wird nur der Teil vor
+    dem ersten `@` ersetzt; der Rest, Host und Dienst bleiben im Klartext. Setzen Sie solche Passwörter in doppelte
+    Anführungszeichen (`scott/"Kaff@ee47"@ziel`).
+    Beispiel: `sqlplus scott/Kaff/ee47@dbx:1521/ABRX` → `sqlplus scott/Kaff/ee47@dbx:1521/ABRX`
+    Beispiel: `sqlplus scott/Kaff@ee47@dbx:1521/ABRX` → `sqlplus scott/[[PASSWORT_1]]@ee47@dbx:1521/ABRX`
 
 Beispielprofil für die Ratschläge oben (erfundene Namen). Die Beispiele wurden mit den Texten der Grenzen getestet
 (`ServerAnleitungRatTest`):
