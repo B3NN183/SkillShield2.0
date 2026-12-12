@@ -1,0 +1,273 @@
+Messung T-1: datei-import-stufe1 (Stand einfrieren, vorab messen, Prüfstand bauen)
+=====================================================================================
+
+Gemessen am 12.12.2026 auf dem Entwicklungsrechner (Windows 11, Temurin 21.0.13, 65349 MiB Arbeitsspeicher, ohne
+Bildschirm, ohne Administratorrechte). Bezugsstand des Produkts: Commit 6e946f6. T-1 baut keinen Produktcode
+(nichts unter src/main, keine pom.xml-Änderung). Alle Messungen laufen als Tests und schreiben ihre Rohwerte nach
+target/datei-messung/ des jeweiligen Moduls (nur Zahlen und Kennungen, nie ein Fundwert):
+
+  skillshield-io/target/datei-messung/   v2-einzelscan.txt, v3-stax.txt, v6-links.txt, v7-speicher.txt,
+                                         of10-groessen.txt, crlf-gegen-lf.txt, fehlalarm-korpus-rest.txt,
+                                         stand-siegel-ist.txt, pruefstand-siegel-ist.txt
+  skillshield-ui/target/datei-messung/   v1-swing-standardoptik.txt, v4-filechooser-standardoptik.txt
+  skillshield-app/target/datei-messung/  v1-swing-flatlaf.txt, v4-filechooser-flatlaf.txt, v7-flatlaf-heap.txt
+
+Quellen der Messungen (Tests): DateiVorabMessungTest, DateiStandSiegelTest, DateiPruefstandSiegelTest,
+BausteinSelbstpruefungTest (io); DateiSwingMessungTest (ui); DateiFlatLafMessungTest (app).
+
+
+1. Ergebnis je Vermutung
+------------------------
+
+V-1  Swing behält \r bei setText/getText (OF-4, D-18).                                  BESTÄTIGT
+  Gemessen mit JTextArea unter Metal (ui) und FlatLaf (app) an LF, CRLF, CR, gemischt, CRLF mit letztem Umbruch,
+  nur CRLF und Umlauten: getText() ist in jedem Fall zeichengleich zum gesetzten Text, die Dokumentlänge ist gleich
+  der Zeichenzahl, die Position eines Wortes und die Auswahl (select + getSelectedText) stimmen mit dem String überein.
+  Nur die Anzeige zählt Zeilen nach \n: eine Datei mit CR als Zeilenende hat im Feld 1 Zeile (G-26 bestätigt),
+  CRLF-Text 4 Zeilen bei 4 Wörtern.
+  Folge: Der Ausweichweg D-18 (Feldabbildung) entfällt. Die Sitzung kann den dekodierten Text mit allen \r halten; das
+  Feld zeigt denselben String.
+
+V-2  Mehraufwand des Einzelscans (OF-5, D-19).                                          BESTÄTIGT, Verhältnis weit unter 4
+  50.000 kurze Einheiten (891.859 Zeichen inkl. Trenner, Grenze 1.000.000), Median von 3 Läufen nach Aufwärmlauf:
+    ohne Profil:   einzeln 588 ms, am Stück 385 ms, Verhältnis 1,53
+    mit Profil B:  einzeln 608 ms, am Stück 390 ms, Verhältnis 1,56
+  10.000 Absätze (708.373 Zeichen):
+    ohne Profil:   einzeln 370 ms, am Stück 283 ms, Verhältnis 1,31
+    mit Profil B:  einzeln 392 ms, am Stück 283 ms, Verhältnis 1,39
+  (Erste Messung am selben Tag: 1,56 / 1,62 / 1,40 / 1,41; die Schwankung ist Rauschen.) Das Verhältnis liegt damit
+  unter der Haltegrenze 4; der Plan geht weiter. Das Fünffache aus AK-81 gilt für Laden + Prüfen + Scannen + Schreiben;
+  der Scan allein kostet höchstens das 1,6-fache, der Rest muss in T-4 bis T-7 in den verbleibenden 3,4 Teilen bleiben.
+  Nebenbefund (Eigenschaft des Bestands, G-3): Einzeln gescannt gibt es 17 Funde weniger als am Stück (Zellen: 1840
+  gegen 1857 ohne Profil, 2405 gegen 2422 mit Profil B), weil Kontext über die Zeilengrenze entfällt; bei den 10.000
+  Absätzen sind es gleich viele.
+
+V-3  StAX mit den Einstellungen aus OF-1 e (newDefaultFactory, SUPPORT_DTD=false, kein externer Zugriff, Resolver
+     wirft).                                                                              BESTÄTIGT
+  Alle sechs Einstellungen nimmt das JDK an (supportDTD, isSupportingExternalEntities, isValidating, isCoalescing,
+  isNamespaceAware, accessExternalDTD). In allen 14 Fällen (normal, DOCTYPE, interne Entität, Milliarden-Lachen,
+  externe Entität, externe DTD, XInclude, undeklarierte Entität, unbekannte Kodierung, schlecht geformt, externe
+  Parameterentität, Tiefe 10.000, ungültiges Zeichen, Kommentar mit DOCTYPE-Text):
+    * Der Resolver wird nie aufgerufen (0 Aufrufe): es wird nichts aufgelöst, auch nichts im Dateisystem.
+    * Der Inhalt der externen Datei erscheint nie in einem Ereignis und nie in einer Meldung.
+    * Jeder Fall trägt eine eigene Marke (in Element-, Entitäts- und Textstellen). Die Meldung der
+      XMLStreamException ENTHÄLT Dokumentinhalt in 4 von 7 Fällen mit Ausnahme (Marke in der Meldung: C interne
+      Entität, E externe Entität, H undeklarierte Entität, J schlecht geformt; ohne Marke: D, I, M). Das ist der
+      Beleg für D-27: Keine Meldung und kein Ausnahmetext des Parsers wird weitergereicht, nur ein Aufzählungswert.
+    * Die Zahl der Resolver-Aufrufe ist je Fall 0 und als Assertion festgehalten (DateiVorabMessungTest); der Test
+      wird rot, wenn das JDK künftig etwas auflöst.
+  Verhalten, auf dem T-4 aufbaut: Ein DOCTYPE erscheint trotz SUPPORT_DTD=false als DTD-Ereignis (Fälle B, F, K;
+  das ist der Hebel für M-12 im Strom); eine Entität mit Verweis (&e;) endet nach dem DTD-Ereignis mit
+  XMLStreamException (C, D, E); ein XInclude-Element ist ein gewöhnliches Element (G); eine unbekannte Kodierung und
+  nicht wohlgeformtes XML sind XMLStreamException (I, J, M). Ein DOCTYPE-Text in einem Kommentar ist ein
+  COMMENT-Ereignis (N); die Bytesuche "<!D" und "<!E" aus OF-1 e bleibt deshalb nötig, um auch ihn abzulehnen.
+  Tiefe: StAX hat keine eigene Grenze (10.000 verschachtelte Elemente ohne Fehler); die Grenze 100 muss das Produkt
+  selbst zählen (XmlLeser, M-12).
+
+V-4  JFileChooser ohne Bildschirm baubar, FileChooser.readOnly, setFileName (D-29).     BESTÄTIGT, unter Metal und FlatLaf
+  Standardoptik (MetalFileChooserUI) und FlatLaf 3.6.1 (FlatFileChooserUI), headless, Ordner = @TempDir:
+    * Der Dialog ist ohne Bildschirm baubar (kein HeadlessException) und vollständig bedienbar im Objektmodell.
+    * FileChooser.readOnly=true: kein Knopf "Neuen Ordner erstellen" (Metal 10 Knöpfe, FlatLaf 14); mit false ist er
+      da (11 bzw. 15 Knöpfe). Kein Umbenennen in der Liste gemessen: nicht prüfbar ohne Bildschirm (nicht geprüft).
+    * BasicFileChooserUI.setFileName("pseudonymisiert.txt") wirkt (getFileName liefert es), beide Optiken.
+    * Locale GERMANY: "Öffnen", "Abbrechen", Dialogtitel "Öffnen", "Dateiname:" (aus den Bundles des JDK bzw. von
+      FlatLaf); eigene Knopftexte sind nicht nötig, werden aber gesetzt (D-29).
+    * Beobachtung: Der Dialog hat einen "Home"-Knopf, der in den Benutzerordner führt (nur Namen, keine Inhalte; G-4).
+  Der Dialog wurde nie angezeigt; ob "Zuletzt verwendet" in Windows gefüllt wird, ist ohne Bildschirm nicht messbar.
+
+V-5  FileDialog (AWT) legt Einträge in "Zuletzt verwendet" an (nur Lesen der JDK-Doku).   NICHT MESSBAR
+  Das Javadoc von java.awt.FileDialog (src.zip des JDK 21) sagt nur, dass er einen modalen Dialog zur Dateiauswahl
+  zeigt; über native Anzeige oder Verlauf steht nichts darin. Wie der native Windows-Dialog den Verlauf führt, ist eine
+  Eigenschaft des Betriebssystems und ohne Bildschirm nicht messbar. Entscheidung D-29 bleibt: JFileChooser, kein
+  FileDialog. Der Hinweis auf "Zuletzt verwendet" (G-4, AK-82) bleibt in der Anleitung.
+
+V-6  Links ohne Administratorrechte anlegbar (AK-2, AK-52, S-1).                         TEILWEISE BESTÄTIGT
+    * Symbolischer Link: NICHT anlegbar (FileSystemException ohne Sonderrecht). Die Tests mit symbolischen Links
+      stehen in T-2 als "nicht geprüft" mit Zahl (wie einsatzreife AK-38).
+    * Harte Verknüpfung (Files.createLink): anlegbar. Sie ist vom Original NICHT zu unterscheiden: NOFOLLOW_LINKS
+      meldet isRegularFile=true, isSymbolicLink=false, isOther=false. Folge: "Verbindung auf die Datei selbst" aus
+      AK-2 ist als Quelle nicht ablehnbar (eine harte Verknüpfung wird wie eine normale Datei gelesen); als Ziel greift
+      AK-52 (isSameFile=true, gemessen). Für T-2: AK-2 mit der Zahl "harte Verknüpfung als Quelle: wird gelesen" und
+      Grenze dokumentieren; nicht als ablehnbar testen.
+    * Verbindungspunkt (Junction, mklink /J): anlegbar. Er ist ein Ordner mit isOther=true und isDirectory=true,
+      isSymbolicLink=false (wie in tresor-grundlage V-5). Eine Datei hinter einem Verbindungspunkt im Pfad ist eine
+      normale Datei (isRegularFile=true): "Ordner im Pfad dürfen Links sein" (D-15) gilt. Eine Junction als Quelle ist
+      M-2 (kein normale Datei).
+    * Kurznamen (8.3): nicht gemessen (keine Datei mit Kurznamen angelegt); bleibt "nicht geprüft", wo der Datenträger
+      sie nicht führt (Plan Kap. 8).
+
+V-7  Speicher: Startskript und Standard-Heap gegen 32 MiB entpackt plus Modell (S-6).     BESTÄTIGT (Reserve ausreichend)
+  SkillShield.cmd startet javaw ohne -Xmx und ohne -Xms; damit gilt der Standard-Heap der JVM = ein Viertel des
+  Arbeitsspeichers (hier 16344 MiB bei 65349 MiB). Modell des Höchstfalls (Quelle 10 MiB, entpackte Teile 32 MiB,
+  100.000 Einheiten mit Text, Ausgabeteile 32 MiB, gepacktes Archiv), belegter Heap über dem Ausgangswert nach GC:
+    Quelle 10 MiB                        33,8 MiB (obere Näherung: enthält weitere im Test gehaltene Grenzfalldaten)
+    plus entpackte Teile 32 MiB          56,1 MiB
+    plus 100.000 Einheiten und Text      63,1 MiB
+    plus Ausgabeteile                   103,1 MiB
+    plus gepacktes Archiv               103,2 MiB  -> Spitze des Modells 103 MiB (ohne Oberfläche, Scan, Fundlisten)
+  Gegen den Standard-Heap anderer Rechner (rechnerisch, ein Viertel): 2 GiB RAM = 512 MiB Heap (Modell 20 %),
+  4 GiB = 1024 MiB (10 %), 8 GiB = 2048 MiB (5 %). Der Grundbedarf der Oberfläche ist hier nicht gemessen (nur mit
+  geladenem FlatLaf und Dateidialog: 4 MiB belegt in der Test-JVM, eine Untergrenze). Auf Rechnern mit unter 2 GiB
+  ist der Heap knapp; das Programm hat keinen Schutz vor OutOfMemoryError beim Laden. Für T-2 bis T-6: Quelle,
+  entpackte Teile und Ausgabe nur so lange halten, wie sie gebraucht werden (S-6, AK-6).
+
+OF-10  Zahlenwerte aus D-5 an synthetischen Dateien realistischer Größe.                BESTÄTIGT, mit einem Befund
+  Word, 200 Seiten (200 Abschnittsüberschriften, 8.000 Absätze mit zwei Läufen, 200 Tabellen 4x3, Kopf-/Fußzeile
+  erste/ungerade, 20 Fußnoten): Datei 0,3 MiB (3 % von 10 MiB), 16 Einträge (von 300), größter entpackter Teil 2,4 MiB
+  (von 16), entpackt gesamt 2,4 MiB (von 32), 10.642 Einheiten (von 100.000), 467.474 Zeichen (von 1.000.000), größte
+  Tiefe 8 (von 100).
+  Excel, 50.000 Textzellen (10.000 Zeilen mal 5 Spalten, jede Zeichenfolge verschieden):
+    Text 6 Zeichen plus Nummer: Datei 0,4 MiB, 10 Einträge, größter Teil 2,0 MiB, gesamt 3,3 MiB, 644.470 Zeichen, Tiefe 6.
+    Text 20 Zeichen plus Nummer: Datei 0,7 MiB, 10 Einträge, gesamt 4,0 MiB, 1.344.470 Zeichen: ÜBER der Zeichengrenze
+    (M-5), mittlere Länge 26 Zeichen je Einheit.
+  Befund: Für typische Dateien tragen 10 MiB, 300 Einträge, 16/32 MiB, 100.000 Einheiten und Tiefe 100 reichlich. Es
+  bindet die Zeichengrenze (1.000.000 inkl. Trenner): Bei Excel sind 50.000 Zellen nur bis zu einer mittleren Länge von
+  19 Zeichen möglich; die Grenze von 100.000 Einheiten ist nur bei Zellen mit höchstens 9 Zeichen im Mittel erreichbar.
+  Das ist gewollt (G-9) und muss in der Anleitung (T-8) für Excel genannt werden. Ein Wert aus D-5 wird nicht geändert.
+  Textformate: 1.000.000 Zeichen sind höchstens 3.000.000 Byte UTF-8; eine Datei an der 4-MiB-Grenze besteht die
+  Bytegrenze und scheitert dann an M-5 (Grenzfall text-4mib-genau, Prüfstand).
+
+CRLF gegen LF (Information, Eigenschaft des Bestands, nicht dieses Features)
+  Die 12 Korpora und das Referenz-Ticket als eine Einheit, einmal mit LF und einmal mit CRLF, ohne Profil und mit
+  Profil B: In 26 von 26 Kombinationen sind die Fundlisten (Typ, Bereich auf LF-Positionen zurückgerechnet, Konfidenz,
+  Quelle) GLEICH. Das \r verändert also keinen Fund; AK-16 (Fund in Zeile 4 einer CRLF-Datei) ist durch den
+  Scanner nicht gefährdet, nur durch die Positionsarbeit des Produkts.
+
+
+2. Entscheidungen für T-2 bis T-8
+---------------------------------
+
+  Als Assertion festgehalten (der Test wird rot, wenn ein Befund kippt): V-1 (getText gleich Eingabe, Dokumentlänge
+  gleich Zeichenzahl, Position und Auswahl; Metal in ui, FlatLaf in app), V-4 (weniger Knöpfe mit readOnly=true als mit
+  false, getFileName liefert den gesetzten Namen; beide Optiken), V-3 (Resolver-Aufrufe je Fall 0, Inhalt der externen
+  Datei nie sichtbar).
+
+  * V-2 unter 4: weiter wie geplant (D-19), kein Einschnitt im Kern.
+  * V-1 bestätigt: D-18 gilt ohne Feldabbildung.
+  * V-3 bestätigt: XmlLeser nach OF-1 e; Tiefe und Bytesuche zählt das Produkt selbst.
+  * V-4 bestätigt unter Metal und FlatLaf: DateiAuswahl wie in D-29.
+  * V-5 nicht messbar: JFileChooser bleibt; G-4 und der Hinweis in der Anleitung bleiben.
+  * V-6: symbolische Links "nicht geprüft"; harte Verknüpfungen sind als Quelle nicht erkennbar (T-2 dokumentiert).
+  * V-7: Reserve ausreichend ab 2 GiB; Daten früh freigeben.
+  * OF-10: Zeichengrenze bindet vor der Einheitengrenze; in die Anleitung (T-8).
+  * Für D-24 c (T-5, T-7): Die Restsuche des heutigen Scanners trifft im Fehlalarm-Korpus nur diese technischen Werte
+    (Zahl der Werte je 20 Dateien): [Content_Types].xml @PartName (docx 227, xlsx 161: als Pfad gedeutet), .rels
+    @Type (docx 60 + 167, xlsx 60 + 101: als URL gedeutet), word/settings.xml @w:uri der compatSetting (20: URL).
+    Alles andere (w14:paraId, w:rsid*, ContentType, Extension, Target intern, Namensräume, Zahlen) löst keinen Fund
+    aus. Die Ausnahmen (b) aus D-24 decken PartName und Type; "w:compatSetting/@w:uri" fehlt in Tabelle (c)
+    und muss mit Formregel ergänzt werden (fester Wert, genau http://schemas.microsoft.com/office/word).
+
+
+3. Stand eingefroren (AK-77)
+----------------------------
+
+DateiStandSiegelTest friert Fundlisten (Typ, Bereich, Konfidenz, Quelle; nie ein Wert) des Referenz-Tickets (ohne Profil,
+Beispielprofil = Profil B als Stand des Beispielprofils wie in ReferenzTicketStand, gemerktes ArvisPro) und aller 12
+Korpusdateien des Kerns (3 Fassungen ohne Profil, Profil A, Profil B; je als Sätze einzeln und als eine Einheit) als
+SHA-256 ein (SiegelWerte, 79 Siegel). T-7 vergleicht gleich. Die Zahlen "vorher" (Sätze | Funde ohne Profil/A/B einzeln;
+Funde als eine Einheit ohne Profil/A/B):
+
+  begriffe/begriffe-negativkorpus   323 | 0/0/16     ; 0/0/16
+  geheimnis/negativkorpus           372 | 26/26/36   ; 30/30/40
+  geheimnis/verbindung-stichprobe   195 | 87/88/119  ; 86/87/117
+  geheimnis/wortliste               267 | 0/0/0      ; 0/0/0
+  name/holdout                      149 | 5/5/6      ; 6/6/7
+  name/negativkorpus                531 | 13/15/17   ; 13/15/17
+  name/ticketkorpus                2243 | 103/121/142; 103/121/142
+  name/wortliste                    371 | 0/0/0      ; 0/0/0
+  oracle/negativkorpus              192 | 16/16/18   ; 16/16/18
+  profil/negativkorpus              380 | 1/1/1      ; 2/2/2
+  server/negativkorpus              386 | 7/7/16     ; 10/10/19
+  telefon/negativkorpus             409 | 32/32/32   ; 35/35/35
+  Referenz-Ticket als ein Text: ohne Profil 11, Profil A 12, Profil B (Beispielprofil) 21, ArvisPro 12 Funde;
+  Zeile für Zeile (AK-80): ohne Profil 11, Profil A 12, Profil B 21 Funde.
+
+Hinweise: (a) Die Zahl der Sätze je Korpus folgt dem Zählverfahren von KorpusZahlenTest (ohne Kommentarzeilen und
+Leerzeilen); die dortigen Zahlen für geheimnis (372|26), server (386|7/16), verbindung (195|87/88/119) und wortliste
+(267|0) stimmen überein. profil/negativkorpus zählt hier mit dem Fund des Telefon-Features (Satz mit "Durchwahl";
+KorpusZahlenTest zählt ohne ihn: 380|0|0|0, hier 380|1|1|1). (b) Die Positivkorpora und Generatoren des Kerns
+liegen nicht als Datei vor; ihre Siegel stehen in PositivKorporaStandSiegelTest (Modul ui, Paket de.skillshield.core,
+nur im Testbaum, ohne pom-Änderung). Im Modul app ist das nicht möglich: app hat das Test-JAR des Kerns nicht als
+Abhängigkeit (nur das des Tresors), das bräuchte eine Änderung der app/pom.xml. Die Klassen sind paketintern; der Test
+liegt deshalb im selben Paketnamen und findet die Quellen per Reflection (jede nicht private, parameterlose statische
+Methode, die eine Liste oder einen Record mit "texte"/"faelle" liefert; die Menge der Schlüssel ist Teil des Siegels).
+Gescannt wird mit dem Standard-Scanner ohne Profil; Zahl der Texte | Zahl der Funde (heutiger Stand, "vorher"):
+
+  BegriffeNegativGenerator.basiswoerter10 10|0         BegriffeNegativGenerator.lauf 100000|316
+  BegriffePositivGenerator.lauf 100000|0               BegriffePositivKorpus.faelle 71|12
+  GeheimnisMischGenerator.texte 100000|250074          GeheimnisNegativGenerator.lauf 100000|0
+  GeheimnisNegativGenerator.woerter 267|0              GeheimnisPositivGenerator.lauf 100000|100000
+  GeheimnisPositivGenerator.verletzend 100000|0        GeheimnisPositivKorpus.faelle 199|236
+  NameNegativGenerator.verletztlauf 100000|1061        NameNegativGenerator.woerter 371|0
+  NameNegativGenerator.wortlauf 100000|16527           NamePositivGenerator.lauf 100000|100000
+  NamePositivKorpus.faelle 176|193                     OracleGenerator.lauf 100000|109520
+  OraclePositivKorpus.faelle 103|278                   ProfilNegativGenerator.lauf 100000|0
+  ProfilPositivKorpus.faelle 99|0                      ServerNegativGenerator.asciiWoerter 267|0
+  ServerNegativGenerator.lauf 100000|0                 ServerNegativGenerator.woerter 267|0
+  ServerPositivGenerator.fqdn 100000|122203            ServerPositivGenerator.ipv6 100000|123279
+  ServerPositivGenerator.oracleOdbc 100000|203423      ServerPositivGenerator.verletzend 100000|0
+  ServerPositivKorpus.faelle 122|190                   TelefonNegativGenerator.kontextlauf 100000|1840
+  TelefonNegativGenerator.woerter 265|0                TelefonNegativGenerator.wortlauf 100000|5501
+  TelefonPositivGenerator.durchwahl 100000|100000      TelefonPositivGenerator.kontext 100000|100000
+  TelefonPositivGenerator.landesvorwahl 100000|100000  TelefonPositivKorpus.faelle 154|167
+  TelefonPositivKorpus.kontextFormen 46|0
+
+(35 Quellen. Mit Profil gescannte Fälle (Profil-, Begriffe-Korpus) zeigen ohne Profil 0 bzw. wenige Funde; das
+Siegel gilt für den Scan ohne Profil.) Die Erwartungen der Fälle (Soll-Funde) prüfen weiter die eigenen Tests des Kerns.
+KernQuellenSiegelTest bleibt ohne Nachtrag grün (gelaufen).
+
+
+4. Prüfstand (nach Kap. 8, eingefroren)
+---------------------------------------
+
+DateiPruefstandSiegelTest friert SHA-256 über die erzeugten Bytes ein (pro Gruppe Anzahl und SHA-256 über die Zeilen
+Kennung|Länge|SHA-256; Einzelsiegel in pruefstand-siegel-ist.txt):
+
+  lecktest        53   Stellen (28 Word, 25 Excel), je Stelle Baufunktion, Marke, Ort, erwartetes Ergebnis
+                       (ersetzt / entfernt / abgelehnt mit Grund und Teilart / Restfund M-14)
+  fehlalarm       40   Dateien (20 docx, 20 xlsx), 877 Einheiten, 0 Funde je Einheit (ohne Profil, Profil A, B)
+  zufall         600   Dateien (je 100 txt, md, log, csv, docx, xlsx), Startzahl 20261211L
+  textmatrix      40   24 Matrixfälle (3 Zeichensätze x 4 Zeilenenden x 2 Endumbruch), 15 Ablehnungsfälle, 1 reiner
+                       Windows-1252-Fall
+  boese           33   Kontrolle + 32 böse Archive mit genau einem Merkmal (nur die Merkmale, die ohne ZIP-Leser
+                       des Produkts bestimmbar sind; erwarteter Grund M-7, M-8, M-10 oder M-11)
+  grenzen-text     8   Textformate an den Grenzen (4 MiB, 1.000.000 Zeichen, drei Byte je Zeichen, CRLF, Ersatzpaare)
+  grenzen-office  14   Office an den Grenzen D-5 (10 MiB, 300 Einträge, 16 MiB, 32 MiB, 100.000 Einheiten in docx
+                       und xlsx, Tiefe 100), je an der Grenze und bei Grenze plus eins
+
+Selbstprüfung (BausteinSelbstpruefungTest, 11 Tests, JDK-Leser statt Produktcode; bei Abweichung nennen die Meldungen
+nur Kennung, Längen und Index, nie Inhalt):
+  * Jede der 53 Marken steht an ihrem Ort (Textknoten, Attributwert oder über Läufe verteilt), in der erwarteten Zahl,
+    in keinem anderen Teil (UTF-8, UTF-16 LE/BE), und der Standard-Scanner erkennt sie als EMAIL-Fund über die ganze
+    Marke. Mindestens 40 Stellen; alle Stellen aus AK-35 sind belegt.
+  * Jede Datei des Baukastens ist mit JDK ZipFile und DOM lesbar; gleiche Eingabe gibt gleiche Bytes.
+  * Jede Zufallsdatei hat die vom Erzeuger genannten Einheiten (Word: je Absatz mit Tabulator als \t und weichem Umbruch
+    als \u000B; Excel: gemeinsame Zeichenfolgen in Tabellenreihenfolge, dann Inline-Texte je Blatt und Zeile); mehr als
+    300 der 600 Dateien enthalten mindestens einen Fund des Standard-Scanners; alle 600 Bytefolgen sind verschieden.
+  * Jedes böse Archiv ist nachgemessen (ZipRohleser, an der Kontrolle gegen JDK ZipFile geprüft): Es weicht in
+    Eintragsnamen, Flags, Methode, Größen, CRC, Zusatzfeldlänge (lokaler Kopf und Verzeichnis) und Endsatz
+    (Eintragszahl, Scheibe, Kommentarfeld, Rest hinter dem Ende, ZIP64-Marke) nur wie vorgesehen von der Kontrolle ab.
+    29 von 32 Fällen sind so nachgemessen (target/datei-messung/boese-archive-nachmessung.txt; das JDK selbst liest
+    4 davon nicht: Zusatzeintrag nur im Verzeichnis, Verschlüsselungsbit, AES-Feld, Methode 12). NICHT NACHMESSBAR (kein
+    Endsatz, der Rohleser findet nichts): abgeschnitten, kein-zip, alte-binaerkennung; dort ist geprüft, dass
+    "abgeschnitten" ein Anfangsstück der Kontrolle ist, "kein-zip" nicht mit PK beginnt und "alte-binaerkennung" mit
+    D0 CF beginnt. Zusätzlich hat jeder Fall in BoeseArchive genau ein benanntes Merkmal.
+  * Die Bombe entpackt wirklich
+    16 MiB + 1 Byte bei unter 200 KB Archivgröße (auch mit klein angegebener Kopfgröße).
+  * Jeder Grenzfall hat die Maße seines Namens (Bytes, Einträge, größter Teil, Summe, Einheiten, Tiefe).
+
+Zwei Anmerkungen zum Prüfstand:
+  * Der Fehlalarm-Korpus nimmt keinen Satz auf, bei dem heute irgendein Scanner (ohne Profil, Profil A, Profil B)
+    einen Fund liefert (ein Satz von 2 Quellkorpora: "Durchwahl 4711" aus profil/negativkorpus). Das ist keine
+    Anpassung an den Prüfstand: der Korpus soll Texte OHNE schützenswerten Wert enthalten und misst die Fehlalarme der
+    Office-Verarbeitung, nicht die des Scanners auf Sätzen (das ist AK-79 mit den Negativkorpora).
+  * Die Siegel gelten bei gleicher JDK-Fassung (Deflate des JDK); die Bytes der Archive sind sonst nicht belegt.
+  * Zuordnung der Gründe: Für die Namensregeln (Nicht-ASCII, leeres Segment, Verzeichnisname mit endendem
+    Schrägstrich, "..", absolut, Laufwerk, Rückwärtsschrägstrich, NUL, doppelte Namen) nennt der Plan M-11 ausdrücklich
+    (architektur.md OF-1 a, Zeilen 158 bis 160). Nur für ZIP64, mehrteilig (Scheibennummer) und unbekannte Methode
+    ist M-11 meine Lesart (der Plan sagt dort nur "keine ZIP64-Marke, keine Mehrteiligkeit", "Methoden nur 0 und 8"
+    ohne Nummer). Die Zuordnung der Fälle zu den Gründen M-7, M-8, M-10 und M-11 im Prüfstand ist damit für T-4
+    BINDEND: T-4 muss genau diese Gründe liefern oder die Hauptsitzung vorher den Prüfstand ändern lassen.
+
+Nicht Teil von T-1 und nicht gebaut: alles unter src/main, DateiWaechterTest, LeseStellenTest-Erweiterung,
+Minidokument (ui, app).
