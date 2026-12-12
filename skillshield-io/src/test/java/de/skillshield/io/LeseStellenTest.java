@@ -92,6 +92,10 @@ class LeseStellenTest {
     private static final String TRESOR_SCHREIBSTELLE = "TresorSchreibstelle.java";
     private static final String TRESOR_ABLAGE = "TresorAblage.java";
     private static final String TRESOR_DATEI_ART = "TresorDateiArt.java";
+
+    // Erweitert durch datei-import-stufe1 T-2: die beiden neuen, benannten Stellen fuer Anwenderdateien
+    private static final String ANWENDER_LESESTELLE = "AnwenderdateiLesestelle.java";
+    private static final String ANWENDER_SCHREIBSTELLE = "AnwenderdateiSchreibstelle.java";
     private static final Path IO_QUELLE = Path.of("src", "main", "java", "de", "skillshield", "io");
 
     /**
@@ -111,6 +115,14 @@ class LeseStellenTest {
      * Aufrufe (etwa {@code ATOMIC_MOVE}) pruefbar bleiben.
      */
     static final Set<String> IN_SCHREIBSTELLE_ERLAUBT = Set.of("Files.", "FileChannel", "java.nio.file");
+
+    /**
+     * Erweitert durch datei-import-stufe1 T-2: Die Lese-APIs, die {@code AnwenderdateiSchreibstelle} benutzen darf
+     * (dort eigens eingeengt, siehe {@link #verstoesseDerAnwenderSchreibstelle}). {@code Path.of} kommt zu den Tresor-
+     * Angaben dazu, weil die Stelle den vom Anwender gewaehlten Pfad aus einer Zeichenkette bildet.
+     */
+    static final Set<String> IN_ANWENDER_SCHREIBSTELLE_ERLAUBT = Set.of("Files.", "FileChannel", "java.nio.file",
+            "Path.of");
 
     /** Die Lese-APIs, die {@code TresorAblage} benutzen darf: nur der Pfad-Typ und sein {@code of}. */
     static final Set<String> IN_ABLAGE_ERLAUBT = Set.of("java.nio.file", "Path.of");
@@ -341,6 +353,9 @@ class LeseStellenTest {
         if (istDatei(modul, datei, "io", TRESOR_SCHREIBSTELLE)) {
             return IN_SCHREIBSTELLE_ERLAUBT;
         }
+        if (istDatei(modul, datei, "io", ANWENDER_SCHREIBSTELLE)) {
+            return IN_ANWENDER_SCHREIBSTELLE_ERLAUBT;
+        }
         if (istDatei(modul, datei, "io", TRESOR_ABLAGE)) {
             return IN_ABLAGE_ERLAUBT;
         }
@@ -360,8 +375,10 @@ class LeseStellenTest {
             for (Path datei : javaDateien(modul)) {
                 dateien++;
                 // Lesestellen (ProfilDatei, TresorLesestelle) haben eigene, engere Tests; Schreibstelle und Ablage
-                // haben nur ihre benannte Teilmenge frei (T-5)
-                if (!istLesestelle(modul, datei) && !istDatei(modul, datei, "io", TRESOR_LESESTELLE)) {
+                // haben nur ihre benannte Teilmenge frei (T-5); die Lesestelle fuer Anwenderdateien hat einen eigenen,
+                // engeren Test (datei-import-stufe1 T-2)
+                if (!istLesestelle(modul, datei) && !istDatei(modul, datei, "io", TRESOR_LESESTELLE)
+                        && !istDatei(modul, datei, "io", ANWENDER_LESESTELLE)) {
                     List<String> gefunden = new ArrayList<>(treffer(text(datei), LESE_APIS));
                     gefunden.removeAll(leseApisFrei(modul, datei));
                     for (String api : gefunden) {
@@ -383,7 +400,7 @@ class LeseStellenTest {
             // benannte, enge Ausnahmen (T-5): der Import von FileChannel nur in der Schreibstelle, die eine
             // Systemeigenschaft nur in der Ablage; alle anderen Dateien unveraendert
             List<String> gefunden = switch (name) {
-                case TRESOR_SCHREIBSTELLE -> verstoesseImIoSchreibstelle(text(datei));
+                case TRESOR_SCHREIBSTELLE, ANWENDER_SCHREIBSTELLE -> verstoesseImIoSchreibstelle(text(datei));
                 case TRESOR_ABLAGE -> verstoesseImIoAblage(text(datei));
                 default -> verstoesseImIo(text(datei));
             };
@@ -545,7 +562,9 @@ class LeseStellenTest {
         List<String> verstoesse = new ArrayList<>();
         for (String modul : MODULE) {
             for (Path datei : javaDateien(modul)) {
-                if (!istDatei(modul, datei, "io", TRESOR_SCHREIBSTELLE)) {
+                // Erweitert durch datei-import-stufe1 T-2: genau eine Schreibstelle je Zweck (Tresor, Anwenderdatei)
+                if (!istDatei(modul, datei, "io", TRESOR_SCHREIBSTELLE)
+                        && !istDatei(modul, datei, "io", ANWENDER_SCHREIBSTELLE)) {
                     for (String api : treffer(text(datei), SCHREIB_APIS)) {
                         verstoesse.add(modul + "/" + datei.getFileName() + ": " + api);
                     }
@@ -970,5 +989,185 @@ class LeseStellenTest {
         assertEquals(2, wort("x.mitHaken(a); mitHaken(b);", "mitHaken"));
         assertEquals(List.of("java.io.IOException", "java.util.List"),
                 importe("import java.io.IOException;\nimport   java.util.List;\n// import x.y;"));
+    }
+
+    // ------------------------------------------------------------------ datei-import-stufe1 T-2: zwei neue Stellen
+
+    /** Die Files-Aufrufe, die die Schreibstelle fuer Anwenderdateien benutzen darf. */
+    private static final Set<String> ERLAUBTE_FILES_ANWENDER_SCHREIBSTELLE = Set.of("readAttributes", "isSameFile",
+            "move", "deleteIfExists");
+
+    /**
+     * Wer die neuen Stellen nennen darf: Schluessel ist der Klassenname, Wert die erlaubten Dateien (Modul/Datei).
+     * Eine eigene Karte; {@link #ERLAUBTE_NUTZER} bleibt wortgleich.
+     */
+    static final Map<String, Set<String>> ANWENDER_NUTZER = Map.of(
+            "AnwenderdateiLesestelle", Set.of("io/Dateien.java", "io/AnwenderdateiLesestelle.java"),
+            "AnwenderdateiSchreibstelle", Set.of("io/Dateien.java", "io/AnwenderdateiSchreibstelle.java"));
+
+    /** Verstoesse gegen die Positivliste der Schreibstelle fuer Anwenderdateien (enger als die des Tresors). */
+    static List<String> verstoesseDerAnwenderSchreibstelle(String text) {
+        String t = normalisiert(text);
+        List<String> verstoesse = new ArrayList<>(verstoesseImIoSchreibstelle(t));
+        verstoesse.addAll(treffer(t, NUR_SCHREIBSTELLE_VERBOTEN));
+        verstoesse.addAll(treffer(t, List.of("newDirectoryStream", "createDirector", "setPosixFilePermissions")));
+        List<String> lesen = new ArrayList<>(LESE_APIS);
+        lesen.removeAll(IN_ANWENDER_SCHREIBSTELLE_ERLAUBT);
+        verstoesse.addAll(treffer(t, lesen));
+        Matcher files = FILES_AUFRUF.matcher(t);
+        while (files.find()) {
+            if (!ERLAUBTE_FILES_ANWENDER_SCHREIBSTELLE.contains(files.group(1))) {
+                verstoesse.add("Files." + files.group(1));
+            }
+        }
+        Matcher art = OEFFNUNGSART.matcher(t);
+        while (art.find()) {
+            if (!ERLAUBTE_OEFFNUNGSARTEN_SCHREIBSTELLE.contains(art.group(1))) {
+                verstoesse.add("StandardOpenOption." + art.group(1));
+            }
+        }
+        Matcher kopie = KOPIEROPTION.matcher(t);
+        while (kopie.find()) {
+            if (!ERLAUBTE_KOPIEROPTIONEN_SCHREIBSTELLE.contains(kopie.group(1))) {
+                verstoesse.add("StandardCopyOption." + kopie.group(1));
+            }
+        }
+        if (vorkommen(t, "Thread.") > 0) {
+            verstoesse.add("Thread.");
+        }
+        if (VERAENDERBARES_STATISCHES_FELD.matcher(text).find()) {
+            verstoesse.add("veraenderbares statisches Feld");
+        }
+        return verstoesse;
+    }
+
+    /** Regel "die neuen Stellen nur aus der Fassade": Verstoesse einer Datei ({@code modul} und Dateiname). */
+    static List<String> anwenderNutzerVerstoesse(String modul, String datei, String text) {
+        List<String> verstoesse = new ArrayList<>();
+        for (Map.Entry<String, Set<String>> e : ANWENDER_NUTZER.entrySet()) {
+            if (wort(text, e.getKey()) > 0 && !e.getValue().contains(modul + "/" + datei)) {
+                verstoesse.add(modul + "/" + datei + ": " + e.getKey());
+            }
+        }
+        return verstoesse;
+    }
+
+    @Test
+    void dieAnwenderLesestelleKenntNurLesen_ohneSchreibApi_mitBegrenztemLesenOhneLinkverfolgung() throws IOException {
+        String quelltext = tresorText(ANWENDER_LESESTELLE);
+
+        assertEquals(List.of(), verstoesseDerLesestelle(quelltext));
+        assertEquals(List.of(), treffer(quelltext, SCHREIB_APIS));
+        assertEquals(1, vorkommen(quelltext, "Files.readAttributes"), "eine Attributabfrage (Hilfsmethode)");
+        assertEquals(2, vorkommen(quelltext, "attribute(datei)"), "zweimal: vor und nach dem Lesen");
+        assertEquals(1, vorkommen(quelltext, "Files.newInputStream"), "genau ein Oeffnen");
+        assertEquals(1, vorkommen(quelltext, "StandardOpenOption.READ"), "nur Lesen");
+        assertEquals(2, vorkommen(quelltext, "LinkOption.NOFOLLOW_LINKS"), "Attribute und Oeffnen ohne Linkverfolgung");
+        assertEquals(2, vorkommen(quelltext, "readNBytes(grenze + 1)"), "begrenztes Lesen: Datei und Strom");
+        assertEquals(1, vorkommen(quelltext, "Path.of("), "der Pfad entsteht an genau einer Stelle");
+        assertEquals(List.of("java.io.IOException", "java.io.InputStream", "java.nio.file.Files",
+                "java.nio.file.LinkOption", "java.nio.file.Path", "java.nio.file.StandardOpenOption",
+                "java.nio.file.attribute.BasicFileAttributes"), importe(quelltext));
+        assertFalse(VERAENDERBARES_STATISCHES_FELD.matcher(quelltext).find());
+    }
+
+    @Test
+    void dieAnwenderSchreibstelleKenntNurDiePositivliste() throws IOException {
+        String quelltext = tresorText(ANWENDER_SCHREIBSTELLE);
+
+        assertEquals(List.of(), verstoesseDerAnwenderSchreibstelle(quelltext));
+        assertEquals(2, vorkommen(quelltext, "Files.readAttributes"), "Attribute des Ziels und Schreibschutz");
+        assertEquals(1, vorkommen(quelltext, "Files.isSameFile"), "genau ein Vergleich mit den Quellen");
+        assertEquals(1, vorkommen(quelltext, "Files.move"), "genau ein Verschieben");
+        assertEquals(1, vorkommen(quelltext, "StandardCopyOption.ATOMIC_MOVE"), "nur atomar, kein Ausweichen");
+        assertEquals(1, vorkommen(quelltext, "Files.deleteIfExists"), "genau ein Loeschen (nur eigene Dateien)");
+        assertEquals(1, vorkommen(quelltext, "FileChannel.open"), "genau ein Anlegen");
+        assertEquals(1, vorkommen(quelltext, "StandardOpenOption.CREATE_NEW"), "kein Ueberschreiben");
+        assertEquals(1, vorkommen(quelltext, "StandardOpenOption.WRITE"), "nur Schreiben");
+        assertTrue(vorkommen(quelltext, "LinkOption.NOFOLLOW_LINKS") >= 3, "ohne Linkverfolgung");
+        assertEquals(1, vorkommen(quelltext, "force(true)"), "genau ein Sichern");
+        assertEquals(1, vorkommen(quelltext, "new SecureRandom()"), "Zufallsname aus SecureRandom");
+        assertEquals(0, vorkommen(quelltext, "newInputStream"), "kein Lesen");
+        assertEquals(0, vorkommen(quelltext, "newDirectoryStream"), "kein Aufraeumen nach Namensmuster");
+        assertEquals(0, vorkommen(quelltext, "REPLACE_EXISTING"), "kein Ersetzen ohne ATOMIC_MOVE");
+        assertEquals(0, vorkommen(quelltext, "Thread"), "kein Schlafen, kein Warten");
+        assertEquals(1, wort(quelltext, "mitStoerung"), "der Testeinstieg wird nur definiert");
+        assertEquals(1, wort(quelltext, "mitStoerungUndZufall"), "der zweite Testeinstieg wird nur definiert");
+        assertEquals(List.of("java.io.IOException", "java.nio.ByteBuffer", "java.nio.channels.FileChannel",
+                "java.nio.file.Files", "java.nio.file.InvalidPathException", "java.nio.file.LinkOption",
+                "java.nio.file.NoSuchFileException", "java.nio.file.OpenOption", "java.nio.file.Path",
+                "java.nio.file.StandardCopyOption", "java.nio.file.StandardOpenOption",
+                "java.nio.file.attribute.BasicFileAttributes", "java.nio.file.attribute.DosFileAttributes",
+                "java.security.SecureRandom", "java.util.HexFormat", "java.util.List", "java.util.Set"),
+                importe(quelltext));
+    }
+
+    @Test
+    void dieNeuenStellenKommenNurAusDerFassade_dieTestEinstiegeRuftKeinProduktivcodeAuf() throws IOException {
+        List<String> verstoesse = new ArrayList<>();
+        for (String modul : MODULE) {
+            for (Path datei : javaDateien(modul)) {
+                verstoesse.addAll(anwenderNutzerVerstoesse(modul, datei.getFileName().toString(), text(datei)));
+            }
+        }
+        assertEquals(List.of(), verstoesse);
+        assertEquals(List.of("io/AnwenderdateiSchreibstelle.java=1"), fundstellen("mitStoerung"));
+        assertEquals(List.of("io/AnwenderdateiSchreibstelle.java=1"), fundstellen("mitStoerungUndZufall"));
+        assertEquals(1, wort(tresorText("Dateien.java"), "AnwenderdateiLesestelle"),
+                "genau ein Aufruf der Lesestelle in der Fassade");
+    }
+
+    @Test
+    void selbsttest_anwenderNutzerRegel_trifftFremdeDateien_nichtDieErlaubten() {
+        assertEquals(List.of(), anwenderNutzerVerstoesse("io", "Dateien.java",
+                "AnwenderdateiLesestelle.lesen(p, g); AnwenderdateiSchreibstelle.imProgramm();"));
+        assertEquals(List.of(), anwenderNutzerVerstoesse("io", "AnwenderdateiLesestelle.java",
+                "final class AnwenderdateiLesestelle { }"));
+        assertEquals(List.of("ui/Fremd.java: AnwenderdateiLesestelle"),
+                anwenderNutzerVerstoesse("ui", "Fremd.java", "AnwenderdateiLesestelle . lesen(p, 1)"));
+        assertEquals(List.of("io/Dateiquelle.java: AnwenderdateiSchreibstelle"),
+                anwenderNutzerVerstoesse("io", "Dateiquelle.java", "x = AnwenderdateiSchreibstelle::imProgramm;"));
+        assertEquals(List.of("io/AnwenderdateiLesestelle.java: AnwenderdateiSchreibstelle"),
+                anwenderNutzerVerstoesse("io", "AnwenderdateiLesestelle.java", "AnwenderdateiSchreibstelle.x()"));
+        assertEquals(List.of(), anwenderNutzerVerstoesse("ui", "Fremd.java", "MeineAnwenderdateiLesestelleX y;"),
+                "ganze Woerter");
+    }
+
+    @Test
+    void selbsttest_anwenderSchreibstelle_positivlisteSchlaegtAn() {
+        String gut = "import java.nio.channels.FileChannel; Files.readAttributes(p, A.class);"
+                + " Files.isSameFile(a, b); Files.move(a, b, StandardCopyOption.ATOMIC_MOVE); Files.deleteIfExists(p);"
+                + " FileChannel.open(p, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE,"
+                + " LinkOption.NOFOLLOW_LINKS); Path.of(x);";
+        assertEquals(List.of(), verstoesseDerAnwenderSchreibstelle(gut));
+
+        for (String schlecht : List.of("Files.newInputStream(p)", "Files.readAllBytes(p)", "Files.write(p, b)",
+                "Files.copy(a, b)", "Files.delete(p)", "Files.lines(p)", "Files.readString(p)", "Files.exists(p)",
+                "Files.newDirectoryStream(p)", "Files.createDirectory(p)", "Files.createFile(p)",
+                "Files.createTempFile(a, b)", "Files.setAttribute(p, a, b)", "Files.newByteChannel(p)",
+                "p.toFile()", "new java.io.File(x)", "StandardOpenOption.TRUNCATE_EXISTING",
+                "StandardOpenOption.APPEND", "StandardOpenOption.READ", "StandardCopyOption.REPLACE_EXISTING",
+                "StandardCopyOption.COPY_ATTRIBUTES", "Files.move(a, b, StandardCopyOption.REPLACE_EXISTING)",
+                "System.getProperty(\"user.home\")", "System.getenv()", "System.out.println(1)",
+                "Thread.sleep(5);", "Thread.currentThread().interrupt();", "import java.nio.channels.Channels;",
+                "java.nio.channels.FileChannel k;", "new Socket()", "new RandomAccessFile(f, m)",
+                "static int zaehler;", "private static byte[] puffer;", "import static java.nio.file.Files.*;",
+                "new FileOutputStream(f)", "Class.forName(x)", "run(Files::move)", "Paths.get(x)",
+                "FileSystems.getDefault()")) {
+            assertFalse(verstoesseDerAnwenderSchreibstelle(gut + "\n" + schlecht).isEmpty(), schlecht);
+        }
+        // konstante statische Felder sind erlaubt
+        assertEquals(List.of(), verstoesseDerAnwenderSchreibstelle(gut + "\n    static final int X = 1;\n"
+                + "    private static final String Y = \"y\";\n    static boolean f(int a) { return true; }\n"));
+    }
+
+    @Test
+    void selbsttest_anwenderSchreibstelle_umgehungenMitLeerraumUndEscape() {
+        assertFalse(verstoesseDerAnwenderSchreibstelle("Files\n   . newInputStream (p)").isEmpty());
+        assertFalse(verstoesseDerAnwenderSchreibstelle("Files . delete (p);").isEmpty());
+        assertFalse(verstoesseDerAnwenderSchreibstelle("Fil" + "\\" + "u0065s.write(p, b);").isEmpty());
+        assertFalse(verstoesseDerAnwenderSchreibstelle("Thread . sleep (5)").isEmpty());
+        assertFalse(verstoesseDerAnwenderSchreibstelle("StandardOpenOption .  APPEND").isEmpty());
+        assertEquals(List.of(), verstoesseDerAnwenderSchreibstelle("Files . isSameFile (a, b);"));
     }
 }
