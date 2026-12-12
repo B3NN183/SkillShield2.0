@@ -103,6 +103,7 @@ class DateiWaechterTest {
             }
         }
         assertTrue(neue >= 15, "die neuen Klassen wurden gefunden: " + neue);
+        assertTrue(neue >= 25, "auch die Klassen von T-4 wurden gefunden: " + neue);
         assertEquals(List.of(), verstoesse);
     }
 
@@ -115,11 +116,157 @@ class DateiWaechterTest {
             }
         }
         // T-2: die Fassade, die zwei Stellen, die Datentypen, Textdatei und der Datentyp Ersetzung
+        // Erweitert durch datei-import-stufe1 T-4: die acht Klassen des Pakets office (ZIP, XML, Regeln, Paket)
         Collections.sort(namen);
         assertEquals(List.of("Ablehnung.java", "AnwenderdateiLesestelle.java", "AnwenderdateiSchreibstelle.java",
                 "Ausgabe.java", "DateiAbgelehnt.java", "Dateibericht.java", "Dateien.java", "Dateiformat.java",
                 "Dateiname.java", "Dateiquelle.java", "GeladeneDatei.java", "Rueckgabe.java", "Teilart.java",
-                "Zeichensatz.java", "Ziel.java", "export/Ersetzung.java", "text/Textdatei.java"), namen);
+                "Zeichensatz.java", "Ziel.java", "export/Ersetzung.java", "office/Einheit.java",
+                "office/Officepaket.java", "office/Paketregeln.java", "office/Segment.java", "office/XmlLeser.java",
+                "office/XmlSchreiber.java", "office/ZipLeser.java", "office/ZipSchreiber.java",
+                "text/Textdatei.java"), namen);
+    }
+
+    // ------------------------------------------------------------------ Erweitert durch datei-import-stufe1 T-4
+
+    /** Die Einstellungen des XML-Lesers (Plan OF-1 e): jede muss im Quelltext von {@code XmlLeser.java} stehen. */
+    static final List<String> XML_LESER_EINSTELLUNGEN = List.of("XMLInputFactory.newDefaultFactory()",
+            "setProperty(XMLInputFactory.SUPPORT_DTD, false)",
+            "setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, false)",
+            "setProperty(XMLInputFactory.IS_VALIDATING, false)", "setProperty(XMLInputFactory.IS_COALESCING, true)",
+            "setProperty(XMLInputFactory.IS_NAMESPACE_AWARE, true)",
+            "setProperty(XMLConstants.ACCESS_EXTERNAL_DTD, \"\")", "setXMLResolver(");
+
+    /** Die Leser-Fabriken und Strom-Erzeuger: nur im XML-Leser. */
+    static final List<String> NUR_IM_XML_LESER = List.of("XMLInputFactory", "createXMLStreamReader",
+            "createXMLEventReader", "createFilteredReader", "XMLEventReader", "XMLOutputFactory", "StreamSource",
+            "SAXSource", "DOMSource");
+
+    /** Die erlaubten Klassen aus {@code java.util.zip} im ZIP-Leser und -Schreiber (kein Strom, keine Datei). */
+    static final Set<String> ERLAUBT_ZIP = Set.of("java.util.zip.Inflater", "java.util.zip.Deflater",
+            "java.util.zip.CRC32", "java.util.zip.DataFormatException");
+
+    /** Die erlaubten Klassen aus {@code javax.xml} (nur im XML-Leser). */
+    static final Set<String> ERLAUBT_XML = Set.of("javax.xml.XMLConstants", "javax.xml.stream.XMLInputFactory",
+            "javax.xml.stream.XMLResolver", "javax.xml.stream.XMLStreamConstants",
+            "javax.xml.stream.XMLStreamException", "javax.xml.stream.XMLStreamReader");
+
+    /** Was in {@code XmlLeser.java} von den festen Einstellungen fehlt (leer = alles da, genau einmal die Fabrik). */
+    static List<String> fehlendeEinstellungen(String xmlLeserText) {
+        List<String> fehlt = new ArrayList<>();
+        for (String e : XML_LESER_EINSTELLUNGEN) {
+            if (LeseStellenTest.vorkommen(xmlLeserText, e) != 1) {
+                fehlt.add(e);
+            }
+        }
+        return fehlt;
+    }
+
+    /** Verstoesse gegen die Regeln der Klassen und Strom-Erzeuger ausser im XML-Leser. */
+    static List<String> xmlVerstoesse(String text, boolean xmlLeser) {
+        List<String> verstoesse = new ArrayList<>();
+        if (!xmlLeser) {
+            verstoesse.addAll(LeseStellenTest.treffer(text, NUR_IM_XML_LESER));
+        }
+        // Verschaerft (Durchlauf 2, S-4): nicht nur Importe, jedes Vorkommen eines Namens aus diesen Paketen
+        String t = LeseStellenTest.normalisiert(text);
+        for (String wurzel : List.of("java.util.zip.", "javax.xml.")) {
+            boolean zip = wurzel.startsWith("java.");
+            for (int i = t.indexOf(wurzel); i >= 0; i = t.indexOf(wurzel, i + 1)) {
+                int ende = i;
+                while (ende < t.length() && (Character.isJavaIdentifierPart(t.charAt(ende)) || t.charAt(ende) == '.')) {
+                    ende++;
+                }
+                String name = t.substring(i, ende);
+                boolean erlaubt = erlaubtAlsPraefix(name, zip ? ERLAUBT_ZIP : ERLAUBT_XML) && (zip || xmlLeser);
+                if (!erlaubt) {
+                    verstoesse.add(name);
+                }
+            }
+        }
+        return verstoesse;
+    }
+
+    /** Ob der Name genau eine erlaubte Klasse ist oder ein Mitglied von ihr ({@code Klasse.MITGLIED}). */
+    private static boolean erlaubtAlsPraefix(String name, Set<String> erlaubt) {
+        for (String klasse : erlaubt) {
+            if (name.equals(klasse) || name.startsWith(klasse + ".") && !name.endsWith(".")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Test
+    void derXmlLeserHaeltDieFestenEinstellungenUndNurErHatDieFabrik() throws IOException {
+        Path leser = QUELLE.resolve("office").resolve("XmlLeser.java");
+        assertEquals(List.of(), fehlendeEinstellungen(text(leser)));
+        assertEquals(1, LeseStellenTest.vorkommen(text(leser), "createXMLStreamReader"));
+        List<String> verstoesse = new ArrayList<>();
+        for (Path datei : quellen()) {
+            for (String v : xmlVerstoesse(text(datei), istXmlLeser(datei))) {
+                verstoesse.add(QUELLE.relativize(datei) + ": " + v);
+            }
+        }
+        assertEquals(List.of(), verstoesse);
+    }
+
+    @Test
+    void zipLeserUndSchreiberNutzenNurInflaterDeflaterUndPruefsumme() throws IOException {
+        Path leser = QUELLE.resolve("office").resolve("ZipLeser.java");
+        Path schreiber = QUELLE.resolve("office").resolve("ZipSchreiber.java");
+        assertTrue(LeseStellenTest.vorkommen(text(leser), "new Inflater(true)") == 1);
+        assertTrue(LeseStellenTest.vorkommen(text(leser), "Deflater") == 0);
+        assertTrue(LeseStellenTest.vorkommen(text(schreiber), "new Deflater(STUFE, true)") == 1);
+        assertTrue(LeseStellenTest.vorkommen(text(schreiber), "Inflater") == 0);
+        for (Path datei : quellen()) {
+            String name = datei.getFileName().toString();
+            if (!name.equals("ZipLeser.java") && !name.equals("ZipSchreiber.java")) {
+                assertEquals(0, LeseStellenTest.vorkommen(text(datei), "Inflater"), name);
+                assertEquals(0, LeseStellenTest.vorkommen(text(datei), "Deflater"), name);
+            }
+        }
+    }
+
+    @Test
+    void selbsttest_xmlLeserEinstellungenUndStromErzeuger() {
+        String gut = String.join("\n", XML_LESER_EINSTELLUNGEN);
+        assertEquals(List.of(), fehlendeEinstellungen(gut));
+        assertEquals(List.of("setProperty(XMLInputFactory.SUPPORT_DTD, false)"),
+                fehlendeEinstellungen(gut.replace("SUPPORT_DTD, false", "SUPPORT_DTD, true")));
+        assertEquals(List.of("setXMLResolver("), fehlendeEinstellungen(gut.replace("setXMLResolver(", "")));
+        assertEquals(List.of("XMLInputFactory.newDefaultFactory()"),
+                fehlendeEinstellungen(gut + "\nXMLInputFactory.newDefaultFactory()"));
+        assertEquals(List.of("XMLInputFactory"), xmlVerstoesse("XMLInputFactory f;", false));
+        assertEquals(List.of(), xmlVerstoesse("XMLInputFactory f;", true));
+        assertEquals(List.of("createXMLStreamReader"), xmlVerstoesse("f.createXMLStreamReader(x);", false));
+        assertEquals(List.of("java.util.zip.ZipEntry"), xmlVerstoesse("import java.util.zip.ZipEntry;", true));
+        assertEquals(List.of(), xmlVerstoesse("import java.util.zip.Inflater;", false));
+        assertEquals(List.of("javax.xml.stream.XMLEventWriter"),
+                xmlVerstoesse("import javax.xml.stream.XMLEventWriter;", true));
+        assertEquals(List.of("javax.xml.stream.XMLStreamReader"),
+                xmlVerstoesse("import javax.xml.stream.XMLStreamReader;", false));
+        assertEquals(List.of(), xmlVerstoesse("import javax.xml.stream.XMLStreamReader;", true));
+    }
+
+    @Test
+    void selbsttest_jedesVorkommenAusZipUndXmlPaketenWirdGeprueft_nichtNurImporte() {
+        // ohne Import, mit voll qualifiziertem Namen im Text
+        assertEquals(List.of("java.util.zip.ZipEntry"),
+                xmlVerstoesse("java.util.zip.ZipEntry e = new java.util.zip.Inflater();", true));
+        assertEquals(List.of("java.util.zip.ZipEntry", "java.util.zip.ZipEntry"),
+                xmlVerstoesse("java.util.zip.ZipEntry a; java.util.zip.ZipEntry b; java.util.zip.Inflater c;", true));
+        assertEquals(List.of("javax.xml.parsers.DocumentBuilder"),
+                xmlVerstoesse("x = javax.xml.parsers.DocumentBuilder;", true));
+        // Platzhalter-Import und blosse Paketnennung
+        assertEquals(List.of("java.util.zip."), xmlVerstoesse("import java.util.zip.*;", true));
+        assertEquals(List.of("javax.xml.stream."), xmlVerstoesse("import javax.xml.stream.*;", true));
+        // erlaubte Klassen auch mit Mitglied, mit Leerraum um den Punkt, in Kommentaren
+        assertEquals(List.of(), xmlVerstoesse("int e = javax.xml.stream.XMLStreamConstants.START_ELEMENT;", true));
+        assertEquals(List.of("javax.xml.stream.XMLStreamConstants.START_ELEMENT"),
+                xmlVerstoesse("javax . xml . stream . XMLStreamConstants . START_ELEMENT", false));
+        assertEquals(List.of("java.util.zip.GZIPInputStream"), xmlVerstoesse("// java.util.zip.GZIPInputStream", true));
+        assertEquals(List.of(), xmlVerstoesse("xml und zip als Woerter, javax ohne Punkt", true));
     }
 
     // ------------------------------------------------------------------ Selbsttests

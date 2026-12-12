@@ -1,0 +1,481 @@
+package de.skillshield.io.office;
+
+import de.skillshield.io.Ablehnung;
+import de.skillshield.io.Dateiformat;
+import de.skillshield.io.Teilart;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Die festen Regeln fuer Office-Pakete (datei-import-stufe1 T-4, D-7, D-24, Plan Kap. 6.3; AK-28, AK-29, AK-30,
+ * AK-31): Positivliste der Teile nach Inhaltstyp, zulaessige Verweistypen je Quellteil, zulaessige Namensraeume und
+ * die Tabelle der technischen Formen. Alles hier ist reine Logik ohne Dateizugriff.
+ *
+ * <p><b>Positivliste der Teile.</b> Es gibt keinen zugelassenen Binaerteil; jeder zugelassene Teil ist XML und wird
+ * ganz gelesen. Ein Teil, dessen Inhaltstyp nicht in der Liste steht, laesst die Datei scheitern (M-9 bei Makros und
+ * ActiveX, sonst M-13 mit der Teilart nach Stichwort im Typ; unbekannte Teile sind "sonstiges"; die Meldung nennt nie
+ * einen Teilnamen).
+ * <table>
+ * <caption>Positivliste</caption>
+ * <tr><th>Rolle</th><th>docx</th><th>xlsx</th><th>Regel</th></tr>
+ * <tr><td>HAUPTTEIL</td><td>document.main</td><td>sheet.main</td><td>durchsucht und ersetzt</td></tr>
+ * <tr><td>TEXT</td><td>header, footer, footnotes, endnotes</td><td>worksheet, sharedStrings</td>
+ * <td>durchsucht und ersetzt</td></tr>
+ * <tr><td>FORMAT</td><td>styles, stylesWithEffects, settings, webSettings, fontTable, numbering, theme</td>
+ * <td>styles, theme</td><td>byte-gleich uebernommen, Restsuche</td></tr>
+ * <tr><td>HUELLE</td><td>[Content_Types].xml, .rels</td><td>ebenso</td>
+ * <td>uebernommen (Hyperlink-Ziele ersetzt), Restsuche</td></tr>
+ * <tr><td>KERN, ERWEITERT, BENUTZERDEFINIERT</td><td>core, app, custom</td><td>ebenso</td>
+ * <td>geleert (feste leere Wurzel)</td></tr>
+ * <tr><td>Kommentare, Personen</td><td>comments*, people</td><td>comments, threadedComments, persons</td>
+ * <td>M-13 Kommentare</td></tr>
+ * <tr><td>Bilder</td><td>image/*, Miniaturansicht</td><td>ebenso</td><td>M-13 Bilder</td></tr>
+ * <tr><td>Diagramme, Objekte</td><td>chart, diagram*, embeddings, vml, drawing</td><td>ebenso</td>
+ * <td>M-13 Diagramme oder Objekte</td></tr>
+ * <tr><td>Makros</td><td>vbaProject, activeX, macroEnabled</td><td>ebenso</td><td>M-9</td></tr>
+ * <tr><td>Extern</td><td>externalLink, externe Verweise ausser Hyperlink</td><td>ebenso</td>
+ * <td>M-13 externe Verweise</td></tr>
+ * <tr><td>Formeln</td><td>-</td><td>calcChain, f in Zellen</td><td>M-13 Formeln</td></tr>
+ * <tr><td>Aenderungen</td><td>-</td><td>revisionHeaders, revisionLog</td><td>M-13 Aenderungen</td></tr>
+ * <tr><td>Sonstiges</td><td>customXml, glossary, eingebettete Schriften, alles andere</td>
+ * <td>table, pivot*, connections, printerSettings, customXml, alles andere</td><td>M-13 sonstiges</td></tr>
+ * </table>
+ *
+ * <p><b>Verweise.</b> Je Quellteil sind nur bestimmte Verweistypen zugelassen ({@link #verweisTypErlaubt}); ein
+ * externer Verweis ist nur vom Typ Hyperlink zugelassen (sonst M-13 "externe Verweise"); der Hyperlink-Zielwert wird
+ * wie Text durchsucht und ersetzt.
+ *
+ * <p><b>Namensraeume.</b> Nur Namensraeume der festen Herstellerpraefixe sind zulaessig, in Deklarationen, Elementen
+ * und Attributen: {@code http://schemas.openxmlformats.org/}, {@code http://schemas.microsoft.com/office/},
+ * {@code http://purl.org/dc/}, {@code http://www.w3.org/XML/1998/namespace},
+ * {@code http://www.w3.org/2001/XMLSchema-instance}, {@code urn:schemas-microsoft-com:}; jeder andere ist
+ * M-13 "sonstiges" (Grenze G-24).
+ *
+ * <p><b>Technische Formen (D-24 c).</b> {@link #technischeForm} ist die Tabelle Element/Attribut -&gt; Form. Nur ein
+ * Wert mit genau dieser Form darf die Restsuche auslassen; jeder andere Wert wird durchsucht. Die Tabelle:
+ * <ul>
+ * <li>Word: {@code w:rsid*} und {@code w:rsid/@w:val}, {@code w:rsidRoot/@w:val}, {@code w14:paraId},
+ * {@code w14:textId}: genau acht Hexadezimalziffern; {@code r:id}, {@code r:embed}: Kennung eines vorhandenen
+ * Verweises des Teils; {@code w:compatSetting/@w:uri}: genau {@code http://schemas.microsoft.com/office/word}
+ * (die Messung T-1 zeigte, dass dieser Wert vom Scanner als Adresse erkannt wird).</li>
+ * <li>Excel: {@code c/@r} Zellbezug, {@code row/@r} Zahl, {@code row/@spans} Zahlenpaare, {@code c/@s} Zahl,
+ * {@code c/@t} einer der Zelltypen, {@code col/@min} und {@code col/@max} Zahl. Die Regel fuer {@code v} einer Zahl-,
+ * Datums-, Wahrheits- oder Fehlerzelle braucht die Zelle und folgt mit {@code ExcelAuszug} (T-6).</li>
+ * </ul>
+ */
+public final class Paketregeln {
+
+    /** Namensraum von WordprocessingML. */
+    public static final String NS_WORD = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+
+    /** Namensraum von Word 2010 (paraId, textId). */
+    public static final String NS_WORD14 = "http://schemas.microsoft.com/office/word/2010/wordml";
+
+    /** Namensraum von SpreadsheetML. */
+    public static final String NS_TABELLE = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+
+    /** Namensraum der Verweise zwischen Dokumentteilen ({@code r:id}). */
+    public static final String NS_VERWEIS =
+            "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+
+    /** Namensraum der Inhaltstypen. */
+    public static final String NS_INHALTSTYPEN = "http://schemas.openxmlformats.org/package/2006/content-types";
+
+    /** Namensraum der Beziehungsteile ({@code .rels}). */
+    public static final String NS_BEZIEHUNGEN = "http://schemas.openxmlformats.org/package/2006/relationships";
+
+    /** Wurzel der Verweistypen des Office-Dokuments. */
+    public static final String VERWEIS_TYP = NS_VERWEIS + "/";
+
+    /** Wurzel der Verweistypen des Pakets. */
+    public static final String PAKET_VERWEIS_TYP = NS_BEZIEHUNGEN + "/";
+
+    /** Typ des Verweises auf den Hauptteil. */
+    public static final String TYP_HAUPTTEIL = VERWEIS_TYP + "officeDocument";
+
+    /** Typ eines Hyperlinks. */
+    public static final String TYP_HYPERLINK = VERWEIS_TYP + "hyperlink";
+
+    private static final String WP = "application/vnd.openxmlformats-officedocument.wordprocessingml.";
+    private static final String SP = "application/vnd.openxmlformats-officedocument.spreadsheetml.";
+    private static final String THEME = "application/vnd.openxmlformats-officedocument.theme+xml";
+    private static final String RELS = "application/vnd.openxmlformats-package.relationships+xml";
+    private static final String KERN = "application/vnd.openxmlformats-package.core-properties+xml";
+    private static final String ERWEITERT = "application/vnd.openxmlformats-officedocument.extended-properties+xml";
+    private static final String BENUTZER = "application/vnd.openxmlformats-officedocument.custom-properties+xml";
+
+    private static final Set<String> NAMENSRAUM_PRAEFIXE = Set.of("http://schemas.openxmlformats.org/",
+            "http://schemas.microsoft.com/office/", "http://purl.org/dc/", "http://www.w3.org/XML/1998/namespace",
+            "http://www.w3.org/2001/XMLSchema-instance", "urn:schemas-microsoft-com:");
+
+    /** Rolle eines zugelassenen Teils im Paket. */
+    public enum Rolle {
+        /** Hauptteil: durchsucht und ersetzt. */
+        HAUPTTEIL,
+        /** Textteil: durchsucht und ersetzt. */
+        TEXT,
+        /** Formatteil: byte-gleich uebernommen, Restsuche. */
+        FORMAT,
+        /** Huelle ({@code [Content_Types].xml}, {@code .rels}): uebernommen, Hyperlink-Ziele ersetzt. */
+        HUELLE,
+        /** Kerneigenschaften: geleert. */
+        KERN,
+        /** Erweiterte Eigenschaften: geleert. */
+        ERWEITERT,
+        /** Benutzerdefinierte Eigenschaften: geleert. */
+        BENUTZERDEFINIERT,
+        /** Nicht zugelassen. */
+        ABGELEHNT;
+
+        /** Ob der Teil durchsucht und ersetzt wird. */
+        public boolean durchsucht() {
+            return this == HAUPTTEIL || this == TEXT;
+        }
+
+        /** Ob der Inhalt des Teils beim Schreiben durch eine feste leere Wurzel ersetzt wird. */
+        public boolean geleert() {
+            return this == KERN || this == ERWEITERT || this == BENUTZERDEFINIERT;
+        }
+    }
+
+    /**
+     * Die Einstufung eines Teils: bei {@link Rolle#ABGELEHNT} sind {@code grund} ({@code MAKROS} oder
+     * {@code NICHT_GEPRUEFT}) und bei {@code NICHT_GEPRUEFT} die {@code teilart} gesetzt, sonst {@code null}.
+     */
+    public record Einstufung(Rolle rolle, Ablehnung grund, Teilart teilart) {
+    }
+
+    private static final Map<String, Rolle> DOCX = Map.ofEntries(Map.entry(WP + "document.main+xml", Rolle.HAUPTTEIL),
+            Map.entry(WP + "header+xml", Rolle.TEXT), Map.entry(WP + "footer+xml", Rolle.TEXT),
+            Map.entry(WP + "footnotes+xml", Rolle.TEXT), Map.entry(WP + "endnotes+xml", Rolle.TEXT),
+            Map.entry(WP + "styles+xml", Rolle.FORMAT), Map.entry(WP + "settings+xml", Rolle.FORMAT),
+            Map.entry(WP + "webSettings+xml", Rolle.FORMAT), Map.entry(WP + "fontTable+xml", Rolle.FORMAT),
+            Map.entry(WP + "numbering+xml", Rolle.FORMAT),
+            Map.entry("application/vnd.ms-word.stylesWithEffects+xml", Rolle.FORMAT),
+            Map.entry(THEME, Rolle.FORMAT), Map.entry(RELS, Rolle.HUELLE), Map.entry(KERN, Rolle.KERN),
+            Map.entry(ERWEITERT, Rolle.ERWEITERT), Map.entry(BENUTZER, Rolle.BENUTZERDEFINIERT));
+
+    private static final Map<String, Rolle> XLSX = Map.ofEntries(Map.entry(SP + "sheet.main+xml", Rolle.HAUPTTEIL),
+            Map.entry(SP + "worksheet+xml", Rolle.TEXT), Map.entry(SP + "sharedStrings+xml", Rolle.TEXT),
+            Map.entry(SP + "styles+xml", Rolle.FORMAT), Map.entry(THEME, Rolle.FORMAT),
+            Map.entry(RELS, Rolle.HUELLE), Map.entry(KERN, Rolle.KERN), Map.entry(ERWEITERT, Rolle.ERWEITERT),
+            Map.entry(BENUTZER, Rolle.BENUTZERDEFINIERT));
+
+    private Paketregeln() {
+    }
+
+    private static String klein(String s) {
+        return s.toLowerCase(Locale.ROOT);
+    }
+
+    /** Der Inhaltstyp des Hauptteils des Formats. */
+    public static String hauptteilTyp(Dateiformat format) {
+        return format == Dateiformat.DOCX ? WP + "document.main+xml" : SP + "sheet.main+xml";
+    }
+
+    /** Ob der Inhaltstyp einer makrofaehigen Datei oder einem Makro-Teil gehoert (M-9). */
+    public static boolean makroTyp(String typ) {
+        String t = klein(typ);
+        return t.contains("vba") || t.contains("activex") || t.contains("macroenabled") || t.contains("macrosheet");
+    }
+
+    /**
+     * Stuft einen Teil nach seinem Inhaltstyp ein (Gross-/Kleinschreibung des Typs zaehlt nicht).
+     *
+     * @param inhaltstyp der Inhaltstyp aus {@code [Content_Types].xml}
+     * @param format     {@code DOCX} oder {@code XLSX}
+     * @return die Rolle; bei {@link Rolle#ABGELEHNT} Grund und Teilart
+     */
+    public static Einstufung einstufen(String inhaltstyp, Dateiformat format) {
+        Map<String, Rolle> liste = format == Dateiformat.DOCX ? DOCX : XLSX;
+        for (Map.Entry<String, Rolle> e : liste.entrySet()) {
+            if (e.getKey().equalsIgnoreCase(inhaltstyp)) {
+                return new Einstufung(e.getValue(), null, null);
+            }
+        }
+        return abgelehnt(inhaltstyp);
+    }
+
+    /**
+     * Grund und Teilart eines nicht zugelassenen Teils oder Verweistyps nach Stichwort im Typ (Inhaltstyp oder
+     * Verweistyp): Makros M-9, sonst M-13 mit Teilart; was kein Stichwort trifft, ist "sonstiges".
+     */
+    public static Einstufung abgelehnt(String typ) {
+        String t = klein(typ);
+        if (makroTyp(t)) {
+            return new Einstufung(Rolle.ABGELEHNT, Ablehnung.MAKROS, null);
+        }
+        Teilart art;
+        if (t.startsWith("image/") || t.contains("/image") || t.contains("thumbnail")) {
+            art = Teilart.BILDER;
+        } else if (t.contains("comment") || t.contains("people") || t.contains("person")) {
+            art = Teilart.KOMMENTARE;
+        } else if (t.contains("revision") || t.contains("trackedchange")) {
+            art = Teilart.AENDERUNGEN;
+        } else if (t.contains("calcchain")) {
+            art = Teilart.FORMELN;
+        } else if (t.contains("externallink")) {
+            art = Teilart.EXTERNE_VERWEISE;
+        } else if (t.contains("chart") || t.contains("diagram") || t.contains("drawing") || t.contains("oleobject")
+                || t.endsWith("/package") || t.endsWith(".package") || t.contains("control")) {
+            art = Teilart.OBJEKTE;
+        } else {
+            art = Teilart.SONSTIGES;
+        }
+        return new Einstufung(Rolle.ABGELEHNT, Ablehnung.NICHT_GEPRUEFT, art);
+    }
+
+    /**
+     * Ob der Verweistyp von diesem Quellteil aus zugelassen ist.
+     *
+     * @param quelle  die Rolle des Quellteils; {@code null} fuer das Paket selbst ({@code _rels/.rels})
+     * @param format  das Format
+     * @param typ     der Verweistyp
+     */
+    public static boolean verweisTypErlaubt(Rolle quelle, Dateiformat format, String typ) {
+        if (quelle == null) {
+            return typ.equals(TYP_HAUPTTEIL) || typ.equals(PAKET_VERWEIS_TYP + "metadata/core-properties")
+                    || typ.equals(VERWEIS_TYP + "extended-properties") || typ.equals(VERWEIS_TYP + "custom-properties");
+        }
+        if (quelle == Rolle.HAUPTTEIL || quelle == Rolle.TEXT) {
+            if (typ.equals(TYP_HYPERLINK)) {
+                return !(quelle == Rolle.HAUPTTEIL && format == Dateiformat.XLSX);
+            }
+        }
+        if (quelle != Rolle.HAUPTTEIL) {
+            return false;
+        }
+        if (format == Dateiformat.DOCX) {
+            return Set.of("styles", "settings", "webSettings", "fontTable", "numbering", "theme", "header", "footer",
+                    "footnotes", "endnotes").contains(nachWurzel(typ, VERWEIS_TYP))
+                    || typ.equals("http://schemas.microsoft.com/office/2007/relationships/stylesWithEffects");
+        }
+        return Set.of("worksheet", "sharedStrings", "styles", "theme").contains(nachWurzel(typ, VERWEIS_TYP));
+    }
+
+    /**
+     * Der Inhaltstyp, den das Ziel eines internen Verweises dieses Typs haben muss (S-1 a, feste Tabelle). Damit passen
+     * Verweistyp, Inhaltstyp und Rolle des Ziels zusammen; {@code null}: kein interner Verweis dieses Typs zulaessig.
+     */
+    public static String zielTyp(Dateiformat format, String verweisTyp) {
+        if (verweisTyp.equals(TYP_HAUPTTEIL)) {
+            return hauptteilTyp(format);
+        }
+        if (verweisTyp.equals(PAKET_VERWEIS_TYP + "metadata/core-properties")) {
+            return KERN;
+        }
+        if (verweisTyp.equals(VERWEIS_TYP + "extended-properties")) {
+            return ERWEITERT;
+        }
+        if (verweisTyp.equals(VERWEIS_TYP + "custom-properties")) {
+            return BENUTZER;
+        }
+        if (verweisTyp.equals("http://schemas.microsoft.com/office/2007/relationships/stylesWithEffects")) {
+            return format == Dateiformat.DOCX ? "application/vnd.ms-word.stylesWithEffects+xml" : null;
+        }
+        String name = nachWurzel(verweisTyp, VERWEIS_TYP);
+        if (name.equals("theme")) {
+            return THEME;
+        }
+        String vorsatz = format == Dateiformat.DOCX ? WP : SP;
+        boolean word = format == Dateiformat.DOCX;
+        return switch (name) {
+            case "styles" -> vorsatz + "styles+xml";
+            case "settings", "webSettings", "fontTable", "numbering", "header", "footer", "footnotes", "endnotes" ->
+                word ? vorsatz + name + "+xml" : null;
+            case "worksheet" -> word ? null : vorsatz + "worksheet+xml";
+            case "sharedStrings" -> word ? null : vorsatz + "sharedStrings+xml";
+            default -> null;
+        };
+    }
+
+    /** Die Eigenschafts-Rolle, die ein Verweis dieses Typs seinem Ziel gibt, sonst {@code null} (S-1 c). */
+    public static Rolle eigenschaftsRolle(String verweisTyp) {
+        if (verweisTyp.equals(PAKET_VERWEIS_TYP + "metadata/core-properties")) {
+            return Rolle.KERN;
+        }
+        if (verweisTyp.equals(VERWEIS_TYP + "extended-properties")) {
+            return Rolle.ERWEITERT;
+        }
+        return verweisTyp.equals(VERWEIS_TYP + "custom-properties") ? Rolle.BENUTZERDEFINIERT : null;
+    }
+
+    /** Der feste Inhaltstyp der Standard-Endungen {@code rels} und {@code xml}; sonst {@code null} (S-2). */
+    public static String standardEndungTyp(String endungKlein) {
+        return switch (endungKlein) {
+            case "rels" -> RELS;
+            case "xml" -> "application/xml";
+            default -> null;
+        };
+    }
+
+    /** Eine uebliche Kennung eines Verweises: {@code rId} und hoechstens sechs Ziffern (S-2, G-33). */
+    public static boolean verweisIdUeblich(String id) {
+        return id.startsWith("rId") && id.length() > 3 && id.length() <= 9 && ziffern(id.substring(3));
+    }
+
+    /**
+     * Ob der Teilname zu den ueblichen Namen des Formats gehoert (S-2, G-33): feste Namen und nummerierte Muster
+     * ({@code header<N>}, {@code footer<N>}, {@code theme<N>}, {@code sheet<N>}, N hoechstens sechs Ziffern; fuer
+     * Kopf- und Fusszeilen auch die Pruefstandsform {@code headerx<N>}, {@code footerx<N>}). Gross-/Kleinschreibung
+     * zaehlt hier.
+     */
+    public static boolean teilNameUeblich(Dateiformat format, String name) {
+        if (name.equals("docProps/core.xml") || name.equals("docProps/app.xml") || name.equals("docProps/custom.xml")) {
+            return true;
+        }
+        if (format == Dateiformat.DOCX) {
+            return Set.of("word/document.xml", "word/footnotes.xml", "word/endnotes.xml", "word/styles.xml",
+                    "word/stylesWithEffects.xml", "word/settings.xml", "word/webSettings.xml",
+                    "word/fontTable.xml", "word/numbering.xml").contains(name)
+                    || nummeriert(name, "word/header", true) || nummeriert(name, "word/footer", true)
+                    || nummeriert(name, "word/theme/theme", false);
+        }
+        return Set.of("xl/workbook.xml", "xl/sharedStrings.xml", "xl/styles.xml").contains(name)
+                || nummeriert(name, "xl/worksheets/sheet", false) || nummeriert(name, "xl/theme/theme", false);
+    }
+
+    private static boolean nummeriert(String name, String vorsatz, boolean mitX) {
+        if (!name.startsWith(vorsatz) || !name.endsWith(".xml")) {
+            return false;
+        }
+        String mitte = name.substring(vorsatz.length(), name.length() - 4);
+        if (mitX && mitte.startsWith("x")) {
+            mitte = mitte.substring(1);
+        }
+        return mitte.length() <= 6 && ziffern(mitte);
+    }
+
+    private static String nachWurzel(String typ, String wurzel) {
+        return typ.startsWith(wurzel) ? typ.substring(wurzel.length()) : "";
+    }
+
+    /** Ob der Namensraum zu den festen Herstellerpraefixen gehoert (leer = kein Namensraum, zulaessig). */
+    public static boolean namensraumZulaessig(String uri) {
+        if (uri.isEmpty()) {
+            return true;
+        }
+        for (String p : NAMENSRAUM_PRAEFIXE) {
+            if (uri.startsWith(p)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // ------------------------------------------------------------------ technische Formen (D-24 c)
+
+    /**
+     * Ob der Wert die technische Form hat, die zu Namensraum, Element und Attribut gehoert (Tabelle D-24 c). Nur dann
+     * darf die Restsuche ihn auslassen; ein Wert ohne diese Form oder ein Attribut, das nicht in der Tabelle steht,
+     * ergibt {@code false} (der Wert wird durchsucht).
+     *
+     * @param namensraum  Namensraum des Attributs (leer, wenn keiner)
+     * @param element     lokaler Name des Elements
+     * @param attribut    lokaler Name des Attributs
+     * @param wert        der Wert
+     * @param verweisIds  die Kennungen der Verweise des Teils (fuer {@code r:id}, {@code r:embed})
+     */
+    public static boolean technischeForm(String namensraum, String element, String attribut, String wert,
+            Set<String> verweisIds) {
+        if (namensraum.equals(NS_WORD)) {
+            if (attribut.startsWith("rsid") && !attribut.equals("rsid")) {
+                return hex8(wert);
+            }
+            if ((element.equals("rsid") || element.equals("rsidRoot")) && attribut.equals("val")) {
+                return hex8(wert);
+            }
+            return element.equals("compatSetting") && attribut.equals("uri")
+                    && wert.equals("http://schemas.microsoft.com/office/word");
+        }
+        if (namensraum.equals(NS_WORD14)) {
+            return (attribut.equals("paraId") || attribut.equals("textId")) && hex8(wert);
+        }
+        if (namensraum.equals(NS_VERWEIS)) {
+            return (attribut.equals("id") || attribut.equals("embed")) && verweisIds.contains(wert);
+        }
+        if (namensraum.isEmpty()) {
+            return tabellenForm(element, attribut, wert);
+        }
+        return false;
+    }
+
+    private static boolean tabellenForm(String element, String attribut, String wert) {
+        switch (element) {
+            case "c":
+                return switch (attribut) {
+                    case "r" -> zellbezug(wert);
+                    case "s" -> ziffern(wert);
+                    case "t" -> Set.of("b", "d", "e", "inlineStr", "n", "s", "str").contains(wert);
+                    default -> false;
+                };
+            case "row":
+                return switch (attribut) {
+                    case "r" -> ziffern(wert);
+                    case "spans" -> spannen(wert);
+                    default -> false;
+                };
+            case "col":
+                return (attribut.equals("min") || attribut.equals("max")) && ziffern(wert);
+            default:
+                return false;
+        }
+    }
+
+    private static boolean hex8(String s) {
+        if (s.length() != 8) {
+            return false;
+        }
+        for (int i = 0; i < 8; i++) {
+            char c = s.charAt(i);
+            if (!(c >= '0' && c <= '9' || c >= 'A' && c <= 'F' || c >= 'a' && c <= 'f')) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean ziffern(String s) {
+        if (s.isEmpty() || s.length() > 9) {
+            return false;
+        }
+        for (int i = 0; i < s.length(); i++) {
+            if (s.charAt(i) < '0' || s.charAt(i) > '9') {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Ein Zellbezug: ein bis drei Grossbuchstaben, dann eine Zahl ohne fuehrende Null. */
+    private static boolean zellbezug(String s) {
+        int i = 0;
+        while (i < s.length() && s.charAt(i) >= 'A' && s.charAt(i) <= 'Z') {
+            i++;
+        }
+        return i >= 1 && i <= 3 && i < s.length() && s.charAt(i) != '0' && ziffern(s.substring(i));
+    }
+
+    /** Spannen der Form {@code 1:5} oder {@code 1:5 7:9}. */
+    private static boolean spannen(String s) {
+        int start = 0;
+        if (s.isEmpty()) {
+            return false;
+        }
+        while (start <= s.length()) {
+            int ende = s.indexOf(' ', start);
+            if (ende < 0) {
+                ende = s.length();
+            }
+            String paar = s.substring(start, ende);
+            int doppelpunkt = paar.indexOf(':');
+            if (doppelpunkt < 0 || !ziffern(paar.substring(0, doppelpunkt))
+                    || !ziffern(paar.substring(doppelpunkt + 1))) {
+                return false;
+            }
+            start = ende + 1;
+        }
+        return true;
+    }
+}
