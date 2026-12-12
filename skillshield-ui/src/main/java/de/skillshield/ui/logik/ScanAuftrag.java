@@ -26,6 +26,11 @@ public final class ScanAuftrag {
         return text;
     }
 
+    /** Die Scanfunktion dieses Auftrags (für die Restsuche der Dateien, datei-import-stufe1 D-24). */
+    Function<String, List<Finding>> scanner() {
+        return scanner;
+    }
+
     long generation() {
         return generation;
     }

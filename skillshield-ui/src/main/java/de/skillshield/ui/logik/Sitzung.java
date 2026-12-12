@@ -13,6 +13,13 @@ import de.skillshield.core.recognizer.Recognizer;
 import de.skillshield.core.recognizer.TextScanner;
 import de.skillshield.core.reidentify.ReidentificationResult;
 import de.skillshield.core.reidentify.Reidentifier;
+import de.skillshield.io.DateiAbgelehnt;
+import de.skillshield.io.Dateiformat;
+import de.skillshield.io.Dateien;
+import de.skillshield.io.Dateiquelle;
+import de.skillshield.io.GeladeneDatei;
+import de.skillshield.io.Rueckgabe;
+import de.skillshield.io.Ziel;
 import de.skillshield.vault.Tresor;
 import de.skillshield.vault.TresorErgebnis;
 import de.skillshield.vault.TresorHandlung;
@@ -73,6 +80,15 @@ import java.util.function.Function;
  *
  * <p>Invariante von {@code zuletztKopierteZuordnung}: Sie überlebt einen neuen Scan und wird nur für den Hinweis
  * "Platzhalter geändert" verglichen, nie zur Rückübersetzung benutzt; Zurücksetzen und Beenden verwerfen sie.
+ *
+ * <p>Dateimodus (datei-import-stufe1 T-3, D-3, D-18, D-25, D-26): Mit {@link #dateiOeffnenAnfordern} beginnt der
+ * Dateimodus; dann scannt die Sitzung genau den Text der geladenen Datei, und {@link #dateiSpeichernAnfordern}
+ * übergibt dem Auftrag nur Bereich 3 des gültigen Scans mit den dazu angewählten Funden. Dateiarbeit läuft im
+ * Hintergrund und sperrt Scan, Auswahl, Markieren, Kopieren, Zurückübersetzen, Zurücksetzen und Beenden; speichern
+ * friert die Zuordnung nur ein, wenn der Stand seit dem Auftrag unverändert ist. Die Abläufe liegen hier und nicht in
+ * {@link Dateibedienung}, weil sie Scan-Zustand, Live-Ergebnis, Zuordnung, Meldung und Rückfragen lesen und
+ * schreiben, die privat zu dieser Klasse gehören; {@code Dateibedienung} hält nur Datei und Quellen. Die Auslagerung
+ * ist für T-5 und T-6 vorgesehen.
  */
 public final class Sitzung {
 
@@ -148,6 +164,14 @@ public final class Sitzung {
     private boolean antwortLeer = true;
     private Rueckuebersetzung rueckuebersetzung;
     private String meldung = Texte.BEREIT;
+    /** Dateimodus (datei-import-stufe1): geladene Datei und Quellen der Sitzung; leer ausserhalb des Dateimodus. */
+    private final Dateibedienung datei = new Dateibedienung();
+    /** Der laufende Dateiauftrag (Identität); der Rückruf eines anderen Auftrags wird ignoriert. */
+    private DateiAuftrag laufenderDateiAuftrag;
+    /** Zählt jedes Laden und Verwerfen einer Datei; die Ansicht erkennt daran, dass sie das Feld neu setzen muss. */
+    private long dateiStand;
+    /** Die Scanfunktion des gültigen Scans (für die Restsuche der Dateien); {@code null} ohne gültigen Scan. */
+    private Function<String, List<Finding>> gescannteFunktion;
 
     /**
      * @param scanner        Scan-Funktion, threadsicher (im Test austauschbar)
@@ -238,14 +262,16 @@ public final class Sitzung {
      *
      * @return der Auftrag für den Hintergrund-Scan; leer, wenn nicht gescannt wird
      */
-    public Optional<ScanAuftrag> scanAnfordern(String eingabe) {
-        Objects.requireNonNull(eingabe, "eingabe");
+    public Optional<ScanAuftrag> scanAnfordern(String eingabeFeld) {
+        Objects.requireNonNull(eingabeFeld, "eingabe");
         if (profilFehlerhaft()) {
             return ablehnen(Texte.PROFIL_GESPERRT);
         }
-        if (zustand == ScanZustand.LAEUFT) {
+        if (zustand == ScanZustand.LAEUFT || laufenderDateiAuftrag != null) {
             return Optional.empty();
         }
+        // Im Dateimodus scannt die Sitzung genau den dekodierten Text der Datei, nie den Inhalt des Feldes (D-18).
+        String eingabe = datei.datei().map(GeladeneDatei::text).orElse(eingabeFeld);
         if (Leerraum.istLeer(eingabe)) {
             return ablehnen(Texte.TEXT_FEHLT);
         }
@@ -274,6 +300,11 @@ public final class Sitzung {
      * der Scan ohne Begriffe laeuft, obwohl der Tresor nicht entsperrt oder der Eintrag nicht lesbar ist (AK-4).
      */
     private Function<String, List<Finding>> scanfunktion() {
+        Function<String, List<Finding>> basis = scanfunktionOhneDatei();
+        return datei.datei().map(d -> d.einheitenweise(basis)).orElse(basis);
+    }
+
+    private Function<String, List<Finding>> scanfunktionOhneDatei() {
         laufenderScanOhneBegriffe = false;
         if (!begriffeAngebunden) {
             return scanner;
@@ -328,6 +359,7 @@ public final class Sitzung {
         live = neuesLive;
         zuordnung = neuesLive.zuordnung();
         zuordnungEingefroren = false;
+        gescannteFunktion = auftrag.scanner();
         letzterScanOhneBegriffe = laufenderScanOhneBegriffe;
         // Das Ergebnis der Rückübersetzung gehört zur alten Zuordnung und hält Originalwerte: Es wird mit ihr
         // verworfen, damit es nach einem neuen Scan nicht mehr als "Ergebnis kopieren" bedienbar ist (T-5).
@@ -397,7 +429,7 @@ public final class Sitzung {
      * @throws IndexOutOfBoundsException bei einer Zeile außerhalb der Tabelle
      */
     public void anwaehlen(int zeile, boolean neuAngewaehlt) {
-        if (zustand != ScanZustand.GUELTIG) {
+        if (zustand != ScanZustand.GUELTIG || laufenderDateiAuftrag != null) {
             return;
         }
         Objects.checkIndex(zeile, angewaehlt.length);
@@ -411,7 +443,7 @@ public final class Sitzung {
 
     /** Wählt alle Funde an, auch einzeln abgewählte (AK-16). Ohne gültigen Scan geschieht nichts. */
     public void alleAnwaehlen() {
-        if (zustand != ScanZustand.GUELTIG) {
+        if (zustand != ScanZustand.GUELTIG || laufenderDateiAuftrag != null) {
             return;
         }
         boolean[] neu = new boolean[angewaehlt.length];
@@ -430,7 +462,7 @@ public final class Sitzung {
      * @throws IndexOutOfBoundsException wenn die Markierung nicht im Text liegt
      */
     public void markierungHinzufuegen(int start, int ende) {
-        if (zustand != ScanZustand.GUELTIG) {
+        if (zustand != ScanZustand.GUELTIG || laufenderDateiAuftrag != null) {
             return;
         }
         ManuellerFund.Ergebnis hinzu = ManuellerFund.hinzufuegen(text, live.zeilen(), start, ende);
@@ -475,7 +507,7 @@ public final class Sitzung {
      * hat sich währenddessen der Text für die KI geändert, wird nicht kopiert.
      */
     public void fuerKiKopieren() {
-        if (zustand != ScanZustand.GUELTIG) {
+        if (zustand != ScanZustand.GUELTIG || laufenderDateiAuftrag != null) {
             return;
         }
         String kopiertText = textFuerKi();
@@ -551,7 +583,7 @@ public final class Sitzung {
      */
     public void zurueckuebersetzen(String antwort) {
         Objects.requireNonNull(antwort, "antwort");
-        if (!zuordnungEingefroren || zustand == ScanZustand.LAEUFT) {
+        if (!zuordnungEingefroren || zustand == ScanZustand.LAEUFT || laufenderDateiAuftrag != null) {
             return;
         }
         if (antwort.isEmpty()) {
@@ -593,7 +625,8 @@ public final class Sitzung {
 
     /** "Rückübersetzten Text kopieren": legt genau den Ergebnistext ab (AK-39). Ohne Ergebnis geschieht nichts. */
     public void ergebnisKopieren() {
-        if (rueckuebersetzung == null || rueckuebersetzung.text().isEmpty() || zustand == ScanZustand.LAEUFT) {
+        if (rueckuebersetzung == null || rueckuebersetzung.text().isEmpty() || zustand == ScanZustand.LAEUFT
+                || laufenderDateiAuftrag != null) {
             return;
         }
         if (ablegen(rueckuebersetzung.text())) {
@@ -616,7 +649,7 @@ public final class Sitzung {
      * @return {@code true}, wenn zurückgesetzt wurde; die Ansicht leert dann ihre Felder
      */
     public boolean zuruecksetzenAnfordern() {
-        if (zustand == ScanZustand.LAEUFT) {
+        if (zustand == ScanZustand.LAEUFT || laufenderDateiAuftrag != null) {
             return false;
         }
         if (hatZuordnungMitPlatzhalter() && !dialoge.bestaetigt(Rueckfrage.ZURUECKSETZEN)) {
@@ -640,7 +673,7 @@ public final class Sitzung {
      * @return {@code true}, wenn das Programm beendet werden darf
      */
     public boolean beendenAnfordern() {
-        if (tresorbedienung.handlungLaeuft()) {
+        if (tresorbedienung.handlungLaeuft() || laufenderDateiAuftrag != null) {
             return false;
         }
         if (hatZuordnungMitPlatzhalter() && !dialoge.bestaetigt(Rueckfrage.BEENDEN)) {
@@ -674,6 +707,11 @@ public final class Sitzung {
         vorherigerZustand = ScanZustand.KEIN_SCAN;
         generation++;
         laufenderAuftrag = null;
+        laufenderDateiAuftrag = null;
+        if (datei.dateimodus()) {
+            dateiStand++;
+        }
+        datei.verwerfen();
         zuordnung = null;
         zuordnungEingefroren = false;
         zuletztKopierteZuordnung = null;
@@ -724,31 +762,52 @@ public final class Sitzung {
         boolean gueltig = zustand == ScanZustand.GUELTIG;
         String ohneScan = sperrgrundOhneGueltigenScan();
 
+        // Dateiarbeit im Hintergrund (datei-import-stufe1): wie ein laufender Scan sperrt sie Scannen, Zuruecksetzen
+        // und die Dateifunktionen; im Dateimodus ist das Eingabefeld schreibgeschuetzt (D-3).
+        boolean dateiArbeit = laufenderDateiAuftrag != null;
+        boolean beschaeftigt = laeuft || dateiArbeit;
+        String grundBeschaeftigt = laeuft ? Texte.SCAN_LAEUFT : Texte.DATEI_ARBEIT_LAEUFT;
         boolean profilGesperrt = profilFehlerhaft();
-        schalte(aktiv, sperrgrund, Funktion.SCANNEN, !laeuft && !profilGesperrt,
-                profilGesperrt ? Texte.PROFIL_GESPERRT : Texte.SCAN_LAEUFT);
-        schalte(aktiv, sperrgrund, Funktion.EINGABE_BEARBEITEN, !laeuft, Texte.SCAN_LAEUFT);
+        schalte(aktiv, sperrgrund, Funktion.SCANNEN, !beschaeftigt && !profilGesperrt,
+                profilGesperrt ? Texte.PROFIL_GESPERRT : grundBeschaeftigt);
+        schalte(aktiv, sperrgrund, Funktion.EINGABE_BEARBEITEN, !beschaeftigt && !datei.dateimodus(),
+                beschaeftigt ? grundBeschaeftigt : Texte.EINGABE_SCHREIBGESCHUETZT);
         boolean hatFunde = gueltig && !funde.isEmpty();
         String ohneFunde = gueltig ? Texte.KEINE_FUNDE : ohneScan;
-        schalte(aktiv, sperrgrund, Funktion.ALLE_ANWAEHLEN, hatFunde, ohneFunde);
-        schalte(aktiv, sperrgrund, Funktion.FUND_UMSCHALTEN, hatFunde, ohneFunde);
-        schalte(aktiv, sperrgrund, Funktion.MARKIERUNG_HINZUFUEGEN, gueltig, ohneScan);
-        schalte(aktiv, sperrgrund, Funktion.FUER_KI_KOPIEREN, gueltig, ohneScan);
+        // Waehrend einer Dateiarbeit aendert nichts den Stand, den der Auftrag traegt: Auswahl, Markieren und
+        // Kopieren sind gesperrt wie das Scannen (Sperrgrund DATEI_ARBEIT_LAEUFT).
+        schalte(aktiv, sperrgrund, Funktion.ALLE_ANWAEHLEN, hatFunde && !dateiArbeit,
+                dateiArbeit ? Texte.DATEI_ARBEIT_LAEUFT : ohneFunde);
+        schalte(aktiv, sperrgrund, Funktion.FUND_UMSCHALTEN, hatFunde && !dateiArbeit,
+                dateiArbeit ? Texte.DATEI_ARBEIT_LAEUFT : ohneFunde);
+        schalte(aktiv, sperrgrund, Funktion.MARKIERUNG_HINZUFUEGEN, gueltig && !dateiArbeit,
+                dateiArbeit ? Texte.DATEI_ARBEIT_LAEUFT : ohneScan);
+        schalte(aktiv, sperrgrund, Funktion.FUER_KI_KOPIEREN, gueltig && !dateiArbeit,
+                dateiArbeit ? Texte.DATEI_ARBEIT_LAEUFT : ohneScan);
         // Rückübersetzen: im aktuellen Scan wurde für die KI kopiert (eingefrorene Zuordnung, auch ohne Platzhalter,
         // S-2) und die Antwort ist nicht leer (AK-36).
-        String ohneAntwort = laeuft ? Texte.SCAN_LAEUFT : zuordnung == null ? Texte.ERST_SCANNEN
+        String ohneAntwort = laeuft ? Texte.SCAN_LAEUFT : dateiArbeit ? Texte.DATEI_ARBEIT_LAEUFT
+                : zuordnung == null ? Texte.ERST_SCANNEN
                 : !zuordnungEingefroren ? Texte.ERST_KOPIEREN : Texte.ANTWORT_FEHLT;
-        schalte(aktiv, sperrgrund, Funktion.ZURUECKUEBERSETZEN, zuordnungEingefroren && !laeuft && !antwortLeer,
-                ohneAntwort);
+        schalte(aktiv, sperrgrund, Funktion.ZURUECKUEBERSETZEN,
+                zuordnungEingefroren && !beschaeftigt && !antwortLeer, ohneAntwort);
         boolean hatErgebnis = rueckuebersetzung != null && !rueckuebersetzung.text().isEmpty();
         String ohneErgebnis = rueckuebersetzung == null ? Texte.ERST_ZURUECKUEBERSETZEN : Texte.ERGEBNIS_LEER;
-        schalte(aktiv, sperrgrund, Funktion.ERGEBNIS_KOPIEREN, hatErgebnis && !laeuft,
-                laeuft ? Texte.SCAN_LAEUFT : ohneErgebnis);
-        schalte(aktiv, sperrgrund, Funktion.ZURUECKSETZEN, !laeuft, Texte.SCAN_LAEUFT);
+        schalte(aktiv, sperrgrund, Funktion.ERGEBNIS_KOPIEREN, hatErgebnis && !beschaeftigt,
+                beschaeftigt ? grundBeschaeftigt : ohneErgebnis);
+        schalte(aktiv, sperrgrund, Funktion.ZURUECKSETZEN, !beschaeftigt, grundBeschaeftigt);
         schalte(aktiv, sperrgrund, Funktion.BEENDEN, true, "");
+        schalte(aktiv, sperrgrund, Funktion.DATEI_OEFFNEN, !beschaeftigt, grundBeschaeftigt);
+        schalte(aktiv, sperrgrund, Funktion.DATEI_SPEICHERN, datei.dateimodus() && gueltig && !dateiArbeit,
+                beschaeftigt ? grundBeschaeftigt : !datei.dateimodus() ? Texte.ERST_DATEI_OEFFNEN : ohneScan);
+        boolean mitPlatzhalter = zuordnungEingefroren && zuordnung != null && zuordnung.size() >= 1;
+        String ohnePlatzhalter = beschaeftigt ? grundBeschaeftigt : zuordnung == null ? Texte.ERST_SCANNEN
+                : !zuordnungEingefroren ? Texte.ERST_SPEICHERN_ODER_KOPIEREN : Texte.KEIN_PLATZHALTER_ZUORDNUNG;
+        schalte(aktiv, sperrgrund, Funktion.DATEI_ZURUECKUEBERSETZEN, mitPlatzhalter && !beschaeftigt,
+                ohnePlatzhalter);
         String begriffeGrund = begriffeGrund();
-        schalte(aktiv, sperrgrund, Funktion.BEGRIFF_MERKEN, gueltig && begriffeGrund.isEmpty(),
-                !gueltig ? ohneScan : begriffeGrund);
+        schalte(aktiv, sperrgrund, Funktion.BEGRIFF_MERKEN, gueltig && !dateiArbeit && begriffeGrund.isEmpty(),
+                dateiArbeit ? Texte.DATEI_ARBEIT_LAEUFT : !gueltig ? ohneScan : begriffeGrund);
         schalte(aktiv, sperrgrund, Funktion.BEGRIFFE_VERWALTEN, !laeuft && begriffeGrund.isEmpty(),
                 laeuft ? Texte.SCAN_LAEUFT : begriffeGrund);
         return new Bedienzustand(aktiv, sperrgrund);
@@ -1016,6 +1075,322 @@ public final class Sitzung {
         informieren();
     }
 
+    // ------------------------------------------------------------------ Dateien (datei-import-stufe1 T-3)
+
+    /** Die geladene Datei, solange der Dateimodus besteht (für die Ansicht: Text des Eingabefeldes). */
+    public Optional<GeladeneDatei> geladeneDatei() {
+        return datei.datei();
+    }
+
+    /** Zählt jedes Laden und Verwerfen einer Datei; wer es sich merkt, hält keinen Verweis auf die Datei selbst. */
+    public long dateiStand() {
+        return dateiStand;
+    }
+
+    /** Der Dateiname ohne Ordner für das Anzeigefeld (D-11); leer ausserhalb des Dateimodus. */
+    public Optional<String> dateianzeige() {
+        return datei.anzeigename();
+    }
+
+    /** Der Dateibericht (AK-7): feste Texte und Zahlen; leer ausserhalb des Dateimodus. */
+    public Optional<String> dateibericht() {
+        return datei.datei().map(d -> Texte.dateibericht(d.bericht()));
+    }
+
+    /** Der Zustand des Dateimodus für Tests: nur Zahlen und Wahrheitswerte. */
+    public Dateibedienung dateibedienung() {
+        return datei;
+    }
+
+    /**
+     * "Datei öffnen …" (AK-1 bis AK-4): fragt über {@link Dialoge#dateiZumOeffnen()} nach der Datei, prüft den Namen
+     * ohne Dateizugriff (M-1, M-2; dann ändert sich nichts ausser der Meldung) und fragt bei nicht leerem Eingabefeld
+     * mit {@link Rueckfrage#EINGABE_ERSETZEN} (Vorgabe "Abbrechen"). Gelesen wird im Hintergrund
+     * ({@link DateiAuftrag#ausfuehren()}); das Ergebnis kommt über {@link #dateiAbgeschlossen}.
+     *
+     * @param eingabe der aktuelle Text des Eingabefeldes (nur zur Rückfrage)
+     * @return der Auftrag für den Hintergrund; leer, wenn nichts geladen wird
+     */
+    public Optional<DateiAuftrag> dateiOeffnenAnfordern(String eingabe) {
+        Objects.requireNonNull(eingabe, "eingabe");
+        if (!bedienzustand().istAktiv(Funktion.DATEI_OEFFNEN)) {
+            return Optional.empty();
+        }
+        Optional<String> pfad = dialoge.dateiZumOeffnen();
+        if (pfad == null || pfad.isEmpty()) {
+            return Optional.empty();
+        }
+        Dateiquelle quelle;
+        try {
+            quelle = Dateiquelle.aus(pfad.get());
+        } catch (DateiAbgelehnt e) {
+            dateiAbgelehntMelden(e);
+            return Optional.empty();
+        }
+        if (!Leerraum.istLeer(eingabe) && !dialoge.bestaetigt(Rueckfrage.EINGABE_ERSETZEN)) {
+            return Optional.empty();
+        }
+        if (!bedienzustand().istAktiv(Funktion.DATEI_OEFFNEN)) {
+            return Optional.empty();
+        }
+        return dateiAuftragStarten(DateiAuftrag.laden(quelle), Texte.DATEI_WIRD_GEPRUEFT);
+    }
+
+    /**
+     * "Datei speichern …" (AK-49 bis AK-55): nur im Dateimodus nach einem gültigen Scan. Übergeben wird dem Auftrag
+     * ausschliesslich der Text aus Bereich 3 ({@link #textFuerKi()}) des gültigen Scans und die dazu angewählten
+     * Funde, nie der Text aus Bereich 1 und nie ein veralteter Stand; nach jeder Zustandsänderung, die den Scan
+     * ungültig macht (Text geändert, neue Datei, Zurücksetzen, Beenden), ist die Funktion gesperrt, bis wieder ein
+     * gültiger Scan vorliegt. Die Reihenfolge der Rückfragen: ohne angewählten Fund
+     * {@link Rueckfrage#OHNE_ERSETZUNG_SPEICHERN}, bei CSV mit Trennzeichen in Funden {@link Rueckfrage#CSV_AUFBAU},
+     * dann der Dialog für das Ziel, die Prüfung des Ziels gegen alle Quellen der Sitzung (D-26) und bei einem
+     * bestehenden Ziel {@link Rueckfrage#ZIEL_ERSETZEN}. Geschrieben wird im Hintergrund.
+     *
+     * @return der Auftrag für den Hintergrund; leer, wenn nichts gespeichert wird
+     */
+    public Optional<DateiAuftrag> dateiSpeichernAnfordern() {
+        if (!bedienzustand().istAktiv(Funktion.DATEI_SPEICHERN)) {
+            return Optional.empty();
+        }
+        GeladeneDatei geladen = datei.datei().orElseThrow();
+        Live stand = live;
+        List<Finding> gewaehlt = angewaehlteFunde();
+        if (gewaehlt.isEmpty() && !dialoge.bestaetigt(Rueckfrage.OHNE_ERSETZUNG_SPEICHERN)) {
+            return Optional.empty();
+        }
+        int csv = geladen.format() == Dateiformat.CSV ? Dateibedienung.csvStellen(gewaehlt) : 0;
+        if (csv > 0 && !dialoge.bestaetigtMitZahl(Rueckfrage.CSV_AUFBAU, csv)) {
+            return Optional.empty();
+        }
+        Optional<String> pfad = dialoge.dateiZumSpeichern(
+                Dateibedienung.vorschlag(geladen.format(), Texte.VORSCHLAG_NAME), geladen.format());
+        if (pfad == null || pfad.isEmpty()) {
+            return Optional.empty();
+        }
+        Ziel ziel = zielPruefen(pfad.get(), geladen.format());
+        if (ziel == null) {
+            return Optional.empty();
+        }
+        boolean ersetzen = ziel.besteht();
+        if (ersetzen && !dialoge.bestaetigt(Rueckfrage.ZIEL_ERSETZEN)) {
+            return Optional.empty();
+        }
+        // Nach den Rückfragen muss genau der Stand gelten, der gefragt wurde (wie beim Kopieren).
+        if (!bedienzustand().istAktiv(Funktion.DATEI_SPEICHERN) || live != stand) {
+            return Optional.empty();
+        }
+        DateiAuftrag auftrag = DateiAuftrag.speichern(geladen, textFuerKi(), gewaehlt, abgewaehlteWerte(),
+                stand.zuordnung(), gescannteFunktion, ziel, ersetzen);
+        return dateiAuftragStarten(auftrag, Texte.DATEI_WIRD_GESPEICHERT);
+    }
+
+    /**
+     * "Datei zurückübersetzen …" (AK-60 bis AK-63): nur mit eingefrorener Zuordnung mit mindestens einem Platzhalter
+     * (D-25). Die Quelle durchläuft dieselben Prüfungen wie beim Laden; sie wird als Quelle der Rückübersetzung
+     * gemerkt (D-26). Laden und Zurückübersetzen laufen im Hintergrund; danach fragt {@link #dateiAbgeschlossen}.
+     *
+     * @return der Auftrag für den Hintergrund; leer, wenn nichts geschieht
+     */
+    public Optional<DateiAuftrag> dateiZurueckuebersetzenAnfordern() {
+        if (!bedienzustand().istAktiv(Funktion.DATEI_ZURUECKUEBERSETZEN)) {
+            return Optional.empty();
+        }
+        Optional<String> pfad = dialoge.dateiZumOeffnen();
+        if (pfad == null || pfad.isEmpty()) {
+            return Optional.empty();
+        }
+        Dateiquelle quelle;
+        try {
+            quelle = Dateiquelle.aus(pfad.get());
+        } catch (DateiAbgelehnt e) {
+            dateiAbgelehntMelden(e);
+            return Optional.empty();
+        }
+        if (!bedienzustand().istAktiv(Funktion.DATEI_ZURUECKUEBERSETZEN)) {
+            return Optional.empty();
+        }
+        datei.rueckQuelleSetzen(quelle);
+        return dateiAuftragStarten(DateiAuftrag.uebersetzen(quelle, zuordnung), Texte.DATEI_WIRD_GEPRUEFT);
+    }
+
+    /**
+     * Übernimmt das Ergebnis eines Dateiauftrags (auf dem Ereignis-Thread). Der Rückruf eines anderen als des
+     * laufenden Auftrags wird still ignoriert. Nach dem Laden beginnt der Dateimodus (Fundliste leer, Eingabefeld
+     * schreibgeschützt, Zuordnung unverändert); nach dem Speichern wird die Zuordnung wie bei "Für KI kopieren"
+     * eingefroren (D-25); nach dem Zurückübersetzen erscheinen Ergebnis und Liste "Nicht zurückübersetzt" in Bereich 4
+     * und die Rückfragen vor dem Schreiben folgen.
+     *
+     * @return der Folgeauftrag (Schreiben der zurückübersetzten Datei); sonst leer
+     */
+    public Optional<DateiAuftrag> dateiAbgeschlossen(DateiAuftrag auftrag, DateiErgebnis ergebnis) {
+        Objects.requireNonNull(auftrag, "auftrag");
+        Objects.requireNonNull(ergebnis, "ergebnis");
+        if (auftrag != laufenderDateiAuftrag) {
+            return Optional.empty();
+        }
+        laufenderDateiAuftrag = null;
+        switch (auftrag.art()) {
+            case LADEN -> dateiGeladen(auftrag.quelle(), ergebnis.datei());
+            case SPEICHERN -> dateiGespeichert(auftrag, ergebnis);
+            case UEBERSETZEN -> {
+                return uebersetzt(auftrag, ergebnis);
+            }
+            case SCHREIBEN -> {
+                meldung = Texte.rueckDateiGespeichert(ergebnis.stellen());
+                informieren();
+            }
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * Meldet eine Ablehnung (M-1 bis M-18) eines Dateiauftrags: nur der feste Text zum Aufzählungswert. Der Zustand
+     * bleibt wie vor dem Auftrag; ein gültiger Scan bleibt gültig, so dass erneut gespeichert werden kann (AK-55).
+     */
+    public void dateiAbgelehnt(DateiAuftrag auftrag, DateiAbgelehnt abgelehnt) {
+        Objects.requireNonNull(auftrag, "auftrag");
+        Objects.requireNonNull(abgelehnt, "abgelehnt");
+        if (auftrag != laufenderDateiAuftrag) {
+            return;
+        }
+        laufenderDateiAuftrag = null;
+        auftrag.verwerfen();
+        dateiAbgelehntMelden(abgelehnt);
+    }
+
+    /** Meldet einen unerwarteten Fehler eines Dateiauftrags: fester Text mit Klassennamen, nie dessen Meldung. */
+    public void dateiFehlgeschlagen(DateiAuftrag auftrag, Throwable fehler) {
+        Objects.requireNonNull(auftrag, "auftrag");
+        Objects.requireNonNull(fehler, "fehler");
+        if (auftrag != laufenderDateiAuftrag) {
+            return;
+        }
+        laufenderDateiAuftrag = null;
+        auftrag.verwerfen();
+        meldung = Texte.FEHLER;
+        informieren();
+        dialoge.fehler(Texte.fehlerMeldung(fehler));
+    }
+
+    private Optional<DateiAuftrag> dateiAuftragStarten(DateiAuftrag auftrag, String statusMeldung) {
+        laufenderDateiAuftrag = auftrag;
+        meldung = statusMeldung;
+        informieren();
+        return Optional.of(auftrag);
+    }
+
+    private void dateiAbgelehntMelden(DateiAbgelehnt abgelehnt) {
+        meldung = Texte.ablehnung(abgelehnt);
+        informieren();
+        dialoge.fehler(meldung);
+    }
+
+    /** Beginnt den Dateimodus: Fundliste leer, kein Scan, Zuordnung unverändert bis zum nächsten Scan (AK-4). */
+    private void dateiGeladen(Dateiquelle quelle, GeladeneDatei geladen) {
+        verwerfeFunde();
+        zustand = ScanZustand.KEIN_SCAN;
+        vorherigerZustand = ScanZustand.KEIN_SCAN;
+        generation++;
+        datei.geladen(quelle, geladen);
+        dateiStand++;
+        meldung = Texte.dateiGeladen(geladen.format(), geladen.einheitenzahl());
+        informieren();
+    }
+
+    /** Nach dem Speichern friert die Zuordnung wie beim Kopieren für die KI ein (D-25). */
+    private void dateiGespeichert(DateiAuftrag auftrag, DateiErgebnis ergebnis) {
+        String gespeichert = Texte.dateiGespeichert(ergebnis.stellen());
+        // Zweite Sicherung: Eingefroren wird nur, wenn der Stand seit dem Auftrag unveraendert ist; sonst koennten
+        // Zuordnung und ausgegebene Fassung (Datei, Zwischenablage) auseinanderlaufen.
+        if (zustand != ScanZustand.GUELTIG || live.zuordnung() != auftrag.zuordnung()) {
+            meldung = gespeichert + " " + Texte.NICHT_EINGEFROREN;
+            informieren();
+            return;
+        }
+        boolean geaendert = platzhalterGeaendert(zuletztKopierteZuordnung, auftrag.zuordnung());
+        zuordnung = auftrag.zuordnung();
+        zuordnungEingefroren = true;
+        zuletztKopierteZuordnung = zuordnung;
+        meldung = gespeichert + (geaendert ? " " + Texte.PLATZHALTER_GEAENDERT : "");
+        informieren();
+    }
+
+    /** Ergebnis der Rückübersetzung anzeigen, dann die Rückfragen vor dem Schreiben (AK-61, AK-63). */
+    private Optional<DateiAuftrag> uebersetzt(DateiAuftrag auftrag, DateiErgebnis ergebnis) {
+        Rueckgabe rueck = ergebnis.rueckgabe();
+        Rueckuebersetzung neu = new Rueckuebersetzung(rueck.text(), rueck.offen(), rueck.platzhalterGesamt());
+        rueckuebersetzung = neu;
+        String ergebnisMeldung = !neu.offen().isEmpty() ? Texte.nichtZurueckuebersetzt(neu.offen().size())
+                : neu.platzhalterGesamt() == 0 ? Texte.KEINE_PLATZHALTER : Texte.ALLE_ZURUECK;
+        meldung = ergebnisMeldung;
+        informieren();
+        Dateiformat format = auftrag.quelle().format();
+        String abbruch = ergebnisMeldung + " " + Texte.RUECK_DATEI_NICHT_GESPEICHERT;
+        if (!dialoge.bestaetigt(Rueckfrage.KLARTEXT_SPEICHERN)
+                || (ergebnis.csvStellen() > 0
+                        && !dialoge.bestaetigtMitZahl(Rueckfrage.CSV_AUFBAU, ergebnis.csvStellen()))) {
+            return rueckNichtSchreiben(rueck, abbruch);
+        }
+        Optional<String> pfad = dialoge.dateiZumSpeichern(
+                Dateibedienung.vorschlag(format, Texte.VORSCHLAG_NAME_RUECK), format);
+        if (pfad == null || pfad.isEmpty()) {
+            return rueckNichtSchreiben(rueck, abbruch);
+        }
+        Ziel ziel = zielPruefen(pfad.get(), format);
+        if (ziel == null) {
+            return rueckNichtSchreiben(rueck, null);
+        }
+        boolean ersetzen = ziel.besteht();
+        if (ersetzen && !dialoge.bestaetigt(Rueckfrage.ZIEL_ERSETZEN)) {
+            return rueckNichtSchreiben(rueck, abbruch);
+        }
+        int stellen = rueck.platzhalterGesamt() - rueck.offen().size();
+        return dateiAuftragStarten(DateiAuftrag.schreiben(ziel, ersetzen, rueck.bytes(), stellen),
+                Texte.DATEI_WIRD_GESPEICHERT);
+    }
+
+    /** Verwirft die Bytes der zurückübersetzten Datei (Klartext), weil nicht geschrieben wird; Meldung optional. */
+    private Optional<DateiAuftrag> rueckNichtSchreiben(Rueckgabe rueck, String neueMeldung) {
+        Arrays.fill(rueck.bytes(), (byte) 0);
+        if (neueMeldung != null) {
+            meldung = neueMeldung;
+            informieren();
+        }
+        return Optional.empty();
+    }
+
+    /** Prüft das Ziel gegen alle Quellen der Sitzung (D-26); bei Ablehnung Meldung und {@code null}. */
+    private Ziel zielPruefen(String pfad, Dateiformat format) {
+        try {
+            return Dateien.zielPruefen(pfad, format, datei.quellen());
+        } catch (DateiAbgelehnt e) {
+            dateiAbgelehntMelden(e);
+            return null;
+        }
+    }
+
+    /** Die angewählten Funde des gültigen Scans in Fundreihenfolge. */
+    private List<Finding> angewaehlteFunde() {
+        List<Finding> gewaehlt = new ArrayList<>();
+        for (int i = 0; i < funde.size(); i++) {
+            if (angewaehlt[i]) {
+                gewaehlt.add(funde.get(i));
+            }
+        }
+        return gewaehlt;
+    }
+
+    /** Die Werte der abgewählten Funde (für die Restsuche der Office-Formate, D-24). */
+    private Set<String> abgewaehlteWerte() {
+        Set<String> werte = new java.util.HashSet<>();
+        for (int i = 0; i < funde.size(); i++) {
+            if (!angewaehlt[i]) {
+                werte.add(funde.get(i).originalValue());
+            }
+        }
+        return werte;
+    }
+
     /** Nur Zustand und Zahlen, nie Text. */
     @Override
     public String toString() {
@@ -1069,6 +1444,7 @@ public final class Sitzung {
     }
 
     private void verwerfeFunde() {
+        gescannteFunktion = null;
         text = "";
         funde = List.of();
         angewaehlt = new boolean[0];

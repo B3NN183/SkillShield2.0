@@ -1,5 +1,6 @@
 package de.skillshield.ui.logik;
 
+import de.skillshield.io.Dateiformat;
 import de.skillshield.vault.TresorHandlung;
 import java.util.List;
 import java.util.Optional;
@@ -85,6 +86,34 @@ public interface Dialoge {
      */
     default boolean begriffEntfernenBestaetigt() {
         return false;
+    }
+
+    /**
+     * Auswahldialog "Öffnen" (datei-import-stufe1 D-29): liefert den absoluten Pfad der gewählten Datei als Text ohne
+     * abschließenden Schrägstrich; leer bei "Abbrechen" und Esc. Der Dialog erscheint nur auf ausdrückliche Handlung.
+     * Vorgabe ohne Bildschirm: leer (bestehende Attrappen brauchen keine Änderung).
+     */
+    default Optional<String> dateiZumOeffnen() {
+        return Optional.empty();
+    }
+
+    /**
+     * Auswahldialog "Speichern" mit dem allgemeinen Vorschlagsnamen (D-10): liefert den absoluten Pfad der Zieldatei
+     * ohne abschließenden Schrägstrich; leer bei "Abbrechen" und Esc. Vorgabe: leer.
+     *
+     * @param vorschlag der Vorschlagsname mit Endung, nie vom Namen der Quelle abgeleitet
+     * @param format    das Format der Ausgabe (die Endung muss die der Quelle sein)
+     */
+    default Optional<String> dateiZumSpeichern(String vorschlag, Dateiformat format) {
+        return Optional.empty();
+    }
+
+    /**
+     * Wie {@link #bestaetigt(Rueckfrage)}, mit einer Zahl für den Fragetext ({@link Rueckfrage#CSV_AUFBAU}). Vorgabe:
+     * die Rückfrage ohne Zahl.
+     */
+    default boolean bestaetigtMitZahl(Rueckfrage frage, int zahl) {
+        return bestaetigt(frage);
     }
 
     /** Zeigt einen Fehlertext (fester Text mit Klassenname der Ausnahme, nie deren Meldung) mit "OK". */

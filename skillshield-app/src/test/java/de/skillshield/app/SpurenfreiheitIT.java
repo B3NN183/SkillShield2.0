@@ -229,6 +229,138 @@ class SpurenfreiheitIT {
                 "ausser den Vorab-Ordnern und der Attrappe entstand nichts");
     }
 
+    // ---------------------------------------------------------- Dateien (datei-import-stufe1 T-3, AK-48, AK-56, AK-69)
+
+    private static final String DATEI_MARKE = "dateiprobe.marker-quarz@example.org";
+    private static final String NAMENS_MARKE = "namensmarke-dp";
+
+    /** Die Quelldateien der Probe: vier Textformate (UTF-8, mit Kennung und CRLF, Windows-1252, CSV) und ein PDF. */
+    private static Map<String, byte[]> dateiQuellen() {
+        Map<String, byte[]> quellen = new java.util.LinkedHashMap<>();
+        java.nio.charset.Charset w1252 = java.nio.charset.Charset.forName("windows-1252");
+        quellen.put("a-" + NAMENS_MARKE + ".txt",
+                ("Kontakt " + DATEI_MARKE + "\nServer 192.0.2.7 antwortet nicht\n")
+                        .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        byte[] md = ("\r\nMail " + DATEI_MARKE + "\r\nzweite Zeile\r\n")
+                .getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        byte[] mitKennung = new byte[md.length + 3];
+        mitKennung[0] = (byte) 0xEF;
+        mitKennung[1] = (byte) 0xBB;
+        mitKennung[2] = (byte) 0xBF;
+        System.arraycopy(md, 0, mitKennung, 3, md.length);
+        quellen.put("b-" + NAMENS_MARKE + ".md", mitKennung);
+        quellen.put("c-" + NAMENS_MARKE + ".log", ("Fehler für " + DATEI_MARKE + " um Mittag\r")
+                .getBytes(w1252));
+        quellen.put("d-" + NAMENS_MARKE + ".csv", ("name;wert\nQuarz;" + DATEI_MARKE + "\n")
+                .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        quellen.put("e-" + NAMENS_MARKE + ".pdf", "%PDF-1.4".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        return quellen;
+    }
+
+    /** Legt die Quelldateien an und gibt ihren Stand (Name zu Bytes) zurueck. */
+    private static Map<String, byte[]> quellenAnlegen(Path quellordner) throws IOException {
+        Map<String, byte[]> quellen = dateiQuellen();
+        for (Map.Entry<String, byte[]> e : quellen.entrySet()) {
+            Files.write(quellordner.resolve(e.getKey()), e.getValue());
+        }
+        return quellen;
+    }
+
+    /** Die Namen der erwarteten Zieldateien: Ausgabe und Rueckfassung je Textformat. */
+    private static List<String> erwarteteZiele(Map<String, byte[]> quellen) {
+        List<String> namen = new ArrayList<>();
+        for (String name : quellen.keySet()) {
+            if (!name.endsWith(".pdf")) {
+                namen.add(DateiProbe.VORSATZ_AUSGABE + name);
+                namen.add(DateiProbe.VORSATZ_RUECK + name);
+            }
+        }
+        namen.sort(String::compareTo);
+        return namen;
+    }
+
+    private ZweiteJvm.Ergebnis dateiProbeStarten(ZweiteJvm jvm, Path quellordner, Path zielordner) throws Exception {
+        String testklassen = System.getProperty("skillshield.testclasses");
+        assertTrue(testklassen != null && Files.isDirectory(Path.of(testklassen)), "Testklassen fehlen");
+        String klassenpfad = jar() + File.pathSeparator + testklassen;
+        return jvm.starte(List.of("-cp", klassenpfad, "de.skillshield.app.DateiProbe", quellordner.toString(),
+                zielordner.toString(), DATEI_MARKE));
+    }
+
+    private static void pruefeDateiLauf(ZweiteJvm.Ergebnis ergebnis, Path quellordner, Path zielordner,
+            Map<String, byte[]> quellen) throws IOException {
+        assertEquals(0, ergebnis.code(), ergebnis.fehlerausgabe());
+        assertEquals("", ergebnis.standardausgabe());
+        assertEquals("", ergebnis.fehlerausgabe());
+        assertFalse(ergebnis.standardausgabe().contains(DATEI_MARKE));
+        assertFalse(ergebnis.fehlerausgabe().contains(DATEI_MARKE));
+        for (Map.Entry<String, byte[]> e : quellen.entrySet()) {
+            assertTrue(java.util.Arrays.equals(e.getValue(), Files.readAllBytes(quellordner.resolve(e.getKey()))),
+                    "die Quelle bleibt byte-gleich: " + e.getKey().replace(NAMENS_MARKE, "x"));
+        }
+        assertEquals(quellen.keySet().stream().sorted().toList(), leer(quellordner),
+                "im Quellordner entsteht nichts");
+        assertEquals(erwarteteZiele(quellen), leer(zielordner),
+                "im Zielordner entstehen nur die Zieldateien, keine Zwischendatei");
+        for (String name : quellen.keySet()) {
+            if (name.endsWith(".pdf")) {
+                continue;
+            }
+            byte[] ausgabe = Files.readAllBytes(zielordner.resolve(DateiProbe.VORSATZ_AUSGABE + name));
+            assertFalse(new String(ausgabe, java.nio.charset.StandardCharsets.ISO_8859_1).contains(DATEI_MARKE),
+                    "die Ausgabe enthält die Marke nicht");
+            assertTrue(java.util.Arrays.equals(quellen.get(name),
+                    Files.readAllBytes(zielordner.resolve(DateiProbe.VORSATZ_RUECK + name))),
+                    "Roundtrip byte-gleich");
+        }
+    }
+
+    @Test
+    void dateiprobeMitAllenTextformatenUndFehlernHinterlaesstNurDieZieldateienUndSchweigt(@TempDir Path wurzel)
+            throws Exception {
+        ZweiteJvm jvm = new ZweiteJvm(wurzel);
+        Path quellordner = Files.createDirectory(wurzel.resolve("quellen-" + NAMENS_MARKE));
+        Path zielordner = Files.createDirectory(wurzel.resolve("ziele-" + NAMENS_MARKE));
+        Map<String, byte[]> quellen = quellenAnlegen(quellordner);
+
+        ZweiteJvm.Ergebnis ergebnis = dateiProbeStarten(jvm, quellordner, zielordner);
+
+        pruefeDateiLauf(ergebnis, quellordner, zielordner, quellen);
+        assertEquals(List.of(), jvm.spuren(), "nichts in Arbeits-, Temp- und Heimordner der zweiten JVM");
+    }
+
+    @Test
+    void dateiprobeMitQuellUndZielordnerImHeimLaesstSpurenAusserDenZielenAus(@TempDir Path wurzel)
+            throws Exception {
+        ZweiteJvm jvm = new ZweiteJvm(wurzel);
+        Path dokumente = Files.createDirectory(jvm.heim().resolve("Dokumente"));
+        Path quellordner = Files.createDirectory(dokumente.resolve("quellen-" + NAMENS_MARKE));
+        Path zielordner = Files.createDirectory(dokumente.resolve("ziele-" + NAMENS_MARKE));
+        Map<String, byte[]> quellen = quellenAnlegen(quellordner);
+
+        ZweiteJvm.Ergebnis ergebnis = dateiProbeStarten(jvm, quellordner, zielordner);
+
+        pruefeDateiLauf(ergebnis, quellordner, zielordner, quellen);
+        List<Path> erlaubt = new ArrayList<>(List.of(dokumente, quellordner, zielordner));
+        quellen.keySet().forEach(n -> erlaubt.add(quellordner.resolve(n)));
+        erwarteteZiele(quellen).forEach(n -> erlaubt.add(zielordner.resolve(n)));
+        assertEquals(List.of(), jvm.spurenAusser(erlaubt),
+                "ausser den vom Test angelegten Ordnern und den Zieldateien entsteht nichts");
+        assertFalse(jvm.spuren().isEmpty(), "ohne die Ausnahmen waeren es die Ordner und Dateien des Tests");
+    }
+
+    @Test
+    void hilfsklasseSpurenAusserNenntNurPfadeAusserDenGenauErlaubten(@TempDir Path wurzel) throws IOException {
+        ZweiteJvm jvm = new ZweiteJvm(wurzel);
+        Path ordner = Files.createDirectory(jvm.heim().resolve("Dokumente"));
+        Path datei = Files.writeString(ordner.resolve("erlaubt.txt"), "x");
+        Files.writeString(ordner.resolve("fremd.txt"), "x");
+
+        assertEquals(List.of("heim/Dokumente/fremd.txt"), jvm.spurenAusser(List.of(ordner, datei)));
+        assertEquals(List.of("heim/Dokumente", "heim/Dokumente/erlaubt.txt", "heim/Dokumente/fremd.txt"),
+                jvm.spuren().stream().sorted().toList());
+    }
+
     @Test
     void hilfsklasseLiefertSpurenInAllenDreiVerzeichnissenAuchVerschachtelt(@TempDir Path wurzel)
             throws IOException {

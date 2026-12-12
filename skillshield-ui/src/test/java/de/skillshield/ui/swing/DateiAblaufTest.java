@@ -1,0 +1,490 @@
+package de.skillshield.ui.swing;
+
+import static de.skillshield.ui.swing.SwingAttrappen.alleKomponenten;
+import static de.skillshield.ui.swing.SwingAttrappen.edt;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import de.skillshield.core.recognizer.TextScanner;
+import de.skillshield.io.DateiAbgelehnt;
+import de.skillshield.io.Dateiformat;
+import de.skillshield.ui.logik.DateiAuftrag;
+import de.skillshield.ui.logik.Dialoge;
+import de.skillshield.ui.logik.Funktion;
+import de.skillshield.ui.logik.Rueckfrage;
+import de.skillshield.ui.logik.Sitzung;
+import de.skillshield.ui.logik.Texte;
+import de.skillshield.ui.swing.SwingAttrappen.TestZwischenablage;
+import java.awt.Component;
+import java.awt.Container;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import javax.swing.AbstractButton;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
+import javax.swing.text.JTextComponent;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/**
+ * datei-import-stufe1 T-3: Der Dateimodus in der Ansicht, ohne Bildschirm (AK-4 bis AK-7, AK-10 ohne Darstellung,
+ * AK-51, AK-59, AK-70, AK-73 und AK-74 ohne Darstellung, AK-76). Die Dateiarbeit läuft über einen synchronen Starter;
+ * der Auswahldialog ist eine Attrappe mit festen Pfaden in {@code @TempDir}: Es erscheint nie ein Dialog, und kein Test
+ * berührt den Benutzerbereich.
+ */
+class DateiAblaufTest {
+
+    private static final String MAIL = "doris.beispiel@example.org";
+    private static final String TEXT = "Erste Zeile\r\nZweite Zeile\r\nMail " + MAIL + "\r\nVierte Zeile Wort\r\n";
+    private static final String NAMENSMARKE = "ablaufmarke-p5v";
+
+    @TempDir
+    Path ordner;
+
+    /** Dialoge mit festen Pfaden und Antworten; zeigt nie etwas an. */
+    static final class DateiDialoge implements Dialoge {
+        final ArrayDeque<String> oeffnenPfade = new ArrayDeque<>();
+        final ArrayDeque<String> speichernPfade = new ArrayDeque<>();
+        final List<Rueckfrage> fragen = new ArrayList<>();
+        final List<String> fehler = new ArrayList<>();
+        int auswahlAufrufe;
+
+        @Override
+        public boolean bestaetigt(Rueckfrage frage) {
+            fragen.add(frage);
+            return true;
+        }
+
+        @Override
+        public boolean erneutVersuchen(Rueckfrage frage) {
+            return false;
+        }
+
+        @Override
+        public Optional<String> dateiZumOeffnen() {
+            auswahlAufrufe++;
+            return Optional.ofNullable(oeffnenPfade.poll());
+        }
+
+        @Override
+        public Optional<String> dateiZumSpeichern(String vorschlag, Dateiformat format) {
+            auswahlAufrufe++;
+            return Optional.ofNullable(speichernPfade.poll());
+        }
+
+        @Override
+        public void fehler(String text) {
+            fehler.add(text);
+        }
+    }
+
+    private static DateiStarter synchron() {
+        return new DateiStarter() {
+            @Override
+            public void starte(Sitzung sitzung, DateiAuftrag auftrag) {
+                try {
+                    sitzung.dateiAbgeschlossen(auftrag, auftrag.ausfuehren()).ifPresent(f -> starte(sitzung, f));
+                } catch (DateiAbgelehnt e) {
+                    sitzung.dateiAbgelehnt(auftrag, e);
+                }
+            }
+        };
+    }
+
+    /** Sitzung und Panel mit synchronen Startern. */
+    private final class Aufbau {
+        final DateiDialoge dialoge = new DateiDialoge();
+        final TestZwischenablage ablage = new TestZwischenablage();
+        final Sitzung sitzung;
+        final HauptPanel panel;
+
+        Aufbau() {
+            this(synchron());
+        }
+
+        Aufbau(DateiStarter starter) {
+            Object[] teile = edt(() -> {
+                Sitzung s = new Sitzung(TextScanner.standard()::scan, ablage, dialoge);
+                HauptPanel p = new HauptPanel(s, ablage, dialoge, () -> { }, SwingAttrappen.synchron(), starter);
+                return new Object[] {s, p};
+            });
+            sitzung = (Sitzung) teile[0];
+            panel = (HauptPanel) teile[1];
+        }
+
+        Path datei(String name, String text) throws IOException {
+            return Files.writeString(ordner.resolve(name), text, StandardCharsets.UTF_8);
+        }
+
+        void oeffnen(Path pfad) {
+            dialoge.oeffnenPfade.add(pfad.toString());
+            edt(() -> panel.eingabeBereich().oeffnen().doClick());
+        }
+
+        void scannen() {
+            edt(() -> panel.eingabeBereich().scannen().doClick());
+        }
+
+        void speichern(Path ziel) {
+            dialoge.speichernPfade.add(ziel.toString());
+            edt(() -> panel.kiTextBereich().speichern().doClick());
+        }
+
+        String statusmeldung() {
+            return edt(() -> ((JLabel) panel.komponente("statusMeldung")).getText());
+        }
+    }
+
+    // ------------------------------------------------------------------ Laden (AK-4, AK-6, AK-7, AK-76)
+
+    @Test
+    void oeffnenLaedtDieDateiInsSchreibgeschuetzteFeldUndZeigtBerichtUndNamen() throws IOException {
+        Aufbau a = new Aufbau();
+        Path quelle = a.datei("tickets-" + NAMENSMARKE + ".txt", TEXT);
+
+        a.oeffnen(quelle);
+
+        edt(() -> {
+            TextBereich eingabe = a.panel.eingabeBereich().eingabe();
+            assertEquals(TEXT, eingabe.getText(), "das Feld zeigt den dekodierten Text mit allen Wagenrückläufen");
+            assertFalse(eingabe.isEditable(), "im Dateimodus schreibgeschützt");
+            assertTrue(a.panel.eingabeBereich().dateianzeige().isVisible());
+            assertEquals("tickets-" + NAMENSMARKE + ".txt", a.panel.eingabeBereich().dateianzeige().getText());
+            assertTrue(a.panel.eingabeBereich().dateibericht().isVisible());
+            assertEquals("Format: Textdatei. Zeichensatz: UTF-8 ohne Kennung. Einheiten: 1.",
+                    a.panel.eingabeBereich().dateibericht().getText());
+            assertEquals("Datei geladen: Textdatei, 1 Einheit", a.statusmeldung());
+        });
+    }
+
+    @Test
+    void nurDasAnzeigefeldNenntDenDateinamenNieStatusTooltipsOderNamen() throws IOException {
+        Aufbau a = new Aufbau();
+        a.oeffnen(a.datei("tickets-" + NAMENSMARKE + ".txt", TEXT));
+        a.scannen();
+        a.speichern(ordner.resolve("aus-" + NAMENSMARKE + ".txt"));
+
+        edt(() -> {
+            JComponent anzeige = a.panel.eingabeBereich().dateianzeige();
+            for (Component k : alleKomponenten(a.panel)) {
+                if (k == anzeige || k instanceof JTextComponent text && text == a.panel.eingabeBereich().eingabe()) {
+                    continue;
+                }
+                if (k instanceof JComponent c) {
+                    assertFalse(String.valueOf(c.getToolTipText()).contains(NAMENSMARKE), c.getName());
+                    assertFalse(String.valueOf(c.getAccessibleContext().getAccessibleName()).contains(NAMENSMARKE),
+                            c.getName());
+                    assertFalse(String.valueOf(c.getAccessibleContext().getAccessibleDescription())
+                            .contains(NAMENSMARKE), c.getName());
+                }
+                if (k instanceof JLabel l) {
+                    assertFalse(l.getText().contains(NAMENSMARKE), "Etikett " + l.getName());
+                }
+                if (k instanceof AbstractButton b) {
+                    assertFalse(b.getText().contains(NAMENSMARKE), b.getName());
+                }
+                if (k instanceof JTextComponent t) {
+                    assertFalse(t.getText().contains(NAMENSMARKE), t.getName());
+                }
+            }
+            assertFalse(a.statusmeldung().contains(NAMENSMARKE));
+            assertFalse(a.dialoge.fehler.toString().contains(NAMENSMARKE));
+            assertFalse(a.panel.toString().contains(NAMENSMARKE));
+        });
+    }
+
+    @Test
+    void dasLadenIstOhneAuswahlOderBeiAbbrechenOhneWirkung() {
+        Aufbau a = new Aufbau();
+
+        edt(() -> a.panel.eingabeBereich().oeffnen().doClick());
+
+        edt(() -> {
+            assertEquals(1, a.dialoge.auswahlAufrufe);
+            assertTrue(a.panel.eingabeBereich().eingabe().isEditable());
+            assertFalse(a.panel.eingabeBereich().dateianzeige().isVisible());
+            assertFalse(a.panel.eingabeBereich().dateibericht().isVisible());
+            assertEquals(Texte.BEREIT, a.statusmeldung());
+        });
+    }
+
+    @Test
+    void eineAbgelehnteDateiAendertDasFeldNichtUndZeigtDenFestenText() throws IOException {
+        Aufbau a = new Aufbau();
+        edt(() -> a.panel.eingabeBereich().eingabe().setText("eigener Text"));
+
+        a.oeffnen(a.datei("x.pdf", "%PDF"));
+
+        edt(() -> {
+            assertEquals("eigener Text", a.panel.eingabeBereich().eingabe().getText());
+            assertTrue(a.panel.eingabeBereich().eingabe().isEditable());
+            assertTrue(a.statusmeldung().contains("Format"));
+            assertEquals(List.of(a.statusmeldung()), a.dialoge.fehler);
+            assertEquals(List.of(), a.dialoge.fragen, "bei M-1 wird nichts gefragt");
+        });
+    }
+
+    @Test
+    void nichtLeresFeldFragtVorDemLaden() throws IOException {
+        Aufbau a = new Aufbau();
+        edt(() -> a.panel.eingabeBereich().eingabe().setText("eigener Text"));
+
+        a.oeffnen(a.datei("a.txt", TEXT));
+
+        assertEquals(List.of(Rueckfrage.EINGABE_ERSETZEN), a.dialoge.fragen);
+        edt(() -> assertEquals(TEXT, a.panel.eingabeBereich().eingabe().getText()));
+    }
+
+    // ---------------------------------------------------------------- Scan, Markieren, Speichern (AK-5, AK-49, AK-59)
+
+    @Test
+    void scanUndFundInZeile4EinerCrlfDateiImFeldKeinVersatzBeimMarkieren() throws IOException {
+        Aufbau a = new Aufbau();
+        a.oeffnen(a.datei("a.txt", TEXT));
+        a.scannen();
+
+        edt(() -> {
+            TextBereich eingabe = a.panel.eingabeBereich().eingabe();
+            int start = TEXT.indexOf("Wort");
+            eingabe.select(start, start + "Wort".length());
+            a.panel.markieren();
+            assertEquals("Wort", eingabe.getSelectedText(), "die Auswahl im Feld passt zum Text mit Wagenrücklauf");
+            assertEquals("Erste Zeile\r\nZweite Zeile\r\nMail [[EMAIL_1]]\r\nVierte Zeile [[TEXT_2]]\r\n",
+                    a.sitzung.textFuerKi());
+        });
+    }
+
+    @Test
+    void speichernKnopfIstVorDemScanGesperrtMitGrundUndDanachBedienbar() throws IOException {
+        Aufbau a = new Aufbau();
+        edt(() -> {
+            assertFalse(a.panel.kiTextBereich().speichern().isEnabled());
+            assertEquals(Texte.ERST_DATEI_OEFFNEN, a.panel.kiTextBereich().speichern().getToolTipText());
+        });
+        a.oeffnen(a.datei("a.txt", TEXT));
+        edt(() -> {
+            assertFalse(a.panel.kiTextBereich().speichern().isEnabled());
+            assertEquals(Texte.ERST_SCANNEN, a.panel.kiTextBereich().speichern().getToolTipText());
+        });
+        a.scannen();
+        edt(() -> {
+            assertTrue(a.panel.kiTextBereich().speichern().isEnabled());
+            assertNull(a.panel.kiTextBereich().speichern().getToolTipText());
+        });
+    }
+
+    @Test
+    void speichernSchreibtBereich3UndMeldetOhneNamenUndPfad() throws IOException {
+        Aufbau a = new Aufbau();
+        Path quelle = a.datei("a.txt", TEXT);
+        byte[] vorher = Files.readAllBytes(quelle);
+        a.oeffnen(quelle);
+        a.scannen();
+        Path ziel = ordner.resolve("aus.txt");
+
+        a.speichern(ziel);
+
+        assertEquals(a.sitzung.textFuerKi(), Files.readString(ziel, StandardCharsets.UTF_8));
+        assertArrayEquals(vorher, Files.readAllBytes(quelle));
+        assertEquals("Datei gespeichert (1 Stelle ersetzt). Die Originaldatei ist unverändert.", a.statusmeldung());
+        assertEquals(1, a.sitzung.zeilen().size());
+    }
+
+    @Test
+    void nachGeaendertemTextImFeldIstSpeichernWiederGesperrtUndDerKnopfSagtWarum() throws IOException {
+        Aufbau a = new Aufbau();
+        a.oeffnen(a.datei("a.txt", TEXT));
+        a.scannen();
+
+        edt(() -> a.sitzung.eingabeGeaendert());
+
+        edt(() -> {
+            assertFalse(a.panel.kiTextBereich().speichern().isEnabled());
+            assertEquals(Texte.NEUER_SCAN_NOETIG, a.panel.kiTextBereich().speichern().getToolTipText());
+        });
+    }
+
+    // ------------------------------------------------ Sperre waehrend der Dateiarbeit (Nachbesserung Durchlauf 2)
+
+    @Test
+    void waehrendDerDateiarbeitSindKnoepfeFundlisteUndKuerzelGesperrtUndKeinDialogErscheint() throws IOException {
+        Path ziel = ordner.resolve("aus.txt");
+        // Laden läuft sofort durch; ein Speicherauftrag bleibt "laufend" (hängt)
+        Aufbau c = new Aufbau((sitzung, auftrag) -> {
+            if (auftrag.art() == DateiAuftrag.Art.LADEN) {
+                synchron().starte(sitzung, auftrag);
+            }
+        });
+        c.oeffnen(c.datei("c.txt", TEXT));
+        c.scannen();
+        c.dialoge.speichernPfade.add(ziel.toString());
+        edt(() -> c.panel.kiTextBereich().speichern().doClick());
+
+        edt(() -> {
+            assertFalse(c.panel.kiTextBereich().kopieren().isEnabled());
+            assertFalse(c.panel.fundeBereich().alleAnwaehlen().isEnabled());
+            assertFalse(c.panel.fundeBereich().markieren().isEnabled());
+            assertFalse(c.panel.antwortBereich().zurueckuebersetzen().isEnabled());
+            assertFalse(c.panel.antwortBereich().ergebnisKopieren().isEnabled());
+            assertFalse(c.panel.eingabeBereich().scannen().isEnabled());
+            assertFalse(c.panel.fundeBereich().tabelle().getModel().isCellEditable(0, 0), "Fundliste gesperrt");
+            assertEquals(Texte.DATEI_ARBEIT_LAEUFT, c.panel.kiTextBereich().kopieren().getToolTipText());
+            int fragen = c.dialoge.fragen.size();
+            c.panel.fuerKiKopieren();
+            c.panel.alleAnwaehlen();
+            assertEquals(fragen, c.dialoge.fragen.size());
+            assertEquals(0, c.ablage.gesetzt.size(), "nichts in der Zwischenablage");
+        });
+        assertFalse(Files.exists(ziel), "der haengende Auftrag hat nichts geschrieben");
+    }
+
+    // ------------------------------------------------------------------ Zurücksetzen (AK-6) und Zurückübersetzen
+
+    @Test
+    void zuruecksetzenBeendetDenDateimodusUndLeertFeldAnzeigeUndBericht() throws IOException {
+        Aufbau a = new Aufbau();
+        a.oeffnen(a.datei("a.txt", TEXT));
+        a.scannen();
+
+        edt(() -> {
+            a.panel.zuruecksetzen();
+            TextBereich eingabe = a.panel.eingabeBereich().eingabe();
+            assertEquals("", eingabe.getText());
+            assertTrue(eingabe.isEditable(), "wieder bearbeitbar");
+            assertFalse(a.panel.eingabeBereich().dateianzeige().isVisible());
+            assertEquals("", a.panel.eingabeBereich().dateianzeige().getText());
+            assertFalse(a.panel.eingabeBereich().dateibericht().isVisible());
+            assertEquals("", a.panel.eingabeBereich().dateibericht().getText());
+            assertFalse(a.panel.kiTextBereich().speichern().isEnabled());
+        });
+        assertTrue(a.sitzung.geladeneDatei().isEmpty());
+    }
+
+    @Test
+    void dasLadenEinerAnderenDateiZeigtDieNeueUndNichtMehrDieAlte() throws IOException {
+        Aufbau a = new Aufbau();
+        a.oeffnen(a.datei("a.txt", TEXT));
+        a.scannen();
+
+        a.oeffnen(a.datei("b.txt", "Neuer Text " + MAIL));
+
+        edt(() -> {
+            assertEquals("Neuer Text " + MAIL, a.panel.eingabeBereich().eingabe().getText());
+            assertEquals("b.txt", a.panel.eingabeBereich().dateianzeige().getText());
+            assertFalse(a.panel.kiTextBereich().speichern().isEnabled(), "neue Datei: erst wieder scannen");
+            assertEquals("", a.sitzung.textFuerKi());
+        });
+    }
+
+    @Test
+    void zurueckuebersetzenDerDateiUeberDenKnopfStelltDasOriginalHer() throws IOException {
+        Aufbau a = new Aufbau();
+        a.oeffnen(a.datei("a.txt", TEXT));
+        a.scannen();
+        Path ausgabe = ordner.resolve("aus.txt");
+        a.speichern(ausgabe);
+        edt(() -> assertTrue(a.panel.antwortBereich().dateiZurueck().isEnabled(), "nach dem Speichern bedienbar"));
+        Path rueck = ordner.resolve("rueck.txt");
+        a.dialoge.oeffnenPfade.add(ausgabe.toString());
+        a.dialoge.speichernPfade.add(rueck.toString());
+
+        edt(() -> a.panel.antwortBereich().dateiZurueck().doClick());
+
+        assertEquals(TEXT, Files.readString(rueck, StandardCharsets.UTF_8));
+        assertTrue(a.dialoge.fragen.contains(Rueckfrage.KLARTEXT_SPEICHERN));
+        edt(() -> {
+            assertEquals(TEXT, a.panel.antwortBereich().ergebnis().getText());
+            assertTrue(a.statusmeldung().startsWith("Datei gespeichert (1 Stelle zurückübersetzt)"));
+        });
+    }
+
+    @Test
+    void dieAnsichtHaeltNachDemZuruecksetzenKeinenVerweisAufDieDatei() throws IOException {
+        Aufbau a = new Aufbau();
+        a.oeffnen(a.datei("a.txt", TEXT));
+        java.lang.ref.WeakReference<Object> schwach = new java.lang.ref.WeakReference<>(
+                a.sitzung.geladeneDatei().orElseThrow());
+        edt(() -> a.panel.zuruecksetzen());
+
+        for (int i = 0; i < 30 && schwach.get() != null; i++) {
+            System.gc();
+            try {
+                Thread.sleep(20);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
+
+        assertNull(schwach.get(), "weder Sitzung noch Ansicht halten die geladene Datei");
+    }
+
+    // ------------------------------------------------------------------ Hinweis (AK-74) und Funktionen (AK-73)
+
+    @Test
+    void derFesteHinweisZuDateienStehtImmerUndNenntDieStichworte() {
+        Aufbau a = new Aufbau();
+        edt(() -> {
+            Hinweistext hinweis = (Hinweistext) a.panel.komponente("hinweisDateien");
+            assertEquals(Texte.HINWEIS_DATEIEN, hinweis.getText());
+            for (String stichwort : List.of("nur als Text", "Bilder", "Kommentare", "Änderungen", "Formeln",
+                    "Eigenschaften", "Autor", "Zahlen", "Dateinamen", "Zuordnung", "geöffnet")) {
+                assertTrue(hinweis.getText().contains(stichwort), stichwort);
+            }
+            assertFalse(hinweis.isFocusable());
+            assertEquals(Texte.NAME_HINWEIS_DATEIEN, hinweis.getAccessibleContext().getAccessibleName());
+        });
+    }
+
+    @Test
+    void derHinweisIstBeiDerMindestbreiteNichtAbgeschnitten() {
+        Aufbau a = new Aufbau();
+        edt(() -> {
+            a.panel.setSize(HauptPanel.MINDESTGROESSE);
+            layoutRekursiv(a.panel);
+            Hinweistext hinweis = (Hinweistext) a.panel.komponente("hinweisDateien");
+            assertTrue(hinweis.getHeight() >= hinweis.getPreferredSize().height,
+                    "Höhe " + hinweis.getHeight() + " gegen " + hinweis.getPreferredSize().height);
+            assertTrue(hinweis.getWidth() > 0 && hinweis.getWidth() <= HauptPanel.MINDESTGROESSE.width);
+            Container bereich1 = (Container) a.panel.komponente("bereich1");
+            assertTrue(hinweis.getY() + hinweis.getHeight() <= bereich1.getHeight(), "bleibt im Bereich 1");
+        });
+    }
+
+    private static void layoutRekursiv(Component c) {
+        if (c instanceof Container container) {
+            container.doLayout();
+            for (Component kind : container.getComponents()) {
+                layoutRekursiv(kind);
+            }
+        }
+    }
+
+    @Test
+    void dieDreiDateiknoepfeHabenBeschriftungNameUndKuerzel() {
+        Aufbau a = new Aufbau();
+        edt(() -> {
+            AbstractButton oeffnen = a.panel.eingabeBereich().oeffnen();
+            AbstractButton speichern = a.panel.kiTextBereich().speichern();
+            AbstractButton zurueck = a.panel.antwortBereich().dateiZurueck();
+            assertEquals(Texte.DATEI_OEFFNEN, oeffnen.getText());
+            assertEquals(Texte.DATEI_SPEICHERN, speichern.getText());
+            assertEquals(Texte.DATEI_ZURUECKUEBERSETZEN, zurueck.getText());
+            assertEquals(Texte.NAME_DATEI_OEFFNEN, oeffnen.getAccessibleContext().getAccessibleName());
+            assertEquals(Texte.NAME_DATEI_SPEICHERN, speichern.getAccessibleContext().getAccessibleName());
+            assertEquals(Texte.NAME_DATEI_ZURUECKUEBERSETZEN, zurueck.getAccessibleContext().getAccessibleName());
+            assertTrue(a.sitzung.bedienzustand().istAktiv(Funktion.DATEI_OEFFNEN));
+            assertTrue(oeffnen.isEnabled());
+            assertFalse(zurueck.isEnabled());
+            assertEquals(Texte.ERST_SCANNEN, zurueck.getToolTipText());
+        });
+    }
+}

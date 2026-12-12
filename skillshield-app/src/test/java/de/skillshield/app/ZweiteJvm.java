@@ -114,6 +114,29 @@ final class ZweiteJvm {
         return Files.writeString(ausgaben.resolve("eingabe.txt"), "");
     }
 
+    /**
+     * Wie {@link #spuren()}, aber ohne die genannten Pfade (datei-import-stufe1 T-3): Ordner und Dateien, die der Test
+     * selbst in Arbeits-, Temp- oder Heim-Verzeichnis angelegt hat (Quell- und Zielordner der Dateiproben) und die
+     * erwarteten Zieldateien. Es zählt nur der genaue Pfad: Ein Ordner darunter, der hier nicht aufgeführt ist, bleibt
+     * eine Spur. {@link #spuren()} selbst bleibt unverändert.
+     *
+     * @param erlaubt die erlaubten Pfade, jeder genau einzeln (auch die Ordner darüber)
+     */
+    List<String> spurenAusser(List<Path> erlaubt) {
+        List<Path> genau = erlaubt.stream().map(p -> p.toAbsolutePath().normalize()).toList();
+        List<String> spuren = new ArrayList<>();
+        for (Path ordner : List.of(arbeit, temp, heim)) {
+            try (Stream<Path> s = Files.walk(ordner)) {
+                s.filter(p -> !p.equals(ordner)).filter(p -> !genau.contains(p.toAbsolutePath().normalize()))
+                        .forEach(p -> spuren.add(ordner.getFileName() + "/"
+                                + ordner.relativize(p).toString().replace('\\', '/')));
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        }
+        return spuren;
+    }
+
     /** Namen aller Dateien und Ordner, die in Arbeits-, Temp- oder Home-Verzeichnis entstanden sind. */
     List<String> spuren() {
         List<String> spuren = new ArrayList<>();

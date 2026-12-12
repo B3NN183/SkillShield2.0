@@ -45,10 +45,12 @@ final class AntwortBereich extends JPanel {
     private final JPanel kartenFlaeche = new JPanel(karten);
     private final JButton zurueckuebersetzen;
     private final JButton ergebnisKopieren;
+    private final JButton dateiZurueck;
     /** Das zuletzt angezeigte Ergebnis (Identität); verhindert unnötiges Neusetzen großer Texte. */
     private Rueckuebersetzung angezeigt;
 
-    AntwortBereich(Kontext kontext, Runnable zurueckuebersetzenAktion, Runnable ergebnisKopierenAktion) {
+    AntwortBereich(Kontext kontext, Runnable zurueckuebersetzenAktion, Runnable ergebnisKopierenAktion,
+                   Runnable dateiZurueckAktion) {
         super(new GridBagLayout());
         this.kontext = kontext;
         setName("bereich4");
@@ -89,8 +91,16 @@ final class AntwortBereich extends JPanel {
         zeile(Bausteine.scroll(antwort, "scrollAntwort"), 2, 1.0);
         zeile(Bausteine.kopfzeile(ergebnisTitel, ergebnisKopieren), 3, 0.0);
         zeile(kartenFlaeche, 4, 1.0);
-        zeile(listeTitel, 5, 0.0);
-        zeile(Bausteine.scroll(liste, "scrollListe"), 6, 0.6);
+        // datei-import-stufe1 D-28: "Datei zurückübersetzen …" eigene Zeile, weil die Kopfzeile des Ergebnisses bei
+        // der Mindestbreite keinen Platz für einen dritten Knopf hat
+        dateiZurueck = Bausteine.knopf(Texte.DATEI_ZURUECKUEBERSETZEN, "dateiZurueckuebersetzen", dateiZurueckAktion);
+        dateiZurueck.getAccessibleContext().setAccessibleName(Texte.NAME_DATEI_ZURUECKUEBERSETZEN);
+        JPanel dateiZeile = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 4, 0));
+        dateiZeile.setName("dateiZeile");
+        dateiZeile.add(dateiZurueck);
+        zeile(dateiZeile, 5, 0.0);
+        zeile(listeTitel, 6, 0.0);
+        zeile(Bausteine.scroll(liste, "scrollListe"), 7, 0.6);
     }
 
     private void zeile(Component komponente, int zeile, double gewicht) {
@@ -124,6 +134,10 @@ final class AntwortBereich extends JPanel {
         return ergebnisKopieren;
     }
 
+    JButton dateiZurueck() {
+        return dateiZurueck;
+    }
+
     /**
      * Verwirft die KI-Antwort und das Ergebnis samt Zeichenpuffer (nach dem Zurücksetzen oder Beenden); die Sitzung
      * ist dann schon leer.
@@ -147,6 +161,8 @@ final class AntwortBereich extends JPanel {
         Bausteine.sperrgrund(zurueckuebersetzen, zustand, Funktion.ZURUECKUEBERSETZEN);
         ergebnisKopieren.setEnabled(zustand.istAktiv(Funktion.ERGEBNIS_KOPIEREN));
         Bausteine.sperrgrund(ergebnisKopieren, zustand, Funktion.ERGEBNIS_KOPIEREN);
+        dateiZurueck.setEnabled(zustand.istAktiv(Funktion.DATEI_ZURUECKUEBERSETZEN));
+        Bausteine.sperrgrund(dateiZurueck, zustand, Funktion.DATEI_ZURUECKUEBERSETZEN);
         Optional<Rueckuebersetzung> neu = kontext.sitzung.rueckuebersetzung();
         Rueckuebersetzung aktuell = neu.orElse(null);
         if (aktuell == angezeigt) {

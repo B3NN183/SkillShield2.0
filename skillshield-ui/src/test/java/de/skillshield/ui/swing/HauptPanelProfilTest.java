@@ -179,9 +179,10 @@ class HauptPanelProfilTest {
         // Umgestellt durch tresor-grundlage T-6: Tab-Zahlen 14/15 -> 15/16 (Knopf "tresor" am Ende, Plan 8.1)
         // Umgestellt durch eigene-begriffe T-5: Tab-Zahlen 15/16 -> 17/18 ("begriffMerken" nach "markieren",
         // "begriffe" nach "tresor", Plan 8.1)
-        assertEquals(17, alt.size());
+        // Erweitert durch datei-import-stufe1 T-3: Tab-Zahlen 17/18 -> 20/21 (drei Dateiknoepfe, Plan 9 Nr. 3)
+        assertEquals(20, alt.size());
         assertFalse(alt.contains("profilfehler"));
-        assertEquals(18, neu.size());
+        assertEquals(21, neu.size());
         int i = neu.indexOf("profilfehler");
         assertEquals("zuruecksetzen", neu.get(i + 1));
         assertEquals("beenden", neu.get(i + 2));

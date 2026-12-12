@@ -68,7 +68,16 @@ final class Tastatur {
                 KeyStroke.getKeyStroke(KeyEvent.VK_R, STRG | UMSCHALT), Funktion.ZURUECKUEBERSETZEN),
         /** Strg+M: Markierung als Fund hinzufügen. */
         MARKIEREN("skillshield-markieren", KeyStroke.getKeyStroke(KeyEvent.VK_M, STRG),
-                Funktion.MARKIERUNG_HINZUFUEGEN);
+                Funktion.MARKIERUNG_HINZUFUEGEN),
+        /** Strg+O: Datei öffnen (datei-import-stufe1 D-28). */
+        DATEI_OEFFNEN("skillshield-datei-oeffnen", KeyStroke.getKeyStroke(KeyEvent.VK_O, STRG),
+                Funktion.DATEI_OEFFNEN),
+        /** Strg+S: Datei speichern (datei-import-stufe1 D-28). */
+        DATEI_SPEICHERN("skillshield-datei-speichern", KeyStroke.getKeyStroke(KeyEvent.VK_S, STRG),
+                Funktion.DATEI_SPEICHERN),
+        /** Strg+Umschalt+D: Datei zurückübersetzen (datei-import-stufe1 D-28). */
+        DATEI_ZURUECKUEBERSETZEN("skillshield-datei-zurueckuebersetzen",
+                KeyStroke.getKeyStroke(KeyEvent.VK_D, STRG | UMSCHALT), Funktion.DATEI_ZURUECKUEBERSETZEN);
 
         final String aktionsname;
         final KeyStroke taste;

@@ -33,18 +33,24 @@ class FokusreihenfolgeTest {
 
     // Umgestellt durch eigene-begriffe T-5: 15 -> 17 Elemente, "begriffMerken" nach "markieren" und "begriffe" nach
     // "tresor" (Plan 8.1)
-    private static final List<String> VOLLSTAENDIG = List.of("eingabe", "scannen", "funde", "alleAnwaehlen",
-            "markieren", "begriffMerken", "textFuerKi", "fuerKiKopieren", "antwort", "zurueckuebersetzen", "ergebnis",
-            "ergebnisKopieren", "nichtZurueckuebersetzt", "zuruecksetzen", "beenden",
+    // Erweitert durch datei-import-stufe1 T-3: 17 -> 20 Elemente; "dateiOeffnen" hinter "scannen", "dateiSpeichern"
+    // hinter "fuerKiKopieren" und "dateiZurueckuebersetzen" hinter "ergebnisKopieren"; die alte Reihenfolge bleibt
+    // als Teilfolge unveraendert (Plan 9 Nr. 3).
+    private static final List<String> VOLLSTAENDIG = List.of("eingabe", "scannen", "dateiOeffnen", "funde",
+            "alleAnwaehlen", "markieren", "begriffMerken", "textFuerKi", "fuerKiKopieren", "dateiSpeichern",
+            "antwort", "zurueckuebersetzen", "ergebnis", "ergebnisKopieren", "dateiZurueckuebersetzen",
+            "nichtZurueckuebersetzt", "zuruecksetzen", "beenden",
             // Umgestellt durch tresor-grundlage T-6: 14 -> 15 Elemente, "tresor" am Ende (Plan 8.1)
             "tresor", "begriffe");
 
     /**
      * Umgestellt durch eigene-begriffe T-5: Die Sitzung dieses Aufbaus hat keine Tresor-Anbindung, "begriffMerken" und
-     * "begriffe" sind dort gesperrt und werden uebersprungen; die bedienbare Folge ist die alte mit 15 Namen.
+     * "begriffe" sind dort gesperrt und werden uebersprungen; die bedienbare Folge hat 17 Namen: die alten 15 und
+     * (datei-import-stufe1 T-3) "dateiOeffnen" und "dateiZurueckuebersetzen"; "dateiSpeichern" ist ohne Datei gesperrt.
      */
+    // Erweitert durch datei-import-stufe1 T-3: "dateiSpeichern" ist ohne geladene Datei gesperrt (fehlt in der Folge).
     private static final List<String> OHNE_BEGRIFFE = VOLLSTAENDIG.stream()
-            .filter(n -> !n.equals("begriffMerken") && !n.equals("begriffe")).toList();
+            .filter(n -> !n.equals("begriffMerken") && !n.equals("begriffe") && !n.equals("dateiSpeichern")).toList();
 
     private static Fokusreihenfolge politik(Aufbau a) {
         return (Fokusreihenfolge) a.panel.getFocusTraversalPolicy();
@@ -116,41 +122,47 @@ class FokusreihenfolgeTest {
             List<Component> liste = politik(a).reihenfolge();
             assertSame(a.panel.eingabeBereich().eingabe(), liste.get(0));
             assertSame(a.panel.eingabeBereich().scannen(), liste.get(1));
-            assertSame(a.panel.fundeBereich().tabelle(), liste.get(2));
-            assertSame(a.panel.fundeBereich().alleAnwaehlen(), liste.get(3));
-            assertSame(a.panel.fundeBereich().markieren(), liste.get(4));
-            // Umgestellt durch eigene-begriffe T-5: Indizes ab 5 um eins verschoben (neu: "begriffMerken" auf 5),
-            // "begriffe" auf 16, Zahl 15 -> 17 (Plan 8.1)
-            assertSame(a.panel.fundeBereich().begriffMerken(), liste.get(5));
-            assertSame(a.panel.kiTextBereich().text(), liste.get(6));
-            assertSame(a.panel.kiTextBereich().kopieren(), liste.get(7));
-            assertSame(a.panel.antwortBereich().antwort(), liste.get(8));
-            assertSame(a.panel.antwortBereich().zurueckuebersetzen(), liste.get(9));
-            assertSame(a.panel.antwortBereich().ergebnis(), liste.get(10));
-            assertSame(a.panel.antwortBereich().ergebnisKopieren(), liste.get(11));
-            assertSame(a.panel.antwortBereich().liste(), liste.get(12));
-            assertSame(a.panel.zuruecksetzenKnopf(), liste.get(13));
-            assertSame(a.panel.beendenKnopf(), liste.get(14));
+            // Erweitert durch datei-import-stufe1 T-3: die drei Dateiknoepfe stehen direkt hinter den genannten
+            // Elementen; alle alten Elemente behalten ihre Reihenfolge (Teilfolge), nur die Indizes verschieben sich.
+            assertSame(a.panel.eingabeBereich().oeffnen(), liste.get(2));
+            assertSame(a.panel.fundeBereich().tabelle(), liste.get(3));
+            assertSame(a.panel.fundeBereich().alleAnwaehlen(), liste.get(4));
+            assertSame(a.panel.fundeBereich().markieren(), liste.get(5));
+            // Umgestellt durch eigene-begriffe T-5: "begriffMerken" hinter "markieren", "begriffe" am Ende (Plan 8.1)
+            assertSame(a.panel.fundeBereich().begriffMerken(), liste.get(6));
+            assertSame(a.panel.kiTextBereich().text(), liste.get(7));
+            assertSame(a.panel.kiTextBereich().kopieren(), liste.get(8));
+            assertSame(a.panel.kiTextBereich().speichern(), liste.get(9));
+            assertSame(a.panel.antwortBereich().antwort(), liste.get(10));
+            assertSame(a.panel.antwortBereich().zurueckuebersetzen(), liste.get(11));
+            assertSame(a.panel.antwortBereich().ergebnis(), liste.get(12));
+            assertSame(a.panel.antwortBereich().ergebnisKopieren(), liste.get(13));
+            assertSame(a.panel.antwortBereich().dateiZurueck(), liste.get(14));
+            assertSame(a.panel.antwortBereich().liste(), liste.get(15));
+            assertSame(a.panel.zuruecksetzenKnopf(), liste.get(16));
+            assertSame(a.panel.beendenKnopf(), liste.get(17));
             // Umgestellt durch tresor-grundlage T-6: Indexpruefung um Position 14 ergaenzt (Plan 8.1)
-            assertSame(a.panel.tresorKnopf(), liste.get(15));
-            assertSame(a.panel.begriffeKnopf(), liste.get(16));
-            assertEquals(17, liste.size());
+            assertSame(a.panel.tresorKnopf(), liste.get(18));
+            assertSame(a.panel.begriffeKnopf(), liste.get(19));
+            assertEquals(20, liste.size());
         });
     }
 
     @Test
     void imStartzustandWerdenGesperrteUndAusgeblendeteUebersprungen() {
         Aufbau a = new Aufbau();
-        pruefeBeideRichtungen(a, List.of("eingabe", "scannen", "antwort", "nichtZurueckuebersetzt", "zuruecksetzen",
-                "beenden", "tresor"));
+        // Erweitert durch datei-import-stufe1 T-3: "dateiOeffnen" ist im Startzustand bedienbar
+        pruefeBeideRichtungen(a, List.of("eingabe", "scannen", "dateiOeffnen", "antwort", "nichtZurueckuebersetzt",
+                "zuruecksetzen", "beenden", "tresor"));
     }
 
     @Test
     void nachDemScanKommenTabelleUndBereich3Dazu() {
         Aufbau a = new Aufbau();
         a.scannen(DREI_FUNDE);
-        pruefeBeideRichtungen(a, List.of("eingabe", "scannen", "funde", "alleAnwaehlen", "markieren", "textFuerKi",
-                "fuerKiKopieren", "antwort", "nichtZurueckuebersetzt", "zuruecksetzen", "beenden", "tresor"));
+        pruefeBeideRichtungen(a, List.of("eingabe", "scannen", "dateiOeffnen", "funde", "alleAnwaehlen", "markieren",
+                "textFuerKi", "fuerKiKopieren", "antwort", "nichtZurueckuebersetzt", "zuruecksetzen", "beenden",
+                "tresor"));
     }
 
     @Test
@@ -185,8 +197,9 @@ class FokusreihenfolgeTest {
             a.dialoge.antwort = true;
             a.panel.zuruecksetzen();
         });
-        pruefeBeideRichtungen(a, List.of("eingabe", "scannen", "antwort", "nichtZurueckuebersetzt", "zuruecksetzen",
-                "beenden", "tresor"));
+        // Erweitert durch datei-import-stufe1 T-3: "dateiOeffnen" ist im Startzustand bedienbar
+        pruefeBeideRichtungen(a, List.of("eingabe", "scannen", "dateiOeffnen", "antwort", "nichtZurueckuebersetzt",
+                "zuruecksetzen", "beenden", "tresor"));
     }
 
     @Test
@@ -200,7 +213,8 @@ class FokusreihenfolgeTest {
             tabelle.add(editor);
             assertSame(a.panel.fundeBereich().alleAnwaehlen(), politik.getComponentAfter(a.panel, editor),
                     "ein Kind der Tabelle (z. B. ein Zelleneditor) steht an der Stelle der Tabelle");
-            assertSame(a.panel.eingabeBereich().scannen(), politik.getComponentBefore(a.panel, tabelle));
+            // Erweitert durch datei-import-stufe1 T-3: vor der Tabelle steht jetzt "Datei oeffnen ..." (hinter Scannen)
+            assertSame(a.panel.eingabeBereich().oeffnen(), politik.getComponentBefore(a.panel, tabelle));
             tabelle.remove(editor);
             assertEquals("eingabe", politik.getComponentAfter(a.panel, new JPanel()).getName(),
                     "eine fremde Komponente führt zum ersten Element");
@@ -272,7 +286,9 @@ class FokusreihenfolgeTest {
             }
             // Umgestellt durch einsatzreife T-6: 5 -> 7 Hinweistexte (neuer Dauerhinweis in Bereich 3, AK-44, und der
             // Profilstatus der Statusleiste, derselbe Baustein); jeder ist weiter kein Tab-Halt (Pruefung oben)
-            assertEquals(7, hinweise, "drei Dauerhinweise, drei Leer-Texte und der Profilstatus");
+            // Erweitert durch datei-import-stufe1 T-3: 7 -> 9 Hinweistexte (Dateibericht und fester Hinweis zu Dateien
+            // in Bereich 1); beide sind kein Tab-Halt (Pruefung oben)
+            assertEquals(9, hinweise, "drei Dauerhinweise, drei Leer-Texte, der Profilstatus, Bericht und Hinweis");
         });
     }
 

@@ -384,7 +384,10 @@ class StatuszeileBreiteTest {
                     Map.entry("begriffMerken", (int) 'B'), Map.entry("fuerKiKopieren", (int) 'K'),
                     Map.entry("zurueckuebersetzen", (int) 'R'), Map.entry("ergebnisKopieren", (int) 'T'),
                     Map.entry("zuruecksetzen", (int) 'Z'), Map.entry("beenden", (int) 'E'),
-                    Map.entry("tresor", (int) 'O'), Map.entry("begriffe", (int) 'G'))), kuerzel);
+                    Map.entry("tresor", (int) 'O'), Map.entry("begriffe", (int) 'G'),
+                    // Erweitert durch datei-import-stufe1 T-3: drei neue Dateiknoepfe mit Alt+D, Alt+H, Alt+U
+                    Map.entry("dateiOeffnen", (int) 'D'), Map.entry("dateiSpeichern", (int) 'H'),
+                    Map.entry("dateiZurueckuebersetzen", (int) 'U'))), kuerzel);
             assertEquals(List.of(), Ersatzmessung.kuerzelStruktur(panel));
             List<String> namen = new ArrayList<>();
             Ersatzmessung.tabFolge(panel).forEach(c -> namen.add(c.getName()));

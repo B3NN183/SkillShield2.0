@@ -112,7 +112,9 @@ class ZugaenglichkeitTest {
             // Plan 8.2)
             // Umgestellt durch einsatzreife T-6: 5 -> 7 Hinweistexte (neuer Hinweis in Bereich 3, AK-44; der
             // Profilstatus der Statusleiste ist jetzt derselbe Baustein)
-            assertEquals(17 + 4 + 4 + 1 + 7, bedien.size());
+            // Erweitert durch datei-import-stufe1 T-3: 17 -> 20 Bedienelemente (drei Dateiknoepfe) und 7 -> 9
+            // Hinweistexte (Dateibericht und fester Hinweis zu Dateien in Bereich 1)
+            assertEquals(20 + 4 + 4 + 1 + 9, bedien.size());
             for (Component k : bedien) {
                 assertNotNull(k, "Bedienelement fehlt");
                 String name = ((Accessible) k).getAccessibleContext().getAccessibleName();
@@ -400,7 +402,8 @@ class ZugaenglichkeitTest {
                     .reihenfolge());
             // Umgestellt durch tresor-grundlage T-6: 14 -> 15 Bedienelemente (Knopf "tresor", Plan 8.2)
             // Umgestellt durch eigene-begriffe T-5: 15 -> 17 Bedienelemente (Plan 8.2)
-            assertEquals(17 + 1, bedien.size(), "17 Bedienelemente und der Knopf Profilfehler");
+            // Erweitert durch datei-import-stufe1 T-3: 17 -> 20 Bedienelemente (drei Dateiknoepfe)
+            assertEquals(20 + 1, bedien.size(), "20 Bedienelemente und der Knopf Profilfehler");
             bedien.add(a.panel.komponente("statusProfil"));
             for (Component k : bedien) {
                 String name = ((Accessible) k).getAccessibleContext().getAccessibleName();

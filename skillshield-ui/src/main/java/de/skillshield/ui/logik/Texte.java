@@ -2,6 +2,12 @@ package de.skillshield.ui.logik;
 
 import de.skillshield.core.profil.EigeneBegriffe;
 import de.skillshield.core.profil.ProfilFehler;
+import de.skillshield.io.Ablehnung;
+import de.skillshield.io.DateiAbgelehnt;
+import de.skillshield.io.Dateibericht;
+import de.skillshield.io.Dateiformat;
+import de.skillshield.io.Teilart;
+import de.skillshield.io.Zeichensatz;
 import java.util.List;
 import java.util.Locale;
 
@@ -419,6 +425,185 @@ public final class Texte {
             case GRENZE_ERREICHT -> "Es sind schon " + EigeneBegriffe.MAX_BEGRIFFE + " Begriffe gemerkt.";
         };
         return ablehnung == EigeneBegriffe.Ablehnung.LEER ? grund : BEGRIFF_ABGELEHNT + grund;
+    }
+
+    // ------------------------------------------------------------------ Dateien (datei-import-stufe1 T-3)
+
+    /** Beschriftung des Knopfes in Bereich 1 (D-28, Alt+D, Strg+O). */
+    public static final String DATEI_OEFFNEN = "Datei öffnen …";
+    /** Beschriftung des Knopfes in Bereich 3 (D-28, Alt+H, Strg+S). */
+    public static final String DATEI_SPEICHERN = "Datei speichern …";
+    /** Beschriftung des Knopfes in Bereich 4 (D-28, Alt+U, Strg+Umschalt+D). */
+    public static final String DATEI_ZURUECKUEBERSETZEN = "Datei zurückübersetzen …";
+    /** Zugänglicher Name von "Datei öffnen …". */
+    public static final String NAME_DATEI_OEFFNEN = "Datei öffnen";
+    /** Zugänglicher Name von "Datei speichern …". */
+    public static final String NAME_DATEI_SPEICHERN = "Datei speichern";
+    /** Zugänglicher Name von "Datei zurückübersetzen …". */
+    public static final String NAME_DATEI_ZURUECKUEBERSETZEN = "Datei zurückübersetzen";
+    /** Zugänglicher Name des Anzeigefeldes mit dem Dateinamen (nur im Dateimodus sichtbar). */
+    public static final String NAME_DATEIANZEIGE = "Geladene Datei";
+    /** Zugänglicher Name des Dateiberichts. */
+    public static final String NAME_DATEIBERICHT = "Dateibericht";
+    /** Zugänglicher Name des festen Hinweises zu Dateien. */
+    public static final String NAME_HINWEIS_DATEIEN = "Hinweis zu Dateien";
+    /**
+     * Fester Dauerhinweis zu Dateien (AK-74): nur Text, Ablehnungen, entfernte Eigenschaften, nicht geprüfte Zahlen und
+     * Dateinamen, Zuordnung nur im Arbeitsspeicher.
+     */
+    public static final String HINWEIS_DATEIEN = "Dateien werden nur als Text geprüft. Bilder, Kommentare, Änderungen "
+            + "und Formeln führen zur Ablehnung. Eigenschaften wie der Autor werden entfernt. Zahlen in "
+            + "Excel-Zellen und Dateinamen werden nicht geprüft. Die Zuordnung gilt nur, solange das Programm "
+            + "geöffnet ist.";
+    /** Statusmeldung, während eine Datei geladen und geprüft wird (AK-10). */
+    public static final String DATEI_WIRD_GEPRUEFT = "Datei wird geprüft …";
+    /** Statusmeldung, während eine Datei gespeichert wird (AK-10). */
+    public static final String DATEI_WIRD_GESPEICHERT = "Datei wird gespeichert …";
+    /** Sperrgrund, solange eine Dateiarbeit im Hintergrund läuft. */
+    public static final String DATEI_ARBEIT_LAEUFT = "Eine Datei wird bearbeitet …";
+    /** Sperrgrund des Eingabefeldes, solange eine Datei geladen ist (D-3). */
+    public static final String EINGABE_SCHREIBGESCHUETZT =
+            "Eine Datei ist geladen: Das Eingabefeld ist schreibgeschützt. „Zurücksetzen“ beendet den Dateimodus.";
+    /** Sperrgrund von "Datei speichern", solange keine Datei geladen ist. */
+    public static final String ERST_DATEI_OEFFNEN = "Erst eine Datei öffnen und scannen.";
+    /** Sperrgrund von "Datei zurückübersetzen", solange die Zuordnung noch nicht eingefroren ist (D-25). */
+    public static final String ERST_SPEICHERN_ODER_KOPIEREN = "Erst „Datei speichern“ oder „Für KI kopieren“ "
+            + "wählen. Zurückübersetzt wird zur zuletzt ausgegebenen Fassung.";
+    /** Sperrgrund von "Datei zurückübersetzen", wenn die Zuordnung keinen Platzhalter enthält (AK-60). */
+    public static final String KEIN_PLATZHALTER_ZUORDNUNG = "Die Zuordnung enthält keinen Platzhalter.";
+    /** Zusatz nach dem Speichern, wenn sich der Stand währenddessen geändert hat (Zuordnung nicht eingefroren). */
+    public static final String NICHT_EINGEFROREN = "Der Stand hat sich währenddessen geändert: Die Zuordnung wurde "
+            + "nicht eingefroren. Bitte erneut speichern.";
+    /** Statusmeldung nach "Abbrechen" beim Speichern einer zurückübersetzten Datei. */
+    public static final String RUECK_DATEI_NICHT_GESPEICHERT = "Die zurückübersetzte Datei wurde nicht gespeichert.";
+    /** Allgemeiner Vorschlagsname beim Speichern (D-10, AK-51): nie vom Namen der Quelle abgeleitet. */
+    public static final String VORSCHLAG_NAME = "pseudonymisiert";
+    /** Vorschlagsname für die zurückübersetzte Datei: ebenfalls allgemein. */
+    public static final String VORSCHLAG_NAME_RUECK = "rueckuebersetzt";
+    /** Titel des Auswahldialogs zum Öffnen. */
+    public static final String TITEL_DATEI_OEFFNEN = "Öffnen";
+    /** Titel des Auswahldialogs zum Speichern. */
+    public static final String TITEL_DATEI_SPEICHERN = "Speichern";
+    /** Beschriftung des Auswahlfilters. */
+    public static final String FILTER_UNTERSTUETZT = "Unterstützte Dateien";
+
+    /** Der Name des Formats für Statuszeile und Bericht, etwa "Word-Dokument" (AK-76). */
+    public static String formatName(Dateiformat format) {
+        return switch (format) {
+            case TXT -> "Textdatei";
+            case MD -> "Markdown-Datei";
+            case LOG -> "Logdatei";
+            case CSV -> "CSV-Datei";
+            case DOCX -> "Word-Dokument";
+            case XLSX -> "Excel-Tabelle";
+        };
+    }
+
+    /** Statusmeldung nach dem Laden (AK-76): Format und Zahl der Einheiten, nie Name oder Pfad. */
+    public static String dateiGeladen(Dateiformat format, int einheiten) {
+        return "Datei geladen: " + formatName(format) + ", " + einheiten + (einheiten == 1 ? " Einheit" : " Einheiten");
+    }
+
+    /** Statusmeldung nach dem Speichern (AK-59): ohne Name und Pfad. */
+    public static String dateiGespeichert(int stellen) {
+        return "Datei gespeichert (" + stellen + (stellen == 1 ? " Stelle" : " Stellen") + " ersetzt). "
+                + "Die Originaldatei ist unverändert.";
+    }
+
+    /** Statusmeldung nach dem Speichern einer zurückübersetzten Datei: ohne Name und Pfad. */
+    public static String rueckDateiGespeichert(int stellen) {
+        return "Datei gespeichert (" + stellen + (stellen == 1 ? " Stelle" : " Stellen") + " zurückübersetzt). "
+                + "Die Quelldatei ist unverändert.";
+    }
+
+    /** Der Zeichensatz der Textdatei im Bericht (AK-7). */
+    public static String zeichensatzName(Zeichensatz zeichensatz) {
+        return switch (zeichensatz) {
+            case UTF8 -> "UTF-8 ohne Kennung";
+            case UTF8_MIT_KENNUNG -> "UTF-8 mit Kennung";
+            case WINDOWS_1252 -> "Windows-1252";
+        };
+    }
+
+    /** Der Dateibericht (AK-7): feste Texte und Zahlen, nie Inhalt, Name oder Pfad. */
+    public static String dateibericht(Dateibericht bericht) {
+        StringBuilder text = new StringBuilder("Format: ").append(formatName(bericht.format())).append('.');
+        bericht.zeichensatz().ifPresent(z -> text.append(" Zeichensatz: ").append(zeichensatzName(z)).append('.'));
+        text.append(" Einheiten: ").append(bericht.einheiten()).append('.');
+        return text.toString();
+    }
+
+    /** Fragetext der Rückfrage {@link Rueckfrage#CSV_AUFBAU} mit der Zahl der betroffenen Stellen (AK-18). */
+    public static String csvAufbauFrage(int stellen) {
+        return stellen + (stellen == 1 ? " Wert enthält" : " Werte enthalten")
+                + " ein Trennzeichen, ein Anführungszeichen oder einen Zeilenumbruch. Bitte danach den "
+                + "Spaltenaufbau der CSV-Datei prüfen. Fortfahren?";
+    }
+
+    /** Erlaubte Endungen für M-1, wie im Auswahldialog. */
+    public static final String ERLAUBTE_ENDUNGEN = ".txt, .md, .log, .csv, .docx, .xlsx";
+
+    /**
+     * Der feste Text zu einer Ablehnung (D-13, D-27, AK-68): nur aus dem Aufzählungswert, der Teilart und der Zahl,
+     * nie aus Ausnahmetext, Name, Pfad oder Inhalt.
+     */
+    public static String ablehnung(DateiAbgelehnt abgelehnt) {
+        return ablehnung(abgelehnt.grund(), abgelehnt.teilart().orElse(null), abgelehnt.zahl());
+    }
+
+    /** Wie {@link #ablehnung(DateiAbgelehnt)}, aus den Teilen. */
+    private static String ablehnung(Ablehnung grund, Teilart teilart, int zahl) {
+        return switch (grund) {
+            case FORMAT -> "Dieses Format wird nicht unterstützt. Erlaubt sind " + ERLAUBTE_ENDUNGEN + ".";
+            case NICHT_LESBAR -> "Die Datei wurde nicht gelesen: Sie ist keine normale Datei, nicht vorhanden "
+                    + "oder nicht lesbar.";
+            case KEIN_TEXT -> "Die Datei ist leer oder enthält nur Leerraum: kein Text zum Prüfen.";
+            case ZU_GROSS -> "Die Datei ist zu groß (höchstens 4 MiB bei Textdateien, 10 MiB bei Word- und "
+                    + "Excel-Dateien).";
+            case ZU_LANG -> String.format(Locale.GERMANY,
+                    "Der Text der Datei ist zu lang (höchstens %,d Zeichen).", Sitzung.MAX_ZEICHEN);
+            case ZEICHENSATZ -> "Der Zeichensatz wird nicht unterstützt oder es ist keine Textdatei. Gelesen "
+                    + "werden UTF-8 und Windows-1252.";
+            case UNGUELTIG -> "Das ist kein gültiges Dokument: Der Aufbau oder die Endung passt nicht, oder die "
+                    + "Datei ist defekt.";
+            case GESCHUETZT -> "Die Datei ist durch ein Passwort geschützt, verschlüsselt oder in einem alten "
+                    + "Format. Bitte den Schutz entfernen und neu speichern.";
+            case MAKROS -> "Die Datei enthält Makros. Bitte eine Datei ohne Makros verwenden.";
+            case ARCHIVGRENZEN -> "Die Datei überschreitet die Grenzen (zu groß oder zu viele Teile).";
+            case ARCHIVAUFBAU -> "Der Aufbau der Datei ist unzulässig (Pfade, doppelte Namen oder ein "
+                    + "unstimmiges Verzeichnis).";
+            case XML -> "Die Datei enthält unzulässiges XML (DOCTYPE, Entität oder defekter Aufbau).";
+            case NICHT_GEPRUEFT -> "Die Datei enthält nicht geprüften Inhalt: " + teilartText(teilart)
+                    + ". Bitte entfernen und erneut laden.";
+            case RESTFUND -> zahlText(zahl, "Stelle", "Stellen") + " nicht ersetzbar: Dort steht ein Fund, der "
+                    + "nicht ersetzt werden kann. Es wurde nicht gespeichert.";
+            case NICHT_ERSETZBAR -> zahlText(zahl, "Fund ist", "Funde sind") + " nicht ersetzbar (über mehrere "
+                    + "Einheiten oder über einen Tabulator oder Zeilenumbruch).";
+            case ZIEL -> "Dieses Ziel ist nicht zulässig (Name, Endung, gleich der Quelle, Ordner, Link oder "
+                    + "schreibgeschützt).";
+            case NICHT_GESPEICHERT -> "Die Datei wurde nicht gespeichert (Schreibfehler).";
+            case NICHT_DARSTELLBAR -> "Ein Zeichen ist im Zielformat nicht darstellbar. Es wurde nichts "
+                    + "gespeichert.";
+        };
+    }
+
+    private static String zahlText(int zahl, String einzahl, String mehrzahl) {
+        return zahl <= 0 ? "Stellen" : zahl + " " + (zahl == 1 ? einzahl : mehrzahl);
+    }
+
+    private static String teilartText(Teilart teilart) {
+        if (teilart == null) {
+            return "sonstiges";
+        }
+        return switch (teilart) {
+            case BILDER -> "Bilder";
+            case KOMMENTARE -> "Kommentare";
+            case AENDERUNGEN -> "Änderungen";
+            case FORMELN -> "Formeln";
+            case OBJEKTE -> "Diagramme oder Objekte";
+            case EXTERNE_VERWEISE -> "externe Verweise";
+            case SONSTIGES -> "sonstiges";
+        };
     }
 
     /** Höchstzahl der angezeigten Zeilen der Liste "Nicht zurückübersetzt"; der Rest wird nur gezählt. */

@@ -46,8 +46,9 @@ class SitzungScanTest {
         assertEquals(List.of(), sitzung.zeilen());
         assertEquals("", sitzung.textFuerKi());
         Bedienzustand b = sitzung.bedienzustand();
-        assertEquals(Set.of(Funktion.SCANNEN, Funktion.EINGABE_BEARBEITEN, Funktion.ZURUECKSETZEN, Funktion.BEENDEN),
-                b.aktiv());
+        // Erweitert durch datei-import-stufe1 T-3: dazu DATEI_OEFFNEN (neue Funktion, im Startzustand bedienbar)
+        assertEquals(Set.of(Funktion.SCANNEN, Funktion.EINGABE_BEARBEITEN, Funktion.ZURUECKSETZEN, Funktion.BEENDEN,
+                Funktion.DATEI_OEFFNEN), b.aktiv());
         assertEquals(Texte.ERST_SCANNEN, b.sperrgrund().get(Funktion.FUER_KI_KOPIEREN));
         assertEquals(Texte.ERST_SCANNEN, b.sperrgrund().get(Funktion.MARKIERUNG_HINZUFUEGEN));
         assertEquals(Texte.ERST_SCANNEN, b.sperrgrund().get(Funktion.ZURUECKUEBERSETZEN));

@@ -12,6 +12,19 @@ public enum Rueckfrage {
             + "KI-Antworten können danach nicht mehr zurückübersetzt werden. Fortfahren?"),
     BEENDEN("Beim Beenden geht die Zuordnung verloren. "
             + "Danach können KI-Antworten nicht mehr zurückübersetzt werden. Beenden?"),
+    /** Vor dem Laden einer Datei, wenn das Eingabefeld Text enthält (datei-import-stufe1 AK-4). */
+    EINGABE_ERSETZEN("Der Text im Eingabefeld wird ersetzt. Fortfahren?"),
+    /** Vor dem Speichern ohne angewählten Fund (AK-49). */
+    OHNE_ERSETZUNG_SPEICHERN("Es ist kein Fund zum Ersetzen angewählt. "
+            + "Die Datei wird ohne Ersetzungen gespeichert. Fortfahren?"),
+    /** Vor dem Ersetzen einer vorhandenen Zieldatei (AK-53). */
+    ZIEL_ERSETZEN("Die Datei existiert schon. Ersetzen?"),
+    /** Vor dem Speichern einer zurückübersetzten Datei (AK-63, D-12). */
+    KLARTEXT_SPEICHERN("Die Datei enthält danach wieder die Originalwerte. "
+            + "Sie darf nicht an die KI weitergegeben werden. Fortfahren?"),
+    /** Vor dem Speichern einer CSV-Datei, wenn ein Wert Trennzeichen oder Zeilenumbruch enthält (AK-18); mit Zahl. */
+    CSV_AUFBAU("Ein Wert enthält ein Trennzeichen, ein Anführungszeichen oder einen Zeilenumbruch. "
+            + "Bitte danach den Spaltenaufbau der CSV-Datei prüfen. Fortfahren?"),
     /**
      * Nur mit {@link Dialoge#erneutVersuchen(Rueckfrage)} zu stellen: "Erneut versuchen" (Standard) und
      * "Trotzdem beenden" statt "Ja" und "Abbrechen" (V-2).

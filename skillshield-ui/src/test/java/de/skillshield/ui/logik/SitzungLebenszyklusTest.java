@@ -90,7 +90,10 @@ class SitzungLebenszyklusTest {
             // Umgestellt durch eigene-begriffe T-4: keine Ausnahme fuer "begriffe" → Ausnahme "begriffe" (Nachtrag
             // zu T-4, Punkt 2). Die Bedienung haelt den Tresor und die Begriffe; dass Beenden sie verwirft,
             // prueft SitzungBegriffeTest (bekannteGrenze_g12) mit haeltBegriffe().
-            Map.entry("begriffe", "Bedienung der eigenen Begriffe (haelt den Tresor); Verwerfen eigens geprueft"));
+            Map.entry("begriffe", "Bedienung der eigenen Begriffe (haelt den Tresor); Verwerfen eigens geprueft"),
+            // Erweitert durch datei-import-stufe1 T-3: Zustand des Dateimodus (geladene Datei, Quellen). Dass Beenden
+            // und Zuruecksetzen ihn verwerfen und keinen Verweis behalten, prueft SitzungDateiTest (schwacher Verweis).
+            Map.entry("datei", "Zustand des Dateimodus; Verwerfen eigens geprueft (SitzungDateiTest)"));
 
     private static Object normalisiert(Object wert) {
         return wert instanceof boolean[] bits ? Arrays.toString(bits) : wert;
@@ -287,8 +290,9 @@ class SitzungLebenszyklusTest {
         assertEquals("", feld(sitzung, "text"));
         assertEquals(List.of(), feld(sitzung, "funde"));
         assertEquals("Live[zeichen=0, platzhalter=0]", String.valueOf(feld(sitzung, "live")));
-        assertEquals(Set.of(Funktion.SCANNEN, Funktion.EINGABE_BEARBEITEN, Funktion.ZURUECKSETZEN, Funktion.BEENDEN),
-                sitzung.bedienzustand().aktiv());
+        // Erweitert durch datei-import-stufe1 T-3: dazu DATEI_OEFFNEN (neue Funktion, im Startzustand bedienbar)
+        assertEquals(Set.of(Funktion.SCANNEN, Funktion.EINGABE_BEARBEITEN, Funktion.ZURUECKSETZEN, Funktion.BEENDEN,
+                Funktion.DATEI_OEFFNEN), sitzung.bedienzustand().aktiv());
     }
 
     @Test

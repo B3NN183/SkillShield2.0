@@ -26,10 +26,11 @@ final class KiTextBereich extends JPanel {
     private final CardLayout karten = new CardLayout();
     private final JPanel kartenFlaeche = new JPanel(karten);
     private final JButton kopieren;
+    private final JButton speichern;
     /** Der zuletzt gesetzte Text; ein Vergleich per Gleichheit spart das Neusetzen bei unverändertem Inhalt. */
     private String angezeigt = "";
 
-    KiTextBereich(Kontext kontext, Runnable kopierenAktion) {
+    KiTextBereich(Kontext kontext, Runnable kopierenAktion, Runnable speichernAktion) {
         super(new BorderLayout(0, 4));
         this.kontext = kontext;
         setName("bereich3");
@@ -40,7 +41,9 @@ final class KiTextBereich extends JPanel {
         JLabel ueberschrift = Bausteine.etikett(Texte.BEREICH_3, "ueberschrift3");
         ueberschrift.setLabelFor(text);
         kopieren = Bausteine.knopf(Texte.FUER_KI_KOPIEREN, "fuerKiKopieren", kopierenAktion);
-        add(Bausteine.kopfzeile(ueberschrift, kopieren), BorderLayout.NORTH);
+        speichern = Bausteine.knopf(Texte.DATEI_SPEICHERN, "dateiSpeichern", speichernAktion);
+        speichern.getAccessibleContext().setAccessibleName(Texte.NAME_DATEI_SPEICHERN);
+        add(Bausteine.kopfzeile(ueberschrift, kopieren, speichern), BorderLayout.NORTH);
         kartenFlaeche.setName("kartenFuerKi");
         kartenFlaeche.add(new Hinweistext("leerFuerKi", Texte.LEER_BEREICH_3, Texte.NAME_LEER_TEXT_FUER_KI, kontext),
                 KARTE_LEER);
@@ -60,7 +63,13 @@ final class KiTextBereich extends JPanel {
         return kopieren;
     }
 
+    JButton speichern() {
+        return speichern;
+    }
+
     void aktualisieren(Bedienzustand zustand) {
+        speichern.setEnabled(zustand.istAktiv(Funktion.DATEI_SPEICHERN));
+        Bausteine.sperrgrund(speichern, zustand, Funktion.DATEI_SPEICHERN);
         String neu = kontext.sitzung.textFuerKi();
         if (!neu.equals(angezeigt)) {
             if (neu.isEmpty()) {

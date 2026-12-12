@@ -75,6 +75,12 @@ class RecordToStringTest {
         if (typ == PlaceholderMapping.class) {
             return PlaceholderMapping.of(Map.of("[[TEXT_1]]", MARKER));
         }
+        // Erweitert durch datei-import-stufe1 T-3: DateiErgebnis traegt eine geladene Datei und eine Rueckgabe des
+        // io-Moduls. Beide haben eigene toString-Methoden ohne Text (im io-Modul geprueft); hier genuegt null, weil
+        // die Komponenten nur Verweise sind. Ein Record mit Text-Komponenten faellt weiter ueber String auf.
+        if (typ == de.skillshield.io.GeladeneDatei.class || typ == de.skillshield.io.Rueckgabe.class) {
+            return null;
+        }
         if (typ == boolean.class) {
             return false;
         }

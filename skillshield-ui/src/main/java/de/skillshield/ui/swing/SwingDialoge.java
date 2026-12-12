@@ -1,5 +1,6 @@
 package de.skillshield.ui.swing;
 
+import de.skillshield.io.Dateiformat;
 import de.skillshield.ui.logik.Begriffsart;
 import de.skillshield.ui.logik.Begriffsliste;
 import de.skillshield.ui.logik.Dialoge;
@@ -75,11 +76,21 @@ public final class SwingDialoge implements Dialoge {
         void zeige(Component eltern, Begriffsliste liste);
     }
 
+    /**
+     * Zeigt den Auswahldialog für Dateien und liefert den Pfad oder leer (datei-import-stufe1 D-29). Das Produkt
+     * zeigt {@link DateiAuswahl}; im Test steuerbar, damit nie ein Dialog erscheint.
+     */
+    @FunctionalInterface
+    interface DateiAnzeige {
+        Optional<String> zeige(Component eltern, boolean speichern, String vorschlag, Dateiformat format);
+    }
+
     private final Supplier<Component> eltern;
     private final Anzeige anzeige;
     private final FormularAnzeige formularAnzeige;
     private final MerkenAnzeige merkenAnzeige;
     private final VerwaltenAnzeige verwaltenAnzeige;
+    private final DateiAnzeige dateiAnzeige;
 
     /** @param eltern liefert das Elternfenster der Dialoge; darf {@code null} liefern */
     public SwingDialoge(Supplier<Component> eltern) {
@@ -96,6 +107,14 @@ public final class SwingDialoge implements Dialoge {
 
     SwingDialoge(Supplier<Component> eltern, Anzeige anzeige, FormularAnzeige formularAnzeige,
                  MerkenAnzeige merkenAnzeige, VerwaltenAnzeige verwaltenAnzeige) {
+        this(eltern, anzeige, formularAnzeige, merkenAnzeige, verwaltenAnzeige,
+                (e, speichern, vorschlag, format) -> speichern ? DateiAuswahl.speichern(e, vorschlag, format)
+                        : DateiAuswahl.oeffnen(e));
+    }
+
+    SwingDialoge(Supplier<Component> eltern, Anzeige anzeige, FormularAnzeige formularAnzeige,
+                 MerkenAnzeige merkenAnzeige, VerwaltenAnzeige verwaltenAnzeige, DateiAnzeige dateiAnzeige) {
+        this.dateiAnzeige = Objects.requireNonNull(dateiAnzeige, "dateiAnzeige");
         this.eltern = Objects.requireNonNull(eltern, "eltern");
         this.anzeige = Objects.requireNonNull(anzeige, "anzeige");
         this.formularAnzeige = Objects.requireNonNull(formularAnzeige, "formularAnzeige");
@@ -370,6 +389,35 @@ public final class SwingDialoge implements Dialoge {
         return begriffEntferntNach(anzeige.zeige(aktiv != null ? aktiv : eltern.get(),
                 umbrechen(Texte.FRAGE_BEGRIFF_ENTFERNEN, UMBRUCH), Texte.TITEL_BEGRIFF_ENTFERNEN,
                 JOptionPane.WARNING_MESSAGE, begriffEntfernenOptionen(), begriffEntfernenStandard()));
+    }
+
+    // ------------------------------------------------------------------ Dateien (datei-import-stufe1 T-3)
+
+    /** Zeigt den Dialog "Öffnen"; nur auf ausdrückliche Handlung (Knopf, Kürzel). Ohne Bildschirm eine Ausnahme. */
+    @Override
+    public Optional<String> dateiZumOeffnen() {
+        Optional<String> pfad = dateiAnzeige.zeige(eltern.get(), false, null, null);
+        return pfad == null ? Optional.empty() : pfad;
+    }
+
+    /** Zeigt den Dialog "Speichern" mit dem allgemeinen Vorschlagsnamen. */
+    @Override
+    public Optional<String> dateiZumSpeichern(String vorschlag, Dateiformat format) {
+        Objects.requireNonNull(vorschlag, "vorschlag");
+        Objects.requireNonNull(format, "format");
+        Optional<String> pfad = dateiAnzeige.zeige(eltern.get(), true, vorschlag, format);
+        return pfad == null ? Optional.empty() : pfad;
+    }
+
+    /** Die Rückfrage mit Zahl im Text (CSV, AK-18): "Ja" und "Abbrechen", Vorgabe "Abbrechen". */
+    @Override
+    public boolean bestaetigtMitZahl(Rueckfrage frage, int zahl) {
+        Objects.requireNonNull(frage, "frage");
+        if (frage != Rueckfrage.CSV_AUFBAU) {
+            return bestaetigt(frage);
+        }
+        return bestaetigtNach(anzeige.zeige(eltern.get(), umbrechen(Texte.csvAufbauFrage(zahl), UMBRUCH),
+                Texte.TITEL_RUECKFRAGE, JOptionPane.QUESTION_MESSAGE, optionen(frage), standardOption(frage)));
     }
 
     /** Zeigt den Fehlertext mit "OK"; von einem anderen Thread aus wird der Dialog auf dem Ereignis-Thread gezeigt. */

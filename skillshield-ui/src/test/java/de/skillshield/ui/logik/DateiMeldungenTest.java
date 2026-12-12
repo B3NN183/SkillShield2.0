@@ -1,0 +1,240 @@
+package de.skillshield.ui.logik;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import de.skillshield.io.Ablehnung;
+import de.skillshield.io.DateiAbgelehnt;
+import de.skillshield.io.Teilart;
+import de.skillshield.ui.logik.Attrappen.TestZwischenablage;
+import de.skillshield.ui.logik.DateiAttrappen.DateiDialoge;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/**
+ * datei-import-stufe1 T-3 (AK-68, D-13, D-27): Es gibt genau die Meldungen M-1 bis M-18; jede entsteht nur aus dem
+ * Aufzählungswert (mit Teilart und Zahl), trägt ihr Stichwort aus der Anforderung und nie einen Namen, Pfad,
+ * Ausnahmetext oder Inhalt. Die sechs Gründe, die für Textdateien auslösbar sind (M-1 bis M-6), laufen außerdem durch
+ * die {@link Sitzung} mit Marken in Dateiname und Ordnername; M-16 und M-17 über das Speichern. Die übrigen Gründe der
+ * Office-Formate (M-7 bis M-15, M-18 bei Office) lösen erst T-4 bis T-6 aus; hier ist ihr Text belegt.
+ */
+class DateiMeldungenTest {
+
+    private static final String MARKE = "meldungsmarke-k4z";
+    private static final String MAIL = "carla.beispiel@example.org";
+
+    /** Das Stichwort je Meldung (Anforderung D-13); jede Meldung muss es tragen. */
+    private static final Map<Ablehnung, String> STICHWORT = new EnumMap<>(Ablehnung.class);
+
+    static {
+        STICHWORT.put(Ablehnung.FORMAT, "Format");
+        STICHWORT.put(Ablehnung.NICHT_LESBAR, "nicht gelesen");
+        STICHWORT.put(Ablehnung.KEIN_TEXT, "kein Text");
+        STICHWORT.put(Ablehnung.ZU_GROSS, "zu groß");
+        STICHWORT.put(Ablehnung.ZU_LANG, "zu lang");
+        STICHWORT.put(Ablehnung.ZEICHENSATZ, "Zeichensatz");
+        STICHWORT.put(Ablehnung.UNGUELTIG, "gültig");
+        STICHWORT.put(Ablehnung.GESCHUETZT, "Passwort");
+        STICHWORT.put(Ablehnung.MAKROS, "Makros");
+        STICHWORT.put(Ablehnung.ARCHIVGRENZEN, "zu groß oder zu viele Teile");
+        STICHWORT.put(Ablehnung.ARCHIVAUFBAU, "Aufbau");
+        STICHWORT.put(Ablehnung.XML, "XML");
+        STICHWORT.put(Ablehnung.NICHT_GEPRUEFT, "nicht geprüft");
+        STICHWORT.put(Ablehnung.RESTFUND, "Stelle");
+        STICHWORT.put(Ablehnung.NICHT_ERSETZBAR, "nicht ersetzbar");
+        STICHWORT.put(Ablehnung.ZIEL, "Ziel");
+        STICHWORT.put(Ablehnung.NICHT_GESPEICHERT, "nicht gespeichert");
+        STICHWORT.put(Ablehnung.NICHT_DARSTELLBAR, "nicht darstellbar");
+    }
+
+    @TempDir
+    Path ordner;
+
+    @Test
+    void esGibtGenauAchtzehnMeldungenUndJedeHatEinStichwort() {
+        assertEquals(18, Ablehnung.values().length);
+        assertEquals(Ablehnung.values().length, STICHWORT.size());
+        for (Ablehnung grund : Ablehnung.values()) {
+            String text = Texte.ablehnung(new DateiAbgelehnt(grund));
+            assertTrue(text.contains(STICHWORT.get(grund)), grund + ": " + text);
+            assertFalse(text.isBlank());
+        }
+    }
+
+    @Test
+    void dieMeldungenSindVerschiedenUndEndenMitPunkt() {
+        List<String> texte = new ArrayList<>();
+        for (Ablehnung grund : Ablehnung.values()) {
+            String text = Texte.ablehnung(new DateiAbgelehnt(grund));
+            assertFalse(texte.contains(text), "doppelte Meldung: " + grund);
+            assertTrue(text.endsWith(".") || text.endsWith(")"), grund + ": " + text);
+            texte.add(text);
+        }
+    }
+
+    @Test
+    void m1NenntDieErlaubtenEndungenUndM4DieGrenzenInMib() {
+        String m1 = Texte.ablehnung(new DateiAbgelehnt(Ablehnung.FORMAT));
+        for (String endung : List.of(".txt", ".md", ".log", ".csv", ".docx", ".xlsx")) {
+            assertTrue(m1.contains(endung), endung);
+        }
+        String m4 = Texte.ablehnung(new DateiAbgelehnt(Ablehnung.ZU_GROSS));
+        assertTrue(m4.contains("4 MiB") && m4.contains("10 MiB"), m4);
+        assertTrue(Texte.ablehnung(new DateiAbgelehnt(Ablehnung.ZU_LANG)).contains("1.000.000"));
+    }
+
+    @Test
+    void m13NenntDieTeilartOhneTeilnamen() {
+        Map<Teilart, String> erwartet = new EnumMap<>(Teilart.class);
+        erwartet.put(Teilart.BILDER, "Bilder");
+        erwartet.put(Teilart.KOMMENTARE, "Kommentare");
+        erwartet.put(Teilart.AENDERUNGEN, "Änderungen");
+        erwartet.put(Teilart.FORMELN, "Formeln");
+        erwartet.put(Teilart.OBJEKTE, "Diagramme oder Objekte");
+        erwartet.put(Teilart.EXTERNE_VERWEISE, "externe Verweise");
+        erwartet.put(Teilart.SONSTIGES, "sonstiges");
+        assertEquals(Teilart.values().length, erwartet.size());
+        for (Map.Entry<Teilart, String> e : erwartet.entrySet()) {
+            String text = Texte.ablehnung(new DateiAbgelehnt(Ablehnung.NICHT_GEPRUEFT, e.getKey()));
+            assertTrue(text.contains(e.getValue()) && text.contains("nicht geprüft"), text);
+        }
+        assertTrue(Texte.ablehnung(new DateiAbgelehnt(Ablehnung.NICHT_GEPRUEFT)).contains("sonstiges"));
+    }
+
+    @Test
+    void m14UndM15NennenDieZahl() {
+        assertTrue(Texte.ablehnung(new DateiAbgelehnt(Ablehnung.RESTFUND, 1)).startsWith("1 Stelle"));
+        assertTrue(Texte.ablehnung(new DateiAbgelehnt(Ablehnung.RESTFUND, 7)).startsWith("7 Stellen"));
+        assertTrue(Texte.ablehnung(new DateiAbgelehnt(Ablehnung.NICHT_ERSETZBAR, 1)).startsWith("1 Fund ist"));
+        assertTrue(Texte.ablehnung(new DateiAbgelehnt(Ablehnung.NICHT_ERSETZBAR, 3)).startsWith("3 Funde sind"));
+    }
+
+    @Test
+    void keineMeldungTraegtMarkenPfadeOderAusnahmetext() {
+        for (Ablehnung grund : Ablehnung.values()) {
+            for (Teilart teilart : Teilart.values()) {
+                DateiAbgelehnt abgelehnt = new DateiAbgelehnt(grund, teilart, 5);
+                String text = Texte.ablehnung(abgelehnt);
+                assertFalse(text.contains(MARKE) || text.contains(ordner.toString()), text);
+                assertFalse(text.contains("DateiAbgelehnt") || text.contains("Exception"), text);
+                assertEquals(grund.name(), abgelehnt.getMessage(), "die Ausnahme trägt nur den Wertnamen");
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ durch die Sitzung ausgelöst (M-1 bis M-6)
+
+    private String ueberDieSitzung(String dateiname, byte[] inhalt) throws IOException {
+        Path unterordner = Files.createDirectories(ordner.resolve("ordner-" + MARKE));
+        Path datei = Files.write(unterordner.resolve(dateiname), inhalt);
+        DateiDialoge dialoge = new DateiDialoge();
+        Sitzung sitzung = Sitzung.standard(new TestZwischenablage(), dialoge);
+        dialoge.oeffnenPfade.add(datei.toString());
+        DateiAttrappen.ausfuehren(sitzung, sitzung.dateiOeffnenAnfordern(""));
+
+        String meldung = sitzung.statusleiste().meldung();
+        assertFalse(meldung.contains(MARKE), meldung);
+        assertFalse(meldung.contains(ordner.toString()), meldung);
+        assertEquals(List.of(meldung), dialoge.fehler, "der Fehlerdialog zeigt genau diese feste Meldung");
+        assertFalse(sitzung.toString().contains(MARKE) || sitzung.dateibedienung().toString().contains(MARKE));
+        assertTrue(sitzung.geladeneDatei().isEmpty(), "bei einer Ablehnung wird nichts geladen");
+        return meldung;
+    }
+
+    @Test
+    void m1UeberDieSitzung() throws IOException {
+        assertTrue(ueberDieSitzung("datei-" + MARKE + ".pdf", "%PDF-1.4".getBytes(StandardCharsets.UTF_8))
+                .contains("Format"));
+    }
+
+    @Test
+    void m3UeberDieSitzung() throws IOException {
+        assertTrue(ueberDieSitzung("datei-" + MARKE + ".txt", new byte[0]).contains("kein Text"));
+    }
+
+    @Test
+    void m4UeberDieSitzung() throws IOException {
+        byte[] gross = new byte[4 * 1024 * 1024 + 1];
+        java.util.Arrays.fill(gross, (byte) 'a');
+        assertTrue(ueberDieSitzung("datei-" + MARKE + ".log", gross).contains("zu groß"));
+    }
+
+    @Test
+    void m5UeberDieSitzung() throws IOException {
+        byte[] lang = ("a".repeat(Sitzung.MAX_ZEICHEN) + "b").getBytes(StandardCharsets.UTF_8);
+        assertTrue(ueberDieSitzung("datei-" + MARKE + ".md", lang).contains("zu lang"));
+    }
+
+    @Test
+    void m6UeberDieSitzung() throws IOException {
+        byte[] utf16 = ("Mail " + MAIL).getBytes(StandardCharsets.UTF_16LE);
+        byte[] mitKennung = new byte[utf16.length + 2];
+        mitKennung[0] = (byte) 0xFF;
+        mitKennung[1] = (byte) 0xFE;
+        System.arraycopy(utf16, 0, mitKennung, 2, utf16.length);
+        String meldung = ueberDieSitzung("datei-" + MARKE + ".csv", mitKennung);
+        assertTrue(meldung.contains("Zeichensatz"));
+        assertFalse(meldung.contains(MAIL));
+    }
+
+    @Test
+    void m2UeberDieSitzungOhneNameOhnePfad() throws IOException {
+        DateiDialoge dialoge = new DateiDialoge();
+        Sitzung sitzung = Sitzung.standard(new TestZwischenablage(), dialoge);
+        dialoge.oeffnenPfade.add(ordner.resolve("ordner-" + MARKE).resolve("fehlt-" + MARKE + ".txt").toString());
+
+        DateiAttrappen.ausfuehren(sitzung, sitzung.dateiOeffnenAnfordern(""));
+
+        String meldung = sitzung.statusleiste().meldung();
+        assertTrue(meldung.contains("nicht gelesen"));
+        assertFalse(meldung.contains(MARKE) || meldung.contains(ordner.toString()));
+        assertEquals(List.of(meldung), dialoge.fehler);
+    }
+
+    @Test
+    void ordnerAlsQuelleIstM2() throws IOException {
+        Path unter = Files.createDirectory(ordner.resolve("ordner.txt"));
+        DateiDialoge dialoge = new DateiDialoge();
+        Sitzung sitzung = Sitzung.standard(new TestZwischenablage(), dialoge);
+        dialoge.oeffnenPfade.add(unter.toString());
+
+        DateiAttrappen.ausfuehren(sitzung, sitzung.dateiOeffnenAnfordern(""));
+
+        assertTrue(sitzung.statusleiste().meldung().contains("nicht gelesen"));
+    }
+
+    @Test
+    void m16UndM17UeberDasSpeichern() throws IOException {
+        DateiDialoge dialoge = new DateiDialoge();
+        Sitzung sitzung = Sitzung.standard(new TestZwischenablage(), dialoge);
+        Path quelle = Files.writeString(ordner.resolve("q-" + MARKE + ".txt"), "Mail " + MAIL);
+        dialoge.oeffnenPfade.add(quelle.toString());
+        DateiAttrappen.ausfuehren(sitzung, sitzung.dateiOeffnenAnfordern(""));
+        Attrappen.scannen(sitzung, "x");
+
+        dialoge.speichernPfade.add(ordner.resolve("aus-" + MARKE + ".exe").toString());
+        DateiAttrappen.ausfuehren(sitzung, sitzung.dateiSpeichernAnfordern());
+        String m16 = sitzung.statusleiste().meldung();
+        assertTrue(m16.contains("Ziel"));
+
+        dialoge.speichernPfade.add(ordner.resolve("fehlt-" + MARKE).resolve("aus.txt").toString());
+        DateiAttrappen.ausfuehren(sitzung, sitzung.dateiSpeichernAnfordern());
+        String m17 = sitzung.statusleiste().meldung();
+        assertTrue(m17.contains("nicht gespeichert"), m17);
+        for (String meldung : List.of(m16, m17)) {
+            assertFalse(meldung.contains(MARKE) || meldung.contains(MAIL) || meldung.contains(ordner.toString()));
+        }
+        for (String fehler : dialoge.fehler) {
+            assertFalse(fehler.contains(MARKE) || fehler.contains(MAIL) || fehler.contains(ordner.toString()));
+        }
+    }
+}

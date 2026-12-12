@@ -1,6 +1,7 @@
 package de.skillshield.ui.swing;
 
 import de.skillshield.ui.logik.Bedienzustand;
+import de.skillshield.ui.logik.DateiAuftrag;
 import de.skillshield.ui.logik.Dialoge;
 import de.skillshield.ui.logik.Funktion;
 import de.skillshield.ui.logik.Profilanzeige;
@@ -62,6 +63,7 @@ public final class HauptPanel extends JPanel {
     private final Kontext kontext;
     private final Sitzung sitzung;
     private final ScanStarter starter;
+    private final DateiStarter dateiStarter;
     private final Runnable beenden;
     private final EingabeBereich bereich1;
     private final FundeBereich bereich2;
@@ -104,6 +106,12 @@ public final class HauptPanel extends JPanel {
     /** Wie der öffentliche Konstruktor, mit austauschbarem Scan-Starter ({@code null}: Hintergrund-Scan). */
     HauptPanel(Sitzung sitzung, Zwischenablage zwischenablage, Dialoge dialoge, Runnable beenden,
                ScanStarter scanStarter) {
+        this(sitzung, zwischenablage, dialoge, beenden, scanStarter, null);
+    }
+
+    /** Wie oben, mit austauschbarem Starter für Dateiarbeit ({@code null}: Hintergrund). */
+    HauptPanel(Sitzung sitzung, Zwischenablage zwischenablage, Dialoge dialoge, Runnable beenden,
+               ScanStarter scanStarter, DateiStarter dateiStarter) {
         super(new BorderLayout(0, 4));
         this.sitzung = Objects.requireNonNull(sitzung, "sitzung");
         this.beenden = Objects.requireNonNull(beenden, "beenden");
@@ -111,15 +119,17 @@ public final class HauptPanel extends JPanel {
         this.statusProfil = new Hinweistext("statusProfil", Texte.PROFIL_KEIN, Texte.NAME_PROFILSTATUS, kontext, 1,
                 PROFIL_HOECHSTBREITE);
         this.starter = scanStarter != null ? scanStarter : ScanStarter.imHintergrund(kontext::melden);
+        this.dateiStarter = dateiStarter != null ? dateiStarter : DateiStarter.imHintergrund(kontext::melden);
         setName("hauptPanel");
         setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
         setMinimumSize(MINDESTGROESSE);
 
-        bereich1 = new EingabeBereich(kontext, this::scannen);
+        bereich1 = new EingabeBereich(kontext, this::scannen, this::dateiOeffnen);
         bereich2 = new FundeBereich(kontext, bereich1.eingabe(), this::alleAnwaehlen, this::markieren,
                 this::begriffMerken);
-        bereich3 = new KiTextBereich(kontext, this::fuerKiKopieren);
-        bereich4 = new AntwortBereich(kontext, this::zurueckuebersetzen, this::ergebnisKopieren);
+        bereich3 = new KiTextBereich(kontext, this::fuerKiKopieren, this::dateiSpeichern);
+        bereich4 = new AntwortBereich(kontext, this::zurueckuebersetzen, this::ergebnisKopieren,
+                this::dateiZurueckuebersetzen);
         zuruecksetzen = Bausteine.knopf(Texte.ZURUECKSETZEN, "zuruecksetzen", this::zuruecksetzen);
         beendenKnopf = Bausteine.knopf(Texte.BEENDEN, "beenden", this::beenden);
         profilfehler = sitzung.profilFehlerhaft()
@@ -212,10 +222,13 @@ public final class HauptPanel extends JPanel {
      * Aktionsmethoden wie die Schaltflächen.
      */
     private void tastaturEinrichten() {
+        // datei-import-stufe1 D-28: jeder Dateiknopf steht direkt hinter dem genannten Element; die bisherige
+        // Reihenfolge bleibt als Teilfolge unverändert.
         List<JComponent> reihenfolge = new ArrayList<>(List.of(bereich1.eingabe(), bereich1.scannen(),
-                bereich2.tabelle(), bereich2.alleAnwaehlen(), bereich2.markieren(), bereich2.begriffMerken(),
-                bereich3.text(), bereich3.kopieren(), bereich4.antwort(), bereich4.zurueckuebersetzen(),
-                bereich4.ergebnis(), bereich4.ergebnisKopieren(), bereich4.liste()));
+                bereich1.oeffnen(), bereich2.tabelle(), bereich2.alleAnwaehlen(), bereich2.markieren(),
+                bereich2.begriffMerken(), bereich3.text(), bereich3.kopieren(), bereich3.speichern(),
+                bereich4.antwort(), bereich4.zurueckuebersetzen(), bereich4.ergebnis(), bereich4.ergebnisKopieren(),
+                bereich4.dateiZurueck(), bereich4.liste()));
         if (profilfehler != null) {
             reihenfolge.add(profilfehler);
         }
@@ -228,6 +241,9 @@ public final class HauptPanel extends JPanel {
         aktionen.put(Tastatur.Kuerzel.FUER_KI_KOPIEREN, this::fuerKiKopieren);
         aktionen.put(Tastatur.Kuerzel.ZURUECKUEBERSETZEN, this::zurueckuebersetzen);
         aktionen.put(Tastatur.Kuerzel.MARKIEREN, this::markieren);
+        aktionen.put(Tastatur.Kuerzel.DATEI_OEFFNEN, this::dateiOeffnen);
+        aktionen.put(Tastatur.Kuerzel.DATEI_SPEICHERN, this::dateiSpeichern);
+        aktionen.put(Tastatur.Kuerzel.DATEI_ZURUECKUEBERSETZEN, this::dateiZurueckuebersetzen);
         Tastatur.kuerzelBinden(this, reihenfolge, aktionen, sitzung::bedienzustand);
         for (JComponent komponente : reihenfolge) {
             if (komponente instanceof TextBereich) {
@@ -237,6 +253,9 @@ public final class HauptPanel extends JPanel {
         Tastatur.tabelleBelegen(bereich2.tabelle(), kontext);
 
         Tastatur.alt(bereich1.scannen(), 'S', "S");
+        Tastatur.alt(bereich1.oeffnen(), 'D', "D");
+        Tastatur.alt(bereich3.speichern(), 'H', "h");
+        Tastatur.alt(bereich4.dateiZurueck(), 'U', "u");
         Tastatur.alt(bereich2.alleAnwaehlen(), 'A', "A");
         Tastatur.alt(bereich2.markieren(), 'M', "M");
         Tastatur.alt(bereich3.kopieren(), 'K', "KI");
@@ -339,6 +358,30 @@ public final class HauptPanel extends JPanel {
     /** "Rückübersetzten Text kopieren". */
     void ergebnisKopieren() {
         kontext.sicher(sitzung::ergebnisKopieren);
+    }
+
+    /** "Datei öffnen …" (Alt+D, Strg+O): Auswahl, Rückfrage und Laden im Hintergrund über die Sitzung. */
+    void dateiOeffnen() {
+        kontext.sicher(() -> sitzung.dateiOeffnenAnfordern(bereich1.eingabe().getText())
+                .ifPresent(this::dateiStarten));
+    }
+
+    /** "Datei speichern …" (Alt+H, Strg+S): nur Bereich 3 des gültigen Scans, die Sitzung prüft alles. */
+    void dateiSpeichern() {
+        kontext.sicher(() -> sitzung.dateiSpeichernAnfordern().ifPresent(this::dateiStarten));
+    }
+
+    /** "Datei zurückübersetzen …" (Alt+U, Strg+Umschalt+D). */
+    void dateiZurueckuebersetzen() {
+        kontext.sicher(() -> sitzung.dateiZurueckuebersetzenAnfordern().ifPresent(this::dateiStarten));
+    }
+
+    private void dateiStarten(DateiAuftrag auftrag) {
+        try {
+            dateiStarter.starte(sitzung, auftrag);
+        } catch (RuntimeException e) {
+            sitzung.dateiFehlgeschlagen(auftrag, e);
+        }
     }
 
     /**
