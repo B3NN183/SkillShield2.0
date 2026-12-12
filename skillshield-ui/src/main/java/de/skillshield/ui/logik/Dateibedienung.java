@@ -71,6 +71,59 @@ public final class Dateibedienung {
         rueckQuelle = null;
     }
 
+    /** {@code true}, wenn eine Office-Datei geladen ist (Einheiten mit Trennstellen, Restsuche). */
+    boolean officeModus() {
+        return datei != null && !datei.format().istText();
+    }
+
+    /**
+     * {@code true}, wenn der Fund nicht ersetzt werden kann (AK-38): bei Office ein Fund über eine Einheitsgrenze oder
+     * über eine Trennstelle (Tabulator, weicher Umbruch und weitere). Bei Textformaten und ohne Datei nie.
+     */
+    boolean nichtErsetzbar(Finding fund) {
+        return officeModus() && !datei.ersetzbar(fund.start(), fund.end());
+    }
+
+    /** Zahl der angewählten Funde, die nicht ersetzbar sind (AK-38, M-15); 0 außerhalb von Office. */
+    int nichtErsetzbarAngewaehlt(List<Finding> funde, boolean[] angewaehlt) {
+        if (!officeModus()) {
+            return 0;
+        }
+        int zahl = 0;
+        for (int i = 0; i < funde.size(); i++) {
+            if (angewaehlt[i] && nichtErsetzbar(funde.get(i))) {
+                zahl++;
+            }
+        }
+        return zahl;
+    }
+
+    /**
+     * Der Bereich einer Markierung, wie er als Fund hinzugefügt wird (AK-36). Bei Textformaten unverändert. Bei Office
+     * gehören Zeilenumbrüche am Rand nicht zur Markierung (eine ganze markierte Zeile ist die Einheit); reicht der Rest
+     * über mehrere Einheiten oder über eine Trennstelle, ist er nicht ersetzbar (M-15): {@code null}. Ein leerer Rest
+     * wird unverändert weitergereicht, damit die Ablehnung wie bei jeder leeren Markierung bleibt.
+     *
+     * @return {@code {start, ende}} oder {@code null}, wenn die Markierung nicht ersetzbar ist
+     */
+    int[] markierungBereich(String text, int start, int ende) {
+        if (!officeModus()) {
+            return new int[] {start, ende};
+        }
+        int von = start;
+        int bis = ende;
+        while (von < bis && text.charAt(von) == '\n') {
+            von++;
+        }
+        while (bis > von && text.charAt(bis - 1) == '\n') {
+            bis--;
+        }
+        if (von >= bis) {
+            return new int[] {start, ende};
+        }
+        return datei.ersetzbar(von, bis) ? new int[] {von, bis} : null;
+    }
+
     /** {@code true}, wenn der Wert ein Trennzeichen, Anführungszeichen oder einen Zeilenumbruch enthält. */
     static boolean hatCsvZeichen(String wert) {
         for (int i = 0; i < wert.length(); i++) {

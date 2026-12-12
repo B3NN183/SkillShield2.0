@@ -398,6 +398,22 @@ public final class Officepaket {
      *                        (nicht darstellbares Zeichen), M-12
      */
     public byte[] schreiben(Map<Segment, String> neu) throws DateiAbgelehnt {
+        byte[] ergebnis = bauen(neu);
+        try {
+            laden(ergebnis, format);
+        } catch (DateiAbgelehnt e) {
+            throw new DateiAbgelehnt(Ablehnung.NICHT_GESPEICHERT);
+        }
+        return ergebnis;
+    }
+
+    /**
+     * Wie {@link #schreiben}, aber ohne die Gegenprobe des Pakets: Wer das Ergebnis selbst erneut liest (T-5, D-23,
+     * {@link Auszug#schreiben}), spart das doppelte Laden.
+     *
+     * @throws DateiAbgelehnt M-17 (Segment unbekannt oder in einem Teil, der nicht ersetzt wird), M-18, M-12
+     */
+    byte[] bauen(Map<Segment, String> neu) throws DateiAbgelehnt {
         Map<Integer, Map<Integer, String>> texte = new HashMap<>();
         Map<Integer, Map<Integer, String>> attribute = new HashMap<>();
         for (Map.Entry<Segment, String> e : neu.entrySet()) {
@@ -424,13 +440,7 @@ public final class Officepaket {
             }
             ausgabe.add(new ZipLeser.Teil(t.name(), daten));
         }
-        byte[] ergebnis = ZipSchreiber.schreiben(ausgabe);
-        try {
-            laden(ergebnis, format);
-        } catch (DateiAbgelehnt e) {
-            throw new DateiAbgelehnt(Ablehnung.NICHT_GESPEICHERT);
-        }
-        return ergebnis;
+        return ZipSchreiber.schreiben(ausgabe);
     }
 
     private static boolean ersetzbar(Teil t) {

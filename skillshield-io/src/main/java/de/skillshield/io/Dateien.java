@@ -5,8 +5,15 @@ import de.skillshield.core.pseudonymize.PlaceholderMapping;
 import de.skillshield.core.pseudonymize.PlaceholderSyntax;
 import de.skillshield.core.reidentify.ReidentificationResult;
 import de.skillshield.core.reidentify.Reidentifier;
+import de.skillshield.io.export.Ersetzung;
+import de.skillshield.io.export.Ersetzungsplan;
+import de.skillshield.io.export.Restsuche;
+import de.skillshield.io.office.Auszug;
+import de.skillshield.io.office.Officepaket;
+import de.skillshield.io.office.WordAuszug;
 import de.skillshield.io.text.Textdatei;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
@@ -15,9 +22,10 @@ import java.util.function.Function;
  * Die statische Fassade fuer Dateien (datei-import-stufe1 5.1, D-17 bis D-27): ohne Zustand, nur Aufrufe an die eine
  * Lesestelle und die eine Schreibstelle fuer Anwenderdateien und an {@code Textdatei}. Hier stehen die festen Grenzen.
  *
- * <p><b>Stand T-2:</b> Es gibt die Textformate ({@code .txt}, {@code .md}, {@code .log}, {@code .csv}).
- * {@code .docx} und {@code .xlsx} sind als Format bekannt, werden hier aber noch mit M-1 abgelehnt (Zwischenstand, er
- * gilt bis T-5 und T-6).
+ * <p><b>Stand T-5:</b> Es gibt die Textformate ({@code .txt}, {@code .md}, {@code .log}, {@code .csv}) und
+ * {@code .docx} (Erweitert durch datei-import-stufe1 T-5: Paket, Einheiten, Restsuche, Ersetzungsplan, neu gepacktes
+ * Archiv mit Gegenprobe; Entscheidungen D-7, D-19 bis D-24, Grenzen G-19 bis G-25 und G-34 bis G-38). {@code .xlsx} ist
+ * als Format bekannt, wird hier aber noch mit M-1 abgelehnt (Zwischenstand, er gilt bis T-6).
  *
  * <p><b>Laden</b> in fester Reihenfolge, der erste Fehler gewinnt: (1) Format M-1 (ohne Dateizugriff, schon in
  * {@link Dateiquelle#aus}); (2) normale Datei, Name, Groesse bis {@value #MAX_TEXTDATEI} Byte, begrenztes Lesen,
@@ -53,10 +61,49 @@ public final class Dateien {
      */
     public static GeladeneDatei laden(Dateiquelle q) throws DateiAbgelehnt {
         Dateiformat format = q.format();
-        if (!format.istText()) {
+        if (!format.istText() && format != Dateiformat.DOCX) {
             throw new DateiAbgelehnt(Ablehnung.FORMAT);
         }
-        return textAusBytes(format, AnwenderdateiLesestelle.lesen(q.pfad(), MAX_TEXTDATEI));
+        // genau ein Aufruf der Lesestelle (LeseStellenTest)
+        byte[] bytes = AnwenderdateiLesestelle.lesen(q.pfad(), format.istText() ? MAX_TEXTDATEI : MAX_OFFICEDATEI);
+        return format.istText() ? textAusBytes(format, bytes) : wordAusBytes(bytes);
+    }
+
+    /**
+     * Laedt eine {@code .docx} aus den gelesenen Bytes (D-7, Plan Kap. 6.2): 0 Byte M-3, dann Paket und Auszug. Die
+     * Quelle wird nicht gehalten; nach der Rueckkehr haengt nichts mehr an den gelesenen Bytes (V-6). Jeder
+     * Programmfehler im Paket {@code office} (auch ein {@code BesucherFehler}) und ein Speichermangel werden zu einem
+     * festen Wert ohne Text: M-7 bzw. M-10.
+     */
+    private static GeladeneDatei wordAusBytes(byte[] bytes) throws DateiAbgelehnt {
+        return abgesichert(bytes, b -> {
+            Auszug auszug = WordAuszug.lesen(Officepaket.laden(b, Dateiformat.DOCX));
+            return GeladeneDatei.office(Dateiformat.DOCX, auszug);
+        });
+    }
+
+    /** Die Zerlegung einer Office-Datei aus ihren Bytes (der Teil, der abgesichert wird). */
+    @FunctionalInterface
+    interface OfficeLaden {
+        GeladeneDatei laden(byte[] bytes) throws DateiAbgelehnt;
+    }
+
+    /**
+     * Laedt mit der gegebenen Zerlegung und bildet jeden Fehler, der keine Ablehnung ist, auf einen festen Wert ohne
+     * Text ab (V-6): 0 Byte M-3, jede {@code RuntimeException} aus dem Paket {@code office} (auch ein
+     * {@code BesucherFehler}) M-7, ein Speichermangel M-10. Ein Fehler traegt nie Text oder Ursache weiter.
+     */
+    static GeladeneDatei abgesichert(byte[] bytes, OfficeLaden laden) throws DateiAbgelehnt {
+        if (bytes.length == 0) {
+            throw new DateiAbgelehnt(Ablehnung.KEIN_TEXT);
+        }
+        try {
+            return laden.laden(bytes);
+        } catch (OutOfMemoryError e) {
+            throw new DateiAbgelehnt(Ablehnung.ARCHIVGRENZEN);
+        } catch (RuntimeException e) {
+            throw new DateiAbgelehnt(Ablehnung.UNGUELTIG);
+        }
     }
 
     /**
@@ -91,6 +138,9 @@ public final class Dateien {
     public static Ausgabe pseudonymisiert(GeladeneDatei d, String bereich3, List<Finding> angewaehlt,
             PlaceholderMapping zuordnung, Function<String, List<Finding>> scanner, Set<String> abgewaehlteWerte)
             throws DateiAbgelehnt {
+        if (d.auszug() != null) {
+            return officeAusgabe(d, bereich3, angewaehlt, zuordnung, scanner, abgewaehlteWerte);
+        }
         if (!d.format().istText()) {
             throw new DateiAbgelehnt(Ablehnung.FORMAT);
         }
@@ -110,6 +160,9 @@ public final class Dateien {
      * @throws DateiAbgelehnt M-18, wenn ein eingesetzter Wert im Zeichensatz der Datei nicht darstellbar ist
      */
     public static Rueckgabe zurueckuebersetzt(GeladeneDatei d, PlaceholderMapping zuordnung) throws DateiAbgelehnt {
+        if (d.auszug() != null) {
+            return officeRueckgabe(d, zuordnung);
+        }
         if (!d.format().istText()) {
             throw new DateiAbgelehnt(Ablehnung.FORMAT);
         }
@@ -117,6 +170,78 @@ public final class Dateien {
         int gesamt = PlaceholderSyntax.tokenize(d.text(), 0, d.text().length(), zuordnung.typeNames()).size();
         byte[] bytes = Textdatei.kodieren(ergebnis.text(), d.zeichensatz());
         return new Rueckgabe(ergebnis.text(), ergebnis.unresolved(), gesamt, bytes);
+    }
+
+    /**
+     * Die Ausgabe einer Office-Datei (D-22, D-23, D-24): angewaehlte Funde an nicht ersetzbarer Stelle M-15, Funde der
+     * Restsuche, die nicht abgewaehlt sind, M-14, dann der Ersetzungsplan mit Pflichtprobe, das neue Paket und die
+     * Gegenprobe (M-17). Die Restsuche benutzt den Scanner ohne Einheiten-Umschlag: Ein Resttext wird als Ganzes
+     * durchsucht. Jeder Programmfehler und ein Speichermangel werden zu M-17 (V-6).
+     */
+    private static Ausgabe officeAusgabe(GeladeneDatei d, String bereich3, List<Finding> angewaehlt,
+            PlaceholderMapping zuordnung, Function<String, List<Finding>> scanner, Set<String> abgewaehlteWerte)
+            throws DateiAbgelehnt {
+        try {
+            int nichtErsetzbar = 0;
+            for (Finding f : angewaehlt) {
+                if (!d.ersetzbar(f.start(), f.end())) {
+                    nichtErsetzbar++;
+                }
+            }
+            if (nichtErsetzbar > 0) {
+                throw new DateiAbgelehnt(Ablehnung.NICHT_ERSETZBAR, nichtErsetzbar);
+            }
+            Function<String, List<Finding>> ganzer = scanner instanceof GeladeneDatei.Einheitenscanner e
+                    ? e.basis() : scanner;
+            Set<String> angewaehlteWerte = new HashSet<>();
+            for (Finding f : angewaehlt) {
+                angewaehlteWerte.add(f.originalValue());
+            }
+            Restsuche.Ergebnis rest = Restsuche.pruefen(d.resttexte(), ganzer, abgewaehlteWerte, angewaehlteWerte);
+            if (rest.sperrend() > 0) {
+                throw new DateiAbgelehnt(Ablehnung.RESTFUND, rest.sperrend());
+            }
+            List<Ersetzung> plan = Ersetzungsplan.ausAuswahl(d.text(), angewaehlt, zuordnung, bereich3);
+            byte[] bytes = d.auszug().schreiben(plan, bereich3);
+            return new Ausgabe(bytes, angewaehlt.size(), rest.stehenGeblieben());
+        } catch (OutOfMemoryError | RuntimeException e) {
+            throw new DateiAbgelehnt(Ablehnung.NICHT_GESPEICHERT);
+        }
+    }
+
+    /**
+     * Die Rueckuebersetzung einer Office-Datei (AK-61, AK-63): jeder bekannte Platzhalter im Text der Einheiten wird
+     * durch seinen Originalwert ersetzt, auch ein ueber mehrere Textabschnitte verteilter. Ein Originalwert mit
+     * Zeilenumbruch, Wagenruecklauf, Tabulator oder weichem Umbruch oder mit einem Zeichen, das XML 1.0 nicht
+     * darstellt, ergibt M-18. Jeder Programmfehler und ein Speichermangel werden zu M-17 (V-6).
+     */
+    private static Rueckgabe officeRueckgabe(GeladeneDatei d, PlaceholderMapping zuordnung) throws DateiAbgelehnt {
+        try {
+            String text = d.text();
+            ReidentificationResult ergebnis = new Reidentifier().restore(text, zuordnung);
+            int gesamt = PlaceholderSyntax.tokenize(text, 0, text.length(), zuordnung.typeNames()).size();
+            List<Ersetzung> plan = Ersetzungsplan.ausPlatzhaltern(text, zuordnung);
+            for (Ersetzung r : plan) {
+                if (hatTrennzeichen(r.neu())) {
+                    throw new DateiAbgelehnt(Ablehnung.NICHT_DARSTELLBAR);
+                }
+            }
+            byte[] bytes = d.auszug().schreiben(plan, ergebnis.text());
+            return new Rueckgabe(ergebnis.text(), ergebnis.unresolved(), gesamt, bytes);
+        } catch (OutOfMemoryError | RuntimeException e) {
+            throw new DateiAbgelehnt(Ablehnung.NICHT_GESPEICHERT);
+        }
+    }
+
+    /** Zeichen, die in einer Einheit einer Office-Datei nie vorkommen (Zeilenende, Tabulator, weicher Umbruch). */
+    private static boolean hatTrennzeichen(String wert) {
+        for (int i = 0; i < wert.length(); i++) {
+            char c = wert.charAt(i);
+            if (c == '\n' || c == '\r' || c == '\t' || c == '\u000B') {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

@@ -28,6 +28,7 @@ import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -465,7 +466,16 @@ public final class Sitzung {
         if (zustand != ScanZustand.GUELTIG || laufenderDateiAuftrag != null) {
             return;
         }
-        ManuellerFund.Ergebnis hinzu = ManuellerFund.hinzufuegen(text, live.zeilen(), start, ende);
+        Objects.checkFromToIndex(start, ende, text.length());
+        // Erweitert durch datei-import-stufe1 T-5 (AK-36): Bei einer Office-Datei darf eine Markierung nicht über
+        // mehrere Einheiten oder über eine Trennstelle reichen (M-15); der Zustand bleibt, nur die Meldung ändert sich.
+        int[] bereich = datei.markierungBereich(text, start, ende);
+        if (bereich == null) {
+            meldung = Texte.markierungNichtErsetzbar();
+            informieren();
+            return;
+        }
+        ManuellerFund.Ergebnis hinzu = ManuellerFund.hinzufuegen(text, live.zeilen(), bereich[0], bereich[1]);
         if (hinzu.abgelehnt()) {
             meldung = Texte.MARKIERUNG_FEHLT;
             informieren();
@@ -798,8 +808,13 @@ public final class Sitzung {
         schalte(aktiv, sperrgrund, Funktion.ZURUECKSETZEN, !beschaeftigt, grundBeschaeftigt);
         schalte(aktiv, sperrgrund, Funktion.BEENDEN, true, "");
         schalte(aktiv, sperrgrund, Funktion.DATEI_OEFFNEN, !beschaeftigt, grundBeschaeftigt);
-        schalte(aktiv, sperrgrund, Funktion.DATEI_SPEICHERN, datei.dateimodus() && gueltig && !dateiArbeit,
-                beschaeftigt ? grundBeschaeftigt : !datei.dateimodus() ? Texte.ERST_DATEI_OEFFNEN : ohneScan);
+        // Erweitert durch datei-import-stufe1 T-5 (AK-38): Solange ein angewählter Fund nicht ersetzbar ist, bleibt
+        // "Datei speichern" gesperrt (M-15 mit Zahl); der Anwender kann ihn abwählen.
+        int nichtErsetzbar = datei.dateimodus() && gueltig ? datei.nichtErsetzbarAngewaehlt(funde, angewaehlt) : 0;
+        schalte(aktiv, sperrgrund, Funktion.DATEI_SPEICHERN,
+                datei.dateimodus() && gueltig && !dateiArbeit && nichtErsetzbar == 0,
+                beschaeftigt ? grundBeschaeftigt : !datei.dateimodus() ? Texte.ERST_DATEI_OEFFNEN
+                        : !gueltig ? ohneScan : Texte.speichernGesperrtNichtErsetzbar(nichtErsetzbar));
         boolean mitPlatzhalter = zuordnungEingefroren && zuordnung != null && zuordnung.size() >= 1;
         String ohnePlatzhalter = beschaeftigt ? grundBeschaeftigt : zuordnung == null ? Texte.ERST_SCANNEN
                 : !zuordnungEingefroren ? Texte.ERST_SPEICHERN_ODER_KOPIEREN : Texte.KEIN_PLATZHALTER_ZUORDNUNG;
@@ -1087,6 +1102,16 @@ public final class Sitzung {
         return dateiStand;
     }
 
+    /**
+     * {@code true}, wenn der Fund der Tabellenzeile nicht ersetzt werden kann (AK-38): bei einer Office-Datei ein Fund
+     * über eine Einheitsgrenze oder eine Trennstelle. Die Tabelle kennzeichnet ihn; solange er angewählt ist, bleibt
+     * "Datei speichern" gesperrt. Bei einer ungültigen Zeile {@code false}.
+     */
+    public boolean nichtErsetzbar(int zeile) {
+        List<FundZeile> alle = zeilen();
+        return zeile >= 0 && zeile < alle.size() && datei.nichtErsetzbar(alle.get(zeile).fund());
+    }
+
     /** Der Dateiname ohne Ordner für das Anzeigefeld (D-11); leer ausserhalb des Dateimodus. */
     public Optional<String> dateianzeige() {
         return datei.anzeigename();
@@ -1299,7 +1324,10 @@ public final class Sitzung {
 
     /** Nach dem Speichern friert die Zuordnung wie beim Kopieren für die KI ein (D-25). */
     private void dateiGespeichert(DateiAuftrag auftrag, DateiErgebnis ergebnis) {
-        String gespeichert = Texte.dateiGespeichert(ergebnis.stellen());
+        // Erweitert durch datei-import-stufe1 T-5 (AK-34): Blieben abgewählte Funde an nicht ersetzbarer Stelle
+        // (Restsuche) stehen, nennt die Meldung ihre Zahl.
+        String gespeichert = Texte.dateiGespeichert(ergebnis.stellen())
+                + (ergebnis.stehenGeblieben() > 0 ? " " + Texte.stehenGeblieben(ergebnis.stehenGeblieben()) : "");
         // Zweite Sicherung: Eingefroren wird nur, wenn der Stand seit dem Auftrag unveraendert ist; sonst koennten
         // Zuordnung und ausgegebene Fassung (Datei, Zwischenablage) auseinanderlaufen.
         if (zustand != ScanZustand.GUELTIG || live.zuordnung() != auftrag.zuordnung()) {
@@ -1380,12 +1408,21 @@ public final class Sitzung {
         return gewaehlt;
     }
 
-    /** Die Werte der abgewählten Funde (für die Restsuche der Office-Formate, D-24). */
+    /**
+     * Die Werte, die der Anwender abgewählt hat (für die Restsuche der Office-Formate, D-24). Ein Wert, der an
+     * irgendeiner Stelle angewählt ist, gehört nicht dazu (S-5): Er soll ersetzt werden und darf auch im Rest nicht
+     * stehen bleiben.
+     */
     private Set<String> abgewaehlteWerte() {
-        Set<String> werte = new java.util.HashSet<>();
+        Set<String> werte = new HashSet<>();
         for (int i = 0; i < funde.size(); i++) {
             if (!angewaehlt[i]) {
                 werte.add(funde.get(i).originalValue());
+            }
+        }
+        for (int i = 0; i < funde.size(); i++) {
+            if (angewaehlt[i]) {
+                werte.remove(funde.get(i).originalValue());
             }
         }
         return werte;

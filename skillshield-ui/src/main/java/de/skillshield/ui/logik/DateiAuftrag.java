@@ -113,7 +113,7 @@ public final class DateiAuftrag {
                 Ausgabe ausgabe = Dateien.pseudonymisiert(datei, bereich3, angewaehlt, zuordnung, scanner,
                         abgewaehlteWerte);
                 Dateien.schreiben(ziel, ausgabe.bytes(), ersetzen);
-                return new DateiErgebnis(null, null, ausgabe.ersetzt(), 0);
+                return new DateiErgebnis(null, null, ausgabe.ersetzt(), 0, ausgabe.stehenGeblieben());
             case UEBERSETZEN:
                 GeladeneDatei quellDatei = Dateien.laden(quelle);
                 Rueckgabe rueckgabe = Dateien.zurueckuebersetzt(quellDatei, zuordnung);

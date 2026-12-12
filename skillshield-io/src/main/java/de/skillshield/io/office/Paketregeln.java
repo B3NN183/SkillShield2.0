@@ -351,6 +351,62 @@ public final class Paketregeln {
         return typ.startsWith(wurzel) ? typ.substring(wurzel.length()) : "";
     }
 
+    /**
+     * Die Namensraeume, die in echten Word-Dateien vorkommen, mit ihrer ganzen Adresse (datei-import-stufe1 T-5, V-1,
+     * D-24 a). Nur ein Namensraum, der genau so in der Liste steht, darf die Restsuche auslassen; jeder andere, auch
+     * einer unter den festen Praefixen, wird als Text durchsucht, weil sein Rest ein freier Text sein koennte.
+     */
+    private static final Set<String> BEKANNTE_NAMENSRAEUME = Set.of(
+            "http://schemas.openxmlformats.org/wordprocessingml/2006/main",
+            "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+            "http://schemas.openxmlformats.org/officeDocument/2006/relationships",
+            "http://schemas.openxmlformats.org/officeDocument/2006/math",
+            "http://schemas.openxmlformats.org/officeDocument/2006/sharedTypes",
+            "http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes",
+            "http://schemas.openxmlformats.org/officeDocument/2006/extended-properties",
+            "http://schemas.openxmlformats.org/officeDocument/2006/custom-properties",
+            "http://schemas.openxmlformats.org/drawingml/2006/main",
+            "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing",
+            "http://schemas.openxmlformats.org/drawingml/2006/picture",
+            "http://schemas.openxmlformats.org/drawingml/2006/chart",
+            "http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing",
+            "http://schemas.openxmlformats.org/markup-compatibility/2006",
+            "http://schemas.openxmlformats.org/package/2006/relationships",
+            "http://schemas.openxmlformats.org/package/2006/content-types",
+            "http://schemas.openxmlformats.org/package/2006/metadata/core-properties",
+            "http://schemas.microsoft.com/office/word/2006/wordml",
+            "http://schemas.microsoft.com/office/word/2010/wordml",
+            "http://schemas.microsoft.com/office/word/2012/wordml",
+            "http://schemas.microsoft.com/office/word/2015/wordml/symex",
+            "http://schemas.microsoft.com/office/word/2016/wordml/cid",
+            "http://schemas.microsoft.com/office/word/2018/wordml",
+            "http://schemas.microsoft.com/office/word/2018/wordml/cex",
+            "http://schemas.microsoft.com/office/word/2010/wordprocessingShape",
+            "http://schemas.microsoft.com/office/word/2010/wordprocessingGroup",
+            "http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas",
+            "http://schemas.microsoft.com/office/word/2010/wordprocessingInk",
+            "http://schemas.microsoft.com/office/drawing/2010/main",
+            "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main",
+            "http://schemas.microsoft.com/office/spreadsheetml/2009/9/ac",
+            "http://schemas.microsoft.com/office/spreadsheetml/2010/11/main",
+            "http://schemas.microsoft.com/office/spreadsheetml/2010/11/ac",
+            "http://purl.org/dc/elements/1.1/", "http://purl.org/dc/terms/", "http://purl.org/dc/dcmitype/",
+            "http://www.w3.org/XML/1998/namespace", "http://www.w3.org/2001/XMLSchema-instance",
+            "urn:schemas-microsoft-com:vml", "urn:schemas-microsoft-com:office:office",
+            "urn:schemas-microsoft-com:office:word", "urn:schemas-microsoft-com:office:excel");
+
+    /** Namensraum der Markup-Kompatibilitaet ({@code mc:AlternateContent}). */
+    public static final String NS_KOMPATIBILITAET = "http://schemas.openxmlformats.org/markup-compatibility/2006";
+
+    /**
+     * Ob die Adresse genau eine der bekannten Namensraum-Adressen ist (T-5, V-1). Eine andere Adresse ist ein
+     * moeglicher verdeckter Kanal und wird von der Restsuche wie Text durchsucht; fuer eine zulaessige, aber
+     * unbekannte Adresse gilt Grenze G-36.
+     */
+    public static boolean namensraumBekannt(String uri) {
+        return BEKANNTE_NAMENSRAEUME.contains(uri);
+    }
+
     /** Ob der Namensraum zu den festen Herstellerpraefixen gehoert (leer = kein Namensraum, zulaessig). */
     public static boolean namensraumZulaessig(String uri) {
         if (uri.isEmpty()) {
@@ -369,7 +425,8 @@ public final class Paketregeln {
     /**
      * Ob der Wert die technische Form hat, die zu Namensraum, Element und Attribut gehoert (Tabelle D-24 c). Nur dann
      * darf die Restsuche ihn auslassen; ein Wert ohne diese Form oder ein Attribut, das nicht in der Tabelle steht,
-     * ergibt {@code false} (der Wert wird durchsucht).
+     * ergibt {@code false} (der Wert wird durchsucht). Diese Form gilt nur fuer bestehende Tests (sie behandelt jedes
+     * Element wie ein Element einer {@code .xlsx}); der Produktivcode nimmt die Form mit Element-Namensraum und Format.
      *
      * @param namensraum  Namensraum des Attributs (leer, wenn keiner)
      * @param element     lokaler Name des Elements
@@ -379,6 +436,20 @@ public final class Paketregeln {
      */
     public static boolean technischeForm(String namensraum, String element, String attribut, String wert,
             Set<String> verweisIds) {
+        return technischeForm(NS_TABELLE, Dateiformat.XLSX, namensraum, element, attribut, wert, verweisIds);
+    }
+
+    /**
+     * Wie {@link #technischeForm(String, String, String, String, Set)}, mit Namensraum des Elements und Format
+     * (S-4): Die Formen der Tabelle (Zellbezug, Zeilennummer, Spannen und so weiter) gelten nur fuer ein Element im
+     * Tabellen-Namensraum in einer {@code .xlsx}; ein gleichnamiges Element in einer {@code .docx} ist kein Zellbezug.
+     * Die Bindung an die Excel-Grenzen folgt mit T-6.
+     *
+     * @param elementNamensraum Namensraum des Elements
+     * @param format            das Format der Datei
+     */
+    public static boolean technischeForm(String elementNamensraum, Dateiformat format, String namensraum,
+            String element, String attribut, String wert, Set<String> verweisIds) {
         if (namensraum.equals(NS_WORD)) {
             if (attribut.startsWith("rsid") && !attribut.equals("rsid")) {
                 return hex8(wert);
@@ -395,7 +466,7 @@ public final class Paketregeln {
         if (namensraum.equals(NS_VERWEIS)) {
             return (attribut.equals("id") || attribut.equals("embed")) && verweisIds.contains(wert);
         }
-        if (namensraum.isEmpty()) {
+        if (namensraum.isEmpty() && format == Dateiformat.XLSX && elementNamensraum.equals(NS_TABELLE)) {
             return tabellenForm(element, attribut, wert);
         }
         return false;

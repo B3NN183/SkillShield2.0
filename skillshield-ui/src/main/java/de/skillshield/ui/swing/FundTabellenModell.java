@@ -92,7 +92,9 @@ final class FundTabellenModell extends AbstractTableModel {
         FundZeile fundZeile = alle.get(zeile);
         return switch (spalte) {
             case 0 -> fundZeile.angewaehlt();
-            case 1 -> kontext.sitzung.typBeschriftung(fundZeile.fund());
+            // Erweitert durch datei-import-stufe1 T-5 (AK-38): ein Fund an nicht ersetzbarer Stelle ist gekennzeichnet
+            case 1 -> kontext.sitzung.typBeschriftung(fundZeile.fund())
+                    + (kontext.sitzung.nichtErsetzbar(zeile) ? Texte.NICHT_ERSETZBAR_ZUSATZ : "");
             case 2 -> fundZeile.fund().originalValue();
             case 3 -> Beschriftungen.stufe(fundZeile.fund().level());
             case 4 -> fundZeile.platzhalter() == null ? Texte.NICHT_ERSETZT : fundZeile.platzhalter();

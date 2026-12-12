@@ -49,10 +49,12 @@ class DateienTextTest {
     // ------------------------------------------------------------------ Zwischenstand und Fassade
 
     @Test
-    void docxUndXlsxSindImZwischenstandM1_ohneDateizugriff() throws Exception {
+    void xlsxIstImZwischenstandM1_ohneDateizugriff_docxWirdGeoeffnet() throws Exception {
         // Zwischenstand von T-2: Das Format ist bekannt (AK-1), laden lehnt es noch mit M-1 ab; die Datei gibt es
-        // nicht, und es kommt trotzdem M-1 und nicht M-2: Es wird nichts geoeffnet. T-5 und T-6 stellen das um.
-        assertEquals(Ablehnung.FORMAT, grundDes(Dateiquelle.aus(wurzel.resolve("gibt-es-nicht.docx").toString())));
+        // nicht, und es kommt trotzdem M-1 und nicht M-2: Es wird nichts geoeffnet. T-6 stellt .xlsx um.
+        // Erweitert durch datei-import-stufe1 T-5: .docx wird jetzt geladen; die nicht vorhandene Datei ist M-2.
+        assertEquals(Ablehnung.NICHT_LESBAR, grundDes(Dateiquelle.aus(wurzel.resolve("gibt-es-nicht.docx")
+                .toString())));
         assertEquals(Ablehnung.FORMAT, grundDes(Dateiquelle.aus(wurzel.resolve("gibt-es-nicht.XLSX").toString())));
     }
 

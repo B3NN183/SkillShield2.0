@@ -525,12 +525,42 @@ public final class Texte {
         };
     }
 
-    /** Der Dateibericht (AK-7): feste Texte und Zahlen, nie Inhalt, Name oder Pfad. */
+    /**
+     * Der Dateibericht (AK-7): feste Texte und Zahlen, nie Inhalt, Name oder Pfad. Erweitert durch
+     * datei-import-stufe1 T-5: Bei Office-Dateien kommt die Zahl der Eigenschaften dazu, die beim Speichern entfernt
+     * werden (Autor, Titel, Firma und weitere).
+     */
     public static String dateibericht(Dateibericht bericht) {
         StringBuilder text = new StringBuilder("Format: ").append(formatName(bericht.format())).append('.');
         bericht.zeichensatz().ifPresent(z -> text.append(" Zeichensatz: ").append(zeichensatzName(z)).append('.'));
         text.append(" Einheiten: ").append(bericht.einheiten()).append('.');
+        if (!bericht.format().istText()) {
+            text.append(" Eigenschaften, die beim Speichern entfernt werden: ").append(bericht.eigenschaften())
+                    .append('.');
+        }
         return text.toString();
+    }
+
+    /** Zusatz in der Typspalte der Fundtabelle bei einem Fund, der nicht ersetzt werden kann (AK-38). */
+    public static final String NICHT_ERSETZBAR_ZUSATZ = " (nicht ersetzbar)";
+
+    /**
+     * Sperrgrund von "Datei speichern", solange angewählte Funde nicht ersetzbar sind (AK-38, M-15 mit Zahl): der Text
+     * der Meldung und der Weg.
+     */
+    public static String speichernGesperrtNichtErsetzbar(int zahl) {
+        return ablehnung(new DateiAbgelehnt(Ablehnung.NICHT_ERSETZBAR, zahl)) + " Zum Speichern bitte abwählen.";
+    }
+
+    /** Zusatz der Statusmeldung nach dem Speichern: Funde, die der Anwender abgewählt hat und die stehen blieben. */
+    public static String stehenGeblieben(int zahl) {
+        return zahl + (zahl == 1 ? " Fund blieb" : " Funde blieben")
+                + " an einer Stelle stehen, die nicht ersetzt werden kann (abgewählt).";
+    }
+
+    /** Statusmeldung bei einer Markierung über mehrere Einheiten oder über eine Trennstelle (AK-36, M-15). */
+    public static String markierungNichtErsetzbar() {
+        return ablehnung(new DateiAbgelehnt(Ablehnung.NICHT_ERSETZBAR, 1));
     }
 
     /** Fragetext der Rückfrage {@link Rueckfrage#CSV_AUFBAU} mit der Zahl der betroffenen Stellen (AK-18). */
