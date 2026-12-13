@@ -39,6 +39,22 @@ class MinidokumentKopieTest {
         }
     }
 
+    // Erweitert durch datei-import-stufe1 T-6: auch die Excel-Tabellen des Bausteins sind Archive mit ihren Teilen
+    @Test
+    void dieExcelTabellenDesMinidokumentsSindArchiveMitDenTeilen() {
+        for (byte[] xlsx : List.of(Minidokument.xlsx("eins", "zwei"), Minidokument.xlsxInline("eins"),
+                Minidokument.xlsxMitAutor("autor", "eins"), Minidokument.xlsxMitFormel("eins"),
+                Minidokument.xlsxMitBlattname("Name", "eins"), Minidokument.xlsxMitAusgeblendetemBlatt("a", "b"))) {
+            assertEquals('P', xlsx[0]);
+            assertEquals('K', xlsx[1]);
+            String roh = new String(xlsx, StandardCharsets.ISO_8859_1);
+            for (String name : List.of("[Content_Types].xml", "_rels/.rels", "xl/workbook.xml",
+                    "xl/worksheets/sheet1.xml")) {
+                assertTrue(roh.contains(name), name);
+            }
+        }
+    }
+
     @Test
     void dasMinidokumentIstEinZipMitDenDreiTeilen() throws IOException {
         byte[] docx = Minidokument.docx("eins", "zwei");

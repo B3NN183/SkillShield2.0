@@ -201,4 +201,38 @@ class EinheitTest {
             assertEquals(erwartet.toString(), zusammen.toString(), "Lauf " + lauf);
         }
     }
+
+    // ------------------------------------------------------------------ Erweitert durch datei-import-stufe1 T-6
+
+    @Test
+    void einUmbruchImSegmentTextErscheintAlsU000BUndIstEineTrennstelle() {
+        Einheit.Stueck s = Einheit.Stueck.ausSegmentMitUmbruechen(new Segment(0, 0, false), "eins\nzwei drei");
+        Einheit e = new Einheit(List.of(s));
+
+        assertEquals("eins\u000Bzwei drei", e.text());
+        assertTrue(s.umbruch());
+        assertTrue(e.ersetzbar(0, 4));
+        assertTrue(e.ersetzbar(5, 14));
+        assertFalse(e.ersetzbar(3, 6), "ueber den Umbruch");
+        assertFalse(e.ersetzbar(4, 5), "der Umbruch selbst");
+    }
+
+    @Test
+    void beimVerteilenWirdDerUmbruchWiederZumZeilenumbruch() throws Exception {
+        Einheit e = new Einheit(List.of(Einheit.Stueck.ausSegmentMitUmbruechen(new Segment(0, 7, false),
+                "Mail a@example.org\nStatus offen")));
+
+        Map<Segment, String> neu = e.verteilen(List.of(new Ersetzung(5, 18, "[[EMAIL_1]]")));
+
+        assertEquals("Mail [[EMAIL_1]]\nStatus offen", neu.get(new Segment(0, 7, false)));
+        assertFalse(neu.get(new Segment(0, 7, false)).contains("\u000B"));
+    }
+
+    @Test
+    void einSegmentOhneUmbruchKennzeichenBehaeltDieAltenEigenschaften() {
+        Einheit.Stueck alt = new Einheit.Stueck(new Segment(0, 0, false), "text");
+        assertFalse(alt.umbruch());
+        assertEquals(alt, Einheit.Stueck.ausSegment(new Segment(0, 0, false), "text"));
+        assertThrows(IllegalArgumentException.class, () -> new Einheit.Stueck(new Segment(0, 0, false), "a\nb"));
+    }
 }

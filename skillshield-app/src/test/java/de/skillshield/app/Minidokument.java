@@ -10,7 +10,9 @@ import java.util.zip.ZipOutputStream;
 
 /**
  * Das kleinste gueltige Word-Dokument aus Zeichenketten (datei-import-stufe1 T-5, Plan Kap. 8): Absaetze mit einem
- * Lauf, dazu ein paar Sonderformen (mehrere Laeufe, Tabulator, Kommentaranker, Lesezeichen, Eigenschaften). Das
+ * Lauf, dazu ein paar Sonderformen (mehrere Laeufe, Tabulator, Kommentaranker, Lesezeichen, Eigenschaften). Seit T-6
+ * auch die kleinste gueltige Excel-Tabelle (Zellen aus Zeichenketten, Inline-Texte, Formel, Blattname, ausgeblendetes
+ * Blatt, Eigenschaften). Das
  * Modul io hat kein Test-JAR; diese Klasse ist eine kleine Kopie fuer die Tests von ui, eine zweite gleicher Art
  * liegt im Modul app, und ein Test vergleicht beide Quelltexte zeilenweise (ausser der Paketzeile). Gebaut wird mit dem
  * JDK-{@code ZipOutputStream} und handgeschriebenem XML, nie mit Word, nie aus einer Ressource; alle Werte, die ein
@@ -77,6 +79,114 @@ public final class Minidokument {
             body.append("<w:p>").append(lauf(a)).append("</w:p>");
         }
         return bauen(body.toString(), autor);
+    }
+
+    // ------------------------------------------------------------------ Excel (datei-import-stufe1 T-6)
+
+    private static final String S = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+    private static final String SP = "application/vnd.openxmlformats-officedocument.spreadsheetml.";
+
+    /** Eine Tabelle mit einer gemeinsamen Zeichenfolge je Zeichenkette (Spalte A, eine Zeile je Zelle). */
+    public static byte[] xlsx(String... zellen) {
+        return bauenXlsx(zellen, null, null, null, null, false);
+    }
+
+    /** Wie {@link #xlsx}, mit dem Autor in den Kerneigenschaften (werden beim Speichern entfernt). */
+    public static byte[] xlsxMitAutor(String autor, String... zellen) {
+        return bauenXlsx(zellen, autor, null, null, null, false);
+    }
+
+    /** Eine Tabelle, deren Zellen Inline-Texte sind (Spalte A, eine Zeile je Zelle). */
+    public static byte[] xlsxInline(String... zellen) {
+        return bauenXlsx(zellen, null, null, null, null, true);
+    }
+
+    /** Eine Tabelle mit einer Formelzelle (wird abgelehnt, M-13). */
+    public static byte[] xlsxMitFormel(String text) {
+        return bauenXlsx(new String[] {text}, null, "1+1", null, null, false);
+    }
+
+    /** Eine Tabelle, deren Blattname ein Text ist (Rest, nicht Einheit). */
+    public static byte[] xlsxMitBlattname(String blattname, String text) {
+        return bauenXlsx(new String[] {text}, null, null, blattname, null, false);
+    }
+
+    /** Eine Tabelle mit einem zweiten, ausgeblendeten Blatt, das einen Text enthaelt. */
+    public static byte[] xlsxMitAusgeblendetemBlatt(String sichtbar, String versteckt) {
+        return bauenXlsx(new String[] {sichtbar}, null, null, null, versteckt, false);
+    }
+
+    private static byte[] bauenXlsx(String[] zellen, String autor, String formel, String blattname,
+            String verstecktesBlatt, boolean inline) {
+        StringBuilder zeilen = new StringBuilder();
+        StringBuilder gemeinsam = new StringBuilder();
+        for (int i = 0; i < zellen.length; i++) {
+            String ref = "A" + (i + 1);
+            if (inline) {
+                zeilen.append("<row r=\"").append(i + 1).append("\"><c r=\"").append(ref)
+                        .append("\" t=\"inlineStr\"><is><t>").append(x(zellen[i])).append("</t></is></c></row>");
+            } else {
+                zeilen.append("<row r=\"").append(i + 1).append("\"><c r=\"").append(ref).append("\" t=\"s\"><v>")
+                        .append(i).append("</v></c></row>");
+                gemeinsam.append("<si><t>").append(x(zellen[i])).append("</t></si>");
+            }
+        }
+        if (formel != null) {
+            zeilen.append("<row r=\"").append(zellen.length + 1).append("\"><c r=\"A").append(zellen.length + 1)
+                    .append("\"><f>").append(x(formel)).append("</f><v>2</v></c></row>");
+        }
+        String name = blattname == null ? "Tabelle1" : blattname;
+        String blatt = KOPF + "<worksheet xmlns=\"" + S + "\"><sheetData>" + zeilen + "</sheetData></worksheet>";
+        String versteckt = verstecktesBlatt == null ? "" : KOPF + "<worksheet xmlns=\"" + S
+                + "\"><sheetData><row r=\"1\"><c r=\"A1\" t=\"inlineStr\"><is><t>" + x(verstecktesBlatt)
+                + "</t></is></c></row></sheetData></worksheet>";
+        String mappe = KOPF + "<workbook xmlns=\"" + S + "\" xmlns:r=\"" + REL + "\"><sheets><sheet name=\""
+                + x(name) + "\" sheetId=\"1\" r:id=\"rId1\"/>" + (verstecktesBlatt == null ? ""
+                : "<sheet name=\"Intern\" sheetId=\"2\" state=\"hidden\" r:id=\"rId2\"/>") + "</sheets></workbook>";
+        String mappeVerweise = KOPF + "<Relationships xmlns=\"" + PAKET + "relationships\"><Relationship Id=\"rId1\" "
+                + "Type=\"" + REL + "/worksheet\" Target=\"worksheets/sheet1.xml\"/>"
+                + (verstecktesBlatt == null ? "" : "<Relationship Id=\"rId2\" Type=\"" + REL
+                        + "/worksheet\" Target=\"worksheets/sheet2.xml\"/>")
+                + (gemeinsam.length() == 0 ? "" : "<Relationship Id=\"rId3\" Type=\"" + REL
+                        + "/sharedStrings\" Target=\"sharedStrings.xml\"/>") + "</Relationships>";
+        String typen = KOPF + "<Types xmlns=\"" + PAKET + "content-types\"><Default Extension=\"rels\" "
+                + "ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Override "
+                + "PartName=\"/xl/workbook.xml\" ContentType=\"" + SP + "sheet.main+xml\"/><Override "
+                + "PartName=\"/xl/worksheets/sheet1.xml\" ContentType=\"" + SP + "worksheet+xml\"/>"
+                + (verstecktesBlatt == null ? "" : "<Override PartName=\"/xl/worksheets/sheet2.xml\" ContentType=\""
+                        + SP + "worksheet+xml\"/>")
+                + (gemeinsam.length() == 0 ? "" : "<Override PartName=\"/xl/sharedStrings.xml\" ContentType=\"" + SP
+                        + "sharedStrings+xml\"/>")
+                + (autor == null ? "" : "<Override PartName=\"/docProps/core.xml\" ContentType=\"application/vnd."
+                        + "openxmlformats-package.core-properties+xml\"/>") + "</Types>";
+        String wurzel = KOPF + "<Relationships xmlns=\"" + PAKET + "relationships\"><Relationship Id=\"rId1\" "
+                + "Type=\"" + REL + "/officeDocument\" Target=\"xl/workbook.xml\"/>"
+                + (autor == null ? "" : "<Relationship Id=\"rId2\" Type=\"" + PAKET
+                        + "relationships/metadata/core-properties\" Target=\"docProps/core.xml\"/>")
+                + "</Relationships>";
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (ZipOutputStream z = new ZipOutputStream(bytes)) {
+            teil(z, "[Content_Types].xml", typen);
+            teil(z, "_rels/.rels", wurzel);
+            teil(z, "xl/workbook.xml", mappe);
+            teil(z, "xl/_rels/workbook.xml.rels", mappeVerweise);
+            teil(z, "xl/worksheets/sheet1.xml", blatt);
+            if (verstecktesBlatt != null) {
+                teil(z, "xl/worksheets/sheet2.xml", versteckt);
+            }
+            if (gemeinsam.length() > 0) {
+                teil(z, "xl/sharedStrings.xml", KOPF + "<sst xmlns=\"" + S + "\" count=\"" + zellen.length
+                        + "\" uniqueCount=\"" + zellen.length + "\">" + gemeinsam + "</sst>");
+            }
+            if (autor != null) {
+                teil(z, "docProps/core.xml", KOPF + "<cp:coreProperties xmlns:cp=\"" + PAKET
+                        + "metadata/core-properties\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:creator>"
+                        + x(autor) + "</dc:creator></cp:coreProperties>");
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return bytes.toByteArray();
     }
 
     private static byte[] bauen(String body, String autor) {

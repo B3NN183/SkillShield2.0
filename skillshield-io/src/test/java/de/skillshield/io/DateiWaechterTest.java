@@ -118,15 +118,17 @@ class DateiWaechterTest {
         // T-2: die Fassade, die zwei Stellen, die Datentypen, Textdatei und der Datentyp Ersetzung
         // Erweitert durch datei-import-stufe1 T-4: die acht Klassen des Pakets office (ZIP, XML, Regeln, Paket)
         // Erweitert durch datei-import-stufe1 T-5: Auszug, WordAuszug, Resttexte (office), Ersetzungsplan, Restsuche
+        // Erweitert durch datei-import-stufe1 T-6: ExcelAuszug und ExcelRegeln (office)
         Collections.sort(namen);
         assertEquals(List.of("Ablehnung.java", "AnwenderdateiLesestelle.java", "AnwenderdateiSchreibstelle.java",
                 "Ausgabe.java", "DateiAbgelehnt.java", "Dateibericht.java", "Dateien.java", "Dateiformat.java",
                 "Dateiname.java", "Dateiquelle.java", "GeladeneDatei.java", "Rueckgabe.java", "Teilart.java",
                 "Zeichensatz.java", "Ziel.java", "export/Ersetzung.java", "export/Ersetzungsplan.java",
-                "export/Restsuche.java", "office/Auszug.java", "office/Einheit.java", "office/Officepaket.java",
-                "office/Paketregeln.java", "office/Resttexte.java", "office/Segment.java", "office/WordAuszug.java",
-                "office/XmlLeser.java", "office/XmlSchreiber.java", "office/ZipLeser.java",
-                "office/ZipSchreiber.java", "text/Textdatei.java"), namen);
+                "export/Restsuche.java", "office/Auszug.java", "office/Einheit.java", "office/ExcelAuszug.java",
+                "office/ExcelRegeln.java", "office/Officepaket.java", "office/Paketregeln.java",
+                "office/Resttexte.java", "office/Segment.java", "office/WordAuszug.java", "office/XmlLeser.java",
+                "office/XmlSchreiber.java", "office/ZipLeser.java", "office/ZipSchreiber.java",
+                "text/Textdatei.java"), namen);
     }
 
     // ------------------------------------------------------------------ Erweitert durch datei-import-stufe1 T-4

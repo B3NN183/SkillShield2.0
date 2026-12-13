@@ -55,7 +55,10 @@ class DateienTextTest {
         // Erweitert durch datei-import-stufe1 T-5: .docx wird jetzt geladen; die nicht vorhandene Datei ist M-2.
         assertEquals(Ablehnung.NICHT_LESBAR, grundDes(Dateiquelle.aus(wurzel.resolve("gibt-es-nicht.docx")
                 .toString())));
-        assertEquals(Ablehnung.FORMAT, grundDes(Dateiquelle.aus(wurzel.resolve("gibt-es-nicht.XLSX").toString())));
+        // Erweitert durch datei-import-stufe1 T-6: auch .xlsx wird geladen (siehe ExcelAuszugTest); die nicht
+        // vorhandene Datei ist M-2 und nicht mehr M-1 (der Zwischenstand von T-2 bis T-5 entfaellt).
+        assertEquals(Ablehnung.NICHT_LESBAR, grundDes(Dateiquelle.aus(wurzel.resolve("gibt-es-nicht.XLSX")
+                .toString())));
     }
 
     @Test

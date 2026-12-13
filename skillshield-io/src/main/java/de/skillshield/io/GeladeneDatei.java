@@ -5,6 +5,7 @@ import de.skillshield.io.office.Auszug;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 
 /**
@@ -41,10 +42,14 @@ public final class GeladeneDatei {
                 new Dateibericht(format, Optional.of(zeichensatz), 1, 0, 0, 0, 0));
     }
 
-    /** Eine geladene Office-Datei (T-5: {@code .docx}). */
+    /**
+     * Eine geladene Office-Datei ({@code .docx} seit T-5, {@code .xlsx} seit T-6 mit der Zahl der ausgeblendeten
+     * Blaetter, Zeilen und Spalten im Bericht, AK-7).
+     */
     static GeladeneDatei office(Dateiformat format, Auszug auszug) {
         return new GeladeneDatei(format, auszug.text(), null, auszug, new Dateibericht(format, Optional.empty(),
-                auszug.einheiten().size(), auszug.eigenschaften(), 0, 0, 0));
+                auszug.einheiten().size(), auszug.eigenschaften(), auszug.ausgeblendeteBlaetter(),
+                auszug.ausgeblendeteZeilen(), auszug.ausgeblendeteSpalten()));
     }
 
     /** Das Format. */
@@ -95,6 +100,14 @@ public final class GeladeneDatei {
     /** Texte aus Teilen, die nicht zu einer Einheit gehoeren (D-24, nur Office); bei den Textformaten leer. */
     public List<String> resttexte() {
         return auszug == null ? List.of() : auszug.resttexte();
+    }
+
+    /**
+     * Die Resttexte, die nur als ganzer Wert gesucht werden (Standardnamen fester Stellen der Formatteile, T-6,
+     * G-40); jeder steht auch in {@link #resttexte()}.
+     */
+    Set<String> resttexteNurGanz() {
+        return auszug == null ? Set.of() : auszug.resttexteNurGanz();
     }
 
     /** Der Zeichensatz der Textdatei; nur fuer die Ausgabe in {@link Dateien}; bei Office {@code null}. */

@@ -4,6 +4,9 @@ import de.skillshield.io.Ablehnung;
 import de.skillshield.io.DateiAbgelehnt;
 import de.skillshield.io.Dateiformat;
 import de.skillshield.io.Teilart;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -38,6 +41,13 @@ import java.util.Set;
  * bekannte Restrisiko von G-33 (V-8). In allen anderen Teilen entfaellt ein Wert nur, wenn er die technische Form der
  * Tabelle {@link Paketregeln#technischeForm} hat. Die Hyperlink-Ziele der {@code .rels} sind Segmente und stehen als
  * Einheiten in der Fundtabelle (V-4).
+ *
+ * <p><b>Erweitert durch datei-import-stufe1 T-6.</b> Der Wert {@code v} einer Zahl-, Datums-, Wahrheits- oder
+ * Fehlerzelle ist ein Textknoten und entfaellt nur, wenn {@code ExcelAuszug} ihn mit der strengen Form seines Typs
+ * als technisch gemeldet hat ({@code technischeTexte}). Werte, die nur an den festen Standardstellen mit geprueftem
+ * Elternelement (Format- und Schriftnamen, {@link Paketregeln#standardStelle}) stehen, bleiben Resttext, sind aber
+ * getrennt aufgefuehrt ({@link Ergebnis#nurGanz()}); die Restsuche sucht sie nur als ganzen Wert, wenn der Wert
+ * zusaetzlich ein eingebauter Name ist (Grenze G-40).
  */
 final class Resttexte {
 
@@ -54,7 +64,37 @@ final class Resttexte {
      */
     static List<String> sammeln(Officepaket paket, Map<Integer, Set<Integer>> textSegmente,
             Map<Integer, Set<Integer>> attributSegmente) throws DateiAbgelehnt {
+        return sammeln(paket, textSegmente, attributSegmente, Map.of()).alle();
+    }
+
+    /**
+     * Die Resttexte und, davon getrennt, die Standardwerte (Erweitert durch datei-import-stufe1 T-6).
+     *
+     * @param alle    die verschiedenen Resttexte in der Reihenfolge des ersten Auftretens
+     * @param nurGanz die Werte, die nur an festen Standardstellen mit geprueftem Elternelement vorkommen
+     *                ({@link Paketregeln#standardStelle}); die Restsuche sucht sie nur dann nur als ganzen Wert, wenn
+     *                sie zusaetzlich auf der Liste der eingebauten Namen stehen ({@code Restsuche#eingebaut})
+     */
+    record Ergebnis(List<String> alle, Set<String> nurGanz) {
+        /** Nur Zahlen, nie ein Resttext (S-5). */
+        @Override
+        public String toString() {
+            return "Ergebnis[resttexte=" + alle.size() + ", nurGanz=" + nurGanz.size() + "]";
+        }
+    }
+
+    /**
+     * Wie {@link #sammeln(Officepaket, Map, Map)}, mit den Textknoten, die eine nachgewiesene technische Form haben
+     * (T-6: Wert einer Zahl-, Datums-, Wahrheits- oder Fehlerzelle) und der Trennung der Standardwerte.
+     *
+     * @param technischeTexte je Teil die laufenden Nummern der Textknoten, die die Restsuche auslassen darf
+     */
+    static Ergebnis sammeln(Officepaket paket, Map<Integer, Set<Integer>> textSegmente,
+            Map<Integer, Set<Integer>> attributSegmente, Map<Integer, Set<Integer>> technischeTexte)
+            throws DateiAbgelehnt {
         Set<String> alle = new LinkedHashSet<>();
+        Set<String> standard = new HashSet<>();
+        Set<String> sonst = new HashSet<>();
         List<Officepaket.Teil> teile = paket.teile();
         for (int i = 0; i < teile.size(); i++) {
             Officepaket.Teil t = teile.get(i);
@@ -63,11 +103,13 @@ final class Resttexte {
                 continue;
             }
             boolean huelle = rolle == Paketregeln.Rolle.HUELLE;
-            Sammler s = new Sammler(alle, huelle, paket.format(), textSegmente.getOrDefault(i, Set.of()),
-                    attributSegmente.getOrDefault(i, Set.of()), paket.verweisKennungen(t.name()));
+            Sammler s = new Sammler(alle, huelle, huelle ? null : standard, sonst,
+                    paket.format(), textSegmente.getOrDefault(i, Set.of()), attributSegmente.getOrDefault(i, Set.of()),
+                    technischeTexte.getOrDefault(i, Set.of()), paket.verweisKennungen(t.name()));
             XmlLeser.lesen(t.daten(), s);
         }
-        return List.copyOf(alle);
+        standard.removeAll(sonst);
+        return new Ergebnis(List.copyOf(alle), Set.copyOf(standard));
     }
 
     /** Die Attribute der Huellenteile, die {@link Officepaket#laden} gegen feste Listen prueft (V-3, S-1). */
@@ -96,24 +138,44 @@ final class Resttexte {
     private static final class Sammler implements XmlLeser.Besucher {
         private final Set<String> ziel;
         private final boolean huelle;
+        /** Die Standardwerte (nicht in den Huellenteilen), sonst {@code null}. */
+        private final Set<String> standard;
+        /** Alles, was nicht an einer Standardstelle steht. */
+        private final Set<String> sonst;
         private final Dateiformat format;
         private final Set<Integer> textSegmente;
         private final Set<Integer> attributSegmente;
+        private final Set<Integer> technischeTexte;
         private final Set<String> verweisIds;
+        /** Die lokalen Namen der offenen Elemente (oben das innerste): fuer die Pruefung des Elternelements. */
+        private final Deque<String> eltern = new ArrayDeque<>();
 
-        Sammler(Set<String> ziel, boolean huelle, Dateiformat format, Set<Integer> textSegmente,
-                Set<Integer> attributSegmente, Set<String> verweisIds) {
+        Sammler(Set<String> ziel, boolean huelle, Set<String> standard, Set<String> sonst, Dateiformat format,
+                Set<Integer> textSegmente, Set<Integer> attributSegmente, Set<Integer> technischeTexte,
+                Set<String> verweisIds) {
             this.ziel = ziel;
             this.huelle = huelle;
+            this.standard = standard;
+            this.sonst = sonst;
             this.format = format;
             this.textSegmente = textSegmente;
             this.attributSegmente = attributSegmente;
+            this.technischeTexte = technischeTexte;
             this.verweisIds = verweisIds;
         }
 
         private void ablegen(String s) {
             if (!s.isEmpty() && !nurLeerraum(s)) {
                 ziel.add(s);
+                sonst.add(s);
+            }
+        }
+
+        /** Ein Wert an einer festen Standardstelle (T-6): wird nur als ganzer Wert gesucht. */
+        private void standardAblegen(String s) {
+            if (!s.isEmpty() && !nurLeerraum(s)) {
+                ziel.add(s);
+                standard.add(s);
             }
         }
 
@@ -127,6 +189,8 @@ final class Resttexte {
         @Override
         public void elementStart(String praefix, String uri, String lokal, List<XmlLeser.Namensraum> deklarationen,
                 List<XmlLeser.Attribut> attribute, int tiefe, int elementNr) throws DateiAbgelehnt {
+            String elternName = eltern.isEmpty() ? "" : eltern.peek();
+            eltern.push(lokal);
             ablegen(lokal);
             namensraumAblegen(praefix, uri);
             for (XmlLeser.Namensraum n : deklarationen) {
@@ -153,14 +217,24 @@ final class Resttexte {
                             verweisIds);
                 }
                 if (!technisch) {
-                    ablegen(a.wert());
+                    if (standard != null
+                            && Paketregeln.standardStelle(format, uri, elternName, lokal, a.uri(), a.lokal())) {
+                        standardAblegen(a.wert());
+                    } else {
+                        ablegen(a.wert());
+                    }
                 }
             }
         }
 
         @Override
+        public void elementEnde(String praefix, String uri, String lokal, int tiefe) {
+            eltern.pop();
+        }
+
+        @Override
         public void text(String text, int ordinal) {
-            if (!textSegmente.contains(ordinal)) {
+            if (!textSegmente.contains(ordinal) && !technischeTexte.contains(ordinal)) {
                 ablegen(text);
             }
         }

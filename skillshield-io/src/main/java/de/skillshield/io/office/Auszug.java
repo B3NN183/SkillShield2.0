@@ -2,11 +2,13 @@ package de.skillshield.io.office;
 
 import de.skillshield.io.Ablehnung;
 import de.skillshield.io.DateiAbgelehnt;
+import de.skillshield.io.Dateiformat;
 import de.skillshield.io.export.Ersetzung;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Der Auszug einer Office-Datei (datei-import-stufe1 T-5, D-19, D-20, D-21, D-23, D-24; AK-37, AK-42): die nicht
@@ -32,6 +34,9 @@ public final class Auszug {
     /** Hoechste Zeichenzahl des Gesamttextes mit den Trennern (D-5, M-5); gleich {@code Dateien.MAX_ZEICHEN}. */
     public static final int MAX_ZEICHEN = 1_000_000;
 
+    /** Hoechste Zeichenzahl einer Excel-Zelle (OF-10, T-6): laenger darf kein Zelltext werden. */
+    public static final int MAX_ZELLE = 32_767;
+
     /** Liest einen Teil des Pakets erneut in einen Auszug (fuer die Gegenprobe): die Zerlegung des Formats. */
     @FunctionalInterface
     interface Zerleger {
@@ -44,25 +49,31 @@ public final class Auszug {
     private final int[] anfaenge;
     private final String text;
     private final List<String> resttexte;
+    private final Set<String> nurGanz;
+    private final int[] ausgeblendet;
 
     private Auszug(Officepaket paket, Zerleger zerleger, List<Einheit> einheiten, int[] anfaenge, String text,
-            List<String> resttexte) {
+            List<String> resttexte, Set<String> nurGanz, int[] ausgeblendet) {
         this.paket = paket;
         this.zerleger = zerleger;
         this.einheiten = einheiten;
         this.anfaenge = anfaenge;
         this.text = text;
         this.resttexte = resttexte;
+        this.nurGanz = nurGanz;
+        this.ausgeblendet = ausgeblendet;
     }
 
     /**
      * Baut den Auszug und prueft die Grenzen.
      *
-     * @param einheiten die nicht leeren Einheiten in der Reihenfolge des Formats
+     * @param einheiten    die nicht leeren Einheiten in der Reihenfolge des Formats
+     * @param rest         die Resttexte und die Standardwerte der Restsuche (T-6)
+     * @param ausgeblendet drei Zahlen: Blaetter, Zeilen, Spalten (nur {@code .xlsx})
      * @throws DateiAbgelehnt M-10, M-5, M-3
      */
-    static Auszug von(Officepaket paket, Zerleger zerleger, List<Einheit> einheiten, List<String> resttexte)
-            throws DateiAbgelehnt {
+    static Auszug von(Officepaket paket, Zerleger zerleger, List<Einheit> einheiten, Resttexte.Ergebnis rest,
+            int[] ausgeblendet) throws DateiAbgelehnt {
         if (einheiten.size() > MAX_EINHEITEN) {
             throw new DateiAbgelehnt(Ablehnung.ARCHIVGRENZEN);
         }
@@ -85,7 +96,8 @@ public final class Auszug {
             anfaenge[i] = sb.length();
             sb.append(einheiten.get(i).text());
         }
-        return new Auszug(paket, zerleger, List.copyOf(einheiten), anfaenge, sb.toString(), List.copyOf(resttexte));
+        return new Auszug(paket, zerleger, List.copyOf(einheiten), anfaenge, sb.toString(), rest.alle(),
+                rest.nurGanz(), ausgeblendet.clone());
     }
 
     /** Das gepruefte Paket, aus dem der Auszug stammt. */
@@ -111,6 +123,29 @@ public final class Auszug {
     /** Die Texte aus allem, was nicht Einheit ist, ohne Wiederholungen (D-24); jeder wird einmal durchsucht. */
     public List<String> resttexte() {
         return resttexte;
+    }
+
+    /**
+     * Die Resttexte, die nur als ganzer Wert gesucht werden, nie als Teilwort eines Mehrwort-Fundes (T-6, G-40):
+     * Standardnamen fester Stellen der Formatteile. Jeder ist auch in {@link #resttexte()}.
+     */
+    public Set<String> resttexteNurGanz() {
+        return nurGanz;
+    }
+
+    /** Die Zahl der ausgeblendeten Blaetter (nur {@code .xlsx}, sonst 0; AK-7, AK-45). */
+    public int ausgeblendeteBlaetter() {
+        return ausgeblendet[0];
+    }
+
+    /** Die Zahl der ausgeblendeten Zeilen (nur {@code .xlsx}). */
+    public int ausgeblendeteZeilen() {
+        return ausgeblendet[1];
+    }
+
+    /** Die Zahl der ausgeblendeten Spalten (nur {@code .xlsx}). */
+    public int ausgeblendeteSpalten() {
+        return ausgeblendet[2];
     }
 
     /** Die Zahl der Eigenschaftsteile, die beim Speichern geleert werden (AK-7, AK-31). */
@@ -172,6 +207,7 @@ public final class Auszug {
      *                        M-18 (nicht darstellbares Zeichen)
      */
     public byte[] schreiben(List<Ersetzung> ersetzungen, String erwartet) throws DateiAbgelehnt {
+        zellgrenzePruefen(erwartet);
         Map<Integer, List<Ersetzung>> jeEinheit = new LinkedHashMap<>();
         int vorher = 0;
         for (Ersetzung r : ersetzungen) {
@@ -193,6 +229,28 @@ public final class Auszug {
         byte[] bytes = paket.bauen(neu);
         gegenprobe(bytes, erwartet);
         return bytes;
+    }
+
+    /**
+     * Bei {@code .xlsx} darf keine Einheit des erwarteten Textes laenger als {@value #MAX_ZELLE} Zeichen sein: Ein
+     * Platzhalter ist meist laenger als der Wert, eine Rueckuebersetzung ebenso; Excel wuerde die Zelle kuerzen oder
+     * die Datei als beschaedigt melden. Dann ist nichts gespeichert (M-17).
+     */
+    private void zellgrenzePruefen(String erwartet) throws DateiAbgelehnt {
+        if (paket.format() != Dateiformat.XLSX) {
+            return;
+        }
+        int start = 0;
+        while (start <= erwartet.length()) {
+            int ende = erwartet.indexOf('\n', start);
+            if (ende < 0) {
+                ende = erwartet.length();
+            }
+            if (ende - start > MAX_ZELLE) {
+                throw new DateiAbgelehnt(Ablehnung.NICHT_GESPEICHERT);
+            }
+            start = ende + 1;
+        }
     }
 
     /** Liest die fertigen Bytes erneut: gueltiges Paket, gleiche Einheitentexte wie erwartet (D-23, V-7). */

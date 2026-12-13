@@ -110,6 +110,23 @@ class DateiMeldungenTest {
         assertTrue(Texte.ablehnung(new DateiAbgelehnt(Ablehnung.NICHT_GEPRUEFT)).contains("sonstiges"));
     }
 
+    // Erweitert durch datei-import-stufe1 T-6: M-13 "Formeln" nennt die Zahl und den Weg (AK-44)
+    @Test
+    void m13FormelnNenntDieZahlUndDenWeg() {
+        String eine = Texte.ablehnung(new DateiAbgelehnt(Ablehnung.NICHT_GEPRUEFT, Teilart.FORMELN, 1));
+        String mehrere = Texte.ablehnung(new DateiAbgelehnt(Ablehnung.NICHT_GEPRUEFT, Teilart.FORMELN, 12));
+        String ohne = Texte.ablehnung(new DateiAbgelehnt(Ablehnung.NICHT_GEPRUEFT, Teilart.FORMELN));
+
+        assertTrue(eine.contains("Formeln (1 Stelle)"), eine);
+        assertTrue(mehrere.contains("Formeln (12 Stellen)"), mehrere);
+        assertTrue(ohne.contains("Formeln.") && !ohne.contains("("), ohne);
+        for (String text : List.of(eine, mehrere, ohne)) {
+            assertTrue(text.contains("Als Werte einfügen") && text.contains("nicht geprüft"), text);
+        }
+        assertFalse(Texte.ablehnung(new DateiAbgelehnt(Ablehnung.NICHT_GEPRUEFT, Teilart.BILDER, 5)).contains("(5"),
+                "die Zahl steht nur bei Formeln");
+    }
+
     @Test
     void m14UndM15NennenDieZahl() {
         assertTrue(Texte.ablehnung(new DateiAbgelehnt(Ablehnung.RESTFUND, 1)).startsWith("1 Stelle"));

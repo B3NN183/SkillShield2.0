@@ -59,9 +59,12 @@ import java.util.Set;
  * {@code w14:textId}: genau acht Hexadezimalziffern; {@code r:id}, {@code r:embed}: Kennung eines vorhandenen
  * Verweises des Teils; {@code w:compatSetting/@w:uri}: genau {@code http://schemas.microsoft.com/office/word}
  * (die Messung T-1 zeigte, dass dieser Wert vom Scanner als Adresse erkannt wird).</li>
- * <li>Excel: {@code c/@r} Zellbezug, {@code row/@r} Zahl, {@code row/@spans} Zahlenpaare, {@code c/@s} Zahl,
- * {@code c/@t} einer der Zelltypen, {@code col/@min} und {@code col/@max} Zahl. Die Regel fuer {@code v} einer Zahl-,
- * Datums-, Wahrheits- oder Fehlerzelle braucht die Zelle und folgt mit {@code ExcelAuszug} (T-6).</li>
+ * <li>Excel (nur Elemente im Tabellen-Namensraum einer {@code .xlsx}, gebunden an die Grenzen von Excel, T-6):
+ * {@code c/@r} Zellbezug (Spalte bis XFD, Zeile 1 bis 1.048.576), {@code row/@r} Zeile, {@code row/@spans}
+ * Spaltenpaare (1 bis 16.384), {@code c/@s} Zellformat (0 bis 65.535), {@code c/@t} einer der Zelltypen,
+ * {@code col/@min} und {@code col/@max} Spalte (1 bis 16.384). Die Regel fuer {@code v} einer Zahl-, Datums-,
+ * Wahrheits- oder Fehlerzelle braucht die Zelle und steht in {@link ExcelRegeln#zellwertForm}; sie gilt nur, wenn der
+ * Wert die strenge Form des Zelltyps hat.</li>
  * </ul>
  */
 public final class Paketregeln {
@@ -390,6 +393,14 @@ public final class Paketregeln {
             "http://schemas.microsoft.com/office/spreadsheetml/2009/9/ac",
             "http://schemas.microsoft.com/office/spreadsheetml/2010/11/main",
             "http://schemas.microsoft.com/office/spreadsheetml/2010/11/ac",
+            // Erweitert durch datei-import-stufe1 T-6: Adressen, die jede Excel-Datei traegt (Messung am Korpus)
+            "http://schemas.microsoft.com/office/excel/2006/main",
+            "http://schemas.microsoft.com/office/spreadsheetml/2014/revision",
+            "http://schemas.microsoft.com/office/spreadsheetml/2015/revision2",
+            "http://schemas.microsoft.com/office/spreadsheetml/2016/revision3",
+            "http://schemas.microsoft.com/office/spreadsheetml/2016/revision6",
+            "http://schemas.microsoft.com/office/spreadsheetml/2016/revision9",
+            "http://schemas.microsoft.com/office/spreadsheetml/2016/revision10",
             "http://purl.org/dc/elements/1.1/", "http://purl.org/dc/terms/", "http://purl.org/dc/dcmitype/",
             "http://www.w3.org/XML/1998/namespace", "http://www.w3.org/2001/XMLSchema-instance",
             "urn:schemas-microsoft-com:vml", "urn:schemas-microsoft-com:office:office",
@@ -420,6 +431,66 @@ public final class Paketregeln {
         return false;
     }
 
+    // ------------------------------------------------------------------ feste Standardstellen (T-6)
+
+    /** Namensraum von DrawingML (Design). */
+    private static final String NS_DESIGN = "http://schemas.openxmlformats.org/drawingml/2006/main";
+
+    /**
+     * Ob das Attribut an dieser Stelle einen Standardnamen tragen kann (datei-import-stufe1 T-6, D-24, S-3): Format-
+     * name, Formatverweis und Schriftname. Die Stelle ist mit ihrem Elternelement festgelegt ({@code w:name} nur unter
+     * {@code w:style}, nie unter {@code w:ffData}, wo es einen Formularfeldnamen traegt). Das allein macht einen Wert
+     * noch nicht zum Standardwert: Die Restsuche nimmt ihn nur dann aus der Teilwort-Suche, wenn er zusaetzlich auf
+     * der Liste der eingebauten Namen steht ({@code Restsuche#eingebaut}). Jede Office-Datei traegt dort Namen wie
+     * "Normal", "Table Grid", "Calibri" oder "Office"; die Teilwort-Suche wuerde sie als Teil eines Mehrwort-Fundes
+     * ("Office Support") treffen und das Speichern sperren (Grenze G-40).
+     *
+     * @param format       das Format
+     * @param elementNs    Namensraum des Elements
+     * @param eltern       lokaler Name des Elternelements ({@code ""} fuer die Wurzel)
+     * @param element      lokaler Name des Elements
+     * @param attributNs   Namensraum des Attributs (leer, wenn keiner)
+     * @param attribut     lokaler Name des Attributs
+     */
+    public static boolean standardStelle(Dateiformat format, String elementNs, String eltern, String element,
+            String attributNs, String attribut) {
+        if (elementNs.equals(NS_DESIGN) && attributNs.isEmpty()) {
+            return (attribut.equals("name") && DESIGN_SCHEMA.contains(element)
+                    && (eltern.isEmpty() || eltern.equals("themeElements")))
+                    || (attribut.equals("typeface") && DESIGN_SCHRIFT.contains(element)
+                    && DESIGN_SCHRIFT_ELTERN.contains(eltern));
+        }
+        if (format == Dateiformat.DOCX && elementNs.equals(NS_WORD) && attributNs.equals(NS_WORD)) {
+            return switch (element) {
+                case "style" -> eltern.equals("styles") && (attribut.equals("styleId") || attribut.equals("type"));
+                case "font" -> eltern.equals("fonts") && attribut.equals("name");
+                case "lsdException" -> eltern.equals("latentStyles") && attribut.equals("name");
+                case "name", "basedOn", "next", "link" -> eltern.equals("style") && attribut.equals("val");
+                case "altName" -> eltern.equals("font") && attribut.equals("val");
+                case "pStyle" -> eltern.equals("pPr") && attribut.equals("val");
+                case "rStyle" -> eltern.equals("rPr") && attribut.equals("val");
+                case "tblStyle" -> eltern.equals("tblPr") && attribut.equals("val");
+                case "rFonts" -> eltern.equals("rPr") && WORD_SCHRIFTEN.contains(attribut);
+                default -> false;
+            };
+        }
+        if (format == Dateiformat.XLSX && elementNs.equals(NS_TABELLE) && attributNs.isEmpty()) {
+            return switch (element) {
+                case "cellStyle" -> eltern.equals("cellStyles") && attribut.equals("name");
+                case "tableStyle" -> eltern.equals("tableStyles") && attribut.equals("name");
+                case "name", "scheme" -> eltern.equals("font") && attribut.equals("val");
+                case "rFont" -> eltern.equals("rPr") && attribut.equals("val");
+                default -> false;
+            };
+        }
+        return false;
+    }
+
+    private static final Set<String> DESIGN_SCHEMA = Set.of("theme", "clrScheme", "fontScheme", "fmtScheme");
+    private static final Set<String> DESIGN_SCHRIFT = Set.of("latin", "ea", "cs", "font");
+    private static final Set<String> DESIGN_SCHRIFT_ELTERN = Set.of("majorFont", "minorFont");
+    private static final Set<String> WORD_SCHRIFTEN = Set.of("ascii", "hAnsi", "eastAsia", "cs");
+
     // ------------------------------------------------------------------ technische Formen (D-24 c)
 
     /**
@@ -443,7 +514,7 @@ public final class Paketregeln {
      * Wie {@link #technischeForm(String, String, String, String, Set)}, mit Namensraum des Elements und Format
      * (S-4): Die Formen der Tabelle (Zellbezug, Zeilennummer, Spannen und so weiter) gelten nur fuer ein Element im
      * Tabellen-Namensraum in einer {@code .xlsx}; ein gleichnamiges Element in einer {@code .docx} ist kein Zellbezug.
-     * Die Bindung an die Excel-Grenzen folgt mit T-6.
+     * Die Formen sind seit T-6 an die Grenzen von Excel gebunden (Zeile, Spalte, Zellformat).
      *
      * @param elementNamensraum Namensraum des Elements
      * @param format            das Format der Datei
@@ -472,26 +543,53 @@ public final class Paketregeln {
         return false;
     }
 
+    /** Letzte Zeile (1.048.576) und letzte Spalte (XFD = 16.384) eines Excel-Blatts, Hoechstzahl der Zellformate. */
+    static final int MAX_ZEILE = 1_048_576;
+    static final int MAX_SPALTE = 16_384;
+    static final int MAX_STIL = 65_535;
+
+    /**
+     * Erweitert durch datei-import-stufe1 T-6: Die Formen sind an die Grenzen von Excel gebunden (Zeile hoechstens
+     * 1.048.576, Spalte hoechstens XFD = 16.384, Zellformat hoechstens 65.535); ein Wert darueber ist keine
+     * technische Form mehr und wird durchsucht. Damit passen Zahlen- und Buchstabenformen wie KVNR, LANR oder BSNR
+     * nicht (Zellbezug: bis drei Buchstaben, dann eine Zeile bis 1.048.576; reine Zahlen hoechstens in den Grenzen).
+     */
     private static boolean tabellenForm(String element, String attribut, String wert) {
         switch (element) {
             case "c":
                 return switch (attribut) {
                     case "r" -> zellbezug(wert);
-                    case "s" -> ziffern(wert);
+                    case "s" -> zahlBis(wert, MAX_STIL, 0);
                     case "t" -> Set.of("b", "d", "e", "inlineStr", "n", "s", "str").contains(wert);
                     default -> false;
                 };
             case "row":
                 return switch (attribut) {
-                    case "r" -> ziffern(wert);
+                    case "r" -> zahlBis(wert, MAX_ZEILE, 1);
                     case "spans" -> spannen(wert);
                     default -> false;
                 };
             case "col":
-                return (attribut.equals("min") || attribut.equals("max")) && ziffern(wert);
+                return (attribut.equals("min") || attribut.equals("max")) && zahlBis(wert, MAX_SPALTE, 1);
             default:
                 return false;
         }
+    }
+
+    /** Eine Zahl ohne Vorzeichen und ohne fuehrende Null (ausser {@code 0}) im Bereich {@code [min, max]}. */
+    static boolean zahlBis(String s, int max, int min) {
+        if (s.isEmpty() || s.length() > 7 || s.length() > 1 && s.charAt(0) == '0') {
+            return false;
+        }
+        int n = 0;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c < '0' || c > '9') {
+                return false;
+            }
+            n = n * 10 + (c - '0');
+        }
+        return n >= min && n <= max;
     }
 
     private static boolean hex8(String s) {
@@ -519,13 +617,15 @@ public final class Paketregeln {
         return true;
     }
 
-    /** Ein Zellbezug: ein bis drei Grossbuchstaben, dann eine Zahl ohne fuehrende Null. */
-    private static boolean zellbezug(String s) {
+    /** Ein Zellbezug: ein bis drei Grossbuchstaben (hoechstens XFD), dann eine Zeile 1 bis 1.048.576. */
+    static boolean zellbezug(String s) {
         int i = 0;
+        int spalte = 0;
         while (i < s.length() && s.charAt(i) >= 'A' && s.charAt(i) <= 'Z') {
+            spalte = spalte * 26 + (s.charAt(i) - 'A' + 1);
             i++;
         }
-        return i >= 1 && i <= 3 && i < s.length() && s.charAt(i) != '0' && ziffern(s.substring(i));
+        return i >= 1 && i <= 3 && spalte <= MAX_SPALTE && zahlBis(s.substring(i), MAX_ZEILE, 1);
     }
 
     /** Spannen der Form {@code 1:5} oder {@code 1:5 7:9}. */
@@ -541,8 +641,8 @@ public final class Paketregeln {
             }
             String paar = s.substring(start, ende);
             int doppelpunkt = paar.indexOf(':');
-            if (doppelpunkt < 0 || !ziffern(paar.substring(0, doppelpunkt))
-                    || !ziffern(paar.substring(doppelpunkt + 1))) {
+            if (doppelpunkt < 0 || !zahlBis(paar.substring(0, doppelpunkt), MAX_SPALTE, 1)
+                    || !zahlBis(paar.substring(doppelpunkt + 1), MAX_SPALTE, 1)) {
                 return false;
             }
             start = ende + 1;

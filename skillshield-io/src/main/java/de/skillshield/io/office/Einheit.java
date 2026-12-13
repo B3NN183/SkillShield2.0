@@ -26,16 +26,35 @@ public final class Einheit {
      * Ein Stueck der Einheit: ein Segment mit seinem Text oder eine Trennstelle ({@code segment == null}).
      * {@code toString()} nennt den Text nicht.
      */
-    public record Stueck(Segment segment, String text) {
+    public record Stueck(Segment segment, String text, boolean umbruch) {
+
+        /** Der Zeilenumbruch im Text eines Segments erscheint in der Einheit als dieses Zeichen (D-20). */
+        public static final char UMBRUCH = '\u000B';
+
+        /** Ein Stueck ohne Umbrueche (Erweitert durch datei-import-stufe1 T-6: die Form des Bestands). */
+        public Stueck(Segment segment, String text) {
+            this(segment, text, false);
+        }
 
         /** Ein Stueck mit Segment. */
         public static Stueck ausSegment(Segment segment, String text) {
-            return new Stueck(Objects.requireNonNull(segment, "segment"), text);
+            return new Stueck(Objects.requireNonNull(segment, "segment"), text, false);
+        }
+
+        /**
+         * Ein Stueck mit Segment, dessen Text Zeilenumbrueche ({@code \n}) enthalten darf (Excel-Zelltext, D-20): In
+         * der Einheit steht an ihrer Stelle {@link #UMBRUCH}; beim Schreiben wird es zurueckgesetzt. U+000B kann in
+         * XML 1.0 nicht vorkommen, die Abbildung ist also eindeutig. Ein Fund, der das Zeichen enthaelt, ist nicht
+         * ersetzbar (AK-38).
+         */
+        public static Stueck ausSegmentMitUmbruechen(Segment segment, String text) {
+            Objects.requireNonNull(text, "text");
+            return new Stueck(Objects.requireNonNull(segment, "segment"), text.replace('\n', UMBRUCH), true);
         }
 
         /** Eine Trennstelle (Umbruch, Tabulator, Bindestrich, Symbol) mit ihrem Darstellungszeichen. */
         public static Stueck ausTrennstelle(String zeichen) {
-            return new Stueck(null, zeichen);
+            return new Stueck(null, zeichen, false);
         }
 
         public Stueck {
@@ -104,7 +123,9 @@ public final class Einheit {
                 return false;
             }
         }
-        return true;
+        // Erweitert durch datei-import-stufe1 T-6: ein Umbruch im Text eines Segments ist ebenfalls eine Trennstelle
+        int umbruch = text.indexOf(Stueck.UMBRUCH, start);
+        return umbruch < 0 || umbruch >= ende;
     }
 
     /**
@@ -150,7 +171,9 @@ public final class Einheit {
             }
             if (geaendert) {
                 neu.append(text, pos, bis);
-                ergebnis.put(s.segment(), neu.toString());
+                // Erweitert durch datei-import-stufe1 T-6: das Darstellungszeichen zurueck in den Zeilenumbruch
+                ergebnis.put(s.segment(), s.umbruch() ? neu.toString().replace(Stueck.UMBRUCH, '\n')
+                        : neu.toString());
             }
         }
         return ergebnis;

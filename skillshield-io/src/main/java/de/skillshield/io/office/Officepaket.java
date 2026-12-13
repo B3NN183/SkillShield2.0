@@ -6,6 +6,7 @@ import de.skillshield.io.Dateiformat;
 import de.skillshield.io.Teilart;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -63,15 +64,19 @@ public final class Officepaket {
     private final List<Teil> teile;
     private final int hauptteil;
     private final Map<String, Set<String>> verweisKennungen;
+    /** Je Quellteil (klein geschrieben) die internen Verweise: Kennung auf Index des Zielteils (T-6). */
+    private final Map<String, Map<String, Integer>> verweisZiele;
     /** Teile, die ueber einen Eigenschafts-Verweis erreicht werden, mit der Rolle des Verweistyps (S-1 c). */
     private final Map<Integer, Paketregeln.Rolle> eigenschaftsVerweise;
 
     private Officepaket(Dateiformat format, List<Teil> teile, int hauptteil,
-            Map<String, Set<String>> verweisKennungen, Map<Integer, Paketregeln.Rolle> eigenschaftsVerweise) {
+            Map<String, Set<String>> verweisKennungen, Map<String, Map<String, Integer>> verweisZiele,
+            Map<Integer, Paketregeln.Rolle> eigenschaftsVerweise) {
         this.format = format;
         this.teile = List.copyOf(teile);
         this.hauptteil = hauptteil;
         this.verweisKennungen = verweisKennungen;
+        this.verweisZiele = verweisZiele;
         this.eigenschaftsVerweise = Map.copyOf(eigenschaftsVerweise);
     }
 
@@ -88,6 +93,23 @@ public final class Officepaket {
     /** Der Index des Hauptteils in {@link #teile()}. */
     public int hauptteilIndex() {
         return hauptteil;
+    }
+
+    /**
+     * Die Indizes der Beziehungsteile (ohne {@code [Content_Types].xml}) nach Teilname. Wie im Paket gilt jeder
+     * Huellenteil ausser den Inhaltstypen als Beziehungsteil, egal wie seine Endung geschrieben ist (S-1).
+     */
+    List<Integer> beziehungsteile() {
+        List<Integer> liste = new ArrayList<>();
+        for (int i = 0; i < teile.size(); i++) {
+            Teil t = teile.get(i);
+            if (t.einstufung().rolle() == Paketregeln.Rolle.HUELLE
+                    && !t.name().equalsIgnoreCase("[Content_Types].xml")) {
+                liste.add(i);
+            }
+        }
+        liste.sort(Comparator.comparing(i -> teile.get(i).name()));
+        return liste;
     }
 
     /** Die Zahl der Eigenschaftsteile, die beim Schreiben geleert werden (AK-7, AK-31). */
@@ -109,6 +131,18 @@ public final class Officepaket {
      */
     public Set<String> verweisKennungen(String teilName) {
         return verweisKennungen.getOrDefault(teilName.toLowerCase(Locale.ROOT), Set.of());
+    }
+
+    /**
+     * Der Index des Zielteils eines internen Verweises (T-6): die Blaetter einer Mappe in der Reihenfolge der
+     * Arbeitsmappe. {@code -1}, wenn der Quellteil keinen internen Verweis mit dieser Kennung hat.
+     *
+     * @param teilName der Name des Quellteils
+     * @param kennung  die Kennung des Verweises
+     */
+    int verweisZiel(String teilName, String kennung) {
+        Integer i = verweisZiele.getOrDefault(teilName.toLowerCase(Locale.ROOT), Map.of()).get(kennung);
+        return i == null ? -1 : i;
     }
 
     @Override
@@ -170,12 +204,13 @@ public final class Officepaket {
             XmlLeser.lesen(t.daten(), new NamensraumPruefer());
         }
         Map<String, Set<String>> kennungen = new HashMap<>();
+        Map<String, Map<String, Integer>> ziele = new HashMap<>();
         Map<Integer, Paketregeln.Rolle> eigenschaften = new HashMap<>();
         int[] bezuege = new int[teile.size()];
         for (int i = 0; i < teile.size(); i++) {
             Teil t = teile.get(i);
             if (i != ct && t.einstufung().rolle() == Paketregeln.Rolle.HUELLE) {
-                verweisePruefen(t, teile, index, format, kennungen, bezuege, eigenschaften);
+                verweisePruefen(t, teile, index, format, kennungen, ziele, bezuege, eigenschaften);
             }
         }
         // S-1 b: jeder Teil ausser der Huelle ist das Ziel genau eines zulaessigen Verweises
@@ -184,7 +219,7 @@ public final class Officepaket {
                 throw new DateiAbgelehnt(Ablehnung.UNGUELTIG);
             }
         }
-        return new Officepaket(format, teile, hauptteil, kennungen, eigenschaften);
+        return new Officepaket(format, teile, hauptteil, kennungen, ziele, eigenschaften);
     }
 
     private static DateiAbgelehnt ablehnen(Paketregeln.Einstufung e) {
@@ -232,9 +267,10 @@ public final class Officepaket {
     // ------------------------------------------------------------------ Verweise (Schritt 10)
 
     private static void verweisePruefen(Teil rels, List<Teil> teile, Map<String, Integer> index, Dateiformat format,
-            Map<String, Set<String>> kennungen, int[] bezuege, Map<Integer, Paketregeln.Rolle> eigenschaften)
-            throws DateiAbgelehnt {
+            Map<String, Set<String>> kennungen, Map<String, Map<String, Integer>> ziele, int[] bezuege,
+            Map<Integer, Paketregeln.Rolle> eigenschaften) throws DateiAbgelehnt {
         String name = rels.name();
+        Map<String, Integer> zielIndizes = new HashMap<>();
         String quellName;
         String quellVerzeichnis;
         Paketregeln.Rolle quellRolle;
@@ -287,12 +323,14 @@ public final class Officepaket {
                 throw new DateiAbgelehnt(Ablehnung.UNGUELTIG);
             }
             bezuege[zielIndex]++;
+            zielIndizes.put(v.id(), zielIndex);
             Paketregeln.Rolle eigenschaft = Paketregeln.eigenschaftsRolle(v.typ());
             if (eigenschaft != null) {
                 eigenschaften.put(zielIndex, eigenschaft);
             }
         }
         kennungen.put(schluessel, ids);
+        ziele.put(schluessel, zielIndizes);
     }
 
     /**

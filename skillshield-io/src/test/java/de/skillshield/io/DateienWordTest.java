@@ -135,11 +135,11 @@ class DateienWordTest {
     }
 
     @Test
-    void xlsxBleibtImZwischenstandM1() throws Exception {
-        // nur .docx geht jetzt; .xlsx folgt mit T-6
+    void xlsxIstNichtMehrImZwischenstandM1() throws Exception {
+        // Erweitert durch datei-import-stufe1 T-6: .xlsx geht jetzt; eine nicht vorhandene Datei ist M-2, nicht M-1
         DateiAbgelehnt e = assertThrows(DateiAbgelehnt.class,
                 () -> Dateien.laden(Dateiquelle.aus(wurzel.resolve("gibt-es-nicht.xlsx").toString())));
-        assertEquals(Ablehnung.FORMAT, e.grund());
+        assertEquals(Ablehnung.NICHT_LESBAR, e.grund());
     }
 
     // ------------------------------------------------------------------ V-6: feste Werte bei Programmfehlern

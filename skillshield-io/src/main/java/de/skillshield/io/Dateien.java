@@ -9,6 +9,7 @@ import de.skillshield.io.export.Ersetzung;
 import de.skillshield.io.export.Ersetzungsplan;
 import de.skillshield.io.export.Restsuche;
 import de.skillshield.io.office.Auszug;
+import de.skillshield.io.office.ExcelAuszug;
 import de.skillshield.io.office.Officepaket;
 import de.skillshield.io.office.WordAuszug;
 import de.skillshield.io.text.Textdatei;
@@ -22,10 +23,11 @@ import java.util.function.Function;
  * Die statische Fassade fuer Dateien (datei-import-stufe1 5.1, D-17 bis D-27): ohne Zustand, nur Aufrufe an die eine
  * Lesestelle und die eine Schreibstelle fuer Anwenderdateien und an {@code Textdatei}. Hier stehen die festen Grenzen.
  *
- * <p><b>Stand T-5:</b> Es gibt die Textformate ({@code .txt}, {@code .md}, {@code .log}, {@code .csv}) und
+ * <p><b>Stand T-6:</b> Es gibt die Textformate ({@code .txt}, {@code .md}, {@code .log}, {@code .csv}),
  * {@code .docx} (Erweitert durch datei-import-stufe1 T-5: Paket, Einheiten, Restsuche, Ersetzungsplan, neu gepacktes
- * Archiv mit Gegenprobe; Entscheidungen D-7, D-19 bis D-24, Grenzen G-19 bis G-25 und G-34 bis G-38). {@code .xlsx} ist
- * als Format bekannt, wird hier aber noch mit M-1 abgelehnt (Zwischenstand, er gilt bis T-6).
+ * Archiv mit Gegenprobe; Entscheidungen D-7, D-19 bis D-24, Grenzen G-19 bis G-25 und G-34 bis G-38) und, seit
+ * T-6, {@code .xlsx} (Zeichenfolgen, Inline-Texte und Text-Ergebnisse als Einheiten, Formeln abgelehnt, Zahlen nicht
+ * geprueft; Grenzen G-2, G-22, G-40 ff.).
  *
  * <p><b>Laden</b> in fester Reihenfolge, der erste Fehler gewinnt: (1) Format M-1 (ohne Dateizugriff, schon in
  * {@link Dateiquelle#aus}); (2) normale Datei, Name, Groesse bis {@value #MAX_TEXTDATEI} Byte, begrenztes Lesen,
@@ -61,24 +63,27 @@ public final class Dateien {
      */
     public static GeladeneDatei laden(Dateiquelle q) throws DateiAbgelehnt {
         Dateiformat format = q.format();
-        if (!format.istText() && format != Dateiformat.DOCX) {
-            throw new DateiAbgelehnt(Ablehnung.FORMAT);
-        }
         // genau ein Aufruf der Lesestelle (LeseStellenTest)
         byte[] bytes = AnwenderdateiLesestelle.lesen(q.pfad(), format.istText() ? MAX_TEXTDATEI : MAX_OFFICEDATEI);
-        return format.istText() ? textAusBytes(format, bytes) : wordAusBytes(bytes);
+        return format.istText() ? textAusBytes(format, bytes) : officeAusBytes(format, bytes);
     }
 
     /**
-     * Laedt eine {@code .docx} aus den gelesenen Bytes (D-7, Plan Kap. 6.2): 0 Byte M-3, dann Paket und Auszug. Die
-     * Quelle wird nicht gehalten; nach der Rueckkehr haengt nichts mehr an den gelesenen Bytes (V-6). Jeder
-     * Programmfehler im Paket {@code office} (auch ein {@code BesucherFehler}) und ein Speichermangel werden zu einem
-     * festen Wert ohne Text: M-7 bzw. M-10.
+     * Laedt eine {@code .docx} oder {@code .xlsx} aus den gelesenen Bytes (D-7, Plan Kap. 6.2): 0 Byte M-3, dann
+     * Paket und Auszug. Die Quelle wird nicht gehalten; nach der Rueckkehr haengt nichts mehr an den gelesenen Bytes
+     * (V-6). Jeder Programmfehler im Paket {@code office} (auch ein {@code BesucherFehler}) und ein Speichermangel
+     * werden zu einem festen Wert ohne Text: M-7 bzw. M-10. Erweitert durch datei-import-stufe1 T-6: auch
+     * {@code .xlsx}.
      */
-    private static GeladeneDatei wordAusBytes(byte[] bytes) throws DateiAbgelehnt {
+    static GeladeneDatei officeAusBytes(Dateiformat format, byte[] bytes) throws DateiAbgelehnt {
+        // S-6: ausdrueckliche Weiche, jedes andere Format ist M-1
+        if (format != Dateiformat.DOCX && format != Dateiformat.XLSX) {
+            throw new DateiAbgelehnt(Ablehnung.FORMAT);
+        }
         return abgesichert(bytes, b -> {
-            Auszug auszug = WordAuszug.lesen(Officepaket.laden(b, Dateiformat.DOCX));
-            return GeladeneDatei.office(Dateiformat.DOCX, auszug);
+            Officepaket paket = Officepaket.laden(b, format);
+            Auszug auszug = format == Dateiformat.DOCX ? WordAuszug.lesen(paket) : ExcelAuszug.lesen(paket);
+            return GeladeneDatei.office(format, auszug);
         });
     }
 
@@ -197,7 +202,8 @@ public final class Dateien {
             for (Finding f : angewaehlt) {
                 angewaehlteWerte.add(f.originalValue());
             }
-            Restsuche.Ergebnis rest = Restsuche.pruefen(d.resttexte(), ganzer, abgewaehlteWerte, angewaehlteWerte);
+            Restsuche.Ergebnis rest = Restsuche.pruefen(d.resttexte(), d.resttexteNurGanz(), ganzer,
+                    abgewaehlteWerte, angewaehlteWerte);
             if (rest.sperrend() > 0) {
                 throw new DateiAbgelehnt(Ablehnung.RESTFUND, rest.sperrend());
             }

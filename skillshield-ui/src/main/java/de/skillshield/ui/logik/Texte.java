@@ -528,7 +528,9 @@ public final class Texte {
     /**
      * Der Dateibericht (AK-7): feste Texte und Zahlen, nie Inhalt, Name oder Pfad. Erweitert durch
      * datei-import-stufe1 T-5: Bei Office-Dateien kommt die Zahl der Eigenschaften dazu, die beim Speichern entfernt
-     * werden (Autor, Titel, Firma und weitere).
+     * werden (Autor, Titel, Firma und weitere). Erweitert durch datei-import-stufe1 T-6: Bei einer Excel-Tabelle
+     * stehen die Zahl der ausgeblendeten Blätter, Zeilen und Spalten und der Satz dabei, dass Zahlen- und
+     * Datumszellen nicht geprüft werden (AK-7, AK-43, AK-45).
      */
     public static String dateibericht(Dateibericht bericht) {
         StringBuilder text = new StringBuilder("Format: ").append(formatName(bericht.format())).append('.');
@@ -537,6 +539,14 @@ public final class Texte {
         if (!bericht.format().istText()) {
             text.append(" Eigenschaften, die beim Speichern entfernt werden: ").append(bericht.eigenschaften())
                     .append('.');
+        }
+        if (bericht.format() == Dateiformat.XLSX) {
+            text.append(" Ausgeblendet (wird mitgeprüft): ").append(bericht.ausgeblendeteBlaetter())
+                    .append(bericht.ausgeblendeteBlaetter() == 1 ? " Blatt, " : " Blätter, ")
+                    .append(bericht.ausgeblendeteZeilen()).append(bericht.ausgeblendeteZeilen() == 1 ? " Zeile, "
+                            : " Zeilen, ").append(bericht.ausgeblendeteSpalten())
+                    .append(bericht.ausgeblendeteSpalten() == 1 ? " Spalte." : " Spalten.")
+                    .append(" Zahlen-, Datums-, Wahrheits- und Fehlerzellen werden nicht geprüft.");
         }
         return text.toString();
     }
@@ -603,7 +613,10 @@ public final class Texte {
             case ARCHIVAUFBAU -> "Der Aufbau der Datei ist unzulässig (Pfade, doppelte Namen oder ein "
                     + "unstimmiges Verzeichnis).";
             case XML -> "Die Datei enthält unzulässiges XML (DOCTYPE, Entität oder defekter Aufbau).";
-            case NICHT_GEPRUEFT -> "Die Datei enthält nicht geprüften Inhalt: " + teilartText(teilart)
+            case NICHT_GEPRUEFT -> teilart == Teilart.FORMELN
+                    ? "Die Datei enthält nicht geprüften Inhalt: " + formelnText(zahl)
+                    + ". Bitte in Excel alle Formeln mit „Als Werte einfügen“ in Werte umwandeln und erneut laden."
+                    : "Die Datei enthält nicht geprüften Inhalt: " + teilartText(teilart)
                     + ". Bitte entfernen und erneut laden.";
             case RESTFUND -> zahlText(zahl, "Stelle", "Stellen") + " nicht ersetzbar: Dort steht ein Fund, der "
                     + "nicht ersetzt werden kann. Es wurde nicht gespeichert.";
@@ -619,6 +632,11 @@ public final class Texte {
 
     private static String zahlText(int zahl, String einzahl, String mehrzahl) {
         return zahl <= 0 ? "Stellen" : zahl + " " + (zahl == 1 ? einzahl : mehrzahl);
+    }
+
+    /** Erweitert durch datei-import-stufe1 T-6: "Formeln" mit der Zahl der Stellen (AK-44), ohne Zahl nur "Formeln". */
+    private static String formelnText(int zahl) {
+        return zahl <= 0 ? "Formeln" : "Formeln (" + zahl + (zahl == 1 ? " Stelle" : " Stellen") + ")";
     }
 
     private static String teilartText(Teilart teilart) {

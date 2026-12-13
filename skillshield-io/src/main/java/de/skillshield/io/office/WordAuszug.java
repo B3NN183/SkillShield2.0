@@ -97,13 +97,12 @@ public final class WordAuszug {
                 XmlLeser.lesen(teile.get(i).daten(), new TeilLeser(i, new ArrayList<>()));
             }
         }
-        for (int i : verweisTeile(teile)) {
-            VerweisLeser leser = new VerweisLeser(i, einheiten);
-            XmlLeser.lesen(teile.get(i).daten(), leser);
-            attributSegmente.put(i, leser.attributSegmente);
+        for (int i : paket.beziehungsteile()) {
+            attributSegmente.put(i, VerweisLeser.lesen(paket, i, einheiten));
         }
-        List<String> rest = Resttexte.sammeln(paket, textSegmente, attributSegmente);
-        return Auszug.von(paket, WordAuszug::lesen, einheiten, rest);
+        // Erweitert durch datei-import-stufe1 T-6: mit den Standardwerten fester Stellen (nur als ganzer Wert gesucht)
+        Resttexte.Ergebnis rest = Resttexte.sammeln(paket, textSegmente, attributSegmente, Map.of());
+        return Auszug.von(paket, WordAuszug::lesen, einheiten, rest, new int[3]);
     }
 
     // ------------------------------------------------------------------ Reihenfolge der Teile
@@ -135,33 +134,29 @@ public final class WordAuszug {
         return typ.endsWith("footnotes+xml") ? 3 : 4;
     }
 
-    /** Die Indizes der Beziehungsteile (ohne Inhaltstypen) nach Teilname. */
-    private static List<Integer> verweisTeile(List<Officepaket.Teil> teile) {
-        List<Integer> liste = new ArrayList<>();
-        for (int i = 0; i < teile.size(); i++) {
-            Officepaket.Teil t = teile.get(i);
-            // wie im Paket: jeder Huellenteil ausser den Inhaltstypen ist ein Beziehungsteil, egal wie er
-            // geschrieben ist (S-1)
-            if (t.einstufung().rolle() == Paketregeln.Rolle.HUELLE
-                    && !t.name().equalsIgnoreCase("[Content_Types].xml")) {
-                liste.add(i);
-            }
-        }
-        liste.sort(Comparator.<Integer, String>comparing(i -> teile.get(i).name()));
-        return liste;
-    }
-
     // ------------------------------------------------------------------ Hyperlink-Ziele (V-4)
 
     /** Liest einen Beziehungsteil: das Ziel jedes externen Verweises ist eine Einheit. */
-    private static final class VerweisLeser implements XmlLeser.Besucher {
+    static final class VerweisLeser implements XmlLeser.Besucher {
         private final int teil;
         private final List<Einheit> einheiten;
         final Set<Integer> attributSegmente = new HashSet<>();
 
-        VerweisLeser(int teil, List<Einheit> einheiten) {
+        // Erweitert durch datei-import-stufe1 T-6: auch der Auszug fuer Excel liest die Hyperlink-Ziele so
+        private VerweisLeser(int teil, List<Einheit> einheiten) {
             this.teil = teil;
             this.einheiten = einheiten;
+        }
+
+        /**
+         * Liest den Beziehungsteil {@code teil} des Pakets und haengt das Ziel jedes externen Verweises als Einheit an.
+         *
+         * @return die laufenden Nummern der Attributwerte, die dadurch Segmente sind
+         */
+        static Set<Integer> lesen(Officepaket paket, int teil, List<Einheit> einheiten) throws DateiAbgelehnt {
+            VerweisLeser leser = new VerweisLeser(teil, einheiten);
+            XmlLeser.lesen(paket.teile().get(teil).daten(), leser);
+            return leser.attributSegmente;
         }
 
         @Override

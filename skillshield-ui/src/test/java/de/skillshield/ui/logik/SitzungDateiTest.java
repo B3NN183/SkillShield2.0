@@ -743,23 +743,15 @@ class SitzungDateiTest {
         assertEquals(0, ablage.zugriffe, "Abbrechen leert die Zwischenablage nicht");
     }
 
-    // ------------------------------------------------ Zwischenstand T-3 (C-1)
+    // ------------------------------------------------ Kaputte Office-Dateien (Umbenannt durch T-6, R-3)
 
     @Test
-    void zwischenstandT5XlsxIstNochM1UndAendertNichtsDieseErwartungAendertSichInT6() throws IOException {
-        // Erweitert durch datei-import-stufe1 T-5: .docx geht jetzt (siehe SitzungOfficeTest); hier bleibt .xlsx
-        // bis T-6 bei M-1, und eine .docx, die kein Dokument ist, ergibt M-7 ohne Zustandsaenderung.
-        for (String name : List.of("b.xlsx", "C.XLSX")) {
-            laden(datei(name, "PK"));
-
-            assertEquals(Texte.ablehnung(new DateiAbgelehnt(Ablehnung.FORMAT)), sitzung.statusleiste().meldung(),
-                    name);
-            assertTrue(sitzung.geladeneDatei().isEmpty(), name);
-            assertEquals(0, sitzung.dateiStand(), name);
-            assertEquals(ScanZustand.KEIN_SCAN, sitzung.scanZustand(), name);
-            assertTrue(sitzung.bedienzustand().istAktiv(Funktion.DATEI_OEFFNEN), name);
-        }
-        for (String name : List.of("a.docx", "C.DOCX")) {
+    void eineKaputteOfficeDateiIstM7OhneZustandsaenderung() throws IOException {
+        // Erweitert durch datei-import-stufe1 T-5: .docx geht jetzt (siehe SitzungOfficeTest); eine .docx, die kein
+        // Dokument ist, ergibt M-7 ohne Zustandsaenderung.
+        // Erweitert durch datei-import-stufe1 T-6: auch .xlsx geht jetzt (siehe SitzungExcelTest); der Zwischenstand
+        // "bleibt bis T-6 bei M-1" entfaellt, eine .xlsx, die kein Dokument ist, ergibt wie die .docx M-7.
+        for (String name : List.of("b.xlsx", "C.XLSX", "a.docx", "C.DOCX")) {
             laden(datei(name, "PK"));
 
             assertEquals(Texte.ablehnung(new DateiAbgelehnt(Ablehnung.UNGUELTIG)), sitzung.statusleiste().meldung(),
