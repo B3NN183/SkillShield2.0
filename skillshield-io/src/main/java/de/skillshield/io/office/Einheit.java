@@ -31,11 +31,6 @@ public final class Einheit {
         /** Der Zeilenumbruch im Text eines Segments erscheint in der Einheit als dieses Zeichen (D-20). */
         public static final char UMBRUCH = '\u000B';
 
-        /** Ein Stueck ohne Umbrueche (Erweitert durch datei-import-stufe1 T-6: die Form des Bestands). */
-        public Stueck(Segment segment, String text) {
-            this(segment, text, false);
-        }
-
         /** Ein Stueck mit Segment. */
         public static Stueck ausSegment(Segment segment, String text) {
             return new Stueck(Objects.requireNonNull(segment, "segment"), text, false);

@@ -46,8 +46,8 @@ import java.util.Set;
  * Fehlerzelle ist ein Textknoten und entfaellt nur, wenn {@code ExcelAuszug} ihn mit der strengen Form seines Typs
  * als technisch gemeldet hat ({@code technischeTexte}). Werte, die nur an den festen Standardstellen mit geprueftem
  * Elternelement (Format- und Schriftnamen, {@link Paketregeln#standardStelle}) stehen, bleiben Resttext, sind aber
- * getrennt aufgefuehrt ({@link Ergebnis#nurGanz()}); die Restsuche sucht sie nur als ganzen Wert, wenn der Wert
- * zusaetzlich ein eingebauter Name ist (Grenze G-40).
+ * getrennt aufgefuehrt ({@link Ergebnis#nurGanz()}), wenn der Wert zusaetzlich ein eingebauter Name ist
+ * ({@link Paketregeln#eingebaut}); die Restsuche sucht sie nur als ganzen Wert (Grenze G-40).
  */
 final class Resttexte {
 
@@ -55,25 +55,12 @@ final class Resttexte {
     }
 
     /**
-     * Sammelt die Resttexte aller Teile.
-     *
-     * @param paket       das gepruefte Paket
-     * @param textSegmente je Teil die laufenden Nummern der Textknoten, die Segment einer Einheit sind
-     * @param attributSegmente je Teil die laufenden Nummern der Attributwerte, die Segment einer Einheit sind
-     * @return die verschiedenen Resttexte in der Reihenfolge des ersten Auftretens
-     */
-    static List<String> sammeln(Officepaket paket, Map<Integer, Set<Integer>> textSegmente,
-            Map<Integer, Set<Integer>> attributSegmente) throws DateiAbgelehnt {
-        return sammeln(paket, textSegmente, attributSegmente, Map.of()).alle();
-    }
-
-    /**
-     * Die Resttexte und, davon getrennt, die Standardwerte (Erweitert durch datei-import-stufe1 T-6).
+     * Die Resttexte und, davon getrennt, die Werte, die nur als ganzer Wert gesucht werden.
      *
      * @param alle    die verschiedenen Resttexte in der Reihenfolge des ersten Auftretens
      * @param nurGanz die Werte, die nur an festen Standardstellen mit geprueftem Elternelement vorkommen
-     *                ({@link Paketregeln#standardStelle}); die Restsuche sucht sie nur dann nur als ganzen Wert, wenn
-     *                sie zusaetzlich auf der Liste der eingebauten Namen stehen ({@code Restsuche#eingebaut})
+     *                ({@link Paketregeln#standardStelle}) und ganz ein eingebauter Name sind
+     *                ({@link Paketregeln#eingebaut}); die Restsuche sucht sie nur als ganzen Wert (G-40)
      */
     record Ergebnis(List<String> alle, Set<String> nurGanz) {
         /** Nur Zahlen, nie ein Resttext (S-5). */
@@ -84,9 +71,12 @@ final class Resttexte {
     }
 
     /**
-     * Wie {@link #sammeln(Officepaket, Map, Map)}, mit den Textknoten, die eine nachgewiesene technische Form haben
-     * (T-6: Wert einer Zahl-, Datums-, Wahrheits- oder Fehlerzelle) und der Trennung der Standardwerte.
+     * Sammelt die Resttexte aller Teile, mit den Textknoten, die eine nachgewiesene technische Form haben (Wert einer
+     * Zahl-, Datums-, Wahrheits- oder Fehlerzelle) und der Trennung der Standardwerte.
      *
+     * @param paket       das gepruefte Paket
+     * @param textSegmente je Teil die laufenden Nummern der Textknoten, die Segment einer Einheit sind
+     * @param attributSegmente je Teil die laufenden Nummern der Attributwerte, die Segment einer Einheit sind
      * @param technischeTexte je Teil die laufenden Nummern der Textknoten, die die Restsuche auslassen darf
      */
     static Ergebnis sammeln(Officepaket paket, Map<Integer, Set<Integer>> textSegmente,
@@ -109,6 +99,9 @@ final class Resttexte {
             XmlLeser.lesen(t.daten(), s);
         }
         standard.removeAll(sonst);
+        // Erweitert durch datei-import-stufe1 T-7: "nur ganz suchen" gilt nur fuer einen eingebauten Namen an einer
+        // Standardstelle; die Liste steht in Paketregeln, die Restsuche kennt keine Namen.
+        standard.removeIf(wert -> !Paketregeln.eingebaut(wert));
         return new Ergebnis(List.copyOf(alle), Set.copyOf(standard));
     }
 

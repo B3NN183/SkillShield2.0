@@ -59,8 +59,8 @@ public final class ExcelAuszug {
 
     /**
      * Die zulaessigen direkten Kindelemente von {@code workbook} (Tabellen-Namensraum, S-1, G-45): Standardelemente
-     * ohne Aussenwirkung. Alles andere ist abgelehnt; die Liste enthaelt nur, was vor T-6 Durchlauf 3 schon angenommen
-     * wurde und keine Aussenwirkung hat.
+     * ohne Aussenwirkung, kein Verweis nach aussen und keine Ausfuehrung. Ein anderes Kindelement lehnt die Datei ab.
+     * Dieselbe Liste gilt fuer die Kinder von {@code mc:Choice} und {@code mc:Fallback} unmittelbar unter der Wurzel.
      */
     static final Set<String> KINDER_MAPPE = Set.of("fileVersion", "fileSharing", "workbookPr", "workbookProtection",
             "bookViews", "sheets", "definedNames", "calcPr", "extLst", "fileRecoveryPr", "oleSize",
@@ -283,7 +283,9 @@ public final class ExcelAuszug {
         }
 
         private static boolean wahr(String wert) {
-            return "1".equals(wert) || "true".equals(wert);
+            // Erweitert durch T-7 (S-1): XML-Leerraum um den Wert zaehlt nicht (" 1 " ist wahr, so liest es Excel)
+            String w = wert == null ? null : wert.trim();
+            return "1".equals(w) || "true".equals(w);
         }
 
         private static void verbotenPruefen(String uri, String lokal) throws DateiAbgelehnt {
@@ -309,7 +311,12 @@ public final class ExcelAuszug {
         public void elementStart(String praefix, String uri, String lokal, List<XmlLeser.Namensraum> deklarationen,
                 List<XmlLeser.Attribut> attribute, int tiefe, int elementNr) throws DateiAbgelehnt {
             verbotenPruefen(uri, lokal);
-            if (tiefe == 2 && uri.equals(NS)) {
+            // Erweitert durch datei-import-stufe1 T-7 (G-47): auch die Kinder von mc:Choice und mc:Fallback direkt
+            // unter der Wurzel, und ein Element im leeren Namensraum direkt unter der Wurzel, sind abgelehnt.
+            if (tiefe == 2 && uri.isEmpty() && (art == Art.MAPPE || art == Art.BLATT)) {
+                throw new DateiAbgelehnt(Ablehnung.NICHT_GEPRUEFT, Teilart.SONSTIGES);
+            }
+            if (uri.equals(NS) && (tiefe == 2 || tiefe == 4 && inAlternative())) {
                 kindPruefen(lokal);
             }
             String oben = pfad.peek();
@@ -319,6 +326,14 @@ public final class ExcelAuszug {
                 pfadElement(attribute);
             }
             pfad.push(schluessel(uri, lokal));
+        }
+
+        /** Ob das Elternelement ein {@code Choice} oder {@code Fallback} in einem {@code AlternateContent} ist. */
+        private boolean inAlternative() {
+            Iterator<String> it = pfad.iterator();
+            String eltern = it.hasNext() ? it.next() : "";
+            String grosseltern = it.hasNext() ? it.next() : "";
+            return (eltern.equals("~Choice") || eltern.equals("~Fallback")) && grosseltern.equals("~AlternateContent");
         }
 
         /**
@@ -386,12 +401,31 @@ public final class ExcelAuszug {
                 }
                 // S-2: der Wert eines Schwellenwerts ist bei jedem Typ Formeltext (Zahl oder reiner Bezug erlaubt)
                 case "cfvo" -> formelText(attribut(attribute, "", "val"), false);
+                // Erweitert durch datei-import-stufe1 T-7 (G-48): Benutzerangaben, die der Scanner nicht erkennt und
+                // die keine Einheit sind: die Sicherheitskennung (Windows-SID) eines geschuetzten Bereichs und der
+                // Benutzername einer Dateifreigabe. Eine Datei mit einer solchen Angabe wird abgelehnt (M-13).
+                case "protectedRange" -> benutzerangabe(attribut(attribute, "", "securityDescriptor"));
+                case "fileSharing" -> benutzerangabe(attribut(attribute, "", "userName"));
+                // Erweitert durch T-7 (G-48, S-1): Excel schreibt in den Namen einer persoenlichen Ansicht den
+                // Benutzernamen ("<Name> - Persoenliche Ansicht")
+                case "customWorkbookView" -> {
+                    if (wahr(attribut(attribute, "", "personalView"))) {
+                        benutzerangabe(attribut(attribute, "", "name"));
+                    }
+                }
                 default -> { }
             }
             for (XmlLeser.Attribut a : attribute) {
                 if (a.uri().isEmpty() && FORMEL_ATTRIBUTE.contains(a.lokal())) {
                     formelText(a.wert(), false);
                 }
+            }
+        }
+
+        /** Eine nicht leere Benutzerangabe lehnt die Datei ab (G-48); sie wird nie ersetzt und nicht gesucht. */
+        private static void benutzerangabe(String wert) throws DateiAbgelehnt {
+            if (wert != null && !wert.isBlank()) {
+                throw new DateiAbgelehnt(Ablehnung.NICHT_GEPRUEFT, Teilart.SONSTIGES);
             }
         }
 
@@ -467,6 +501,12 @@ public final class ExcelAuszug {
                         pruefeExtern(text);
                     } else {
                         formelText(text, false);
+                    }
+                }
+                // die Sicherheitskennung als Kindelement des geschuetzten Bereichs (G-48, S-1)
+                case "securityDescriptor" -> {
+                    if ("protectedRange".equals(eltern)) {
+                        benutzerangabe(text);
                     }
                 }
                 case "formula", "definedName" -> formelText(text, false);

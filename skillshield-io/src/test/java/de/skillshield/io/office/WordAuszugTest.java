@@ -200,9 +200,10 @@ class WordAuszugTest {
         assertEquals("eins\nzwei\ndrei", a.text());
         assertTrue(a.ersetzbar(5, 9));
         assertFalse(a.ersetzbar(3, 6));
-        assertTrue(a.ueberEinheitsgrenze(3, 6));
-        assertFalse(a.ueberEinheitsgrenze(5, 9));
-        assertTrue(a.ueberEinheitsgrenze(4, 5), "der Zeilenumbruch selbst");
+        // Erweitert durch datei-import-stufe1 T-7: die Abfrage liegt jetzt in GrenzenHilfe
+        assertTrue(GrenzenHilfe.ueberEinheitsgrenze(a.text(), 3, 6));
+        assertFalse(GrenzenHilfe.ueberEinheitsgrenze(a.text(), 5, 9));
+        assertTrue(GrenzenHilfe.ueberEinheitsgrenze(a.text(), 4, 5), "der Zeilenumbruch selbst");
         assertFalse(a.ersetzbar(4, 5));
         assertFalse(a.ersetzbar(0, 0));
         assertFalse(a.ersetzbar(-1, 3));
@@ -218,7 +219,7 @@ class WordAuszugTest {
             for (int i = 0; i < a.einheiten().size(); i++) {
                 String e = a.einheiten().get(i).text();
                 assertFalse(e.isEmpty() || e.indexOf('\n') >= 0, d.toString());
-                assertEquals(pos, a.einheitAnfang(i), d.toString());
+                assertEquals(pos, GrenzenHilfe.einheitAnfang(a, i), d.toString()); // T-7: Hilfe im Test
                 assertEquals(e, gesamt.substring(pos, pos + e.length()), d.toString());
                 pos += e.length() + 1;
             }

@@ -31,8 +31,6 @@ import org.junit.jupiter.api.Test;
  */
 class ExcelRoundtripTest {
 
-    private static final String LEERRAUM = " http://www.w3.org/XML/1998/namespace|xml:space=preserve";
-
     private static List<Finding> funde(Auszug a, Function<String, List<Finding>> scanner) {
         List<Finding> gut = new ArrayList<>();
         int pos = 0;
@@ -67,16 +65,8 @@ class ExcelRoundtripTest {
     }
 
     private static void xmlGleich(byte[] original, byte[] zurueck, String id) {
-        Map<String, byte[]> vorher = WordTestHilfe.teileMitJdk(original);
-        Map<String, byte[]> nachher = WordTestHilfe.teileMitJdk(zurueck);
-        assertEquals(List.copyOf(vorher.keySet()), List.copyOf(nachher.keySet()), id + " Teile");
-        for (String name : vorher.keySet()) {
-            if (name.startsWith("docProps/")) {
-                continue;
-            }
-            assertEquals(OfficeTestHilfe.kanon(vorher.get(name)).replace(LEERRAUM, ""),
-                    OfficeTestHilfe.kanon(nachher.get(name)).replace(LEERRAUM, ""), id + " " + name);
-        }
+        // Erweitert durch datei-import-stufe1 T-7: eine Fassung in GesamtHilfe, Erwartungen unveraendert
+        GesamtHilfe.xmlGleichXlsx(original, zurueck, id);
     }
 
     @Test

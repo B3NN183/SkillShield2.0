@@ -531,8 +531,13 @@ class DateienTextTest {
         assertFalse(d.ersetzbar(3, 3));
         assertFalse(d.ersetzbar(4, 3));
         assertFalse(d.ersetzbar(0, 7));
-        assertFalse(d.ueberEinheitsgrenze(0, 6));
+        // Erweitert durch datei-import-stufe1 T-7: ueberEinheitsgrenze entfaellt im Produkt (nur Tests benutzten es)
         assertEquals(List.of(), d.resttexte());
+        // Erweitert durch T-7: ein Textformat hat keine Einheitsgrenze; ueber den Zeilenumbruch ist ersetzbar
+        GeladeneDatei mehrzeilig = lade(schreibe(wurzel, "m.txt", "abc\ndef".getBytes(StandardCharsets.UTF_8)));
+        assertTrue(mehrzeilig.text().contains("\n"));
+        assertTrue(mehrzeilig.ersetzbar(1, 6), "ueber den Zeilenumbruch hinweg");
+        assertTrue(mehrzeilig.ersetzbar(3, 4), "der Zeilenumbruch selbst");
     }
 
     // ------------------------------------------------------------------ AK-68, AK-69: Meldungen ohne Inhalt

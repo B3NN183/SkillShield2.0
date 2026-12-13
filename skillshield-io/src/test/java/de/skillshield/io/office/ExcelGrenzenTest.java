@@ -35,7 +35,8 @@ class ExcelGrenzenTest {
     }
 
     private static int sperrend(String rest, String wert) {
-        return Restsuche.pruefen(List.of(rest), text -> List.of(), Set.of(), Set.of(wert)).sperrend();
+        // Erweitert durch datei-import-stufe1 T-7: die eine Fassung von pruefen
+        return Restsuche.pruefen(List.of(rest), Set.of(), text -> List.of(), Set.of(), Set.of(wert)).sperrend();
     }
 
     // ------------------------------------------------------------------ G-37 (Rest, nach der Erweiterung von T-6)
@@ -95,8 +96,10 @@ class ExcelGrenzenTest {
         Function<String, List<Finding>> keiner = text -> List.of();
 
         assertTrue(a.resttexteNurGanz().contains("Office"));
-        assertTrue(Restsuche.eingebaut("Office") && Restsuche.eingebaut("table grid"));
-        assertFalse(Restsuche.eingebaut("Mustermann") || Restsuche.eingebaut("Roman") || Restsuche.eingebaut("Light"));
+        // Erweitert durch datei-import-stufe1 T-7: die Liste der eingebauten Namen steht in Paketregeln
+        assertTrue(Paketregeln.eingebaut("Office") && Paketregeln.eingebaut("table grid"));
+        assertFalse(Paketregeln.eingebaut("Mustermann") || Paketregeln.eingebaut("Roman")
+                || Paketregeln.eingebaut("Light"));
         assertEquals(0, Restsuche.pruefen(a.resttexte(), a.resttexteNurGanz(), keiner, Set.of(),
                 Set.of("Anna Office")).sperrend());
         assertEquals(1, Restsuche.pruefen(a.resttexte(), a.resttexteNurGanz(), keiner, Set.of(),

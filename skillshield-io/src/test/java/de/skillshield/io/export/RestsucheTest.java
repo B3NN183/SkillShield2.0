@@ -33,36 +33,50 @@ class RestsucheTest {
 
     @Test
     void ohneResttexteGibtEsNichtsZuSperren() {
-        assertEquals(new Restsuche.Ergebnis(0, 0), Restsuche.pruefen(List.of(), ALLE_MIT_AT, Set.of()));
+        // Erweitert durch datei-import-stufe1 T-7: die eine Fassung von pruefen (mit nurGanz und angewaehlten Werten)
+        assertEquals(new Restsuche.Ergebnis(0, 0),
+                Restsuche.pruefen(List.of(), Set.of(), ALLE_MIT_AT, Set.of(), Set.of()));
     }
 
     @Test
     void jederFundSperrt_esSeiDennDerWertIstAbgewaehlt() {
         List<String> rest = List.of("x a@example.org y", "kein Fund", "b@example.org c@example.org");
 
-        assertEquals(3, Restsuche.pruefen(rest, ALLE_MIT_AT, Set.of()).sperrend());
-        assertEquals(new Restsuche.Ergebnis(2, 1), Restsuche.pruefen(rest, ALLE_MIT_AT, Set.of("a@example.org")));
-        assertEquals(new Restsuche.Ergebnis(0, 3), Restsuche.pruefen(rest, ALLE_MIT_AT,
-                Set.of("a@example.org", "b@example.org", "c@example.org")));
+        assertEquals(3, Restsuche.pruefen(rest, Set.of(), ALLE_MIT_AT, Set.of(), Set.of()).sperrend());
+        assertEquals(new Restsuche.Ergebnis(2, 1),
+                Restsuche.pruefen(rest, Set.of(), ALLE_MIT_AT, Set.of("a@example.org"), Set.of()));
+        assertEquals(new Restsuche.Ergebnis(0, 3), Restsuche.pruefen(rest, Set.of(), ALLE_MIT_AT,
+                Set.of("a@example.org", "b@example.org", "c@example.org"), Set.of()));
     }
 
     @Test
     void angewaehlteWerteWerdenWoertlichGesucht_ganzesWortUndMindestlaenge_s3() {
-        Function<String, List<Finding>> keiner = text -> List.of();
         List<String> rest = List.of("Name Mustermann", "xMustermannx", "ab", "Mustermann");
 
-        assertEquals(2, Restsuche.pruefen(rest, keiner, Set.of(), Set.of("Mustermann")).sperrend());
-        assertEquals(0, Restsuche.pruefen(rest, keiner, Set.of(), Set.of("ab")).sperrend(), "zu kurz");
-        assertEquals(1, Restsuche.pruefen(List.of("ein abc da"), keiner, Set.of(), Set.of("abc")).sperrend());
-        assertEquals(0, Restsuche.pruefen(List.of("ein abcd da"), keiner, Set.of(), Set.of("abc")).sperrend());
+        assertEquals(2, sperrend(rest, "Mustermann"));
+        assertEquals(0, sperrend(rest, "ab"), "zu kurz");
+        assertEquals(1, sperrend(List.of("ein abc da"), "abc"));
+        assertEquals(0, sperrend(List.of("ein abcd da"), "abc"));
     }
 
     private static int sperrend(String rest, String wert) {
-        return Restsuche.pruefen(List.of(rest), text -> List.of(), Set.of(), Set.of(wert)).sperrend();
+        return sperrend(List.of(rest), wert);
     }
 
     private static int sperrend(List<String> rest, String wert) {
-        return Restsuche.pruefen(rest, text -> List.of(), Set.of(), Set.of(wert)).sperrend();
+        return Restsuche.pruefen(rest, Set.of(), text -> List.of(), Set.of(), Set.of(wert)).sperrend();
+    }
+
+    @Test
+    void einWertOhneBuchstabeOderZifferOderUnterDerMindestlaengeDerGesuchtenFormWirdNieGesucht_g37() {
+        // Erweitert durch datei-import-stufe1 T-7: "---" warf frueher eine Ausnahme, "-a-" und "-ab" sperrten jedes
+        // gleichlautende Wort im Rest
+        List<String> rest = List.of("a", "ab", "- a -", "---", "x - y", "a--", "ab-");
+        for (String wert : List.of("---", "- -", "- - -", "-a-", "a--", "-ab", "eN-", "--", "...", "+++", " - ")) {
+            assertEquals(0, sperrend(rest, wert), "Wert [" + wert.length() + "]");
+        }
+        assertEquals(1, sperrend(List.of("xx abc yy"), "-abc-"), "die gesuchte Form hat drei Zeichen");
+        assertEquals(1, sperrend(List.of("x 123 y"), "123"));
     }
 
     @Test
@@ -126,9 +140,9 @@ class RestsucheTest {
     void einWertDerAngewaehltUndAbgewaehltIstGiltAlsAngewaehlt_unddoppeltGezaehltWirdNichts_s5() {
         List<String> rest = List.of("x a@example.org y");
 
-        assertEquals(new Restsuche.Ergebnis(1, 0), Restsuche.pruefen(rest, ALLE_MIT_AT,
+        assertEquals(new Restsuche.Ergebnis(1, 0), Restsuche.pruefen(rest, Set.of(), ALLE_MIT_AT,
                 Set.of("a@example.org"), Set.of("a@example.org")), "ein Fund des Scanners und woertlich: einmal");
-        assertEquals(new Restsuche.Ergebnis(0, 1), Restsuche.pruefen(rest, ALLE_MIT_AT,
+        assertEquals(new Restsuche.Ergebnis(0, 1), Restsuche.pruefen(rest, Set.of(), ALLE_MIT_AT,
                 Set.of("a@example.org"), Set.of()));
     }
 
@@ -140,15 +154,15 @@ class RestsucheTest {
             return List.of();
         };
 
-        Restsuche.pruefen(List.of("eins\nzwei", "drei"), beobachter, Set.of());
+        Restsuche.pruefen(List.of("eins\nzwei", "drei"), Set.of(), beobachter, Set.of(), Set.of());
 
         assertEquals(List.of("eins\nzwei", "drei"), gesehen);
     }
 
     @Test
     void einFehlerDesScannersGehtDurchUndWirdVonDerFassadeAbgebildet() {
-        assertThrows(IllegalStateException.class, () -> Restsuche.pruefen(List.of("x"), t -> {
+        assertThrows(IllegalStateException.class, () -> Restsuche.pruefen(List.of("x"), Set.of(), t -> {
             throw new IllegalStateException();
-        }, Set.of()));
+        }, Set.of(), Set.of()));
     }
 }

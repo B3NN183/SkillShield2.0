@@ -92,11 +92,6 @@ public final class GeladeneDatei {
         return auszug.ersetzbar(start, ende);
     }
 
-    /** {@code true}, wenn die Stelle ueber mehr als eine Einheit reicht (AK-36); bei den Textformaten nie. */
-    public boolean ueberEinheitsgrenze(int start, int ende) {
-        return auszug != null && auszug.ueberEinheitsgrenze(start, ende);
-    }
-
     /** Texte aus Teilen, die nicht zu einer Einheit gehoeren (D-24, nur Office); bei den Textformaten leer. */
     public List<String> resttexte() {
         return auszug == null ? List.of() : auszug.resttexte();

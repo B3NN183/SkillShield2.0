@@ -98,8 +98,57 @@ class ExcelKinderTest {
         for (String name : ExcelAuszug.KINDER_MAPPE) {
             assertEquals("Betriebsliste", ExcelTestHilfe.text(mitMappenKind("<" + name + "/>")), "Mappe " + name);
         }
-        assertEquals(22 + 4, ExcelAuszug.KINDER_BLATT.size());
-        assertEquals(12, ExcelAuszug.KINDER_MAPPE.size());
+        // Die Listen sind festgenagelt: Jede Aenderung der zulaessigen Kindelemente ist eine sicherheitsrelevante
+        // Entscheidung und soll hier sichtbar werden, nicht nur ueber die Listengroesse
+        assertEquals(java.util.Set.of("fileVersion", "fileSharing", "workbookPr", "workbookProtection", "bookViews",
+                "sheets", "definedNames", "calcPr", "extLst", "fileRecoveryPr", "oleSize", "customWorkbookViews"),
+                ExcelAuszug.KINDER_MAPPE);
+        assertEquals(java.util.Set.of("sheetPr", "dimension", "sheetViews", "sheetFormatPr", "cols", "sheetData",
+                "sheetProtection", "autoFilter", "sortState", "mergeCells", "phoneticPr", "conditionalFormatting",
+                "dataValidations", "hyperlinks", "printOptions", "pageMargins", "pageSetup", "headerFooter",
+                "rowBreaks", "colBreaks", "ignoredErrors", "extLst", "protectedRanges", "customSheetViews",
+                "sheetCalcPr", "cellWatches"), ExcelAuszug.KINDER_BLATT);
+        // zusaetzlich das Verhalten: ein Element mit Aussenwirkung steht nicht darauf
+        for (String verboten : List.of("webPublishObjects", "externalReferences", "drawing", "oleObjects")) {
+            assertFalse(ExcelAuszug.KINDER_BLATT.contains(verboten), verboten);
+            assertFalse(ExcelAuszug.KINDER_MAPPE.contains(verboten), verboten);
+        }
+        assertTrue(ExcelAuszug.KINDER_BLATT.contains("sheetData") && ExcelAuszug.KINDER_MAPPE.contains("sheets"));
+    }
+
+    // ------------------------------------------------------------------ T-7: Alternativen und leerer Namensraum
+
+    private static final String MC = "xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\"";
+
+    @Test
+    void bekannteGrenzeG47_einUnbekanntesKindInChoiceOderFallbackDirektUnterDerWurzelLehntDieDateiAb() {
+        for (String teil : List.of("Choice", "Fallback")) {
+            String ac = "<mc:AlternateContent " + MC + "><mc:" + teil + " Requires=\"x14\">"
+                    + "<webPublishObjects count=\"1\"><webPublishObject id=\"1\" "
+                    + "destinationFile=\"https://example.org/s.htm\"/></webPublishObjects>"
+                    + "</mc:" + teil + "></mc:AlternateContent>";
+            assertEquals(Teilart.EXTERNE_VERWEISE, abgelehnt(mitBlattKind(ac)).teilart().orElseThrow(), teil);
+            assertEquals(Teilart.EXTERNE_VERWEISE, abgelehnt(mitMappenKind(ac)).teilart().orElseThrow(), teil);
+            String harmlos = "<mc:AlternateContent " + MC + "><mc:" + teil + " Requires=\"x14\"><harmlos/></mc:" + teil
+                    + "></mc:AlternateContent>";
+            assertEquals(Teilart.SONSTIGES, abgelehnt(mitBlattKind(harmlos)).teilart().orElseThrow(), teil);
+            assertEquals(Teilart.SONSTIGES, abgelehnt(mitMappenKind(harmlos)).teilart().orElseThrow(), teil);
+        }
+    }
+
+    @Test
+    void einKindAufDerListeInChoiceWirdAngenommen_unddieAnderenNamensraeumBleibenUnberuehrt() throws Exception {
+        String ac = "<mc:AlternateContent " + MC + "><mc:Choice Requires=\"x14\"><sheetPr/></mc:Choice>"
+                + "<mc:Fallback><x14:foo xmlns:x14=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/main\"/>"
+                + "</mc:Fallback></mc:AlternateContent>";
+        assertEquals("Betriebsliste", ExcelTestHilfe.text(mitBlattKind(ac)));
+    }
+
+    @Test
+    void bekannteGrenzeG47_einElementImLeerenNamensraumDirektUnterDerWurzelLehntDieDateiAb() {
+        String leer = "<k xmlns=\"\">" + MARKE + "</k>";
+        assertEquals(Teilart.SONSTIGES, abgelehnt(mitBlattKind(leer)).teilart().orElseThrow());
+        assertEquals(Teilart.SONSTIGES, abgelehnt(mitMappenKind(leer)).teilart().orElseThrow());
     }
 
     @Test

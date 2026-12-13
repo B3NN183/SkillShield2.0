@@ -26,12 +26,17 @@ import java.util.function.Function;
  * {@value #MIN_TEILWORT} Buchstaben einzeln als ganzes Wort gesucht (der Nachname im Lesezeichen, die beiden Namen
  * auf zwei Attribute verteilt, der Teil eines Vornamens mit Bindestrich); ein Bindestrich trennt Teilwoerter nur
  * bei einem Wert, der wie ein Name aussieht (keine Ziffer, kein Doppelpunkt, Schraegstrich, Rueckstrich, At-Zeichen
- * und kein Punkt vor einem Buchstaben). Ein Wert unter {@value #MIN_LAENGE} Zeichen wird nicht gesucht.
+ * und kein Punkt vor einem Buchstaben). Ein Wert, dessen gesuchte Form (Normalform ohne Randleerraum, also auch
+ * ohne Bindestrich am Rand) unter {@value #MIN_LAENGE} Zeichen liegt oder weder Buchstabe noch Ziffer enthaelt,
+ * wird nicht gesucht ("---", "-a-", "-ab" und "eN-" bleiben ohne Suche; Erweitert durch T-7, G-37). Das gilt auch
+ * fuer ein Kennwort nur aus Sonderzeichen ("#*#*#*"): Ohne Buchstabe und Ziffer gibt es keine Wortgrenze, und jedes
+ * gleiche Zeichen im Rest triffe sonst (Fehlalarm). Ein solcher Wert bleibt im Rest unerkannt, wenn der Scanner ihn
+ * dort nicht kennt (bekannte Grenze, Test {@code bekannteGrenzeG37_einKennwortNurAusSonderzeichen...}).
  *
- * <p><b>Standardwerte (G-40, T-6, S-3):</b> Ein Resttext, der an einer festen Standardstelle mit geprueftem
- * Elternelement steht und ganz ein eingebauter Name ist ("Normal", "Table Grid", "Calibri", "Office"), wird nur als
- * ganzer Wert gesucht, nie als Teilwort ({@link #pruefen(List, Set, Function, Set, Set)}); sonst sperrte ein Fund
- * wie "Office Support" das Speichern jeder Datei. Jeder andere Wert wird auch dort nach Teilwoertern durchsucht.
+ * <p><b>Standardwerte (G-40, T-6, S-3):</b> Ein Resttext, den der Aufrufer als "nur ganz suchen" bezeichnet
+ * (an einer festen Standardstelle und ganz ein eingebauter Name, bestimmt in {@code Resttexte}), wird nur als ganzer
+ * Wert gesucht, nie als Teilwort ({@link #pruefen(List, Set, Function, Set, Set)}); sonst sperrte ein Fund wie
+ * "Office Support" das Speichern jeder Datei. Jeder andere Wert wird auch dort nach Teilwoertern durchsucht.
  *
  * <p><b>Verbleibendes Restrisiko (G-37):</b> Ein Wert, der nur als Wortteil in einem laengeren Wort oder mit einer
  * Ziffer direkt dahinter im Rest steht, ein Wert unter {@value #MIN_LAENGE} Zeichen, ein Teilwort unter
@@ -64,38 +69,21 @@ public final class Restsuche {
     public record Ergebnis(int sperrend, int stehenGeblieben) {
     }
 
-    /** Wie {@link #pruefen(List, Function, Set, Set)} ohne die woertliche Suche nach angewaehlten Werten. */
-    public static Ergebnis pruefen(List<String> resttexte, Function<String, List<Finding>> scanner,
-            Set<String> abgewaehlteWerte) {
-        return pruefen(resttexte, scanner, abgewaehlteWerte, Set.of());
-    }
-
     /** Ein gesuchter Wert: der Original-Wert und die Suchformen in Normalform (ganzer Wert, Teilwoerter). */
     private record Suche(String original, List<String> formen) {
     }
 
     /**
-     * Durchsucht die Resttexte.
+     * Durchsucht die Resttexte (die eine Fassung; Erweitert durch datei-import-stufe1 T-7). Ein Resttext in
+     * {@code nurGanz} wird nur nach dem ganzen Wert eines angewaehlten Fundes durchsucht, nie nach einzelnen
+     * Teilwoertern (G-40, S-3); der Scanner und die Suche nach dem ganzen Wert gelten fuer jeden Resttext.
      *
      * @param resttexte         die verschiedenen Resttexte
+     * @param nurGanz           die Resttexte, die nur als ganzer Wert gesucht werden (jeder steht auch in
+     *                          {@code resttexte}); der Aufrufer hat sie schon bestimmt, diese Klasse kennt keine Namen
      * @param scanner           der Scanner ohne den Einheiten-Umschlag (jeder Text als Ganzes)
      * @param abgewaehlteWerte  die Originalwerte der Funde, die der Anwender abgewaehlt hat
      * @param angewaehlteWerte  die Originalwerte der angewaehlten Funde (auch der von Hand markierten)
-     */
-    public static Ergebnis pruefen(List<String> resttexte, Function<String, List<Finding>> scanner,
-            Set<String> abgewaehlteWerte, Set<String> angewaehlteWerte) {
-        return pruefen(resttexte, Set.of(), scanner, abgewaehlteWerte, angewaehlteWerte);
-    }
-
-    /**
-     * Wie {@link #pruefen(List, Function, Set, Set)}, mit den Resttexten von festen Standardstellen
-     * (Erweitert durch datei-import-stufe1 T-6, G-40, S-3). Ein solcher Resttext wird nur dann nicht nach einzelnen
-     * Teilwoertern eines Mehrwort-Fundes durchsucht, wenn er zusaetzlich ganz ein eingebauter Name ist
-     * ({@link #eingebaut}: "Normal", "Table Grid", "Calibri", "Office"); die Teilwort-Suche traefe diese Namen in
-     * jeder Datei und sperrte das Speichern. Fuer jeden anderen Wert, auch an einer Standardstelle, bleibt die
-     * Teilwort-Suche. Suche nach dem ganzen Wert und Scanner gelten fuer jeden Resttext.
-     *
-     * @param nurGanz die Resttexte von Standardstellen (jeder steht auch in {@code resttexte})
      */
     public static Ergebnis pruefen(List<String> resttexte, Set<String> nurGanz,
             Function<String, List<Finding>> scanner, Set<String> abgewaehlteWerte, Set<String> angewaehlteWerte) {
@@ -122,7 +110,7 @@ public final class Restsuche {
                 continue;
             }
             String normal = normalform(text);
-            boolean ganz = nurGanz.contains(text) && eingebaut(text);
+            boolean ganz = nurGanz.contains(text);
             for (Suche s : suchen) {
                 if (!gezaehlt.contains(s.original()) && trifft(normal, s, ganz)) {
                     sperrend++;
@@ -144,9 +132,11 @@ public final class Restsuche {
     /** Die Suchformen eines Wertes; {@code null}, wenn er zu kurz ist. */
     private static Suche suche(String wert) {
         String normal = normalform(wert).strip();
-        // S-2: die Mindestlaenge gilt fuer die Normalform ohne Bindestrich-Trennung ("-ab" bleibt ein Wert von 3)
-        if (normal.length() < MIN_LAENGE && normalform(wert, false).strip().length() < MIN_LAENGE
-                || wert.strip().length() < MIN_LAENGE) {
+        // Erweitert durch datei-import-stufe1 T-7 (G-37): Mindestlaenge und Leer-Pruefung gelten fuer die Form, die
+        // tatsaechlich gesucht wird. Ein Wert nur aus Bindestrichen ("---") ergibt keine Form und wirft nie; ein Wert
+        // wie "-a-" oder "-ab" ergibt eine Form unter der Mindestlaenge und wird nicht gesucht (sie sperrte sonst
+        // jedes gleichlautende Wort im Rest). Eine Form ohne Buchstaben und Ziffern wird nie gesucht.
+        if (normal.length() < MIN_LAENGE || buchstabenOderZiffern(normal) == 0) {
             return null;
         }
         List<String> formen = new ArrayList<>();
@@ -185,52 +175,6 @@ public final class Restsuche {
     }
 
     /**
-     * Die Namen, die jede Office-Datei selbst traegt (S-3, G-40): eingebaute Format-, Schrift- und Designnamen von
-     * Word und Excel, deutsch und englisch, in Normalform. Nur ein Resttext, der ganz einem dieser Namen gleicht und
-     * an einer Standardstelle steht, wird nicht nach Teilwoertern durchsucht. Die Liste ist klein und enthaelt nur
-     * ganze Namen eingebauter Formate und Schriften, nie ein einzelnes Wort wie "Roman" oder "Light" fuer sich:
-     * ein Wort, das ein Nachname sein kann, ist kein Eintrag.
-     */
-    private static final Set<String> EINGEBAUTE_NAMEN = eingebauteNamen();
-
-    private static Set<String> eingebauteNamen() {
-        Set<String> s = new HashSet<>(List.of(
-                // Schriften und Design
-                "calibri", "calibri light", "cambria", "aptos", "aptos display", "aptos narrow", "arial",
-                "times new roman", "courier new", "verdana", "tahoma", "segoe ui", "symbol", "wingdings", "office",
-                "office theme", "office design",
-                // Formattypen
-                "paragraph", "character", "table", "numbering",
-                // Word-Formate
-                "normal", "standard", "default paragraph font", "table normal", "table grid", "no list", "header",
-                "footer", "footnote text", "footnote reference", "endnote text", "endnote reference", "hyperlink",
-                "followed hyperlink", "title", "subtitle", "list paragraph", "body text", "strong", "emphasis",
-                "comment text", "comment reference", "kopfzeile", "fusszeile", "fussnotentext", "fussnotenzeichen",
-                "endnotentext", "endnotenzeichen", "titel", "untertitel", "listenabsatz", "textkoerper",
-                "absatz standardschriftart", "normale tabelle", "tabellenraster", "keine liste",
-                // Excel-Zellformate
-                "good", "bad", "neutral", "calculation", "check cell", "explanatory text", "input", "linked cell",
-                "note", "output", "warning text", "total", "comma", "currency", "percent", "gut", "schlecht",
-                "berechnung",
-                "zelle ueberpruefen", "erklaerender text", "eingabe", "verknuepfte zelle", "notiz", "ausgabe",
-                "warnender text", "summe", "dezimal", "waehrung", "prozent"));
-        for (int i = 1; i <= 9; i++) {
-            s.add("heading " + i);
-            s.add("ueberschrift " + i);
-        }
-        for (int i = 1; i <= 6; i++) {
-            s.add("accent" + i);
-            s.add("akzent" + i);
-        }
-        return Set.copyOf(s);
-    }
-
-    /** Ob der Text (in beliebiger Schreibweise) ganz ein eingebauter Name ist (S-3). */
-    public static boolean eingebaut(String text) {
-        return EINGEBAUTE_NAMEN.contains(normalform(text).strip());
-    }
-
-    /**
      * Ob der Wert wie ein Name aussieht: keine Ziffer, kein Doppelpunkt, Schraegstrich, Rueckstrich, At-Zeichen und
      * kein Punkt, hinter dem ein Buchstabe steht (Adresse, Server); "Dr. Erika" bleibt ein Name.
      */
@@ -243,6 +187,16 @@ public final class Restsuche {
             }
         }
         return true;
+    }
+
+    private static int buchstabenOderZiffern(String s) {
+        int n = 0;
+        for (int i = 0; i < s.length(); i++) {
+            if (Character.isLetterOrDigit(s.charAt(i))) {
+                n++;
+            }
+        }
+        return n;
     }
 
     private static int buchstaben(String s) {
@@ -260,7 +214,7 @@ public final class Restsuche {
      * Bindestrichen ist ein einziges Leerzeichen, und die Umlaute sind aufgeloest (ae, oe, ue, ss). Erweitert durch
      * datei-import-stufe1 T-6 (G-37): "Mueller" und "Müller", "srv-app07" und "srv_app07" sind gleich.
      */
-    static String normalform(String s) {
+    public static String normalform(String s) {
         return normalform(s, true);
     }
 

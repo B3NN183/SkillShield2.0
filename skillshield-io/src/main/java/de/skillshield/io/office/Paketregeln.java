@@ -441,7 +441,7 @@ public final class Paketregeln {
      * name, Formatverweis und Schriftname. Die Stelle ist mit ihrem Elternelement festgelegt ({@code w:name} nur unter
      * {@code w:style}, nie unter {@code w:ffData}, wo es einen Formularfeldnamen traegt). Das allein macht einen Wert
      * noch nicht zum Standardwert: Die Restsuche nimmt ihn nur dann aus der Teilwort-Suche, wenn er zusaetzlich auf
-     * der Liste der eingebauten Namen steht ({@code Restsuche#eingebaut}). Jede Office-Datei traegt dort Namen wie
+     * der Liste der eingebauten Namen steht ({@link #eingebaut}). Jede Office-Datei traegt dort Namen wie
      * "Normal", "Table Grid", "Calibri" oder "Office"; die Teilwort-Suche wuerde sie als Teil eines Mehrwort-Fundes
      * ("Office Support") treffen und das Speichern sperren (Grenze G-40).
      *
@@ -484,6 +484,53 @@ public final class Paketregeln {
             };
         }
         return false;
+    }
+
+    /**
+     * Die Namen, die jede Office-Datei selbst traegt (S-3, G-40; verlegt aus {@code Restsuche} durch
+     * datei-import-stufe1 T-7): eingebaute Format-, Schrift- und Designnamen von Word und Excel, deutsch und
+     * englisch, in Normalform. Nur ein Wert, der ganz einem dieser Namen gleicht und an einer Standardstelle steht,
+     * wird von der Restsuche nicht nach Teilwoertern durchsucht. Die Liste ist klein und enthaelt nur ganze Namen
+     * eingebauter Formate und Schriften, nie ein einzelnes Wort wie "Roman" oder "Light" fuer sich: ein Wort, das ein
+     * Nachname sein kann, ist kein Eintrag.
+     */
+    private static final Set<String> EINGEBAUTE_NAMEN = eingebauteNamen();
+
+    private static Set<String> eingebauteNamen() {
+        Set<String> s = new java.util.HashSet<>(java.util.List.of(
+                // Schriften und Design
+                "calibri", "calibri light", "cambria", "aptos", "aptos display", "aptos narrow", "arial",
+                "times new roman", "courier new", "verdana", "tahoma", "segoe ui", "symbol", "wingdings", "office",
+                "office theme", "office design",
+                // Formattypen
+                "paragraph", "character", "table", "numbering",
+                // Word-Formate
+                "normal", "standard", "default paragraph font", "table normal", "table grid", "no list", "header",
+                "footer", "footnote text", "footnote reference", "endnote text", "endnote reference", "hyperlink",
+                "followed hyperlink", "title", "subtitle", "list paragraph", "body text", "strong", "emphasis",
+                "comment text", "comment reference", "kopfzeile", "fusszeile", "fussnotentext", "fussnotenzeichen",
+                "endnotentext", "endnotenzeichen", "titel", "untertitel", "listenabsatz", "textkoerper",
+                "absatz standardschriftart", "normale tabelle", "tabellenraster", "keine liste",
+                // Excel-Zellformate
+                "good", "bad", "neutral", "calculation", "check cell", "explanatory text", "input", "linked cell",
+                "note", "output", "warning text", "total", "comma", "currency", "percent", "gut", "schlecht",
+                "berechnung",
+                "zelle ueberpruefen", "erklaerender text", "eingabe", "verknuepfte zelle", "notiz", "ausgabe",
+                "warnender text", "summe", "dezimal", "waehrung", "prozent"));
+        for (int i = 1; i <= 9; i++) {
+            s.add("heading " + i);
+            s.add("ueberschrift " + i);
+        }
+        for (int i = 1; i <= 6; i++) {
+            s.add("accent" + i);
+            s.add("akzent" + i);
+        }
+        return Set.copyOf(s);
+    }
+
+    /** Ob der Text (in beliebiger Schreibweise) ganz ein eingebauter Name ist (S-3). */
+    public static boolean eingebaut(String text) {
+        return EINGEBAUTE_NAMEN.contains(de.skillshield.io.export.Restsuche.normalform(text).strip());
     }
 
     private static final Set<String> DESIGN_SCHEMA = Set.of("theme", "clrScheme", "fontScheme", "fmtScheme");

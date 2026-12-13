@@ -184,7 +184,9 @@ class ExcelRestsucheTest {
         m.blatt("Zwei").zelleInline("A1", "x").hyperlink("A1", "https://example.org/x");
         Officepaket paket = ExcelTestHilfe.paket(m.bytes());
 
-        var e = OfficeTestHilfe.abgelehnt(() -> Resttexte.sammeln(paket, java.util.Map.of(), java.util.Map.of()));
+        // Erweitert durch datei-import-stufe1 T-7: die Fassung mit drei Parametern entfaellt, das Verhalten bleibt
+        var e = OfficeTestHilfe.abgelehnt(() -> Resttexte.sammeln(paket, java.util.Map.of(), java.util.Map.of(),
+                java.util.Map.of()));
 
         assertEquals(de.skillshield.io.Teilart.EXTERNE_VERWEISE, e.teilart().orElseThrow());
     }
@@ -403,7 +405,7 @@ class ExcelRestsucheTest {
         for (int i = 0; i < dateien.size(); i++) {
             Auszug a = i == 0 ? WordTestHilfe.auszug(dateien.get(i)) : ExcelTestHilfe.auszug(dateien.get(i));
             for (String wert : werteMitStandardnamen()) {
-                int vorher = Restsuche.pruefen(a.resttexte(), keiner, Set.of(), Set.of(wert)).sperrend();
+                int vorher = Restsuche.pruefen(a.resttexte(), Set.of(), keiner, Set.of(), Set.of(wert)).sperrend();
                 int nachher = Restsuche.pruefen(a.resttexte(), a.resttexteNurGanz(), keiner, Set.of(), Set.of(wert))
                         .sperrend();
                 messung.add(art[i] + " | " + wert + " | vorher=" + vorher + " nachher=" + nachher);
@@ -492,14 +494,17 @@ class ExcelRestsucheTest {
         }
         // ein Formularfeldname steht nie an einer Standardstelle (das Elternelement ist ffData, nicht style)
         assertFalse(WordTestHilfe.auszug(docxFormular).resttexteNurGanz().contains("Mustermann"));
-        assertTrue(WordTestHilfe.auszug(docxId).resttexteNurGanz().contains("Mustermann"),
+        // Erweitert durch datei-import-stufe1 T-7: "nurGanz" heisst jetzt wirklich "nur ganz suchen"; ein Wert an einer
+        // Standardstelle, der kein eingebauter Name ist, steht dort nicht (Verhalten der Suche unveraendert: oben)
+        assertFalse(WordTestHilfe.auszug(docxId).resttexteNurGanz().contains("Mustermann"),
                 "die Stelle ist eine Standardstelle, der Wert aber kein eingebauter Name");
+        assertTrue(WordTestHilfe.auszug(docxId).resttexte().contains("Mustermann"));
     }
 
     // ------------------------------------------------------------------ G-37: Umlaute und Bindestriche
 
     private static int sperrend(String rest, String wert) {
-        return Restsuche.pruefen(List.of(rest), text -> List.of(), Set.of(), Set.of(wert)).sperrend();
+        return Restsuche.pruefen(List.of(rest), Set.of(), text -> List.of(), Set.of(), Set.of(wert)).sperrend();
     }
 
     @Test
@@ -540,13 +545,31 @@ class ExcelRestsucheTest {
     }
 
     @Test
-    void einKurzerWertMitBindestrichAmRandWirdWeiterGesucht_s2() {
-        // Stand von T-5: "-ab" und "eN-" haben drei Zeichen und werden gesucht; der Bindestrich als Trenner aendert
-        // die Mindestlaenge nicht
-        assertEquals(1, sperrend("ab", "-ab"));
-        assertEquals(1, sperrend("EN", "eN-"));
+    void bekannteGrenzeG37_einKurzerWertMitBindestrichAmRandWirdNichtMehrGesucht() {
+        // Geaendert durch datei-import-stufe1 T-7 (G-37, Vorgabe: Fehlalarme vermeiden): Mindestlaenge und
+        // Leer-Pruefung gelten fuer die Form, die gesucht wird. "-ab" und "eN-" ergeben "ab" und "en" (zwei Zeichen)
+        // und sperrten sonst jedes gleichlautende Wort im Rest (Fehlalarm); der Stand von T-5 ist damit bewusst
+        // verlassen. "---" ergibt keine Form und wirft nie (der frueher geworfene Ausnahmefehler war als Grenze
+        // angenommen und ist hiermit behoben).
+        assertEquals(0, sperrend("ab", "-ab"));
+        assertEquals(0, sperrend("EN", "eN-"));
         assertEquals(0, sperrend("ab", "ab"), "zwei Zeichen bleiben unter der Mindestlaenge");
         assertEquals(0, sperrend("ab", "-a"));
+        for (String wert : List.of("---", "- -", "- - -", "-a-", "a--")) {
+            assertEquals(0, sperrend("a ab --- - -", wert), wert);
+        }
+        assertEquals(1, sperrend("abc", "-abc"), "drei Zeichen in der Form: wird gesucht");
+    }
+
+    @Test
+    void bekannteGrenzeG37_einKennwortNurAusSonderzeichenWirdImRestNichtGesucht() {
+        // Ohne Buchstabe und Ziffer gibt es keine Wortgrenze; jedes "...", "+++" oder "#*#*" im Rest traefe sonst
+        // (Fehlalarm). Das Restrisiko: ein solcher angewaehlter Wert bleibt im Rest unerkannt, wenn der Scanner
+        // ihn dort nicht kennt.
+        String rest = "Hinweis ... Fortsetzung +++ Ende #*#* ok";
+        for (String kennwort : List.of("#*#*#*", "+++", "...", "!?!?!?!?")) {
+            assertEquals(0, sperrend(rest, kennwort), "Laenge " + kennwort.length());
+        }
     }
 
     @Test

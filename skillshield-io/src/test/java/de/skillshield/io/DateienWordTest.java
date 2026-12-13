@@ -364,10 +364,11 @@ class DateienWordTest {
         // 192.0.2.4 und 7 in zwei Absaetzen: ueber den Zeilenumbruch sieht der Scanner keine Adresse
         GeladeneDatei d = laden(new OoxmlBaukasten.Docx().absatz("Adresse 192.0.2.4").absatz("7 ist offen").bytes());
         for (Finding f : d.einheitenweise(scan()).apply(d.text())) {
-            assertFalse(d.ueberEinheitsgrenze(f.start(), f.end()));
+            // Erweitert durch datei-import-stufe1 T-7: die Abfrage liegt jetzt in GrenzenHilfe
+            assertFalse(de.skillshield.io.office.GrenzenHilfe.ueberEinheitsgrenze(d.text(), f.start(), f.end()));
         }
         int umbruch = d.text().indexOf('\n');
-        assertTrue(d.ueberEinheitsgrenze(umbruch - 3, umbruch + 3));
+        assertTrue(de.skillshield.io.office.GrenzenHilfe.ueberEinheitsgrenze(d.text(), umbruch - 3, umbruch + 3));
         assertFalse(d.ersetzbar(umbruch - 3, umbruch + 3));
     }
 
@@ -498,7 +499,7 @@ class DateienWordTest {
         GeladeneDatei text = lade(schreibe(wurzel, "t.txt", "hallo".getBytes(StandardCharsets.UTF_8)));
         assertFalse(text.ersetzbar(0, 0));
         assertTrue(text.ersetzbar(0, 5));
-        assertFalse(text.ueberEinheitsgrenze(0, 5));
+        // Erweitert durch datei-import-stufe1 T-7: ueberEinheitsgrenze entfaellt im Produkt (nur Tests benutzten es)
         assertEquals(List.of(), text.resttexte());
     }
 }

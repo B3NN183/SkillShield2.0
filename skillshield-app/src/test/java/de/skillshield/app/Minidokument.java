@@ -116,6 +116,81 @@ public final class Minidokument {
         return bauenXlsx(new String[] {sichtbar}, null, null, null, versteckt, false);
     }
 
+    // ------------------------------------------------------------------ Spurenprobe (datei-import-stufe1 T-7)
+
+    private static final String MC = "http://schemas.openxmlformats.org/markup-compatibility/2006";
+    private static final String PFAD_NS = "http://schemas.microsoft.com/office/spreadsheetml/2010/11/ac";
+
+    /** Baut ein Archiv um: Ersetzungen {Teil, alt, neu} in bestehenden Teilen, dann neue Teile {Name, Inhalt}. */
+    private static byte[] umbauen(byte[] archiv, String[][] ersetzungen, String[][] neueTeile) {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (java.util.zip.ZipInputStream ein = new java.util.zip.ZipInputStream(
+                new java.io.ByteArrayInputStream(archiv)); ZipOutputStream z = new ZipOutputStream(bytes)) {
+            for (ZipEntry e = ein.getNextEntry(); e != null; e = ein.getNextEntry()) {
+                String inhalt = new String(ein.readAllBytes(), StandardCharsets.UTF_8);
+                for (String[] r : ersetzungen) {
+                    if (r[0].equals(e.getName())) {
+                        if (!inhalt.contains(r[1])) {
+                            throw new IllegalStateException("Ersetzung ohne Treffer: " + r[0]);
+                        }
+                        inhalt = inhalt.replace(r[1], r[2]);
+                    }
+                }
+                teil(z, e.getName(), inhalt);
+            }
+            for (String[] n : neueTeile) {
+                teil(z, n[0], n[1]);
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return bytes.toByteArray();
+    }
+
+    /**
+     * Eine Tabelle, deren Zelle, Hyperlink-Ziel und Pfadangabe der Arbeitsmappe (absPath) denselben erfundenen Wert
+     * tragen; alle drei sind Einheiten und werden ersetzt.
+     */
+    public static byte[] xlsxMitZielUndPfad(String zelle, String linkZiel, String pfad) {
+        return umbauen(xlsxInline(zelle), new String[][] {
+            {"xl/worksheets/sheet1.xml", "</sheetData>", "</sheetData><hyperlinks><hyperlink xmlns:r=\"" + REL
+                    + "\" ref=\"A1\" r:id=\"rId1\"/></hyperlinks>"},
+            {"xl/workbook.xml", "<sheets>", "<mc:AlternateContent xmlns:mc=\"" + MC + "\"><mc:Choice Requires=\"x15\">"
+                    + "<x15ac:absPath xmlns:x15ac=\"" + PFAD_NS + "\" url=\"" + x(pfad) + "\"/></mc:Choice>"
+                    + "</mc:AlternateContent><sheets>"}}, new String[][] {
+            {"xl/worksheets/_rels/sheet1.xml.rels", KOPF + "<Relationships xmlns=\"" + PAKET + "relationships\">"
+                    + "<Relationship Id=\"rId1\" Type=\"" + REL + "/hyperlink\" Target=\"" + x(linkZiel)
+                    + "\" TargetMode=\"External\"/></Relationships>"}});
+    }
+
+    /**
+     * Eine Tabelle, deren Blattname, definierter Name und Kopfzeile der Druckansicht denselben erfundenen Wert tragen;
+     * alle drei sind keine Einheiten (Rest), ein Fund dort sperrt das Speichern (M-14).
+     */
+    public static byte[] xlsxMitNamenImRest(String blattname, String definierterName, String druckkopf,
+            String zelle) {
+        return umbauen(xlsxMitBlattname(blattname, zelle), new String[][] {
+            {"xl/worksheets/sheet1.xml", "</sheetData>", "</sheetData><headerFooter><oddHeader>" + x(druckkopf)
+                    + "</oddHeader></headerFooter>"},
+            {"xl/workbook.xml", "</sheets>", "</sheets><definedNames><definedName name=\"" + x(definierterName)
+                    + "\">$A$1</definedName></definedNames>"}}, new String[0][]);
+    }
+
+    /** Ein Dokument mit Kopfzeile und Hyperlink (Text und Ziel): alle drei Werte sind Einheiten. */
+    public static byte[] docxMitKopfzeileUndLink(String text, String kopf, String linkZiel) {
+        return umbauen(docx(text), new String[][] {
+            {"[Content_Types].xml", "</Types>", "<Override PartName=\"/word/header1.xml\" ContentType=\"application/"
+                    + "vnd.openxmlformats-officedocument.wordprocessingml.header+xml\"/></Types>"},
+            {"word/document.xml", "</w:body>", "<w:p><w:hyperlink r:id=\"rId2\"><w:r><w:t>Link</w:t></w:r>"
+                    + "</w:hyperlink></w:p><w:sectPr><w:headerReference w:type=\"default\" r:id=\"rId1\"/>"
+                    + "</w:sectPr></w:body>"}}, new String[][] {
+            {"word/_rels/document.xml.rels", KOPF + "<Relationships xmlns=\"" + PAKET + "relationships\">"
+                    + "<Relationship Id=\"rId1\" Type=\"" + REL + "/header\" Target=\"header1.xml\"/>"
+                    + "<Relationship Id=\"rId2\" Type=\"" + REL + "/hyperlink\" Target=\"" + x(linkZiel)
+                    + "\" TargetMode=\"External\"/></Relationships>"},
+            {"word/header1.xml", KOPF + "<w:hdr xmlns:w=\"" + W + "\"><w:p>" + lauf(kopf) + "</w:p></w:hdr>"}});
+    }
+
     private static byte[] bauenXlsx(String[] zellen, String autor, String formel, String blattname,
             String verstecktesBlatt, boolean inline) {
         StringBuilder zeilen = new StringBuilder();

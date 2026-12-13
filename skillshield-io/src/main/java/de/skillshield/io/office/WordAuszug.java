@@ -68,7 +68,8 @@ public final class WordAuszug {
 
     private static final Set<String> OBJEKTE = Set.of("drawing", "pict", "object", "txbxContent", "control");
 
-    private static final Set<String> EXTERN = Set.of("altChunk", "subDoc");
+    /** {@code w:mailMerge} (Serienbrief-Datenverbindung in {@code settings.xml}) ab T-7 (G-49, S-2). */
+    private static final Set<String> EXTERN = Set.of("altChunk", "subDoc", "mailMerge");
 
     private WordAuszug() {
     }

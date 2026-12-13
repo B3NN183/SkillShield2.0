@@ -254,6 +254,15 @@ class SpurenfreiheitIT {
         quellen.put("d-" + NAMENS_MARKE + ".csv", ("name;wert\nQuarz;" + DATEI_MARKE + "\n")
                 .getBytes(java.nio.charset.StandardCharsets.UTF_8));
         quellen.put("e-" + NAMENS_MARKE + ".pdf", "%PDF-1.4".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        // Erweitert durch datei-import-stufe1 T-7 (AK-56, AK-69): Office-Dateien mit der Marke in Zelle, Hyperlink-Ziel
+        // und Pfadangabe (absPath, werden ersetzt), in Kopfzeile und Hyperlink einer .docx (werden ersetzt) und in
+        // Blattname, definiertem Namen und Kopfzeile der Druckansicht (Rest: Speichern gesperrt, M-14)
+        quellen.put("f-" + NAMENS_MARKE + ".xlsx", Minidokument.xlsxMitZielUndPfad("Kontakt " + DATEI_MARKE,
+                "mailto:" + DATEI_MARKE, "C:\\Daten\\" + DATEI_MARKE + "\\"));
+        quellen.put(DateiProbe.VORSATZ_GESPERRT + NAMENS_MARKE + ".xlsx", Minidokument.xlsxMitNamenImRest(
+                DATEI_MARKE, "n." + DATEI_MARKE, "k." + DATEI_MARKE, "Kontakt " + DATEI_MARKE));
+        quellen.put("h-" + NAMENS_MARKE + ".docx", Minidokument.docxMitKopfzeileUndLink("Kontakt " + DATEI_MARKE,
+                "Seite " + DATEI_MARKE, "mailto:" + DATEI_MARKE));
         return quellen;
     }
 
@@ -270,13 +279,22 @@ class SpurenfreiheitIT {
     private static List<String> erwarteteZiele(Map<String, byte[]> quellen) {
         List<String> namen = new ArrayList<>();
         for (String name : quellen.keySet()) {
-            if (!name.endsWith(".pdf")) {
+            if (!name.endsWith(".pdf") && !name.startsWith(DateiProbe.VORSATZ_GESPERRT)) {
                 namen.add(DateiProbe.VORSATZ_AUSGABE + name);
                 namen.add(DateiProbe.VORSATZ_RUECK + name);
             }
         }
         namen.sort(String::compareTo);
         return namen;
+    }
+
+    /** Der Text der Einheiten einer Office-Datei (mit dem Produkt geladen). */
+    private static String texteDerDatei(Path datei) {
+        try {
+            return de.skillshield.io.Dateien.laden(de.skillshield.io.Dateiquelle.aus(datei.toString())).text();
+        } catch (de.skillshield.io.DateiAbgelehnt e) {
+            throw new IllegalStateException(e.grund().name());
+        }
     }
 
     private ZweiteJvm.Ergebnis dateiProbeStarten(ZweiteJvm jvm, Path quellordner, Path zielordner) throws Exception {
@@ -303,12 +321,22 @@ class SpurenfreiheitIT {
         assertEquals(erwarteteZiele(quellen), leer(zielordner),
                 "im Zielordner entstehen nur die Zieldateien, keine Zwischendatei");
         for (String name : quellen.keySet()) {
-            if (name.endsWith(".pdf")) {
+            if (name.endsWith(".pdf") || name.startsWith(DateiProbe.VORSATZ_GESPERRT)) {
                 continue;
             }
             byte[] ausgabe = Files.readAllBytes(zielordner.resolve(DateiProbe.VORSATZ_AUSGABE + name));
             assertFalse(new String(ausgabe, java.nio.charset.StandardCharsets.ISO_8859_1).contains(DATEI_MARKE),
                     "die Ausgabe enthält die Marke nicht");
+            if (name.endsWith(".docx") || name.endsWith(".xlsx")) {
+                // Erweitert durch datei-import-stufe1 T-7: Office wird neu gepackt; die Teile der Ausgabe tragen die
+                // Marke nicht (UTF-8 und UTF-16), die Einheitentexte der Rueckfassung sind die des Originals
+                assertFalse(ArchivHilfe.teileEnthalten(ausgabe, DATEI_MARKE)
+                        || ArchivHilfe.teileEnthalten(ausgabe, "dateiprobe"),
+                        "keine Marke in den Teilen der Ausgabe");
+                assertEquals(texteDerDatei(quellordner.resolve(name)),
+                        texteDerDatei(zielordner.resolve(DateiProbe.VORSATZ_RUECK + name)), "Roundtrip der Texte");
+                continue;
+            }
             assertTrue(java.util.Arrays.equals(quellen.get(name),
                     Files.readAllBytes(zielordner.resolve(DateiProbe.VORSATZ_RUECK + name))),
                     "Roundtrip byte-gleich");

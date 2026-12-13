@@ -254,4 +254,109 @@ class DateiMeldungenTest {
             assertFalse(fehler.contains(MARKE) || fehler.contains(MAIL) || fehler.contains(ordner.toString()));
         }
     }
+
+    // ------------------------------------------------------------------ Erweitert durch datei-import-stufe1 T-7
+    // Die vollstaendige Matrix (AK-68): M-7 bis M-12 durch die Sitzung, mit Marken in Dateiname, Ordnername, Teilnamen
+    // und Inhalt; fuer jede Meldung M-1 bis M-18 ein benannter Test, dessen Dasein ein Test pruefen kann.
+
+    private static byte[] ersetzeInTeil(byte[] archiv, String teil, String alt, String neu) throws IOException {
+        java.io.ByteArrayOutputStream aus = new java.io.ByteArrayOutputStream();
+        try (java.util.zip.ZipInputStream ein = new java.util.zip.ZipInputStream(
+                new java.io.ByteArrayInputStream(archiv)); java.util.zip.ZipOutputStream z =
+                new java.util.zip.ZipOutputStream(aus)) {
+            for (java.util.zip.ZipEntry e = ein.getNextEntry(); e != null; e = ein.getNextEntry()) {
+                String inhalt = new String(ein.readAllBytes(), StandardCharsets.UTF_8);
+                if (e.getName().equals(teil)) {
+                    assertTrue(inhalt.contains(alt), "Zeichenfolge vorhanden");
+                    inhalt = inhalt.replace(alt, neu);
+                }
+                z.putNextEntry(new java.util.zip.ZipEntry(e.getName()));
+                z.write(inhalt.getBytes(StandardCharsets.UTF_8));
+                z.closeEntry();
+            }
+        }
+        return aus.toByteArray();
+    }
+
+    private static byte[] mitZusatzTeilen(byte[] archiv, List<String> namen, String inhalt) throws IOException {
+        java.io.ByteArrayOutputStream aus = new java.io.ByteArrayOutputStream();
+        try (java.util.zip.ZipInputStream ein = new java.util.zip.ZipInputStream(
+                new java.io.ByteArrayInputStream(archiv)); java.util.zip.ZipOutputStream z =
+                new java.util.zip.ZipOutputStream(aus)) {
+            for (java.util.zip.ZipEntry e = ein.getNextEntry(); e != null; e = ein.getNextEntry()) {
+                z.putNextEntry(new java.util.zip.ZipEntry(e.getName()));
+                z.write(ein.readAllBytes());
+                z.closeEntry();
+            }
+            for (String name : namen) {
+                z.putNextEntry(new java.util.zip.ZipEntry(name));
+                z.write(inhalt.getBytes(StandardCharsets.UTF_8));
+                z.closeEntry();
+            }
+        }
+        return aus.toByteArray();
+    }
+
+    @Test
+    void m7BisM12UeberDieSitzungMitMarkenInNamenTeilnamenUndInhalt() throws IOException {
+        byte[] gut = de.skillshield.ui.Minidokument.docx("Text " + MARKE);
+        List<String> viele = new ArrayList<>();
+        for (int i = 0; i < 301; i++) {
+            viele.add("extra/" + MARKE + "-" + i + ".xml");
+        }
+        byte[] ole = new byte[200];
+        byte[] kopf = {(byte) 0xD0, (byte) 0xCF, 0x11, (byte) 0xE0, (byte) 0xA1, (byte) 0xB1, 0x1A, (byte) 0xE1};
+        System.arraycopy(kopf, 0, ole, 0, kopf.length);
+        Map<Ablehnung, byte[]> faelle = new EnumMap<>(Ablehnung.class);
+        faelle.put(Ablehnung.UNGUELTIG, ("keine Archivdatei " + MARKE).getBytes(StandardCharsets.UTF_8));
+        faelle.put(Ablehnung.GESCHUETZT, ole);
+        faelle.put(Ablehnung.MAKROS, ersetzeInTeil(gut, "[Content_Types].xml",
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml",
+                "application/vnd.ms-word.document.macroEnabled.main+xml"));
+        faelle.put(Ablehnung.ARCHIVGRENZEN, mitZusatzTeilen(gut, viele, "<x/>"));
+        faelle.put(Ablehnung.ARCHIVAUFBAU, mitZusatzTeilen(gut, List.of("word/ü-" + MARKE + ".xml"), "<x/>"));
+        faelle.put(Ablehnung.XML, ersetzeInTeil(gut, "word/document.xml", "<w:document ",
+                "<!DOCTYPE d [<!ENTITY e \"" + MARKE + "\">]><w:document "));
+        for (Map.Entry<Ablehnung, byte[]> fall : faelle.entrySet()) {
+            String meldung = ueberDieSitzung("datei-" + MARKE + ".docx", fall.getValue());
+            assertEquals(Texte.ablehnung(new DateiAbgelehnt(fall.getKey())), meldung, fall.getKey().name());
+            assertTrue(meldung.contains(STICHWORT.get(fall.getKey())), fall.getKey() + ": " + meldung);
+        }
+        assertEquals(6, faelle.size());
+    }
+
+    @Test
+    void jedeMeldungM1BisM18HatEinenBenanntenTestUndDerTestGibtEs() throws Exception {
+        Map<Ablehnung, List<String>> belege = new EnumMap<>(Ablehnung.class);
+        belege.put(Ablehnung.FORMAT, List.of("DateiMeldungenTest#m1UeberDieSitzung"));
+        belege.put(Ablehnung.NICHT_LESBAR, List.of("DateiMeldungenTest#m2UeberDieSitzungOhneNameOhnePfad"));
+        belege.put(Ablehnung.KEIN_TEXT, List.of("DateiMeldungenTest#m3UeberDieSitzung"));
+        belege.put(Ablehnung.ZU_GROSS, List.of("DateiMeldungenTest#m4UeberDieSitzung"));
+        belege.put(Ablehnung.ZU_LANG, List.of("DateiMeldungenTest#m5UeberDieSitzung"));
+        belege.put(Ablehnung.ZEICHENSATZ, List.of("DateiMeldungenTest#m6UeberDieSitzung"));
+        for (Ablehnung a : List.of(Ablehnung.UNGUELTIG, Ablehnung.GESCHUETZT, Ablehnung.MAKROS,
+                Ablehnung.ARCHIVGRENZEN, Ablehnung.ARCHIVAUFBAU, Ablehnung.XML)) {
+            belege.put(a, List.of("DateiMeldungenTest#m7BisM12UeberDieSitzungMitMarkenInNamenTeilnamenUndInhalt"));
+        }
+        belege.put(Ablehnung.NICHT_GEPRUEFT, List.of("SitzungOfficeTest#"
+                + "eineDocxMitKommentaranker_wirdMitM13AbgelehntOhneNamenUndOhneZustandsaenderung"));
+        belege.put(Ablehnung.RESTFUND, List.of("SitzungOfficeTest#"
+                + "einFundAnNichtErsetzbarerStelleSperrtDasSpeichern_M14MitZahl_derScanBleibtGueltig"));
+        belege.put(Ablehnung.NICHT_ERSETZBAR, List.of("SitzungOfficeTest#"
+                + "einFundUeberEinenTabulatorIstGekennzeichnetUndSperrtDasSpeichernBisErAbgewaehltIst"));
+        belege.put(Ablehnung.ZIEL, List.of("DateiMeldungenTest#m16UndM17UeberDasSpeichern"));
+        belege.put(Ablehnung.NICHT_GESPEICHERT, List.of("DateiMeldungenTest#m16UndM17UeberDasSpeichern"));
+        belege.put(Ablehnung.NICHT_DARSTELLBAR, List.of("SitzungDateiTest#"
+                + "nichtDarstellbarerOriginalwertErgibtM18UndNichtsWirdGeschrieben"));
+        assertEquals(Ablehnung.values().length, belege.size(), "jede Meldung hat einen Beleg");
+        for (Map.Entry<Ablehnung, List<String>> e : belege.entrySet()) {
+            for (String beleg : e.getValue()) {
+                String[] teile = beleg.split("#");
+                Class<?> klasse = Class.forName("de.skillshield.ui.logik." + teile[0]);
+                assertTrue(java.util.Arrays.stream(klasse.getDeclaredMethods())
+                        .anyMatch(m -> m.getName().equals(teile[1]) && m.isAnnotationPresent(Test.class)),
+                        e.getKey() + ": " + beleg);
+            }
+        }
+    }
 }

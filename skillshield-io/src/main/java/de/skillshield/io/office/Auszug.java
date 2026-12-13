@@ -115,11 +115,6 @@ public final class Auszug {
         return text;
     }
 
-    /** Der Anfang der Einheit {@code i} im Gesamttext. */
-    public int einheitAnfang(int i) {
-        return anfaenge[i];
-    }
-
     /** Die Texte aus allem, was nicht Einheit ist, ohne Wiederholungen (D-24); jeder wird einmal durchsucht. */
     public List<String> resttexte() {
         return resttexte;
@@ -170,17 +165,6 @@ public final class Auszug {
 
     private int einheitEnde(int i) {
         return anfaenge[i] + einheiten.get(i).text().length();
-    }
-
-    /**
-     * Ob der Bereich {@code [start, ende)} ueber mehr als eine Einheit reicht, also einen Zeilenumbruch des
-     * Gesamttextes enthaelt (AK-36).
-     */
-    public boolean ueberEinheitsgrenze(int start, int ende) {
-        if (start < 0 || ende <= start || ende > text.length()) {
-            return false;
-        }
-        return ende > einheitEnde(einheitBei(start));
     }
 
     /** Ob der Bereich in genau einer Einheit liegt, nicht leer ist und keine Trennstelle beruehrt (AK-38). */

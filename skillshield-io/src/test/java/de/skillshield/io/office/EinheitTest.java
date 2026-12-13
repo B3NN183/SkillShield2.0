@@ -230,9 +230,10 @@ class EinheitTest {
 
     @Test
     void einSegmentOhneUmbruchKennzeichenBehaeltDieAltenEigenschaften() {
-        Einheit.Stueck alt = new Einheit.Stueck(new Segment(0, 0, false), "text");
+        // Erweitert durch datei-import-stufe1 T-7: der Zwei-Parameter-Konstruktor entfaellt, die Pruefungen bleiben
+        Einheit.Stueck alt = Einheit.Stueck.ausSegment(new Segment(0, 0, false), "text");
         assertFalse(alt.umbruch());
-        assertEquals(alt, Einheit.Stueck.ausSegment(new Segment(0, 0, false), "text"));
-        assertThrows(IllegalArgumentException.class, () -> new Einheit.Stueck(new Segment(0, 0, false), "a\nb"));
+        assertEquals(alt, new Einheit.Stueck(new Segment(0, 0, false), "text", false));
+        assertThrows(IllegalArgumentException.class, () -> Einheit.Stueck.ausSegment(new Segment(0, 0, false), "a\nb"));
     }
 }

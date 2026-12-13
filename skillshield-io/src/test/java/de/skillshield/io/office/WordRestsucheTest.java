@@ -61,7 +61,8 @@ class WordRestsucheTest {
             }
             for (int si = 0; si < scanner.size(); si++) {
                 Function<String, List<Finding>> s = scanner.get(si);
-                assertEquals(0, Restsuche.pruefen(a.resttexte(), s, Set.of()).sperrend(), d.id() + " Scanner " + si);
+                assertEquals(0, Restsuche.pruefen(a.resttexte(), Set.of(), s, Set.of(), Set.of()).sperrend(),
+                        d.id() + " Scanner " + si);
                 // der gemerkte Begriff ArvisPro steht in einem Satz des Pools (Kleinschreibung): kein Fehlalarm
                 for (Einheit e : si == 3 ? List.<Einheit>of() : a.einheiten()) {
                     assertEquals(0, s.apply(e.text()).size(), d.id() + " Scanner " + si + " Einheit " + e.text());
@@ -182,7 +183,7 @@ class WordRestsucheTest {
                 ? List.of(Finding.manual(de.skillshield.core.model.FindingType.TEXT, text, 0, text.length()))
                 : List.of();
 
-        assertEquals(1, Restsuche.pruefen(rest, scanner, Set.of()).sperrend());
+        assertEquals(1, Restsuche.pruefen(rest, Set.of(), scanner, Set.of(), Set.of()).sperrend());
     }
 
     // ------------------------------------------------------------------ V-3 technische Formen
@@ -306,7 +307,7 @@ class WordRestsucheTest {
         Officepaket paket = WordTestHilfe.paket(basis().hyperlink("Q ", "T", "https://example.org/x").bytes());
 
         DateiAbgelehnt e = OfficeTestHilfe.abgelehnt(() -> Resttexte.sammeln(paket, java.util.Map.of(),
-                java.util.Map.of()));
+                java.util.Map.of(), java.util.Map.of())); // Erweitert durch datei-import-stufe1 T-7
 
         assertEquals(de.skillshield.io.Teilart.EXTERNE_VERWEISE, e.teilart().orElseThrow());
     }
@@ -338,9 +339,12 @@ class WordRestsucheTest {
         List<String> rest = rest(docx);
         Function<String, List<Finding>> keiner = text -> List.of();
 
-        assertEquals(1, Restsuche.pruefen(rest, keiner, Set.of(), Set.of("Mustermann")).sperrend());
-        assertEquals(0, Restsuche.pruefen(rest, keiner, Set.of(), Set.of("Muster")).sperrend(), "nur ganze Woerter");
-        assertEquals(0, Restsuche.pruefen(rest, keiner, Set.of(), Set.of("Mu")).sperrend(), "unter der Mindestlaenge");
+        // Erweitert durch datei-import-stufe1 T-7: die eine Fassung von pruefen
+        assertEquals(1, Restsuche.pruefen(rest, Set.of(), keiner, Set.of(), Set.of("Mustermann")).sperrend());
+        assertEquals(0, Restsuche.pruefen(rest, Set.of(), keiner, Set.of(), Set.of("Muster")).sperrend(),
+                "nur ganze Woerter");
+        assertEquals(0, Restsuche.pruefen(rest, Set.of(), keiner, Set.of(), Set.of("Mu")).sperrend(),
+                "unter der Mindestlaenge");
 
         // Messung: alle Werte der Funde der 100 Zufalls-docx als angewaehlte Werte gegen die Resttexte des Korpus
         Set<String> werte = new java.util.HashSet<>();
@@ -363,8 +367,8 @@ class WordRestsucheTest {
         for (OfficeFehlalarmKorpus.Datei d : OfficeFehlalarmKorpus.alle()) {
             if (d.docx()) {
                 dateien++;
-                treffer += Restsuche.pruefen(WordTestHilfe.auszug(d.bytes()).resttexte(), keiner, Set.of(), werte)
-                        .sperrend();
+                treffer += Restsuche.pruefen(WordTestHilfe.auszug(d.bytes()).resttexte(), Set.of(), keiner, Set.of(),
+                        werte).sperrend();
             }
         }
         assertEquals(0, treffer);
@@ -375,8 +379,8 @@ class WordRestsucheTest {
         int trefferNamen = 0;
         for (OfficeFehlalarmKorpus.Datei d : OfficeFehlalarmKorpus.alle()) {
             if (d.docx()) {
-                trefferNamen += Restsuche.pruefen(WordTestHilfe.auszug(d.bytes()).resttexte(), keiner, Set.of(),
-                        mitNamen).sperrend();
+                trefferNamen += Restsuche.pruefen(WordTestHilfe.auszug(d.bytes()).resttexte(), Set.of(), keiner,
+                        Set.of(), mitNamen).sperrend();
             }
         }
         assertEquals(0, trefferNamen);
@@ -404,7 +408,7 @@ class WordRestsucheTest {
             werte.add("Vorname" + i + " Nachname" + i + " Firma" + i);
         }
         long start = System.nanoTime();
-        int sperrend = Restsuche.pruefen(groesster, text -> List.of(), Set.of(), werte).sperrend();
+        int sperrend = Restsuche.pruefen(groesster, Set.of(), text -> List.of(), Set.of(), werte).sperrend();
         long ms = (System.nanoTime() - start) / 1_000_000;
 
         assertEquals(0, sperrend);

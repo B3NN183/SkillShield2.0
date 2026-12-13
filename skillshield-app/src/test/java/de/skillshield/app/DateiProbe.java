@@ -2,6 +2,8 @@ package de.skillshield.app;
 
 import de.skillshield.io.DateiAbgelehnt;
 import de.skillshield.io.Dateiformat;
+import de.skillshield.io.Dateien;
+import de.skillshield.io.Dateiquelle;
 import de.skillshield.ui.logik.DateiAuftrag;
 import de.skillshield.ui.logik.Dialoge;
 import de.skillshield.ui.logik.Rueckfrage;
@@ -33,7 +35,10 @@ import javax.swing.SwingUtilities;
  * (Code 3 oder 4), nie eine Marke.
  *
  * <p>Argumente: Quellordner (mit den Quelldateien {@code *.txt}, {@code *.md}, {@code *.log}, {@code *.csv} und einer
- * Datei {@code *.pdf}), Zielordner, die Marke im Inhalt.
+ * Datei {@code *.pdf}), Zielordner, die Marke im Inhalt. Erweitert durch datei-import-stufe1 T-7: Der Quellordner darf
+ * auch {@code *.docx} und {@code *.xlsx} enthalten; eine Datei mit dem Vorsatz {@link #VORSATZ_GESPERRT} trägt die
+ * Marke an nicht ersetzbarer Stelle und wird nicht gespeichert (M-14), die übrigen Office-Dateien werden gespeichert
+ * und zurückübersetzt (gleiche Einheitentexte).
  */
 public final class DateiProbe {
 
@@ -41,6 +46,8 @@ public final class DateiProbe {
     public static final String VORSATZ_AUSGABE = "aus-";
     /** Vorsatz der zurückübersetzten Zieldatei. */
     public static final String VORSATZ_RUECK = "rueck-";
+    /** Vorsatz der Quelldateien, die wegen eines Fundes an nicht ersetzbarer Stelle nicht gespeichert werden. */
+    public static final String VORSATZ_GESPERRT = "g-";
 
     private DateiProbe() {
     }
@@ -174,7 +181,21 @@ public final class DateiProbe {
             Path ausgabe = ziele.resolve(VORSATZ_AUSGABE + name);
             dialoge.speichern.add(ausgabe.toString());
             ausfuehren(sitzung, sitzung.dateiSpeichernAnfordern());
+            // Erweitert durch datei-import-stufe1 T-7: Office-Dateien mit der Marke an nicht ersetzbarer Stelle
+            // (Blattname, definierter Name, Kopfzeile der Druckansicht) werden nicht gespeichert (M-14)
+            if (name.startsWith(VORSATZ_GESPERRT)) {
+                pruefe(Files.notExists(ausgabe), "gesperrt-ohne-datei", schritt);
+                pruefe(!sitzung.statusleiste().meldung().contains(marke), "gesperrt-meldung-ohne-marke", schritt);
+                pruefe(sitzung.geladeneDatei().isPresent(), "gesperrt-bleibt-geladen", schritt);
+                continue;
+            }
             byte[] bytes = Files.readAllBytes(ausgabe);
+            boolean office = name.endsWith(".docx") || name.endsWith(".xlsx");
+            if (office) {
+                pruefe(!ArchivHilfe.teileEnthalten(bytes, marke), "ausgabe-ohne-marke-in-teilen", schritt);
+                pruefe(!ArchivHilfe.teileEnthalten(bytes, marke.substring(0, marke.indexOf('@'))),
+                        "ausgabe-ohne-anfang", schritt);
+            }
             pruefe(!new String(bytes, java.nio.charset.StandardCharsets.ISO_8859_1).contains(marke),
                     "ausgabe-ohne-marke", schritt);
 
@@ -189,7 +210,14 @@ public final class DateiProbe {
             dialoge.oeffnen.add(ausgabe.toString());
             dialoge.speichern.add(rueck.toString());
             ausfuehren(sitzung, sitzung.dateiZurueckuebersetzenAnfordern());
-            pruefe(Arrays.equals(original, Files.readAllBytes(rueck)), "roundtrip", schritt);
+            if (office) {
+                // Office: gleiche Einheitentexte (das Archiv wird neu gepackt, Eigenschaften werden entfernt)
+                pruefe(Dateien.laden(Dateiquelle.aus(quelle.toString())).text()
+                        .equals(Dateien.laden(Dateiquelle.aus(rueck.toString())).text()), "roundtrip-office",
+                        schritt);
+            } else {
+                pruefe(Arrays.equals(original, Files.readAllBytes(rueck)), "roundtrip", schritt);
+            }
         }
 
         schritt[0] = "abgelehntes-format";

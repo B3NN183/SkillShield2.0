@@ -63,7 +63,8 @@ class WordGrenzenTest {
         Function<String, List<Finding>> adressen = text -> text.startsWith("http://")
                 ? List.of(Finding.manual(de.skillshield.core.model.FindingType.TEXT, text, 0, text.length()))
                 : List.of();
-        assertEquals(1, Restsuche.pruefen(a.resttexte(), adressen, Set.of()).sperrend());
+        // Erweitert durch datei-import-stufe1 T-7: die eine Fassung von pruefen
+        assertEquals(1, Restsuche.pruefen(a.resttexte(), Set.of(), adressen, Set.of(), Set.of()).sperrend());
     }
 
     @Test
@@ -71,27 +72,28 @@ class WordGrenzenTest {
         Function<String, List<Finding>> scanner = DateiTestHilfe.standard();
         List<String> rest = List.of("Lesezeichen " + MAIL);
 
-        assertEquals(1, Restsuche.pruefen(rest, scanner, Set.of()).sperrend());
-        assertEquals(1, Restsuche.pruefen(rest, scanner, Set.of("anderer@example.org")).sperrend());
-        assertEquals(new Restsuche.Ergebnis(0, 1), Restsuche.pruefen(rest, scanner, Set.of(MAIL)));
+        assertEquals(1, Restsuche.pruefen(rest, Set.of(), scanner, Set.of(), Set.of()).sperrend());
+        assertEquals(1, Restsuche.pruefen(rest, Set.of(), scanner, Set.of("anderer@example.org"), Set.of())
+                .sperrend());
+        assertEquals(new Restsuche.Ergebnis(0, 1), Restsuche.pruefen(rest, Set.of(), scanner, Set.of(MAIL), Set.of()));
         // verbleibendes Restrisiko (S-3): ein angewaehlter Wert unter der Mindestlaenge oder nicht als ganzes Wort
         // im Rest bleibt dort unerkannt, wenn der Scanner ihn nicht kennt
         Function<String, List<Finding>> keiner = text -> List.of();
-        assertEquals(0, Restsuche.pruefen(List.of("ab", "Mustermannx"), keiner, Set.of(), Set.of("ab", "Mustermann"))
-                .sperrend());
+        assertEquals(0, Restsuche.pruefen(List.of("ab", "Mustermannx"), Set.of(), keiner, Set.of(),
+                Set.of("ab", "Mustermann")).sperrend());
     }
 
     @Test
     void bekannteGrenzeG37_einWertAlsWortteilOderMitZiffernDahinterBleibtImRestUnerkannt_r5_r6() {
         Function<String, List<Finding>> keiner = text -> List.of();
 
-        assertEquals(0, Restsuche.pruefen(List.of("Mustermannsdorf"), keiner, Set.of(), Set.of("Mustermann"))
-                .sperrend(), "R5: Wert mitten in einem laengeren Wort");
-        assertEquals(0, Restsuche.pruefen(List.of("Mustermann7"), keiner, Set.of(), Set.of("Mustermann"))
-                .sperrend(), "R6: Ziffer direkt dahinter");
-        assertEquals(0, Restsuche.pruefen(List.of("Ann Mus"), keiner, Set.of(), Set.of("Anna Mustermann"))
-                .sperrend(), "ein Teilwort unter vier Buchstaben wird nicht einzeln gesucht");
-        assertEquals(0, Restsuche.pruefen(List.of("Max"), keiner, Set.of(), Set.of("Max Mustermann"))
+        assertEquals(0, Restsuche.pruefen(List.of("Mustermannsdorf"), Set.of(), keiner, Set.of(),
+                Set.of("Mustermann")).sperrend(), "R5: Wert mitten in einem laengeren Wort");
+        assertEquals(0, Restsuche.pruefen(List.of("Mustermann7"), Set.of(), keiner, Set.of(),
+                Set.of("Mustermann")).sperrend(), "R6: Ziffer direkt dahinter");
+        assertEquals(0, Restsuche.pruefen(List.of("Ann Mus"), Set.of(), keiner, Set.of(),
+                Set.of("Anna Mustermann")).sperrend(), "ein Teilwort unter vier Buchstaben wird nicht einzeln gesucht");
+        assertEquals(0, Restsuche.pruefen(List.of("Max"), Set.of(), keiner, Set.of(), Set.of("Max Mustermann"))
                 .sperrend());
     }
 
@@ -101,7 +103,7 @@ class WordGrenzenTest {
         List<String> rest = WordTestHilfe.auszug(docx).resttexte();
         assertTrue(rest.contains("body"), "der Elementname ist Resttext");
 
-        assertEquals(1, Restsuche.pruefen(rest, text -> List.of(), Set.of(), Set.of("body")).sperrend());
+        assertEquals(1, Restsuche.pruefen(rest, Set.of(), text -> List.of(), Set.of(), Set.of("body")).sperrend());
     }
 
     @Test
@@ -113,7 +115,8 @@ class WordGrenzenTest {
 
         assertEquals("Betriebshandbuch", a.text(), "der Formeltext ist keine Einheit");
         assertTrue(a.resttexte().contains(MAIL));
-        assertEquals(1, Restsuche.pruefen(a.resttexte(), DateiTestHilfe.standard(), Set.of()).sperrend());
+        assertEquals(1, Restsuche.pruefen(a.resttexte(), Set.of(), DateiTestHilfe.standard(), Set.of(), Set.of())
+                .sperrend());
     }
 
     @Test
