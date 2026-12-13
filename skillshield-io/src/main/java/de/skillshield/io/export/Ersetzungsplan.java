@@ -31,7 +31,8 @@ import java.util.Set;
  * Textabschnitte verteilt ist, liegt im Gesamttext zusammenhaengend (er enthaelt nie {@code \n}).
  *
  * <p>Alle Schritte sind linear in Text und Zahl der Funde; es gibt keinen regulaeren Ausdruck. Ausnahmen tragen nur
- * den Aufzaehlungswert (D-27).
+ * den Aufzaehlungswert (D-27). Ein Fund ueber zwei Einheiten oder eine Trennstelle ist nicht ersetzbar (D-4, D-20;
+ * Grenzen G-3, G-20); dass die Abschnittsgrenzen nach der Rueckuebersetzung nicht wiederkommen, ist G-7.
  */
 public final class Ersetzungsplan {
 

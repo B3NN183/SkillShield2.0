@@ -26,7 +26,8 @@ import java.util.function.Function;
  * <p>Der Auftrag für {@link Art#SPEICHERN} trägt genau den Text aus Bereich 3 des gültigen Scans
  * ({@code bereich3}) und genau die dazu angewählten Funde; nie den Text aus Bereich 1 und nie einen veralteten Text.
  * Er läuft im Hintergrund ({@link #ausfuehren()}); alle Ausnahmen sind {@link DateiAbgelehnt} mit festem Wert.
- * {@link #toString()} nennt nur Art und Zahlen.
+ * {@link #toString()} nennt nur Art und Zahlen. Grenzen: G-6 (Zuordnung nur im Arbeitsspeicher), G-12 (Zwischendatei
+ * beim Ersetzen), G-15 (Laden ohne Abbruch), G-16 (CSV-Aufbau).
  */
 public final class DateiAuftrag {
 

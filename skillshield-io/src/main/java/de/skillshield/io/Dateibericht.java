@@ -3,9 +3,10 @@ package de.skillshield.io;
 import java.util.Optional;
 
 /**
- * Der Bericht nach dem Laden (AK-7): nur Format, Zeichensatz und Zahlen, nie Inhalt, Namen oder Pfade. Bei den
- * Textformaten ist die ganze Datei eine Einheit; die Zahlen fuer Eigenschaften und Ausgeblendetes gibt es dort nicht
- * (0).
+ * Der Bericht nach dem Laden (AK-7): nur Format, Zeichensatz und Zahlen, nie Inhalt, Namen oder Pfade (D-11, D-13).
+ * Bei den Textformaten ist die ganze Datei eine Einheit (D-4); die Zahlen fuer Eigenschaften und Ausgeblendetes gibt
+ * es dort nicht (0). Der Bericht benennt den Zeichensatz (D-6, G-8), die entfernten Eigenschaften (D-7, G-5) und,
+ * dass Zahlen in Excel-Zellen nicht geprueft werden (G-2).
  *
  * @param format               das Format
  * @param zeichensatz          bei Textformaten der Zeichensatz, sonst leer

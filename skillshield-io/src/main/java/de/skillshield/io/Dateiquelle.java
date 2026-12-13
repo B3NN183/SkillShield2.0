@@ -3,7 +3,8 @@ package de.skillshield.io;
 /**
  * Eine vom Anwender gewaehlte Quelldatei, undurchsichtig (datei-import-stufe1 5.1): Sie traegt den Pfad als
  * Zeichenkette und das Format. {@link #aus(String)} oeffnet nichts und fragt kein Dateisystem ab; es wertet nur den
- * Namen aus (D-17). {@code toString()} nennt weder Pfad noch Namen.
+ * Namen aus (D-17). {@code toString()} nennt weder Pfad noch Namen (D-11). Der Name wird nicht auf schuetzenswerte
+ * Werte geprueft (G-4); eine Datei auf einem Netzlaufwerk ist nur ein Pfad, den das Betriebssystem bedient (G-11).
  */
 public final class Dateiquelle {
 

@@ -3,7 +3,9 @@ package de.skillshield.io;
 /**
  * Die Gruende, aus denen eine Datei abgelehnt wird (datei-import-stufe1, D-13, D-27): genau die Meldungen M-1 bis
  * M-18, in dieser Reihenfolge. Der Wert traegt nie Inhalt, Namen oder Pfade; den deutschen Text baut die Oberflaeche
- * aus dem Wert (Teil von T-3).
+ * aus dem Wert (Teil von T-3). Welche Inhalte zu M-13 und M-14 fuehren, steht in D-7 und D-8; die Grenzen dazu sind
+ * G-1, G-10, G-19, G-34, G-35, G-42, G-45 bis G-49 (abgelehnt) und G-36 bis G-38, G-40, G-41, G-43, G-46, G-50, G-51
+ * (Restsuche).
  */
 public enum Ablehnung {
     /** M-1: Format nicht unterstuetzt (nur die Endung zaehlt). */

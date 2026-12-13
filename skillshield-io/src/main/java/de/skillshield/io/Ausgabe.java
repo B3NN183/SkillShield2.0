@@ -1,7 +1,9 @@
 package de.skillshield.io;
 
 /**
- * Die fertige Ausgabedatei im Arbeitsspeicher (datei-import-stufe1 5.1).
+ * Die fertige Ausgabedatei im Arbeitsspeicher (datei-import-stufe1 5.1). Stuetzt sich auf D-10 (Speichern nur durch
+ * die Schreibstelle, das Original bleibt unveraendert), D-12 (Zuordnung nur im Arbeitsspeicher) und die Grenzen G-5
+ * (Eigenschaften entfernt) und G-6 (Rueckuebersetzung nur in der Sitzung).
  *
  * @param bytes          der vollstaendige Dateiinhalt
  * @param ersetzt        Zahl der ersetzten Stellen

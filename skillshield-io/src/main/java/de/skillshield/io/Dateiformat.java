@@ -4,7 +4,8 @@ import java.util.Optional;
 
 /**
  * Die sechs Formate der Stufe 1 (datei-import-stufe1 D-1, D-2). Das Format bestimmt allein die Endung (D-17); es wird
- * nie aus dem Inhalt erraten.
+ * nie aus dem Inhalt erraten. Nicht dabei sind PDF und Bilder (Grenze G-14, Stufe 2 und 3) und die alten
+ * Binaerformate und makrofaehigen Endungen (D-7).
  */
 public enum Dateiformat {
     TXT("txt", true), MD("md", true), LOG("log", true), CSV("csv", true), DOCX("docx", false), XLSX("xlsx", false);

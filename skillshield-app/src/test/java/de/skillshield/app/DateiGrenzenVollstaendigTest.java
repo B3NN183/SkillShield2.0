@@ -1,0 +1,306 @@
+package de.skillshield.app;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
+
+/**
+ * Jede bekannte Grenze G-1 bis G-51 von {@code datei-import-stufe1} hat einen vorhandenen Test (T-8; AK-84): einen
+ * Test {@code bekannteGrenze...} oder, wo der Bestand die Grenze unter anderem Namen schon festhielt, einen benannten
+ * gleichwertigen Test (siehe {@link #GLEICHWERTIG}). Die Nummern kommen aus den Dokumenten, nicht aus diesem Test:
+ * Die Anforderung (G-1 bis G-51), Kap. 13 der Architektur (G-19 bis G-51), die Anleitung (je einmal als Absatz in
+ * der Reihenfolge) und die README muessen sie nennen, und die Liste hier muss genau diese Nummern enthalten. Die
+ * Nummern gelten nur in diesem Feature; die Tests anderer Features (Tresor, Profil, Begriffe) zaehlen nicht. Der Test
+ * liest nur Quelltext und Dokumente.
+ */
+class DateiGrenzenVollstaendigTest {
+
+    private static final int ANZAHL = 51;
+    private static final Path WURZEL = Path.of("..");
+    private static final Path ANFORDERUNG = WURZEL.resolve(Path.of("docs", "features", "datei-import-stufe1",
+            "anforderung.md"));
+    private static final Path ARCHITEKTUR = WURZEL.resolve(Path.of("docs", "features", "datei-import-stufe1",
+            "architektur.md"));
+    private static final Path ANLEITUNG = WURZEL.resolve(Path.of("docs", "betrieb", "dateien-anleitung.md"));
+    private static final Path README = WURZEL.resolve("README.md");
+
+    /** Eine Grenze und ihr Test: Modul, Datei unter {@code src/test/java/de/skillshield}, Methodenname. */
+    record Eintrag(String modul, String datei, String methode) {
+        boolean benannt() {
+            return methode.startsWith("bekannteGrenze");
+        }
+    }
+
+    private static final Map<Integer, Eintrag> GRENZEN = new TreeMap<>();
+
+    private static void g(int nummer, String modul, String datei, String methode) {
+        assertTrue(GRENZEN.put(nummer, new Eintrag(modul, datei, methode)) == null, "doppelt: G-" + nummer);
+    }
+
+    static {
+        String neu = "io/office/DateiBekannteGrenzenTest.java";
+        String text = "io/DateiGrenzenTextTest.java";
+        String paket = "io/office/OfficepaketTest.java";
+        String wort = "io/office/WordGrenzenTest.java";
+        String excel = "io/office/ExcelGrenzenTest.java";
+        String kinder = "io/office/ExcelKinderTest.java";
+        g(1, "io", neu, "bekannteGrenzeG1_bilderKommentareAenderungenFormelnUndObjekteLassenDieDateiScheitern");
+        g(2, "io", neu, "bekannteGrenzeG2_zahlenInExcelZellenWerdenNichtGeprueftUndBleibenUnveraendert");
+        g(3, "io", neu, "bekannteGrenzeG3_einStichwortInDerNachbarzelleOderImAbsatzDavorWirdNichtGesehen");
+        g(4, "io", text, "bekannteGrenze_dieDateinamenWerdenNichtAufWerteGeprueft_G4");
+        g(5, "io", neu, "bekannteGrenzeG5_eigenschaftenWerdenEntferntUndNichtWiederhergestellt");
+        g(6, "ui", "ui/logik/SitzungDateiTest.java",
+                "nachZuruecksetzenUndNeuemScanIstDieRueckuebersetzungDerDateiNichtMehrMoeglich");
+        g(7, "io", "io/office/WordLaeufeTest.java",
+                "bekannteGrenzeG7_dasHinzugefuegteLeerraumErhaltenBleibtNachDerRueckuebersetzungStehen");
+        g(8, "io", text, "bekannteGrenze_derZeichensatzHaengtAmInhalt_nichtAnDerEndung_G8");
+        g(9, "io", text, "anDerGrenzeVonEinerMillionZeichenWirdGeladen_nichtsWirdAbgeschnitten_G9");
+        g(10, "io", neu, "bekannteGrenzeG10_einHarmloserTeilAusserhalbDerPositivlisteLehntDieDateiAb"
+                + "AuchWennErHarmlosIst");
+        g(11, "io", neu, "bekannteGrenzeG11_einNetzlaufwerkGehoertDemBetriebssystem_dasProgrammHatKeinenNetzcode");
+        g(12, "io", "io/AnwenderdateiSchreibstelleTest.java",
+                "waehrendDesErsetzensLiegtGenauEineZwischendateiImZielordner_G12");
+        g(13, "io", "io/AnwenderdateiSchreibstelleTest.java", "dieAusgabeTraegtDenZeitpunktDesSpeicherns_G13");
+        g(14, "io", neu, "bekannteGrenzeG14_pdfUndBilderWerdenAlsFormatAbgelehnt");
+        g(15, "io", neu, "bekannteGrenzeG15_dasLadenHatKeinenAbbruchUndKeinenFortschritt");
+        g(16, "io", "io/DateienTextTest.java",
+                "bekannteGrenze_einErsetzterWertMitTrennzeichenKannDieSpaltenAendern_G16");
+        g(17, "io", "io/AnwenderdateiLesestelleTest.java",
+                "nachpruefung_weichtDieGroesseVonDerLesezahlAb_istEsNichtMehrDieselbeDatei_G17");
+        g(18, "io", neu, "bekannteGrenzeG18_dieReihenfolgeDerEinheitenFolgtDemDokumentUndZeigtKeineTabellenform");
+        g(19, "io", neu, "bekannteGrenzeG19_textfelderFormenMitAltTextUndSmartArtLehnenDieDateiAb");
+        g(20, "io", neu, "bekannteGrenzeG20_einZeilenumbruchImAbsatzIstEineTrennstelleUndEinFundDarueber"
+                + "NichtErsetzbar");
+        g(21, "io", paket, "bekannteGrenzeG21_UnicodeNamenUtf16TeileZip64UndVerzeichniseintraegeWerdenAbgelehnt");
+        g(22, "io", neu, "bekannteGrenzeG22_excelMaskierungenDerFormX000dWerdenNichtAufgeloest");
+        g(23, "io", neu, "bekannteGrenzeG23_esGibtKeinZiehenUndAblegenVonDateien");
+        g(24, "io", paket, "bekannteGrenzeG24_NurNamensraeumeDerFestenHerstellerpraefixe");
+        g(25, "io", neu, "bekannteGrenzeG25_einErsetztesHyperlinkZielIstKeineGueltigeAdresseMehr");
+        g(26, "io", text, "bekannteGrenze_eineTextdateiNurMitWagenruecklaufBleibtEineEinheit_G26");
+        g(27, "io", "io/AnwenderdateiLesestelleTest.java",
+                "bekannteGrenze_harteVerknuepfungAlsQuelleWirdWieEineNormaleDateiGelesen_G27");
+        g(28, "io", text, "bekannteGrenze_eineWindows1252DateiMitAnfangYUmlautThornWirdAlsUtf16Abgelehnt_G28");
+        g(29, "io", "io/AnwenderdateiSchreibstelleTest.java",
+                "bekannteGrenze_dasSchreibschutzAttributKenntNurSystemeMitDosAttributen_G29");
+        g(30, "io", paket, "bekannteGrenzeG30_EineAusnahmeFuerEinenFehlendenTeilIstM7");
+        g(31, "io", paket, "bekannteGrenzeG31_KommentareTextUndUnbekannteElementeInDenHuellenteilenSindM7");
+        g(32, "io", paket, "bekannteGrenzeG32_EinGeaenderterTeilWirdNeuSerialisiert_BaumGleichAberNichtByteGleich");
+        g(33, "io", paket, "bekannteGrenzeG33_UnuebelicheTeilnamenIdsEndungenUndZieleWerdenAbgelehnt");
+        g(34, "io", wort, "bekannteGrenzeG34_mcAlternateContentWirdAuchOhneZeichnungAlsObjektAbgelehnt");
+        g(35, "io", wort, "bekannteGrenzeG35_felderDieEineExterneQuelleLadenOderEtwasAusfuehrenWerdenAbgelehnt");
+        g(36, "io", wort, "bekannteGrenzeG36_eineUnbekannteNamensraumAdresseWirdWieTextDurchsuchtUndKannSperren");
+        g(37, "io", wort, "bekannteGrenzeG37_einFundImRestIstNurDurchEinenGleichenAbgewaehltenWertFrei");
+        g(38, "io", wort, "bekannteGrenzeG38_textAusserhalbVonWtIstRestUndWirdNieErsetzt");
+        g(39, "io", "io/DateienWordTest.java", "bekannteGrenzeG39_einOriginalwertMitTabulatorOderUmbruchLaesstSichIn"
+                + "EinerOfficeDateiNichtZuruecksetzen");
+        g(40, "io", excel, "bekannteGrenzeG40_einEingebauterNameAnEinerStandardstelleWirdNichtAlsTeilwortGefunden");
+        g(41, "io", excel, "bekannteGrenzeG41_ineinerDruckzeileHaengtDemFundEinFormatcodeAn");
+        g(42, "io", excel, "bekannteGrenzeG42_jedeFormelLehntDieDateiAb_auchEineeinfacheSumme_"
+                + "nurBezuegeZahlenUndListenNicht");
+        g(43, "io", excel, "bekannteGrenzeG43_einZelltextMitWagenruecklaufIstRestUndNichtErsetzbar");
+        g(44, "io", excel, "bekannteGrenzeG44_eineZelleHatHoechstens32767Zeichen_derPlatzhalterDarfSie"
+                + "NichtDarueberHeben");
+        g(45, "io", kinder, "bekannteGrenzeG45_einKindOhneEintragAufDerListeLehntDieDateiAb_auchWennEsHarmlosIst");
+        g(46, "io", kinder, "bekannteGrenzeG46_unbekannteElementeInHerstellerNamensraeumenWerdenGeladenUndNur"
+                + "Durchsucht");
+        g(47, "io", kinder, "bekannteGrenzeG47_einUnbekanntesKindInChoiceOderFallbackDirektUnterDerWurzelLehnt"
+                + "DieDateiAb");
+        g(48, "io", "io/office/ExcelBenutzerangabenTest.java",
+                "bekannteGrenzeG48_eineNichtLeereSicherheitskennungEinesGeschuetztenBereichsLehntDieDateiAb");
+        g(49, "io", "io/office/WordSerienbriefTest.java",
+                "bekannteGrenzeG49_eineSerienbriefDatenverbindungLehntDieDateiAb_auchOhneAussenwirkung");
+        g(50, "io", "io/office/GrenzenT7Test.java",
+                "bekannteGrenzeG50_diePositivlisteGiltNurInTiefeZweiUndEinerEbeneMc_tieferLaeuftNurDieSperrliste");
+        g(51, "io", "io/office/GrenzenT7Test.java",
+                "bekannteGrenzeG51_kennwortHashesUndAnwenderNamenBleibenAlsDurchsuchterRestTextStehen");
+    }
+
+    /** Die Grenzen, deren Test im Bestand schon unter einem anderen Namen als {@code bekannteGrenze...} stand. */
+    private static final List<Integer> GLEICHWERTIG = List.of(6, 9, 12, 13, 17);
+
+    // ------------------------------------------------------------------ Hilfen (rein, an Gegenproben geprueft)
+
+    private static String lesen(Path datei) throws IOException {
+        assertTrue(Files.isRegularFile(datei), "Datei fehlt: " + datei.getFileName());
+        return Files.readString(datei, StandardCharsets.UTF_8).replace("\r\n", "\n");
+    }
+
+    private static Path testdatei(Eintrag e) {
+        return WURZEL.resolve("skillshield-" + e.modul()).resolve(Path.of("src", "test", "java", "de", "skillshield"))
+                .resolve(e.datei());
+    }
+
+    /** Ob der Quelltext eine Testmethode dieses Namens hat: {@code @Test} direkt davor, {@code void name(}. */
+    static boolean hatTest(String quelltext, String methode) {
+        Matcher m = Pattern.compile("void\\s+" + Pattern.quote(methode) + "\\s*\\(").matcher(quelltext);
+        if (!m.find()) {
+            return false;
+        }
+        // die Annotationszeilen direkt ueber der Methode (Kommentarzeilen dazwischen werden uebersprungen)
+        String[] zeilen = quelltext.substring(0, m.start()).split("\n", -1);
+        boolean test = false;
+        for (int i = zeilen.length - 1; i >= 0; i--) {
+            String z = zeilen[i].strip();
+            if (z.startsWith("@")) {
+                if (z.startsWith("@Disabled")) {
+                    return false; // ein abgeschalteter Grenztest zaehlt nicht
+                }
+                test |= z.startsWith("@Test");
+            } else if (!(z.isEmpty() && i == zeilen.length - 1) && !z.startsWith("//") && !z.startsWith("*")
+                    && !z.startsWith("/**")) {
+                break;
+            }
+        }
+        return test;
+    }
+
+    /** Die Nummern der Grenzen, die ein Text als {@code **G-n} (Fettdruck) nennt, in der Reihenfolge des Auftretens. */
+    static List<Integer> nummern(String text) {
+        List<Integer> liste = new ArrayList<>();
+        Matcher m = Pattern.compile("\\*\\*G-(\\d+)(?=[ .*])").matcher(text);
+        while (m.find()) {
+            liste.add(Integer.parseInt(m.group(1)));
+        }
+        return liste;
+    }
+
+    /** Der Text von der Ueberschrift mit {@code anfang} bis zur naechsten Ueberschrift zweiter Ebene. */
+    static String abschnitt(String text, String anfang) {
+        int start = text.indexOf("\n" + anfang);
+        if (start < 0) {
+            return "";
+        }
+        int ende = text.indexOf("\n## ", start + 1);
+        return text.substring(start, ende < 0 ? text.length() : ende);
+    }
+
+    private static List<Integer> bereich(int von, int bis) {
+        List<Integer> liste = new ArrayList<>();
+        for (int n = von; n <= bis; n++) {
+            liste.add(n);
+        }
+        return liste;
+    }
+
+    // ------------------------------------------------------------------ AK-84
+
+    @Test
+    void jedeGrenzeG1BisG51HatEinenVorhandenenTest() throws IOException {
+        assertEquals(bereich(1, ANZAHL), new ArrayList<>(GRENZEN.keySet()), "die Liste nennt G-1 bis G-" + ANZAHL);
+        List<String> fehlt = new ArrayList<>();
+        for (Map.Entry<Integer, Eintrag> e : GRENZEN.entrySet()) {
+            String quelltext = lesen(testdatei(e.getValue()));
+            if (!hatTest(quelltext, e.getValue().methode())) {
+                fehlt.add("G-" + e.getKey() + ": " + e.getValue().methode());
+            }
+        }
+        assertEquals(List.of(), fehlt, "Grenzen ohne vorhandenen Test");
+    }
+
+    @Test
+    void nurDieBenanntenGleichwertigenTestsHabenNichtDenNamenBekannteGrenze() {
+        List<Integer> ohneNamen = new ArrayList<>();
+        for (Map.Entry<Integer, Eintrag> e : GRENZEN.entrySet()) {
+            if (!e.getValue().benannt()) {
+                ohneNamen.add(e.getKey());
+            }
+        }
+        // G-4, G-8, G-16, G-26 bis G-29 tragen den Namen schon im Bestand; alle anderen haben ihn, bis auf diese
+        assertEquals(GLEICHWERTIG, ohneNamen, "gleichwertige Tests statt bekannteGrenze");
+    }
+
+    @Test
+    void dieNummernDerListeSindDieDerDokumente() throws IOException {
+        String anforderung = lesen(ANFORDERUNG);
+        List<Integer> inAnforderung = new ArrayList<>(new TreeSet<>(nummern(anforderung)));
+        assertEquals(bereich(1, ANZAHL), inAnforderung, "Anforderung: G-1 bis G-" + ANZAHL);
+        assertEquals(new ArrayList<>(GRENZEN.keySet()), inAnforderung, "Liste gleich Anforderung");
+
+        String kap13 = abschnitt(lesen(ARCHITEKTUR), "## 13. ");
+        assertFalse(kap13.isEmpty(), "Kap. 13 steht in der Architektur");
+        // G-7 steht dort als Praezisierung (nicht als neue Grenze); gezaehlt wird ab G-19
+        List<Integer> inKap13 = new ArrayList<>(new TreeSet<>(nummern(kap13).stream().filter(n -> n >= 19).toList()));
+        assertEquals(bereich(19, ANZAHL), inKap13, "Architektur Kap. 13: G-19 bis G-" + ANZAHL);
+        assertTrue(kap13.contains("G-1 bis G-18 stehen in der Anforderung"), "Verweis auf G-1 bis G-18");
+    }
+
+    @Test
+    void dieAnleitungNenntJedeGrenzeEinmalInDerReihenfolge() throws IOException {
+        String anleitung = lesen(ANLEITUNG);
+        String grenzen = abschnitt(anleitung, "## Bekannte Grenzen");
+        assertFalse(grenzen.isEmpty(), "der Abschnitt Bekannte Grenzen steht in der Anleitung");
+        assertEquals(bereich(1, ANZAHL), nummern(grenzen), "G-1 bis G-" + ANZAHL + ", je einmal, in Reihenfolge");
+        assertEquals(bereich(1, ANZAHL), nummern(anleitung), "keine Grenze ausserhalb des Abschnitts");
+    }
+
+    @Test
+    void dieReadmeNenntDieGrenzenUndDenTestDerVollstaendigkeit() throws IOException {
+        String readme = lesen(README).replaceAll("\\s+", " ");
+        assertTrue(readme.contains("G-1 bis G-" + ANZAHL), "README nennt G-1 bis G-" + ANZAHL);
+        assertTrue(readme.contains("DateiGrenzenVollstaendigTest"), "README nennt den Test");
+        assertTrue(readme.contains("Anleitung-Dateien.txt"), "README nennt die Anleitung");
+    }
+
+    @Test
+    void keinTestDesFeaturesNenntEineGrenzeJenseitsVonG51() throws IOException {
+        Path io = WURZEL.resolve(Path.of("skillshield-io", "src", "test", "java", "de", "skillshield", "io"));
+        Pattern methode = Pattern.compile("void\\s+(bekannteGrenze\\w*)\\s*\\(");
+        Pattern nummer = Pattern.compile("[Gg](\\d+)(?!\\d)");
+        TreeSet<Integer> gefunden = new TreeSet<>();
+        try (Stream<Path> s = Files.walk(io)) {
+            for (Path datei : s.filter(p -> p.toString().endsWith(".java")).toList()) {
+                String name = datei.getFileName().toString();
+                if (name.startsWith("Profil") || name.startsWith("Tresor")) {
+                    continue; // Grenzen anderer Features mit eigenen Nummern
+                }
+                Matcher m = methode.matcher(lesen(datei));
+                while (m.find()) {
+                    Matcher n = nummer.matcher(m.group(1));
+                    if (n.find()) {
+                        gefunden.add(Integer.parseInt(n.group(1)));
+                    }
+                }
+            }
+        }
+        assertTrue(gefunden.size() >= 30, "es wurden Grenztests gefunden: " + gefunden);
+        assertTrue(gefunden.last() <= ANZAHL, "die hoechste Nummer eines Tests: G-" + gefunden.last());
+        assertTrue(GRENZEN.keySet().containsAll(gefunden), "jede Nummer eines Tests steht in der Liste");
+    }
+
+    // ------------------------------------------------------------------ Gegenproben
+
+    @Test
+    void gegenprobe_dieHilfenSchlagenAnEinemSchlechtenTextAn() {
+        String quelle = "    @Test\n    void bekannteGrenzeG1_x() {\n    }\n\n    void keinTest_G2() {\n    }\n"
+                + "    @Test\n    @Disabled(\"grund\")\n    void bekannteGrenzeG3_y() {\n    }\n";
+        assertTrue(hatTest(quelle, "bekannteGrenzeG1_x"));
+        assertFalse(hatTest(quelle, "keinTest_G2"), "ohne @Test zaehlt es nicht");
+        assertFalse(hatTest(quelle, "bekannteGrenzeG3_y"), "ein abgeschalteter Test zaehlt nicht");
+        String anders = "    @Disabled\n    @Test\n    void bekannteGrenzeG4_a() {\n    }\n"
+                + "    @Test\n    @SuppressWarnings(\"x\")\n    void bekannteGrenzeG5_b() {\n    }\n";
+        assertFalse(hatTest(anders, "bekannteGrenzeG4_a"), "auch @Disabled vor @Test");
+        assertTrue(hatTest(anders, "bekannteGrenzeG5_b"), "mit weiterer Annotation");
+        assertFalse(hatTest(quelle, "bekannteGrenzeG9_z"), "fehlende Methode");
+        assertFalse(hatTest(quelle, "bekannteGrenzeG"), "nur ein Namensteil zaehlt nicht");
+
+        assertEquals(List.of(1, 20, 3), nummern("**G-1 a.** und **G-20** sowie\n**G-3. b**"));
+        assertEquals(List.of(), nummern("G-1 ohne Fettdruck und **G-x**"));
+        assertEquals("", abschnitt("## 1. A\nx\n", "## 13. "));
+        assertEquals("\n## 13. Grenzen\n- **G-19**", abschnitt("## 12. A\n\n## 13. Grenzen\n- **G-19**\n## 14. B\n",
+                "## 13. ").stripTrailing());
+    }
+}

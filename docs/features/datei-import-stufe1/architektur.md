@@ -654,6 +654,45 @@ Bericht, jede Bestandstest-Änderung einzeln begründet, `bekannteGrenze…`-Tes
 - **G-26** Eine Textdatei nur mit Wagenrücklauf als Zeilenende erscheint im Eingabefeld als eine Zeile (nur Anzeige).
 - Präzisierung **G-7**: Auch das hinzugefügte `xml:space="preserve"` bleibt nach der Rückübersetzung stehen.
 
+**Nachtrag T-8 (13.12.2026): G-27 bis G-51.** Sie entstanden in T-2 bis T-7 (die Nummern gelten nur in diesem Feature).
+G-1 bis G-18 stehen in der Anforderung („Bekannte Grenzen“), G-19 bis G-26 oben und in der Anforderung (Nachtrag). Zu
+jeder Grenze G-1 bis G-51 gibt es einen Test `bekannteGrenze…` oder einen benannten gleichwertigen Test; die Zuordnung
+steht in `DateiGrenzenVollstaendigTest` (app).
+
+- **G-27** (T-2) Eine harte Verknüpfung als Quelle wird wie eine normale Datei gelesen; AK-2 ist dafür nicht erfüllbar.
+- **G-28** (T-2) Eine Windows-1252-Datei, die mit den Bytes FF FE beginnt, wird als UTF-16 abgelehnt (M-6).
+- **G-29** (T-2) Das Schreibschutz-Attribut kennt nur Systeme mit DOS-Attributen; sonst entscheidet das Betriebssystem
+  beim Verschieben.
+- **G-30** (T-4) Ein Typeneintrag ohne Teil oder eine Standard-Endung, die kein Teil benutzt, ergibt M-7.
+- **G-31** (T-4) Kommentare, Text und unbekannte Elemente in `[Content_Types].xml` und `.rels` ergeben M-7.
+- **G-32** (T-4) Ein geänderter Teil wird neu serialisiert (Baum gleich, nicht byte-gleich).
+- **G-33** (T-4) Unübliche Teilnamen, Verweis-Kennungen (`rId` plus höchstens sechs Ziffern), Endungen und Ziele werden
+  abgelehnt; Restrisiko V-8: Die Ziffern einer Kennung sind kein Resttext.
+- **G-34** (T-5) `mc:AlternateContent` in Word wird abgelehnt (Diagramme oder Objekte), auch ohne Zeichnung.
+- **G-35** (T-5) Die Sperrliste der Feldnamen mit externer Quelle ist eine Liste von Namen; ein anderes Feld wird
+  verarbeitet.
+- **G-36** (T-5) Namen von Elementen und Attributen und unbekannte Namensraum-Adressen sind Resttext; ein Fund dort
+  sperrt das Speichern.
+- **G-37** (T-5, erweitert T-6, T-7) Grenzen der Restsuche: Wert als Wortteil, Wert unter 3 Zeichen, Teilwort unter 4
+  Buchstaben, Umlaut ohne Punkte, Kurzformen wie `-ab`, Werte ohne Buchstabe oder Ziffer; ein angewählter Wert gleich
+  einem Elementnamen sperrt das Speichern.
+- **G-38** (T-5) Text außerhalb von `w:t` ist Rest und wird nie ersetzt.
+- **G-39** (T-5) Ein Originalwert mit Tabulator oder Umbruch lässt sich in einer Office-Datei nicht zurücksetzen (M-18).
+- **G-40** (T-6) Eingebaute Office-Namen an Standardstellen werden nicht als Teilwort gesucht.
+- **G-41** (T-6) Druckzeile in Excel: Dem Fund hängt ein Formatcode an.
+- **G-42** (T-6) Jede Formel lehnt die Datei ab (außer reinen Bezügen, Zahlen und wörtlichen Datenprüflisten).
+- **G-43** (T-6) Zelltext mit Wagenrücklauf ist Rest und nicht ersetzbar.
+- **G-44** (T-6) Zellgrenze 32.767 Zeichen: Ein Platzhalter darf sie nicht überschreiten (M-17).
+- **G-45** (T-6) Positivliste der Kindelemente von `workbook` und `worksheet`.
+- **G-46** (T-6) Unbekannte Elemente in Herstellernamensräumen werden geladen und nur durchsucht.
+- **G-47** (T-7) Ein unbekanntes Kind in `mc:Choice` oder `mc:Fallback` und ein Element im leeren Namensraum lehnen die
+  Datei ab.
+- **G-48** (T-7) `securityDescriptor`, `fileSharing/@userName` und persönliche Ansicht lehnen die Datei ab (nicht
+  abgelehnt: Ansichten ohne `personalView`, Kennungen im x14-Namensraum).
+- **G-49** (T-7) `w:mailMerge` lehnt die Datei ab.
+- **G-50** (T-7) Die Positivliste gilt nur in Tiefe 2 und einer `mc`-Ebene.
+- **G-51** (T-7) Kennwort-Prüfwerte, `w:docVars` und `protectedRange/@name` bleiben durchsuchter Resttext.
+
 ## 14. Abweichungen
 
 Von `Plan.md`:
@@ -696,3 +735,59 @@ Anhängepunkte für PDF (Stufe 2) und Bilder (Stufe 3), ohne Vorrat: neuer Wert 
 Keine technische Entscheidung des Nutzers nötig. Zur Kenntnis beim Freigabe-Stopp: die Streichungen A-4 und A-6, die
 Präzisierungen A-5 und A-7, und aus der Anforderung unverändert Frage 1 (Zuordnung speichern: Annahme „nicht jetzt“)
 und Frage 2 (Rechner mit Word und Excel für AK-58; ohne ihn „nicht geprüft“).
+
+## 17. Nachträge (T-8, 13.12.2026): Abweichungen vom Plan in T-2 bis T-7
+
+Diese Abweichungen entstanden bei der Umsetzung und sind abgenommen (reviewer, security, qa je Task). Sie gehen dem Text
+oben vor, wo sie sich widersprechen.
+
+- **N-1 Klasse `Auszug`:** Word und Excel teilen sich eine Klasse `Auszug` (Gesamttext, Einheiten, Grenzen, Gegenprobe
+  M-17, Resttexte, Ersetzen) in `de.skillshield.io.office`; `WordAuszug` und `ExcelAuszug` zerlegen nur das Format.
+  Im Plan stand je Format ein eigener Auszug.
+- **N-2 Klasse `ExcelRegeln`:** Die strengen Wertformen der Zellen (Zahl, Datum, Wahrheits- und Fehlerwert), der
+  Bezug-Parser und die Prüfung wörtlicher Listen stehen in der neuen Klasse `ExcelRegeln` (T-6); sie ist im Plan nicht
+  genannt, die Regeln sind die von D-7 und AK-43 bis AK-45.
+- **N-3 `ausPlatzhaltern` auf dem Gesamttext:** `Ersetzungsplan.ausPlatzhaltern` arbeitet auf dem Gesamttext der Datei
+  (ein Platzhalter enthält nie `\n`), nicht je Einheit; so wird auch ein über mehrere Textabschnitte verteilter
+  Platzhalter gefunden.
+- **N-4 Wörtliche Datenprüfliste und reine Bezüge sind keine Formel:** Eine Datenprüfliste aus Wörtern in Anführungszeichen,
+  ein definierter Name mit reinem Zellbezug und eine Zahl lehnen die Datei nicht ab; jede andere Formel mit Zahl der
+  Stellen und Weg „Als Werte einfügen“ (M-13, G-42).
+- **N-5 Zelltext mit Umbruch ist Segment:** Ein Zeilenumbruch (LF) im Zelltext ist ein Segment mit Trennstelle
+  (`U+000B`, nicht ersetzbar nach D-20); nur ein Wagenrücklauf macht den Text zum Resttext (G-43).
+- **N-6 `absPath` als Einheit:** Die Pfadangabe der Arbeitsmappe (`absPath/@url`, der Pfad des Rechners, auf dem sie
+  zuletzt gespeichert wurde) ist eine Einheit der Fundtabelle und wird ersetzt; der Plan nennt sie nicht (ein Pfad des
+  Rechners ist ein klassischer Fund).
+- **N-7 `tableParts` bleibt abgelehnt:** Tabellenobjekte (`tableParts`), Pivot und weitere Elemente ohne Prüfung lehnen
+  die Excel-Datei ab (M-13 „sonstiges“, G-10, G-45); eine Aufnahme in die Positivliste wäre eine spätere Entscheidung.
+- **N-8 AK-36 kürzt Zeilenumbrüche am Markierungsrand:** Enthält eine Markierung von Hand am Rand Zeilenumbrüche
+  (zum Beispiel eine ganze Zeile samt Umbruch), wird sie um diese gekürzt, statt als „über mehrere Einheiten“ abgelehnt
+  zu werden. Eine Markierung, die wirklich mehrere Einheiten berührt, bleibt M-15. Die Plan-Methode
+  `ueberEinheitsgrenze` (Zeile 232) ist durch `ersetzbar` ersetzt.
+- **N-9 Restsuche und angewählter Wert nur aus Bindestrichen:** In T-6 warf `Restsuche.suche` bei einem angewählten Wert
+  nur aus Bindestrichen eine Ausnahme (M-17: die Datei war bis zur Abwahl nicht speicherbar, kein Datenabfluss, nicht
+  durch einen Test belegt). Der Nutzer nahm das am 13.12.2026 als Grenze an. In T-7 behoben: Mindestlänge und
+  „Buchstabe oder Ziffer“ gelten jetzt für die gesuchte Form, nicht für den Wert; ein solcher Wert wird nicht gesucht
+  und wirft nie (G-37).
+- **N-10 `nurGanz`, Liste eingebauter Namen:** Die Teilwort-Ausnahme gilt nur für eingebaute Office-Namen
+  (`Paketregeln.eingebaut`, verlegt aus `Restsuche`) an Standardstellen mit geprüftem Elternelement (G-40). `pruefen`
+  hat nur noch eine Fassung; nur von Tests genutzte Produktmethoden wurden entfernt (T-7).
+- **N-11 Geänderte Erwartungen in Bestandstests (T-7):** `ExcelRestsucheTest` (`-ab` und `eN-` sperren nicht mehr, die
+  `nurGanz`-Assertion ist umgekehrt) und entfallene `ueberEinheitsgrenze`-Assertions, ersetzt durch die
+  `ersetzbar`-Prüfung beziehungsweise `GrenzenHilfe`; Grund: G-37, Fehlalarme vermeiden.
+- **N-12 Grenzen G-27 bis G-51:** siehe Kap. 13. Die Grenzen G-1 bis G-18 stehen in der Anforderung, G-19 bis G-26 in
+  Kap. 13; G-23 gehört zur Streichung von AK-9 (A-4).
+- **N-13 T-8 (Dokumente):** Der Plan sah in Kap. 9 Nr. 8 nur `PaketBauSchritt` und `PaketInhaltIT` vor. Auch
+  `PaketBauTest` zählte die Dateien des Pakets (9 → 10); die Erwartung wurde nach der Regel für unerwartete Fälle um
+  die eine neue Datei ergänzt. `tresor-anleitung.md` und das Javadoc von `SkillShieldApp` (Klassenkopf und
+  `tresorOeffnen()`) nannten den Tresor als einzige Schreibstelle; beide sind berichtigt: Am Benutzerort wird nur der
+  Tresor geschrieben, dazu kommt die vom Anwender gewählte Ausgabedatei (seit T-3), `TresorAblage` ist „die Lese- und
+  Schreibstelle des Tresors“ (ohne Klassennamen der Anwenderdatei, an dem `LeseStellenTest` anschlüge).
+  `SpurenfreiheitIT`: nur ein Kommentar ist umbrochen, Zeile 84 (Abschnittskommentar „Tresor (tresor-grundlage T-7, AK-1,
+  …, AK-32)“) wurde zu zwei Zeilen; Grund: Zeilenlänge über 120 Zeichen. Keine Erwartung und kein Test ist geändert.
+- **N-15 Umfang der Grenzen:** Anleitung und `DateiGrenzenVollstaendigTest` decken G-1 bis G-51 ab; der Plan nannte
+  G-1 bis G-26. In der Anleitung sind G-7 und G-13 auf das durch Tests Belegte beschränkt (G-7: Platzhalter im ersten
+  Abschnitt, Leerzeichen-Kennzeichen bleibt; G-13: Zeitpunkt des Speicherns).
+- **N-14 Nicht geprüft (ohne Bildschirm, ohne Office):** AK-58 (Öffnen in Word und Excel), AK-8, AK-10, AK-73, AK-74
+  (Darstellung) und die übrigen [U]-Teile, echte mit Office erzeugte Dateien, Laufzeit echter großer Dokumente, AK-9
+  (gestrichen).

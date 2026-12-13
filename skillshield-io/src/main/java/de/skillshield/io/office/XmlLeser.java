@@ -43,7 +43,8 @@ import javax.xml.stream.XMLStreamReader;
  * {@link Besucher#text}) und Attributwerte ({@link Attribut#ordinal()}) je Teil in Dokumentreihenfolge ab 0; ein
  * Textknoten ist der zusammengefasste Text zwischen zwei Markierungen (CDATA-Abschnitte und vordefinierte Entitaeten
  * sind darin aufgeloest), auch reiner Leerraum. Die Zaehlung ist Teil der Schnittstelle zu {@link XmlSchreiber} und
- * {@link Segment}.
+ * {@link Segment}. Ein Teil in anderer Kodierung als UTF-8 wird abgelehnt (G-21); Maskierungen wie
+ * {@code _x000D_} loest der Leser nicht auf (G-22).
  */
 public final class XmlLeser {
 

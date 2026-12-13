@@ -16,7 +16,8 @@ import javax.swing.SwingWorker;
  * {@code dateiFehlgeschlagen} werden genau einmal je Auftrag auf dem Ereignis-Thread gerufen. Liefert die Sitzung
  * einen Folgeauftrag (Schreiben einer zurückübersetzten Datei), wird er ebenso gestartet. Eine Ablehnung ist ein
  * Aufzählungswert und trägt nie Text aus Datei, Pfad oder Parser. Im Test lässt sich der Starter durch einen
- * synchron ausführenden ersetzen.
+ * synchron ausführenden ersetzen. Stützt sich auf D-3 (Dateimodus) und D-13 (feste Meldungen) und auf die Grenze G-15
+ * (das Laden hat keine Abbruchfunktion; die Grenzen aus D-5 begrenzen die Dauer).
  */
 @FunctionalInterface
 interface DateiStarter {

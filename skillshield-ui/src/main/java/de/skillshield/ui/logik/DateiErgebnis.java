@@ -5,7 +5,9 @@ import de.skillshield.io.Rueckgabe;
 
 /**
  * Das Ergebnis eines {@link DateiAuftrag}: je nach Art die geladene Datei, die Rückübersetzung oder nur die Zahl der
- * ersetzten Stellen. Es hält Text (Klartext oder Pseudonyme) im Arbeitsspeicher; {@link #toString()} nennt nur Zahlen.
+ * ersetzten Stellen. Es hält Text (Klartext oder Pseudonyme) im Arbeitsspeicher; {@link #toString()} nennt nur Zahlen
+ * (D-11, D-13). Die Zuordnung der Rückübersetzung bleibt im Arbeitsspeicher (D-12, G-6); Funde an nicht ersetzbaren
+ * Stellen zählt {@code stehenGeblieben} (D-8, G-37); Werte mit CSV-Zeichen zählt {@code csvStellen} (G-16).
  *
  * @param datei           die geladene Datei (Art {@code LADEN}), sonst {@code null}
  * @param rueckgabe       die Rückübersetzung (Art {@code UEBERSETZEN}), sonst {@code null}

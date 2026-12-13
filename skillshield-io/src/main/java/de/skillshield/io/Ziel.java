@@ -4,7 +4,9 @@ import java.util.List;
 
 /**
  * Ein geprueftes Ziel einer Ausgabedatei, undurchsichtig (datei-import-stufe1 5.1): der Pfad mit der Endung der Quelle
- * und ob die Zieldatei beim Pruefen schon bestand. {@code toString()} nennt weder Pfad noch Namen.
+ * und ob die Zieldatei beim Pruefen schon bestand. {@code toString()} nennt weder Pfad noch Namen (D-11). Stuetzt
+ * sich auf D-10 (Name, Endung, Ziel ungleich Quelle, Ersetzen nur nach Rueckfrage) und die Grenzen G-4 (Dateinamen
+ * werden nicht geprueft), G-11 (Netzlaufwerke), G-12 (Zwischendatei) und G-13 (Dateisystemangaben).
  */
 public final class Ziel {
 

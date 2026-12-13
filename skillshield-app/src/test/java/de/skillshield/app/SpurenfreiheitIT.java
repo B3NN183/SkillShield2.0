@@ -81,7 +81,8 @@ class SpurenfreiheitIT {
         assertEquals(List.of(), jvm.spuren());
     }
 
-    // ------------------------------------------------------------------ Tresor (tresor-grundlage T-7, AK-1, AK-2, AK-7, AK-13, AK-25, AK-32)
+    // ------------------------------------------------------------------ Tresor (tresor-grundlage T-7, AK-1, AK-2,
+    // AK-7, AK-13, AK-25, AK-32)
 
     /** Der Tresorordner unter einem Heimordner: so legt ihn {@code TresorAblage} an (Windows und sonst). */
     private static Path tresorOrdnerUnter(Path heim) {

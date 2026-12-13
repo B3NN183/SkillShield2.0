@@ -6,7 +6,8 @@ import java.util.Optional;
  * Die einzige Ausnahme, die {@code skillshield-io} nach aussen wirft (datei-import-stufe1 D-27): ein Aufzaehlungswert
  * {@link Ablehnung} (M-1 bis M-18), optional eine {@link Teilart} und eine Zahl. Sie hat keine Ursache, keine
  * weitergereichte Meldung und keinen Text ausser dem Namen des Werts; damit kann sie nie Inhalt, Pfad, Namen oder
- * Parsertext tragen. {@code toString()} ist Klassenname plus Wertname.
+ * Parsertext tragen (D-13). {@code toString()} ist Klassenname plus Wertname. Grenzen: G-1 (viele echte Dokumente
+ * werden abgelehnt) und G-10 (die Positivliste kann zu eng sein).
  */
 public final class DateiAbgelehnt extends Exception {
 

@@ -18,7 +18,8 @@ import java.util.Objects;
  * <p><b>Verteilregel (D-21).</b> Eine Ersetzung {@code [start, ende) -> neu} wird so verteilt: {@code neu} steht in dem
  * Segment, in dem {@code start} liegt; die uebrigen Segmente verlieren nur ihre Zeichen im Bereich; jedes Segment
  * bleibt erhalten, auch leer; nichts ausserhalb des Bereichs aendert sich. Ein Bereich, der eine Trennstelle beruehrt,
- * ist nicht ersetzbar (M-15, AK-38).
+ * ist nicht ersetzbar (M-15, AK-38; Grenzen G-20 und G-43). Die Formatierung eines Fundes ueber mehrere Abschnitte
+ * ist die des ersten (G-7).
  */
 public final class Einheit {
 

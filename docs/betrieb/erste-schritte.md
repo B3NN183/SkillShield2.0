@@ -8,7 +8,7 @@ SkillShield ersetzt vertrauliche Angaben in einem Text durch Platzhalter, bevor 
 - Java 21 oder neuer. Die JRE (die Laufzeit ohne Entwicklerwerkzeuge) genügt. Installieren Sie sie mit: `winget install EclipseAdoptium.Temurin.21.JRE`
 - Ein Bildschirm. Eine Netzverbindung brauchen Sie nicht.
 - Der Programmordner liegt auf Ihrem Rechner, nicht in einem synchronisierten Ordner, möglichst nicht auf einer Netzfreigabe.
-- Das Programm schreibt nur eine Datei: den Tresor in `%LOCALAPPDATA%\SkillShield`. Beim Speichern liegt dort kurz eine Zwischendatei.
+- Das Programm schreibt nur den Tresor (`%LOCALAPPDATA%\SkillShield`) und Dateien, die Sie wählen. Beim Speichern liegt kurz eine Zwischendatei daneben.
 
 ## Start
 
@@ -59,7 +59,7 @@ Das Programm erkennt nicht alles. Diese Dinge bleiben stehen, wenn Sie sie nicht
    Beispiel: `Passwort: Kaffeetasse47! Später wieder Kaffeetasse47! eingegeben.` → `Passwort: [[PASSWORT_1]] Später wieder Kaffeetasse47! eingegeben.`
 6. **Konten, Rollen, Gruppen, Datenbankobjekte und Servernamen** ohne internes Suffix: nur mit Profil oder gemerkten Begriffen. Ein Profil ist eine Textdatei Ihres Administrators. Benutzerkennungen in Verbindungen (`User Id=`) werden ohne Profil nie ersetzt.
    Beispiel: `Verbindung: Server=db01.kvbsp.local;Database=Demo;User Id=svc_demo` → `Verbindung: Server=[[HOST_1]];Database=[[DBDIENST_2]];User Id=svc_demo`
-7. **Dateien (Word, Excel, PDF) und Screenshots:** Nur Text, den Sie einfügen, wird bearbeitet.
+7. **PDF-Dateien und Screenshots** werden nicht bearbeitet. Word-, Excel- und Textdateien: siehe `Anleitung-Dateien.txt`.
 8. **Der Zwischenablageverlauf von Windows (Win+V)** wird nicht geleert. Der Tresor sperrt nicht von selbst.
 9. **Nur Windows.**
 
@@ -89,4 +89,4 @@ Beantworten Sie diese Fragen, bevor Sie „Für KI kopieren“ wählen:
 
 Bei Fragen oder wenn etwas nicht erkannt wurde, wenden Sie sich an: [Name oder Postfach des Ansprechpartners hier eintragen]. Schicken Sie nie den Originaltext mit.
 
-Weitere Anleitungen liegen im Ordner: `Anleitung-Tresor.txt`, `Anleitung-Eigene-Begriffe.txt` und `Anleitung-Profil-fuer-Administratoren.txt` (für Administratoren).
+Weitere Anleitungen liegen im Ordner: `Anleitung-Tresor.txt`, `Anleitung-Eigene-Begriffe.txt`, `Anleitung-Dateien.txt` und `Anleitung-Profil-fuer-Administratoren.txt` (für Administratoren).

@@ -227,6 +227,25 @@ Nachträgen zu T-1 bis T-5) sowie die Messberichte `messung-t1.txt` bis `messung
   `LaufzeitUnterLastTest` unter Volllast rot sein (Nachtrag zu T-4 von `telefonnummern-erkennung`, Nr. 6); der
   Zustand des jeweils letzten Laufs steht im Bericht des Tasks.
 
+## Nachtrag vom 13.12.2026: Datei-Import und -Export, Stufe 1 (Feature `datei-import-stufe1`)
+
+Dieser Abschnitt geht dem Text darüber vor, wo sie sich widersprechen (insbesondere Kap. 3 „Export“, Kap. 4 „Apache
+POI“, Kap. 11 „Schreibstellen“ und Kap. 14 „v0.3 Dateien“).
+
+- **Umgesetzt:** Das Programm liest eine vom Anwender gewählte Datei (`.txt`, `.md`, `.log`, `.csv`, `.docx`, `.xlsx`), prüft
+  sie mit den vorhandenen Erkennern, speichert sie pseudonymisiert im selben Format und übersetzt eine Datei mit der
+  Zuordnung der laufenden Sitzung zurück. Anleitung: `docs/betrieb/dateien-anleitung.md`; Plan und Grenzen G-1 bis G-51:
+  `docs/features/datei-import-stufe1/`.
+- **Abweichung von Kap. 4:** Apache POI wird in Stufe 1 nicht verwendet. Word und Excel werden mit JDK-Bordmitteln
+  gelesen und geschrieben (selbst geprüftes ZIP, `javax.xml.stream`, Positivliste der Dateiteile, Suche im übrigen Text).
+  PDF (PDFBox) und Screenshots (Tess4J) folgen als eigene Features (vom Nutzer am 11.12.2026 genehmigt).
+- **Zweite Schreibstelle (Kap. 11):** Neben der Tresordatei schreibt das Programm die vom Anwender gewählte Ausgabedatei;
+  eine zweite Lesestelle liest die vom Anwender gewählte Datei. Die Regel heißt „genau eine Schreibstelle je Zweck“. Die
+  Zuordnung bleibt nur im Arbeitsspeicher (keine Änderung zum Nachtrag vom 04.12.2026).
+- **Stand der Umsetzung (zu Kap. 14):** Datei-Import und -Export für Text, Word und Excel sind umgesetzt. Weiterhin nicht
+  umgesetzt: PDF, Screenshots/OCR, Leak-Check, Installationspaket, Sperre nach Zeit. Nicht geprüft (ohne Bildschirm und
+  ohne Office): das Öffnen der Ausgabe in Word und Excel ohne Reparaturmeldung und die Bedienung am Bildschirm.
+
 ## Verifikation
 - Dokument einmal komplett gegenlesen: alle 15 Kapitel vorhanden, keine Python-Reste.
 - Java-Codeskizzen syntaktisch plausibel (records, Interfaces).

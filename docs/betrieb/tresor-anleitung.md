@@ -15,8 +15,9 @@ Rechner merken. Dafür gibt es den Tresor: eine einzige verschlüsselte Datei, d
   Passwort ändern, Zurücksetzen und die verschlüsselte Datei.
 - Das Passwort wird **nirgends gespeichert**, auch nicht verschlüsselt und auch nicht als Hinweis. Es gibt keinen
   Schlüssel neben der Datei.
-- SkillShield schreibt nur diese eine Datei (und kurz eine Zwischendatei daneben). Das ist die einzige Ausnahme vom
-  Grundsatz, dass das Programm sonst nie eine Datei schreibt. Das Admin-Profil `skillshield-profil.txt` bleibt eine
+- Am Benutzerort schreibt SkillShield nur diese eine Datei (und kurz eine Zwischendatei daneben). Außerdem schreibt es
+  die Datei, die Sie beim Speichern einer bearbeiteten Datei selbst wählen (siehe `Anleitung-Dateien.txt`). Mehr
+  schreibt das Programm nie. Das Admin-Profil `skillshield-profil.txt` bleibt eine
   Klartextdatei und ist nicht Teil des Tresors.
 
 ## 2. Wo die Datei liegt

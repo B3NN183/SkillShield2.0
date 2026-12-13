@@ -212,7 +212,7 @@ public final class Restsuche {
     /**
      * Die Normalform: Kleinschreibung, jede Folge aus Leerraum (auch geschuetzt), Steuerzeichen, Unterstrichen und
      * Bindestrichen ist ein einziges Leerzeichen, und die Umlaute sind aufgeloest (ae, oe, ue, ss). Erweitert durch
-     * datei-import-stufe1 T-6 (G-37): "Mueller" und "Müller", "srv-app07" und "srv_app07" sind gleich.
+     * datei-import-stufe1 T-6 (G-37): "Mueller" und "M" + u-Umlaut + "ller", "srv-app07" und "srv_app07" sind gleich.
      */
     public static String normalform(String s) {
         return normalform(s, true);
@@ -232,10 +232,10 @@ public final class Restsuche {
             } else {
                 char klein = Character.toLowerCase(c);
                 switch (klein) {
-                    case 'ä' -> sb.append("ae");
-                    case 'ö' -> sb.append("oe");
-                    case 'ü' -> sb.append("ue");
-                    case 'ß' -> sb.append("ss");
+                    case (char) 0xE4 -> sb.append("ae");
+                    case (char) 0xF6 -> sb.append("oe");
+                    case (char) 0xFC -> sb.append("ue");
+                    case (char) 0xDF -> sb.append("ss");
                     default -> sb.append(klein);
                 }
                 trenner = false;

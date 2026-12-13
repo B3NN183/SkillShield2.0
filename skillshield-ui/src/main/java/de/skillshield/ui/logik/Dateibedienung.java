@@ -15,7 +15,8 @@ import java.util.Optional;
  * Verweis mehr auf Text oder Quellen (AK-6); beim Laden einer anderen Datei ersetzt {@link #geladen} die alte.
  *
  * <p>Der Pfad einer Quelle ist nur für die Prüfung des Ziels nötig ({@link #quellen()}); {@link #toString()} nennt
- * nur Zustand und Zahlen, nie Namen, Pfade oder Text.
+ * nur Zustand und Zahlen, nie Namen, Pfade oder Text (D-11). Die Zuordnung bleibt im Arbeitsspeicher (D-12, G-6);
+ * ein Wert mit CSV-Zeichen kann die Spalten ändern (G-16).
  */
 public final class Dateibedienung {
 

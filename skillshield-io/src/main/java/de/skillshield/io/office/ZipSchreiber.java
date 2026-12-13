@@ -14,7 +14,8 @@ import java.util.zip.Deflater;
  * die Bytes des Archivs.
  *
  * <p>Die Namen muessen den Regeln des {@link ZipLeser} entsprechen (der Leser hat sie schon geprueft); ein
- * unzulaessiger Name ist ein Programmfehler und ergibt eine {@link IllegalArgumentException} ohne Namen.
+ * unzulaessiger Name ist ein Programmfehler und ergibt eine {@link IllegalArgumentException} ohne Namen. Das
+ * Archiv ist nach dem Schreiben nicht byte-gleich zum Original (Grenzen G-5, G-32; D-9).
  */
 public final class ZipSchreiber {
 

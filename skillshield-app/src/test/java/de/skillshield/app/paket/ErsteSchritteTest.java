@@ -346,7 +346,9 @@ class ErsteSchritteTest {
             5, List.of("zweiten Stelle", "von Hand markiert", "jedes Vorkommen"),
             6, List.of("Konten, Rollen, Gruppen, Datenbankobjekte und Servernamen", "Profil", "gemerkten Begriffen",
                     "User Id="),
-            7, List.of("Dateien (Word, Excel, PDF)", "Screenshots"),
+            // Umgestellt durch datei-import-stufe1 T-8 (Plan Kap. 9 Nr. 6, AK-82): Word, Excel und Textdateien gehen
+            // jetzt; PDF und Screenshots bleiben nicht unterstuetzt, die neue Anleitung wird genannt
+            7, List.of("PDF", "Screenshots", "Anleitung-Dateien.txt"),
             8, List.of("Win+V", "sperrt nicht von selbst"),
             9, List.of("Nur Windows"));
 
@@ -416,8 +418,9 @@ class ErsteSchritteTest {
     void fragenAnDenAnsprechpartner_stehtAlsPlatzhalterDa() throws IOException {
         String abschnitt = abschnitt(quelle(), "Fragen");
         assertTrue(abschnitt.contains("[Name oder Postfach des Ansprechpartners hier eintragen]"), "Platzhalter");
+        // Erweitert durch datei-import-stufe1 T-8: "Anleitung-Dateien.txt" kommt hinzu
         assertEquals(List.of(), fehlende(abschnitt, List.of("Anleitung-Tresor.txt", "Anleitung-Eigene-Begriffe.txt",
-                "Anleitung-Profil-fuer-Administratoren.txt", "Originaltext")), "Fragen");
+                "Anleitung-Profil-fuer-Administratoren.txt", "Anleitung-Dateien.txt", "Originaltext")), "Fragen");
     }
 
     // ------------------------------------------------------------------ AK-12 am Quelltext der Anleitung

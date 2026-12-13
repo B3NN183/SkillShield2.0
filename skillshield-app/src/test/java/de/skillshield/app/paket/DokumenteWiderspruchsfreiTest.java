@@ -16,12 +16,12 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * Die Dokumente widersprechen dem Programm nicht mehr (einsatzreife T-7, AK-46): (a) {@code README.md} nennt den
- * Tresor als einzige Schreibstelle, neun Dateien im Paket und die heutige Erkennung; (b) der Nachtrag in
- * {@code Plan.md} vermerkt Tresor, Profile und eigene Begriffe als umgesetzt (von der Hauptsitzung geschrieben, hier
- * nur gelesen); (c) {@code sichtpruefung.md} ist als ueberholt gekennzeichnet und nennt in S-14 die Tresordatei;
- * (d) {@code profil-anleitung.md}, Abschnitt 12, nennt die kurzen IPv6-Formen und dass Benutzerkennungen in
- * Verbindungen stehen bleiben. Der Test liest nur Dateien. Die Stichworte stehen ohne Umlaute da
+ * Die Dokumente widersprechen dem Programm nicht mehr (einsatzreife T-7, AK-46): (a) {@code README.md} nennt
+ * (seit datei-import-stufe1 T-8) zwei Schreibstellen, zehn Dateien im Paket und die heutige Erkennung; (b) der
+ * Nachtrag in {@code Plan.md} vermerkt Tresor, Profile und eigene Begriffe als umgesetzt (von der Hauptsitzung
+ * geschrieben, hier nur gelesen); (c) {@code sichtpruefung.md} ist als ueberholt gekennzeichnet und nennt in S-14
+ * die Tresordatei; (d) {@code profil-anleitung.md}, Abschnitt 12, nennt die kurzen IPv6-Formen und dass
+ * Benutzerkennungen in Verbindungen stehen bleiben. Der Test liest nur Dateien. Die Stichworte stehen ohne Umlaute da
  * ({@link ErsteSchritteTest#ascii} faltet den Text). Gegenproben zeigen, dass jede Pruefung an einem Text mit der
  * alten Aussage anschlaegt.
  */
@@ -52,8 +52,11 @@ class DokumenteWiderspruchsfreiTest {
     /** Verbotene alte Aussagen der README (gefaltet); leer, wenn keine mehr vorkommt. */
     static List<String> alteAussagen(String readme) {
         List<String> treffer = new ArrayList<>();
+        // Erweitert durch datei-import-stufe1 T-8 (Plan Kap. 9 Nr. 7): drei Aussagen, die mit der Dateiverarbeitung
+        // nicht mehr stimmen, kommen hinzu; die bisherigen vier bleiben
         for (String alt : List.of("legt keine Dateien an", "Passwoerter und Tokens, Servernamen ohne Pfad",
-                "genau diese acht Dateien", "als neunte Datei hinzu")) {
+                "genau diese acht Dateien", "als neunte Datei hinzu", "genau eine Schreibstelle",
+                "genau diese neun Dateien", "Dateien und Screenshots")) {
             if (readme.replaceAll("\\s+", " ").contains(alt)) {
                 treffer.add(alt);
             }
@@ -62,19 +65,22 @@ class DokumenteWiderspruchsfreiTest {
     }
 
     @Test
-    void readme_nenntDenTresorAlsEinzigeSchreibstelle_neunDateien_unddieHeutigeErkennung() throws IOException {
+    void readme_nenntZweiSchreibstellen_zehnDateien_unddieHeutigeErkennung() throws IOException {
         String readme = lesen(README);
         assertEquals(List.of(), alteAussagen(readme), "alte Aussagen");
-        assertEquals(List.of(), ErsteSchritteTest.fehlende(readme, List.of("genau eine Schreibstelle",
-                "skillshield-tresor.bin", "%LOCALAPPDATA%\\SkillShield", "genau diese neun Dateien",
-                "Erste-Schritte.txt", "docs/features/einsatzreife/pruefbericht.md")), "README");
+        // Umgestellt durch datei-import-stufe1 T-8 (Plan Kap. 9 Nr. 7, AK-83): "genau eine Schreibstelle" wird
+        // "zwei Schreibstellen" (Tresordatei und Ausgabedatei), "neun Dateien" wird "zehn", dazu die neue Anleitung
+        assertEquals(List.of(), ErsteSchritteTest.fehlende(readme, List.of("zwei Schreibstellen",
+                "skillshield-tresor.bin", "%LOCALAPPDATA%\\SkillShield", "genau diese zehn Dateien",
+                "Erste-Schritte.txt", "Anleitung-Dateien.txt", "docs/features/einsatzreife/pruefbericht.md")),
+                "README");
         String erkannt = ab(readme, "- **Was heute erkannt wird", "- **");
         String nicht = ab(readme, "- **Was noch nicht erkannt wird", "- **");
         assertTrue(erkannt.length() > 100 && nicht.length() > 100, "beide Listen stehen da");
         assertEquals(List.of(), ErsteSchritteTest.fehlende(erkannt, List.of("IPv6", "Passwoerter", "Profildatei",
                 "eigenen Begriffen", "Servernamen")), "erkannt");
         assertEquals(List.of(), ErsteSchritteTest.fehlende(nicht, List.of("Personennamen", "Telefon-",
-                "Postanschriften", "Geburtsdaten", "ICD-10-Codes", "Dateien und Screenshots")), "nicht erkannt");
+                "Postanschriften", "Geburtsdaten", "ICD-10-Codes", "PDF und Screenshots")), "nicht erkannt");
         assertFalse(erkannt.contains("Personennamen"), "Personennamen stehen nicht unter dem Erkannten");
     }
 
@@ -265,7 +271,12 @@ class DokumenteWiderspruchsfreiTest {
     @Test
     void gegenprobe_dieAlteAussageSchlaegtAn_derAbschnittWirdRichtigGeschnitten() {
         assertEquals(List.of("legt keine Dateien an"), alteAussagen("Das Programm legt keine\nDateien an."));
-        assertEquals(List.of(), alteAussagen("Das Programm hat genau eine Schreibstelle."));
+        // Umgestellt durch datei-import-stufe1 T-8: "genau eine Schreibstelle" ist jetzt selbst eine alte Aussage
+        assertEquals(List.of("genau eine Schreibstelle"), alteAussagen("Das Programm hat genau eine Schreibstelle."));
+        assertEquals(List.of(), alteAussagen("Das Programm hat zwei Schreibstellen."));
+        assertEquals(List.of("genau diese neun Dateien"), alteAussagen("Er enthaelt genau diese neun\nDateien."));
+        assertEquals(List.of("Dateien und Screenshots"), alteAussagen("Nicht: Dateien und Screenshots."));
+        assertEquals(List.of(), alteAussagen("Nicht: PDF und Screenshots."));
         String text = "# T\n## 11. Vorher\nx\n## 12. Bekannte Grenzen\n- a\n- b\n## 13. Danach\ny\n";
         assertEquals("\n## 12. Bekannte Grenzen\n- a\n- b", ab(text, "## 12. Bekannte Grenzen", "## "));
         assertEquals("", ab(text, "## 14. Gibt es nicht", "## "));

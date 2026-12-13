@@ -34,12 +34,13 @@ import javax.swing.UIManager;
  * endet mit Code 2. Gelesen werden beim Start nur die Profildatei neben der JAR ({@link ProfilDatei}, G-7) und, über
  * {@link #tresorOeffnen()}, die Struktur der Tresordatei am Benutzerort (ohne Ableitung, ohne Passwort).
  *
- * <p><b>Einzige Schreibstelle des Programms: der Tresor (tresor-grundlage, D-9).</b> Geschrieben wird nur die
- * Tresordatei {@code skillshield-tresor.bin} am Benutzerort und ihre Zwischendatei, und nur durch eine ausdrückliche
- * Handlung der Anwenderin (Einrichten, Passwort ändern, Zurücksetzen; später Einträge). Beim Start, mit "Ohne Tresor
- * fortfahren", mit Esc oder beim Schließen des Startdialogs wird nichts geschrieben (AK-1, AK-7). Die Ablage am
- * Benutzerort wird in diesem Programm genau einmal geholt ({@link #tresorOeffnen()}); kein Argument, keine Eingabe
- * und keine Einstellung beeinflusst den Ort (AK-2, G-13).
+ * <p><b>Schreibstelle für den Tresor (tresor-grundlage, D-9; seit datei-import-stufe1 T-3 gibt es eine zweite, die
+ * vom Anwender gewählte Ausgabedatei, nie am Benutzerort).</b> Am Benutzerort
+ * wird nur die Tresordatei {@code skillshield-tresor.bin} und ihre Zwischendatei geschrieben, und nur durch eine
+ * ausdrückliche Handlung der Anwenderin (Einrichten, Passwort ändern, Zurücksetzen; später Einträge). Beim Start,
+ * mit "Ohne Tresor fortfahren", mit Esc oder beim Schließen des Startdialogs wird nichts geschrieben (AK-1, AK-7).
+ * Die Ablage am Benutzerort wird in diesem Programm genau einmal geholt ({@link #tresorOeffnen()}); kein Argument,
+ * keine Eingabe und keine Einstellung beeinflusst den Ort (AK-2, G-13).
  *
  * <p>Beenden läuft auf jedem Weg (Schließen-Kreuz, Alt+F4, Schaltfläche) über denselben Ablauf
  * ({@link #beendenAblauf}): erst {@code Sitzung.beendenAnfordern()} (das auch den Tresor sperrt, AK-13), nur bei
@@ -203,8 +204,8 @@ public final class SkillShieldApp {
     /**
      * Der Tresor des Programms auf der Datei am Benutzerort (D-1): die einzige Stelle des Produkts, die die Ablage am
      * Benutzerort holt (Wächter in {@code LeseStellenTest}). Gelesen wird nur die Struktur der Datei, ohne Ableitung;
-     * es wird nichts geschrieben und nichts angelegt. Lesen und Ersetzen laufen über die einzige Lese- und die
-     * einzige Schreibstelle des Programms ({@code TresorAblage}).
+     * es wird nichts geschrieben und nichts angelegt. Lesen und Ersetzen laufen über die Lese- und die
+     * Schreibstelle des Tresors ({@code TresorAblage}).
      */
     static Tresor tresorOeffnen() {
         TresorAblage ablage = TresorAblage.amBenutzerort();

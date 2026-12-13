@@ -611,6 +611,65 @@ Eigenschaften der Entwickler enthalten könnten). „Byte-gleich“ heißt: Inha
 - **G-18 Reihenfolge.** Die Reihenfolge der Einheiten im Eingabefeld folgt AK-37 und AK-42, nicht der Anzeigereihenfolge in Word
   oder Excel. Das Eingabefeld zeigt keine Formatierung, keine Tabellenform und keine Zellkoordinaten.
 
+### Nachtrag zu den Grenzen: G-19 bis G-51 (datei-import-stufe1 T-8, 13.12.2026)
+
+G-19 bis G-26 stehen seit dem Architektur-Plan (Kap. 13); G-27 bis G-51 entstanden in T-2 bis T-7 und standen bisher nur
+in Tests und Commit-Nachrichten. Alle sind je durch einen Test `bekannteGrenze…` oder einen benannten gleichwertigen
+Test festgehalten; die Zuordnung prüft `DateiGrenzenVollstaendigTest` gegen dieses Dokument, gegen Kap. 13 der
+Architektur und gegen die Anleitung. Die Nummern gelten nur in diesem Feature (andere Features haben eigene G-n).
+
+- **G-19 Textfelder, Formen (mit Alt-Text) und SmartArt** führen zur Ablehnung (M-13 „Diagramme oder Objekte“).
+- **G-20 Zeilenumbruch im Absatz** gilt beim Scan als Leerraum, nicht als Zeilenende; ein Fund darüber ist nicht
+  ersetzbar.
+- **G-21 Weitere Ablehnungen:** XML-Teile in anderer Kodierung als UTF-8, Teilnamen mit Nicht-ASCII-Zeichen, ZIP64,
+  Verzeichniseinträge im Archiv.
+- **G-22 Excel-Maskierungen** der Form `_x000D_` werden nicht aufgelöst; der Scanner sieht sie als Text.
+- **G-23 Kein Ziehen und Ablegen** (AK-9 gestrichen).
+- **G-24 Nur Namensräume der festen Herstellerpräfixe;** andere führen zur Ablehnung („sonstiges“).
+- **G-25 Ersetztes Hyperlink-Ziel** ist danach keine gültige Adresse mehr, bis zurückübersetzt wird.
+- **G-26 Textdatei nur mit Wagenrücklauf** als Zeilenende erscheint im Eingabefeld als eine Zeile (nur Anzeige).
+- **G-27 Harte Verknüpfung als Quelle** wird wie eine normale Datei gelesen (nicht unterscheidbar); AK-2 ist dafür nicht
+  erfüllbar.
+- **G-28 Windows-1252-Datei, die mit den Bytes FF FE beginnt** (die Zeichen „ÿþ“), wird als UTF-16 abgelehnt (M-6).
+- **G-29 Schreibschutz-Attribut:** Nur mit DOS-Attributen (Windows) ist ein schreibgeschütztes Ziel M-16; ohne sie
+  entscheidet das Betriebssystem erst beim Verschieben.
+- **G-30 Eintrag im Typenverzeichnis ohne Teil** oder eine Standard-Endung, die kein Teil benutzt, ergibt M-7.
+- **G-31 Kommentare, Text und unbekannte Elemente** in `[Content_Types].xml` und in den Verweisdateien ergeben M-7.
+- **G-32 Ein geänderter Teil wird neu serialisiert:** Baum gleich, Bytes nicht gleich; die Kopfzeile des Teils wird
+  einheitlich neu geschrieben.
+- **G-33 Unübliche Teilnamen, Verweis-Kennungen (`rId` und höchstens sechs Ziffern), Endungen und Ziele** werden
+  abgelehnt; Restrisiko: Die Ziffern einer Kennung werden nicht durchsucht.
+- **G-34 `mc:AlternateContent` in Word** wird auch ohne Zeichnung als Objekt abgelehnt.
+- **G-35 Felder mit externer Quelle:** Abgelehnt werden nur die Namen der Liste (`INCLUDETEXT`, `INCLUDEPICTURE`,
+  `INCLUDE`, `LINK`, `DDE`, `DDEAUTO`, `IMPORT`, `EMBED`, `DATABASE`, `MACROBUTTON`, `RD`); ein anderes Feld wird
+  verarbeitet und seine Anweisung als Einheit geprüft.
+- **G-36 Namen und unbekannte Namensraum-Adressen** sind Resttext; ein Fund dort sperrt das Speichern (Fehlalarm möglich,
+  aber sicher).
+- **G-37 Grenzen der Restsuche:** Ein Fund im Rest ist nur durch Abwahl desselben Wertes frei. Nicht gefunden werden: ein
+  Wert als Wortteil, ein Wert unter 3 Zeichen, ein Teilwort unter 4 Buchstaben, ein Umlaut ohne Punkte, Kurzformen mit
+  Bindestrich am Rand (`-ab`) und Werte ohne Buchstabe oder Ziffer (Kennwort nur aus Sonderzeichen). Ein angewählter
+  Wert gleich einem Elementnamen sperrt das Speichern.
+- **G-38 Text außerhalb von `w:t`** (Formeltext, Textknoten mit Zeilenumbruch) ist Rest und wird nie ersetzt.
+- **G-39 Originalwert mit Tabulator oder Zeilenumbruch** lässt sich in einer Office-Datei nicht zurücksetzen (M-18).
+- **G-40 Eingebaute Office-Namen** (Liste in `Paketregeln`) an Standardstellen werden nicht als Teilwort gesucht.
+- **G-41 Druckzeile in Excel:** Dem Fund hängt ein Formatcode an (`&L`); abwählen lässt sich nur der Wert samt Code.
+- **G-42 Jede Formel lehnt die Datei ab,** auch eine einfache Summe; nicht abgelehnt werden reine Bezüge, Zahlen und eine
+  wörtliche Datenprüfliste.
+- **G-43 Zelltext mit Wagenrücklauf** ist Rest und nicht ersetzbar.
+- **G-44 Zellgrenze 32.767 Zeichen:** Ein Platzhalter darf eine Zelle nicht darüber heben (M-17).
+- **G-45 Positivliste der Kindelemente von `workbook` und `worksheet`:** Ein Kind ohne Eintrag lehnt die Datei ab, auch
+  wenn es harmlos ist.
+- **G-46 Unbekannte Elemente in Herstellernamensräumen** werden geladen und nur durchsucht.
+- **G-47 Unbekanntes Kind in `mc:Choice` oder `mc:Fallback`** und ein Element im leeren Namensraum direkt unter der Wurzel
+  lehnen die Excel-Datei ab.
+- **G-48 Benutzerangaben in Excel:** Eine nicht leere `securityDescriptor`, ein `fileSharing/@userName` und eine
+  persönliche Ansicht (`personalView`) lehnen die Datei ab. Nicht abgelehnt werden Ansichten ohne `personalView` und
+  Kennungen im x14-Namensraum.
+- **G-49 `w:mailMerge`** (Serienbrief-Datenverbindung) lehnt die Datei ab.
+- **G-50 Die Positivliste gilt nur in Tiefe 2** und einer `mc`-Ebene; tiefer läuft nur die Sperrliste.
+- **G-51 Kennwort-Prüfwerte, `w:docVars` und `protectedRange/@name`** bleiben als durchsuchter Resttext stehen und werden
+  nicht entfernt.
+
 ## Abgrenzung
 
 Nicht Teil dieses Features:

@@ -51,12 +51,13 @@ import org.junit.jupiter.api.io.TempDir;
 class PaketInhaltIT {
 
     /**
-     * Eigene Positivliste (AK-11): neun Dateien. Umgestellt durch einsatzreife T-7: 8 -> 9 Dateien (neu:
-     * {@code Erste-Schritte.txt}).
+     * Eigene Positivliste (AK-11): zehn Dateien. Umgestellt durch einsatzreife T-7: 8 -> 9 Dateien (neu:
+     * {@code Erste-Schritte.txt}). Erweitert durch datei-import-stufe1 T-8: 9 -> 10 Dateien (neu:
+     * {@code Anleitung-Dateien.txt}, AK-83).
      */
     static final Set<String> POSITIVLISTE = Set.of("skillshield.jar", "SkillShield.cmd", "Beispiel-Profil.txt",
             "Erste-Schritte.txt", "Anleitung-Tresor.txt", "Anleitung-Eigene-Begriffe.txt",
-            "Anleitung-Profil-fuer-Administratoren.txt", "Lizenz-FlatLaf.txt", "Stand.txt");
+            "Anleitung-Profil-fuer-Administratoren.txt", "Anleitung-Dateien.txt", "Lizenz-FlatLaf.txt", "Stand.txt");
 
     /** Eigene Zuordnung Paketname zu Quelle unter {@code docs/betrieb} (AK-47), unabhaengig vom Bauschritt. */
     static final Map<String, String> QUELLEN = Map.of(
@@ -64,6 +65,8 @@ class PaketInhaltIT {
             "Anleitung-Tresor.txt", "tresor-anleitung.md",
             "Anleitung-Eigene-Begriffe.txt", "eigene-begriffe-anleitung.md",
             "Anleitung-Profil-fuer-Administratoren.txt", "profil-anleitung.md",
+            // Erweitert durch datei-import-stufe1 T-8 (AK-83)
+            "Anleitung-Dateien.txt", "dateien-anleitung.md",
             "Beispiel-Profil.txt", "beispiel-profil.txt");
 
     private static final Path DOCS = Path.of("..", "docs", "betrieb");
@@ -220,7 +223,8 @@ class PaketInhaltIT {
     @Test
     void anleitungenUndBeispielprofil_sindByteGleichZuIhrerQuelle_keineZweiteFassung() throws IOException {
         Path paket = paket();
-        assertEquals(5, QUELLEN.size()); // Umgestellt durch einsatzreife T-7: 4 -> 5 (Erste-Schritte.txt)
+        // Umgestellt durch einsatzreife T-7: 4 -> 5 (Erste-Schritte.txt); durch datei-import-stufe1 T-8: 5 -> 6
+        assertEquals(6, QUELLEN.size());
         for (Map.Entry<String, String> e : QUELLEN.entrySet()) {
             assertTrue(Files.isRegularFile(DOCS.resolve(e.getValue())), "Quelle fehlt: " + e.getValue());
             assertArrayEquals(Files.readAllBytes(DOCS.resolve(e.getValue())),
@@ -315,9 +319,10 @@ class PaketInhaltIT {
         mitExtra.add("Zusatz.txt");
         mitExtra.remove("Stand.txt");
         assertEquals(List.of("fehlt: Stand.txt", "unerwartet: Zusatz.txt"), abweichungen(POSITIVLISTE, mitExtra));
-        // Umgestellt durch einsatzreife T-7: 8 -> 9 Dateien
-        assertEquals(9, POSITIVLISTE.size(), "neun Dateien");
+        // Umgestellt durch einsatzreife T-7: 8 -> 9 Dateien; durch datei-import-stufe1 T-8: 9 -> 10
+        assertEquals(10, POSITIVLISTE.size(), "zehn Dateien");
         assertTrue(POSITIVLISTE.contains("Erste-Schritte.txt"));
+        assertTrue(POSITIVLISTE.contains("Anleitung-Dateien.txt"));
     }
 
     @Test

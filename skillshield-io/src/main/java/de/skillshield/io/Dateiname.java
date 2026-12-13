@@ -8,7 +8,8 @@ import java.util.Locale;
  * leer ist, kein Steuerzeichen und keines der Zeichen {@code < > : " | ? * / \} enthaelt (der Doppelpunkt sperrt
  * Windows-Datenstroeme), nicht mit Punkt oder Leerzeichen endet und kein Geraetename ist ({@code CON}, {@code PRN},
  * {@code AUX}, {@code NUL}, {@code COM1} bis {@code COM9}, {@code LPT1} bis {@code LPT9}, auch mit Endung und mit
- * Leerzeichen vor dem ersten Punkt). Die Regel gilt fuer das Ziel (M-16) und fuer die Quelle (M-2).
+ * Leerzeichen vor dem ersten Punkt). Die Regel gilt fuer das Ziel (M-16) und fuer die Quelle (M-2). Sie prueft den
+ * Namen nur auf Zulaessigkeit, nie auf schuetzenswerte Werte (D-11, Grenze G-4).
  */
 final class Dateiname {
 

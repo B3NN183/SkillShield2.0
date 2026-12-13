@@ -27,7 +27,8 @@ Agentensteuerung: [CLAUDE.md](CLAUDE.md)). Diese Datei beschreibt, was zum Bauen
   an einer zweiten Stelle ohne Kontext, ein Geheimnis in einer Option vor dem Anmeldenamen bei `sqlplus` ohne
   Anführung und mit höchstens zwei Optionen (zum Beispiel `sqlplus --pwd=… scott/…`, offene Lücke B-8; die Zeile vor
   dem Weitergeben selbst prüfen), Benutzerkennungen in Verbindungen, Konten, Rollen, Gruppen und
-  Datenbankobjekte ohne Profil, Dateien und Screenshots (nur eingefügter Text). Die Liste für Anwender
+  Datenbankobjekte ohne Profil, PDF und Screenshots (nur eingefügter Text; Word, Excel und Textdateien gehen seit dem
+  13.12.2026, siehe den Absatz „Dateien“ weiter unten). Die Liste für Anwender
   steht in `docs/betrieb/erste-schritte.md` (Abschnitt „Was das Programm nicht für Sie erledigt“), die für
   Administratoren in `docs/betrieb/profil-anleitung.md`. Die Grenzen bei Oracle-Aufrufen (`sqlplus` und ähnliche)
   stehen nur in der Profil-Anleitung, Punkt „Oracle-Aufrufe“; auch diese Liste nennt nur die bekannten Grenzen und muss
@@ -94,7 +95,7 @@ Der Ordner zum Weitergeben entsteht mit **einem** Befehl im Wurzelverzeichnis de
 mvn clean verify
 ```
 
-Danach liegt der fertige Ordner unter `skillshield-app\target\SkillShield\`. Er enthält genau diese neun Dateien und
+Danach liegt der fertige Ordner unter `skillshield-app\target\SkillShield\`. Er enthält genau diese zehn Dateien und
 nichts anderes:
 
 | Datei | Inhalt |
@@ -104,6 +105,7 @@ nichts anderes:
 | `Beispiel-Profil.txt` | Vorlage für ein Profil (alle Namen erfunden); wirkt erst nach Kopieren und Umbenennen in `skillshield-profil.txt` neben `skillshield.jar` |
 | `Erste-Schritte.txt` | die kurze Anleitung für Anwender (Einstieg, Einsatzgrenzen, Prüfliste), byte-gleich zu `docs\betrieb\erste-schritte.md` |
 | `Anleitung-Tresor.txt`, `Anleitung-Eigene-Begriffe.txt`, `Anleitung-Profil-fuer-Administratoren.txt` | die langen Anleitungen zum Nachschlagen, byte-gleich zu `docs\betrieb\tresor-anleitung.md`, `eigene-begriffe-anleitung.md` und `profil-anleitung.md` (die Endung `.txt` öffnet überall den Editor) |
+| `Anleitung-Dateien.txt` | die Anleitung für Word-, Excel- und Textdateien (Ablauf, Ablehnungen mit Weg, Grenzen), byte-gleich zu `docs\betrieb\dateien-anleitung.md` |
 | `Lizenz-FlatLaf.txt` | Lizenz von FlatLaf, byte-gleich aus `META-INF/LICENSE` der JAR |
 | `Stand.txt` | Version, Datum des Baus und die SHA-256-Prüfsumme der `skillshield.jar` (Kleinbuchstaben) |
 
@@ -149,16 +151,47 @@ Ist Java älter als 21, meldet die JVM selbst einen Fehler (englisch, vor dem St
 SkillShield nicht abfangen). Ohne Bildschirm (z. B. auf einem Server oder in einem Prüfprozess) beendet sich das
 Programm mit Exit-Code 2 und der einzigen Zeile „SkillShield benötigt eine grafische Oberfläche.“.
 
-Das Programm hat **genau eine Schreibstelle**: die Tresordatei `skillshield-tresor.bin` im Ordner
-`%LOCALAPPDATA%\SkillShield` (Windows), und es schreibt sie nur nach einer ausdrücklichen Handlung (Tresor einrichten,
-Begriff merken oder entfernen, Passwort ändern, Tresor zurücksetzen); beim Speichern liegt kurz eine Zwischendatei im
-selben Ordner. Ohne Tresor schreibt es nichts. Es speichert keine Einstellungen (auch nicht die Fenstergröße), führt kein
+Das Programm hat **zwei Schreibstellen** (je Zweck genau eine Klasse). Die erste ist die Tresordatei
+`skillshield-tresor.bin` im Ordner `%LOCALAPPDATA%\SkillShield` (Windows); es schreibt sie nur nach einer ausdrücklichen
+Handlung (Tresor einrichten, Begriff merken oder entfernen, Passwort ändern, Tresor zurücksetzen); beim Speichern liegt
+kurz eine Zwischendatei im selben Ordner. Die zweite ist die **vom Anwender gewählte Ausgabedatei** (siehe „Dateien“):
+Sie entsteht nur nach „Datei speichern …“ beziehungsweise „Datei zurückübersetzen …“ am gewählten Ort, nie am
+Benutzerort, und beim Ersetzen einer vorhandenen Datei liegt kurz eine Zwischendatei im Zielordner. Gelesen werden
+Anwenderdateien nur von einer eigenen Lesestelle. Ohne diese Handlungen schreibt das Programm nichts. Es speichert keine Einstellungen (auch nicht die Fenstergröße), führt kein
 Protokoll und entpackt keine Bibliotheken; auf die Konsole schreibt es nichts. Der Text, die Funde und die Zuordnung
 liegen nur im Arbeitsspeicher (Näheres zum Tresor: `docs\betrieb\tresor-anleitung.md`). Unabhängig davon können Java und Windows Spuren hinterlassen: Die JVM legt beim Start sonst einen
 Ordner `hsperfdata_<Benutzer>` im Temp-Ordner an (die Option `-XX:-UsePerfData` verhindert das), und Windows kann
 Teile des Arbeitsspeichers in Auslagerungs- und Ruhezustandsdatei schreiben (siehe Grenzen).
 Plattform ist Windows. Unter Linux/X11 schreibt Swing jede Markierung eines Textfeldes in die Systemauswahl (PRIMARY);
 das lässt sich in der Oberfläche nicht abfangen, deshalb ist Linux nicht unterstützt.
+
+### Dateien (Stand 13.12.2026, Feature `datei-import-stufe1`)
+
+Das Programm liest eine vom Anwender gewählte Datei, prüft sie mit denselben Erkennern wie eingefügten Text, speichert sie
+pseudonymisiert im selben Format und übersetzt eine Datei mit der Zuordnung der laufenden Sitzung zurück. **Formate:**
+`.txt`, `.md`, `.log`, `.csv` (UTF-8 mit und ohne Kennung, Windows-1252), `.docx` und `.xlsx` (nur mit JDK-Bordmitteln für
+ZIP und XML, ohne Apache POI; Abweichung von Plan Kap. 4). Abgelehnt werden unter anderem PDF, Bilder, `.doc`, `.xls` und
+alle makrofähigen Endungen. Für Word und Excel gilt eine Positivliste: Alles, was nicht geprüft werden kann (Bilder,
+Kommentare, Änderungsverfolgung, Diagramme und Objekte, Formeln, externe Verweise, unbekannte Teile), lehnt die Datei ab;
+Eigenschaften (Autor, Titel, Firma) werden entfernt; der übrige Text der Datei wird mit demselben Scanner durchsucht, ein
+Fund dort sperrt das Speichern. Ein Fund über zwei Absätze oder Zellen ist nicht ersetzbar.
+
+**Dateien lesen und schreiben** genau zwei bewachte Klassen in `skillshield-io` (`AnwenderdateiLesestelle`,
+`AnwenderdateiSchreibstelle`); die Wächter in `LeseStellenTest` und `DateiWaechterTest` sichern das. Das Original wird nie
+verändert; geschrieben wird nur die gewählte Ausgabedatei (eine vorhandene nur nach Rückfrage, atomar ersetzt). Dateinamen
+stehen nie in Meldungen.
+
+**Bekannte Grenzen** (G-1 bis G-51; je ein Test `bekannteGrenze…` oder ein benannter gleichwertiger Test, Zuordnung in
+`DateiGrenzenVollstaendigTest`): Zahlen und Datumswerte in Excel-Zellen werden nicht geprüft; Dateinamen werden nicht
+geprüft (Windows kann sie in „Zuletzt verwendet“ merken); die Zuordnung gilt nur, solange das Programm läuft; jede Excel-
+Formel lehnt die Datei ab; höchstens 1.000.000 Zeichen, 4 MiB (Text) beziehungsweise 10 MiB (Office); keine PDF-Dateien,
+keine Bilder, kein Ziehen und Ablegen; Netzlaufwerke bedient das Betriebssystem. Die vollständige Liste mit dem Weg zu jeder
+Ablehnung steht in `docs/betrieb/dateien-anleitung.md` (im Paket `Anleitung-Dateien.txt`) und in
+`docs/features/datei-import-stufe1/anforderung.md` und `architektur.md`.
+
+**Nicht geprüft** (nur mit Bildschirm beziehungsweise mit Word und Excel möglich): das Öffnen der gespeicherten Dateien in
+Word und Excel ohne Reparaturmeldung (AK-58), die Bedienung am Bildschirm einschließlich des Auswahldialogs und echte,
+mit Office erzeugte Dateien.
 
 ### Anleitung für Anwender
 
