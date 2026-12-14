@@ -242,7 +242,8 @@ in Hexwerten sonst zufällig auf neun Ziffern).
 
 Voller Lauf mvn -B -o clean verify -Dmaven.test.failure.ignore=true, 1:20 h, BUILD SUCCESS:
   core 8339 Tests, 1 Fehlschlag (LaufzeitUnterLastTest, angenommene Grenze, unverändert), 2 übersprungen
-  io 825 (Stufe 1: 806; neu 19), 0 Fehlschläge, 15 übersprungen
+  io 827 (Stufe 1: 806; neu 21), 0 Fehlschläge, 15 übersprungen   [berichtigt in T-2: nach Durchlauf 2 stehen 827 Tests
+  im Lauf, die Fassung nach Durchlauf 1 hatte 825]
   vault 360, 0 Fehlschläge
   ui 1219 (vorher 1217; neu 2: MeldungenSiegelTest), 0 Fehlschläge, 6 übersprungen
   app 352 (unverändert) + Paketbau 1 + Lauf jar-tests 75 (vorher 66; neu 9: PdfSpurenMessungIT 5, JarLizenzenIT 4),

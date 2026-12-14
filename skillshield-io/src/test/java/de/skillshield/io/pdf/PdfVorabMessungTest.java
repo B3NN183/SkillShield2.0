@@ -470,7 +470,7 @@ class PdfVorabMessungTest {
             }
         }
         assertEquals(erwartet.size(), ist.size(), "gleiche Zeilenzahl");
-        assertEquals(erwartet, ist, "AK-10: jede Tabellenzeile ist zeichengleich der einzeiligen Fassung");
+        PdfPruefLese.gleich(erwartet, ist, "AK-10: jede Tabellenzeile ist zeichengleich der einzeiligen Fassung");
 
         // AK-11: Kopf- und Fusszeile an ihrer Stelle, in Leserichtung von oben nach unten
         PdfBaukasten h = PdfBaukasten.neu();
