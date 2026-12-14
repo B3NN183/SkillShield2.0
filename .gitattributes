@@ -1,0 +1,3 @@
+# datei-import-pdf T-1 (D-25): Lizenz- und NOTICE-Texte der Bibliotheken sind Kopien der Dateien aus den JARs und
+# muessen byte-gleich bleiben; ein Test vergleicht sie mit den Eintraegen der JARs. Kein Zeilenende-Umbau durch Git.
+skillshield-app/src/main/lizenzen/** -text

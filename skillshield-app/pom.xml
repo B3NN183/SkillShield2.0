@@ -41,6 +41,14 @@
       <groupId>com.formdev</groupId>
       <artifactId>flatlaf</artifactId>
     </dependency>
+    <!-- Pruefstaende des Datei-Imports (PdfBaukasten u. a.), datei-import-pdf T-1 (D-24) -->
+    <dependency>
+      <groupId>de.skillshield</groupId>
+      <artifactId>skillshield-io</artifactId>
+      <version>${project.version}</version>
+      <type>test-jar</type>
+      <scope>test</scope>
+    </dependency>
     <!-- Testpasswoerter, Marke und Speicher-Ablage des Tresors (TresorTestdaten), tresor-grundlage T-7 -->
     <dependency>
       <groupId>de.skillshield</groupId>
@@ -148,6 +156,24 @@
                     <exclude>com/formdev/flatlaf/natives/**</exclude>
                   </excludes>
                 </filter>
+                <!-- datei-import-pdf T-1 (D-25): Die Lizenz-, NOTICE- und DEPENDENCIES-Eintraege der PDFBox-JARs heissen
+                     wie META-INF/LICENSE von FlatLaf; die erste setzte sich still durch. Darum kommen sie nicht unter ihrem
+                     Originalnamen hinein, sondern als Kopien unter META-INF/lizenzen/ (IncludeResourceTransformer). -->
+                <filter>
+                  <artifact>org.apache.pdfbox:*</artifact>
+                  <excludes>
+                    <exclude>META-INF/LICENSE</exclude>
+                    <exclude>META-INF/NOTICE</exclude>
+                    <exclude>META-INF/DEPENDENCIES</exclude>
+                  </excludes>
+                </filter>
+                <filter>
+                  <artifact>commons-logging:commons-logging</artifact>
+                  <excludes>
+                    <exclude>META-INF/LICENSE.txt</exclude>
+                    <exclude>META-INF/NOTICE.txt</exclude>
+                  </excludes>
+                </filter>
               </filters>
               <transformers>
                 <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
@@ -155,6 +181,39 @@
                     <Main-Class>de.skillshield.app.SkillShieldApp</Main-Class>
                     <Multi-Release>true</Multi-Release>
                   </manifestEntries>
+                </transformer>
+                <!-- Lizenz- und NOTICE-Texte der vier Bibliotheken (Kopien aus den JARs, D-25) -->
+                <transformer implementation="org.apache.maven.plugins.shade.resource.IncludeResourceTransformer">
+                  <resource>META-INF/lizenzen/pdfbox/pdfbox/LICENSE</resource>
+                  <file>${project.basedir}/src/main/lizenzen/pdfbox/LICENSE</file>
+                </transformer>
+                <transformer implementation="org.apache.maven.plugins.shade.resource.IncludeResourceTransformer">
+                  <resource>META-INF/lizenzen/pdfbox/pdfbox/NOTICE</resource>
+                  <file>${project.basedir}/src/main/lizenzen/pdfbox/NOTICE</file>
+                </transformer>
+                <transformer implementation="org.apache.maven.plugins.shade.resource.IncludeResourceTransformer">
+                  <resource>META-INF/lizenzen/pdfbox/fontbox/LICENSE</resource>
+                  <file>${project.basedir}/src/main/lizenzen/fontbox/LICENSE</file>
+                </transformer>
+                <transformer implementation="org.apache.maven.plugins.shade.resource.IncludeResourceTransformer">
+                  <resource>META-INF/lizenzen/pdfbox/fontbox/NOTICE</resource>
+                  <file>${project.basedir}/src/main/lizenzen/fontbox/NOTICE</file>
+                </transformer>
+                <transformer implementation="org.apache.maven.plugins.shade.resource.IncludeResourceTransformer">
+                  <resource>META-INF/lizenzen/pdfbox/pdfbox-io/LICENSE</resource>
+                  <file>${project.basedir}/src/main/lizenzen/pdfbox-io/LICENSE</file>
+                </transformer>
+                <transformer implementation="org.apache.maven.plugins.shade.resource.IncludeResourceTransformer">
+                  <resource>META-INF/lizenzen/pdfbox/pdfbox-io/NOTICE</resource>
+                  <file>${project.basedir}/src/main/lizenzen/pdfbox-io/NOTICE</file>
+                </transformer>
+                <transformer implementation="org.apache.maven.plugins.shade.resource.IncludeResourceTransformer">
+                  <resource>META-INF/lizenzen/commons-logging/LICENSE.txt</resource>
+                  <file>${project.basedir}/src/main/lizenzen/commons-logging/LICENSE.txt</file>
+                </transformer>
+                <transformer implementation="org.apache.maven.plugins.shade.resource.IncludeResourceTransformer">
+                  <resource>META-INF/lizenzen/commons-logging/NOTICE.txt</resource>
+                  <file>${project.basedir}/src/main/lizenzen/commons-logging/NOTICE.txt</file>
                 </transformer>
                 <!-- Bewusst ohne ApacheLicense-/ApacheNotice-Transformer: Der Lizenz-Transformer verwirft jede
                      META-INF/LICENSE (die Lizenz von FlatLaf ginge verloren), der Notice-Transformer erzeugt ohne
@@ -209,6 +268,11 @@
                     <include>de.skillshield:skillshield-vault</include>
                     <include>de.skillshield:skillshield-ui</include>
                     <include>com.formdev:flatlaf:${flatlaf.version}</include>
+                    <!-- datei-import-pdf T-1 (AK-47): genau diese vier Bibliotheken mit fester Version -->
+                    <include>org.apache.pdfbox:pdfbox:${pdfbox.version}</include>
+                    <include>org.apache.pdfbox:fontbox:${pdfbox.version}</include>
+                    <include>org.apache.pdfbox:pdfbox-io:${pdfbox.version}</include>
+                    <include>commons-logging:commons-logging:${commons-logging.version}</include>
                     <include>org.junit.jupiter:*:*:*:test</include>
                     <include>org.junit.platform:*:*:*:test</include>
                     <include>org.opentest4j:*:*:*:test</include>

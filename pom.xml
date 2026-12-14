@@ -41,6 +41,10 @@
     <junit.version>5.14.4</junit.version>
     <!-- FlatLaf (Apache License 2.0), nur Laufzeit von skillshield-app; fest gepinnt -->
     <flatlaf.version>3.6.1</flatlaf.version>
+    <!-- Apache PDFBox (Apache License 2.0), nur skillshield-io (datei-import-pdf, Freigabe des Nutzers vom 11.12.2026);
+         fest gepinnt, mit den drei zwingenden Abhaengigkeiten; optionale Teile (Bouncy Castle u. a.) nicht eingebunden -->
+    <pdfbox.version>3.0.5</pdfbox.version>
+    <commons-logging.version>1.3.5</commons-logging.version>
 
     <!-- Oberflaechentests laufen standardmaessig ohne Bildschirm; mit Bildschirm: mvn verify -Dui.headless=false -->
     <ui.headless>true</ui.headless>
@@ -52,6 +56,26 @@
         <groupId>com.formdev</groupId>
         <artifactId>flatlaf</artifactId>
         <version>${flatlaf.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.apache.pdfbox</groupId>
+        <artifactId>pdfbox</artifactId>
+        <version>${pdfbox.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.apache.pdfbox</groupId>
+        <artifactId>fontbox</artifactId>
+        <version>${pdfbox.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.apache.pdfbox</groupId>
+        <artifactId>pdfbox-io</artifactId>
+        <version>${pdfbox.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>commons-logging</groupId>
+        <artifactId>commons-logging</artifactId>
+        <version>${commons-logging.version}</version>
       </dependency>
       <dependency>
         <groupId>org.junit</groupId>

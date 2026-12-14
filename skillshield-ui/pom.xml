@@ -40,6 +40,14 @@
       <type>test-jar</type>
       <scope>test</scope>
     </dependency>
+    <!-- Pruefstaende des Datei-Imports (PdfBaukasten u. a.), datei-import-pdf T-1 (D-24) -->
+    <dependency>
+      <groupId>de.skillshield</groupId>
+      <artifactId>skillshield-io</artifactId>
+      <version>${project.version}</version>
+      <type>test-jar</type>
+      <scope>test</scope>
+    </dependency>
     <!-- Testpasswoerter, Marke und Speicher-Ablage des Tresors (TresorTestdaten), tresor-grundlage T-6 -->
     <dependency>
       <groupId>de.skillshield</groupId>
@@ -81,6 +89,11 @@
                     <include>de.skillshield:skillshield-core</include>
                     <include>de.skillshield:skillshield-io</include>
                     <include>de.skillshield:skillshield-vault</include>
+                    <!-- datei-import-pdf T-1 (AK-47): genau diese vier Bibliotheken mit fester Version -->
+                    <include>org.apache.pdfbox:pdfbox:${pdfbox.version}</include>
+                    <include>org.apache.pdfbox:fontbox:${pdfbox.version}</include>
+                    <include>org.apache.pdfbox:pdfbox-io:${pdfbox.version}</include>
+                    <include>commons-logging:commons-logging:${commons-logging.version}</include>
                     <include>org.junit.jupiter:*:*:*:test</include>
                     <include>org.junit.platform:*:*:*:test</include>
                     <include>org.opentest4j:*:*:*:test</include>

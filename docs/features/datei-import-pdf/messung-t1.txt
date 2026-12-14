@@ -1,0 +1,288 @@
+Messung T-1: datei-import-pdf (Bibliothek einbinden, Stand einfrieren, am echten JAR messen)
+==========================================================================================
+
+Gemessen am 14.12.2026 auf dem Entwicklungsrechner (Windows 11, Temurin 21.0.13, 65349 MiB Arbeitsspeicher, 12
+Prozessoren, ohne Bildschirm, ohne Administratorrechte, ohne Netz: alle Maven-Läufe mit -o). Bezugsstand des Produkts:
+Commit 6d4186f. T-1 baut keinen Produktcode (nichts unter src/main/java; nur pom.xml, Lizenzkopien unter
+skillshield-app/src/main/lizenzen und Tests). Alle Messungen laufen als Tests und schreiben ihre Rohwerte nach
+target/datei-messung/ des jeweiligen Moduls (nur Zahlen und Kennungen, nie ein Satz aus einer Prüfdatei):
+
+  skillshield-io/target/datei-messung/   pdf-vorab-messung.txt, pdf-vorab-korpus-messung.txt,
+                                         ausgabe-siegel-ist.txt, ausgabe-siegel-soll-vorlage.txt
+  skillshield-ui/target/datei-messung/   meldungen-siegel-ist.txt
+  skillshield-app/target/datei-messung/  pdf-spuren-messung.txt
+
+Quellen der Messungen (Tests): PdfVorabMessungTest, PdfVorabKorpusMessungTest, DateiAusgabeSiegelTest (io);
+MeldungenSiegelTest (ui); PdfSpurenMessungIT mit PdfSpurenMessung und NetzHaken, JarLizenzenIT (app). Prüfdateien baut
+PdfBaukasten (io-Testbaum) aus Bytes, ohne die Bibliothek. Die Bibliothek wird in keiner Messung mit ihrer
+Standard-Schriftzuordnung betrieben, außer in einer zweiten JVM mit umgelenktem user.home, java.io.tmpdir,
+LOCALAPPDATA und APPDATA (alles in einem @TempDir); das echte Benutzerprofil wurde nie gelesen oder beschrieben.
+
+
+0. Bibliothek, Version, Prüfsummen (AK-45, AK-46)
+-------------------------------------------------
+
+Gewählt: Apache PDFBox 3.0.5 (vom Nutzer am 14.12.2026 freigegeben; version.properties der JAR: 3.0.5). Es gab keine
+neuere 3.0.x zu wählen (nur offline gearbeitet). Eingebunden nur in skillshield-io (compile), transitiv in ui und app:
+
+  org.apache.pdfbox:pdfbox:3.0.5            Apache-2.0   SHA-256 f0e5d3a1e573c707e4fbcc2ee8e42ea8ca1d5261bdcb3a05a08d2118553c1e5a
+  org.apache.pdfbox:fontbox:3.0.5           Apache-2.0   SHA-256 e8a62be2df27a0d44191b6669c0b18df6efe5271232db8dcb8745d5d9774755b
+  org.apache.pdfbox:pdfbox-io:3.0.5         Apache-2.0   SHA-256 6df3f3b4db4fd55ef502847ea4e4ebc58e28908800e86eab031345efe219b705
+  commons-logging:commons-logging:1.3.5     Apache-2.0   SHA-256 6d7a744e4027649fbb50895df9497d109f98c766a637062fe8d2eabbb3140ba4
+
+Nicht eingebunden (optional in pdfbox): bcprov-jdk18on, bcpkix-jdk18on (Bouncy Castle); nicht auf dem Klassenpfad:
+Log4j (2 und 1), SLF4J, JAI/JPEG2000, JBIG2 (Klassenabfrage im Test). Die Positivlisten (Enforcer) in ui und app
+sind genau um diese vier Einträge mit fester Version erweitert (${pdfbox.version}, ${commons-logging.version}); der
+Build bricht bei einer fünften Abhängigkeit. Die Shade-Meldung des Builds nennt als Eingänge genau: commons-logging,
+flatlaf, fontbox, pdfbox, pdfbox-io und die vier eigenen Module.
+
+Lizenzen: Apache License 2.0 für alle vier JARs. Die LICENSE der pdfbox-JAR (55.545 Byte) führt zusätzlich die Lizenzen
+der gebündelten Ressourcen auf (Adobe Glyph List und AFM-Metriken, Bidi-Mirroring-Daten des Unicode-Konsortiums,
+CMap-Dateien, Liberation Sans unter SIL OFL 1.1); die NOTICE nennt zusätzlich TwelveMonkeys ImageIO und das
+CMYK-ICC-Profil (CC0). Schwachstellen (AK-46): Mir ist für 3.0.5 und commons-logging 1.3.5 keine bekannte Lücke zu
+Speicher, Endlosschleife oder externen Ressourcen bekannt; das lässt sich offline und ohne dependency-check (nach
+Auftrag nicht ausgeführt) nicht belegen. NICHT GEPRÜFT: security prüft zum Prüfzeitpunkt gegen die NVD.
+
+
+1. Ergebnis je Vermutung
+------------------------
+
+V-1  Strenges Laden ohne Reparatur.                                                       BESTÄTIGT, mit Ergänzung
+  PDFParser(...).parse(false) ist öffentlich und liest streng. Streng abgelehnt (IOException), nachsichtig
+  (parse(true)) geladen: (a) falscher Eintrag der Querverweistabelle, (b) zerstörtes startxref, (c) zwei Fassungen
+  (inkrementelle Änderung) mit zerstörtem Ende. Bei (c) liest die Reparatur die ALTE Fassung (Marke der neuen Fassung
+  fehlt): genau das Verhalten, das AK-25/AK-26/S-5 ausschließen. Streng gelesen wird dagegen auch: Daten nach %%EOF,
+  ein Byte vor %PDF-, %PDF-3.0 (Kopf und Ende prüft die Bibliothek nicht streng); nur "Text statt PDF" lehnt sie ab.
+  Folge: Kopf an Byte 0, Ende und Daten nach %%EOF bleiben Aufgabe der Vorprüfung (D-15), wie geplant; PDFBox wird mit
+  parse(false) aus byte[] mit IOUtils.createMemoryOnlyStreamCache() geladen.
+
+V-2  Entpacken ohne Größengrenze; Bilder.                                                 BESTÄTIGT, Bilder besser als
+                                                                                            angenommen
+  Inhaltsstrom mit 64 MiB entpackter Größe (Datei 66.984 Byte): vollständig entpackt und gelesen in 164 ms, kein
+  Abbruch (die Grenze 16 MiB je Strom des Plans gilt also nur durch die eigene Vorprüfung). Objektstrom mit 64 MiB:
+  wird beim Laden entpackt (Laden bis Katalog 48 ms, gegen 0 ms ohne Polster). Bildstrom: ein Bild 100.000 x 100.000 mit
+  64 MiB Flate-Bombe wird vom Standard-Textauszug nicht entpackt (1 ms); auch ein JPX-Bild mit Müllbytes und eines mit
+  der Filterkette Flate + JPX (64 MiB Bombe) kosten 0 bis 1 ms: Im Standard-Textauszug wird ein Bildobjekt gar nicht
+  gebaut (die Annahme "nur JPX wird entpackt" trifft für den Textauszug nicht zu, ist nur ungünstiger gedacht).
+  Das ersetzte Do ist trotzdem nötig, um Bilder und Fläche zu zählen (AK-23), nicht um Entpacken zu verhindern.
+
+V-3  addOperator ersetzt; processOperator überschreibbar; PDFStreamEngine ohne Darstellung nutzbar.   BESTÄTIGT, mit
+                                                                                            Ergänzungen
+  addOperator(OperatorProcessor) ersetzt einen Operator desselben Namens (Do, BI, Farboperatoren). Prototyp
+  PdfMessEngines.TextDurchgang (Unterklasse von PDFTextStripper, ersetztes Do, Farboperatoren übersprungen) liefert
+  denselben Text wie der Standardauszug; ZeichenDurchgang (Unterklasse von PDFStreamEngine mit q, Q, cm, Do, BI) zählt
+  Bilder und deren Fläche aus der Lage-Matrix (Bild 400 x 400 gibt 160.000, Seite 500.990), Inline-Bild gezählt.
+  Ein kaputtes Farbprofil (ICCBased mit Müllbytes) ist im Standardauszug ohne Fehler und mit übersprungenen
+  Farboperatoren ebenfalls.
+  ERGÄNZUNG 1 (Folge für D-16/D-17): Eine IOException aus einem Operator fängt die Bibliothek ab (processOperator
+  fängt IOException und ruft operatorException; bei Do wird sie nur protokolliert) und liest weiter. Abbrüche aus
+  der Frist, dem Formular-Kreis und dem Zähler müssen darum ungeprüfte Ausnahmen sein (Messung: Do wirft IOException,
+  Text wird trotzdem gelesen).
+  ERGÄNZUNG 2 (Protokoll, D-23): commons-logging 1.3.5 bindet ohne Log4j/SLF4J an java.util.logging
+  (Jdk14Logger). Zweite JVM, Handler am Wurzel-Logger, Fehlerstrom und Standardausgabe umgeleitet: Vor dem Abschalten
+  kamen bei den 7 Prüfdateien 9 Einträge am Handler an und 1.273 Zeichen auf den Fehlerstrom, darunter der Schriftname
+  einer Prüfschrift (Marke); nach protokollAus (JUL-Logger org.apache.pdfbox, org.apache.fontbox,
+  org.apache.commons.logging auf OFF, ohne Eltern-Handler): 0 Einträge, 0 Zeichen auf beiden Strömen.
+
+V-4  Schriftzuordnung ersetzbar; keine Systemschrift, kein Zwischenspeicher.                BESTÄTIGT über den
+                                                                                            Ausweichweg des Plans
+  Die Standardzuordnung durchsucht beim ersten Bedarf (schon eine nicht eingebettete Standardschrift wie Helvetica)
+  die Systemschriften und schreibt {user.home}/.pdfbox.cache. Zweite JVM, Standardzuordnung, 7 Prüfdateien:
+  angelegt wurde genau heim/.pdfbox.cache; FileSystemFontProvider wurde geladen; 763 Zeichen auf dem Fehlerstrom. Der
+  Bytecode der Bibliothek nennt als Suchorte {windir}\Fonts und %LOCALAPPDATA%\Microsoft\Windows\Fonts und als
+  Zwischenspeicherorte pdfbox.fontcache, user.home, java.io.tmpdir. (Die zweite JVM lief mit umgelenkten
+  Variablen; gelesen wurde dort nur der Systemordner C:\Windows\Fonts.)
+  Ein öffentlicher "Anbieter ohne Systemschriften" ist NICHT erreichbar: FontMapperImpl und seine setProvider sind
+  paketintern (FontMappers.instance() liefert nur das Interface). Der Ausweichweg des Plans greift: ein eigener FontMapper
+  (PdfSchriftMapper, Testcode, Vorlage für PdfLeser in T-4), über FontMappers.set vor dem ersten Zugriff gesetzt, der
+  für jede Schrift die in der pdfbox-JAR mitgelieferte Liberation Sans liefert (getTrueTypeFont, getFontBoxFont,
+  getCIDFont mit CIDFontMapping(null, Liberation, true)). Gemessen in der zweiten JVM mit demselben Satz Prüfdateien:
+  nichts in Arbeits-, Temp- und Heimordner, nichts im Fallenordner (LOCALAPPDATA, APPDATA), weder FileSystemFontProvider
+  noch DefaultFontProvider geladen (Klassenprotokoll -Xlog:class+load), Fehlerstrom leer. Kein Stopp nötig.
+
+V-5  Laden aus byte[] nutzt nur Arbeitsspeicher.                                          BESTÄTIGT
+  Zweite JVM mit leerem Temp-Ordner: Datei mit 48 MiB Objektstrom und 48 MiB Inhaltsstrom (99.206 Byte) streng
+  (PDFParser mit IOUtils.createMemoryOnlyStreamCache) und über Loader.loadPDF(byte[]) gelesen: kein Eintrag in Temp,
+  Heim, Arbeitsordner, Fallenordner.
+
+V-6  Extraktor liefert verborgenen Text, Tabellenzeile, Sonderzeichen.                      TEILWEISE (Ligaturen)
+  Standard-Textauszug (setSortByPosition(true)) liest ALLE zwölf Marken: weißer Text, Tr 3, Größe 1, links/rechts/oben/
+  unten außerhalb der Seite, hinter einem Bild, hinter einem weißen Rechteck, in der ausgeschalteten Ebene und auf der um
+  90 Grad gedrehten Seite. Damit stehen auch die Grenzfälle des Plans (außerhalb, Ebene, gedrehte Seite) im Text; sie
+  werden nicht übersehen. AK-10: Die 5 Beschriftung/Wert-Zeilen des Referenz-Tickets als Tabelle (Spalten 50 und 150)
+  ergeben dieselben 5 Zeilen wie die einzeilige Fassung, mit genau einem Leerzeichen. AK-11: Kopf, Inhalt, Fuß je Seite
+  in dieser Reihenfolge.
+  Abweichungen: (1) Die Bibliothek formt Zeichen selbst um (NFKC in der Ausgabe): Von 55.473 geprüften Zeichen
+  (U+00A0 bis U+FFFC ohne Steuer-, Ersatz- und privaten Bereich, je eines zwischen x und y über Type0/ToUnicode) werden
+  789 verändert: U+FB00..FB06 (Latein-Ligaturen, "fi" für U+FB01), die Präsentationsformen U+FB13..FB17 (Armenisch),
+  U+FB1D..FB4F (Hebräisch), U+FB50..FDFC und U+FE70..FEFC (Arabisch) und U+202E (Umkehrzeichen). Unverändert bleiben
+  U+00A0, U+202F, U+00AD, U+200B bis U+200D, U+2060, U+FEFF, Umlaute, ß, €, Emoji und kombinierende Zeichen. Folge: Die
+  Zählung "aufgelöste Zeichen" (D-20) kann nicht aus dem Ausgabetext abgeleitet werden; sie muss an den Glyphen
+  (showGlyph) zählen. D-4 (1) bleibt wirksam, wird aber schon von der Bibliothek erledigt.
+  (2) Das Seitenende schreibt die Bibliothek mit dem Systemzeilenende (CRLF); setPageEnd("\n") ist nötig (gemessen).
+  Der Standard-Zeilentrenner ist ebenfalls das Systemzeilenende; setLineSeparator("\n").
+
+V-7  Korpussätze kommen zeichengleich zurück (AK-59).                                       BESTÄTIGT
+  Referenz-Ticket (8 nicht leere Zeilen) und alle 12 Korpora (Standardfassung): 5.826 Sätze, davon 68 wegen eines
+  eingebetteten \n oder \t ausgeschlossen (je Satz eine Zeile ist dort nicht möglich), 5.758 je als eigene Zeile einer
+  Prüf-PDF (Seite 4000 breit, Schrift 6): 5.758 zeichengleich, 0 abweichend, 0 mit anderen Funden (Typ, Fundtext,
+  Konfidenz, Quelle, Lage), je Satz genau eine Zeile gelesen. Liste der Abweichungen: leer. Je Korpus: begriffe 323/323,
+  geheimnis/negativkorpus 358/358, verbindung-stichprobe 195/195, wortliste (geheimnis) 267/267, holdout 145/145,
+  name/negativkorpus 497/497, ticketkorpus 2.243/2.243, wortliste (name) 371/371, oracle 192/192, profil 376/376,
+  server 384/384, telefon 399/399, referenz-ticket 8/8.
+
+V-8  Glyphen ohne Zuordnung sind in showGlyph erkennbar.                                   TEILWEISE
+  (a) Zusammengesetzte Schrift ganz ohne ToUnicode: toUnicode(code) ist null (2 von 3 Glyphen; die dritte liefert über die
+  Ersatzschrift ein Leerzeichen). (b) Einfache Schrift, Glyphenname unbekannt (Differences /xyzzy): toUnicode ist null,
+  erkennbar; der Extraktor schreibt trotzdem den Zeichencode als Zeichen ("ABC"). (c) ABER: Zusammengesetzte Schrift MIT
+  ToUnicode-CMap, der ein Code fehlt: PDType0Font.toUnicode liefert dann den Code selbst als Zeichen (nie null). Das ist
+  per toUnicode nicht erkennbar; erkennbar nur, wenn die ToUnicode-CMap selbst gelesen wird (CMapParser, öffentlich;
+  CMap.toUnicode(code) ist dann null): gemessen 2 von 2. (d) U+FFFD und Zeichen des privaten Bereichs (U+E000) kommen als
+  solche an und sind erkennbar (je 1 von 1).
+  Folge für D-19: Die Erkennung braucht zusätzlich die eigene Auswertung der ToUnicode-CMap bei Type0-Schriften
+  (Prototyp in PdfMessEngines.TextDurchgang). Das bleibt in PdfLeser; keine Änderung der Klassen- oder Paketstruktur.
+
+V-9  startPage/endPage überschreibbar.                                                     BESTÄTIGT
+  Drei Seiten ergeben drei Seitentexte (Puffergrenzen am Writer), ihre Summe ist der Gesamttext.
+
+V-10 StackOverflowError fangbar; böse Dateien enden ohne Hängen.                           BESTÄTIGT, mit Ergänzung
+  Verschachtelung im Inhaltsstrom: 100, 500, 1.000 Ebenen lesbar; ab 2.000 (je nach Lauf zwischen 1.000 und 5.000)
+  StackOverflowError. 10.000 und 200.000 Ebenen im Inhaltsstrom, in einem Objekt und in einem Objektstrom: Stapelüberlauf,
+  im Arbeitsfaden gefangen (2 bis 5 ms), die JVM arbeitet danach normal weiter (anschließendes Lesen gelingt).
+  Selbstverweis eines Objekts, Kreis im Seitenbaum: kein Hängen (Standardauszug 0 bis 1 ms). Formular, das sich selbst
+  aufruft: Standardauszug 12 ms; mit der Kreisprüfung des Prototyps Abbruch nach dem ersten Aufruf.
+  ERGÄNZUNG (Folge für D-16): Zwei Formulare, die sich gegenseitig je dreimal aufrufen, ließen den Standardauszug
+  der Bibliothek über 20 s laufen (kein Ende, der Faden ist nicht abbrechbar; deshalb einmalig bei der Entwicklung dieser
+  Messung beobachtet und nicht als Test belassen). Der Prototyp bricht ab: mit Kreisprüfung (Stapel offener Formulare, nach
+  Identität) nach 2 Aufrufen (0 ms), ohne Kreisprüfung durch die Tiefengrenze 20 nach 20 Aufrufen (0 ms), sofern die
+  Tiefengrenze ABBRICHT (ungeprüfte Ausnahme) und nicht nur zurückkehrt. Ein Verzweigungsgeflecht ohne Kreis (12 Ebenen mal 3
+  Aufrufe, 177.147 Aufrufe) braucht zusätzlich einen Zähler der Formularaufrufe: der Prototyp bricht mit 10.000 Aufrufen nach
+  396 ms ab. Der Plan nennt Kreis und Tiefe 20 (M-7); der Zähler (Vorschlag 10.000, M-10) kommt in T-4 hinzu. Kein Widerspruch.
+
+V-11 Lesen mit java.awt.headless=true.                                                     BESTÄTIGT
+  Zweite JVM mit -Djava.awt.headless=true: GraphicsEnvironment.isHeadless() ist true; alle 7 Prüfdateien werden gelesen
+  (Text, Ablehnung der zerstörten Datei als IOException), keine HeadlessException; im Klassenprotokoll stehen 14
+  Klassen mit sun.awt. oder java.awt.Frame im Namen (Hilfsklassen; kein Fenster).
+
+V-12 isEncrypted() nach dem Laden zuverlässig.                                              BESTÄTIGT, mit Folge
+  RC4 40 Bit (Revision 2) mit leerem Benutzerkennwort (Schlüssel und Inhaltsstrom im Test selbst mit Java-Mitteln
+  berechnet): isEncrypted() ist true, und die Bibliothek ENTSCHLÜSSELT selbst und liest den Text. Mit anderem
+  Benutzerkennwort: InvalidPasswordException (eine IOException), nie Text. Folge: Die Prüfung auf Encrypt in der
+  Vorprüfung VOR dem Laden (D-15.2) ist zwingend, wie geplant; isEncrypted() ist nur zweite Sicherung. AES und
+  Zertifikat sind erst in T-2/T-3 gebaut und gemessen (nicht geprüft).
+
+V-13 Abhängigkeiten genau wie Kap. 12; keine bekannte Lücke.                                BESTÄTIGT (Lücke: offen)
+  Siehe Abschnitt 0. pdfbox deklariert pdfbox-io, fontbox und commons-logging als Pflicht, Bouncy Castle als optional;
+  der Build löst offline genau diese vier auf (Enforcer-Positivlisten in ui und app laufen grün).
+
+V-14 ProxySelector und InetAddressResolverProvider sehen absichtliche Verbindungen.         BESTÄTIGT
+  Zweite JVM mit NetzHaken (InetAddressResolverProvider über eine Dienstdatei in einem eigenen Ordner) und einem
+  zählenden ProxySelector: Selbsttest: 1 Namensauflösung ("beispiel.invalid") und 1 Proxy-Auswahl (URL.openConnection().
+  connect()) werden gezählt. Danach 7 Prüfdateien, darunter URI-Link, Launch, GoToR, JavaScript (OpenAction, Seitenaktion),
+  ein Formular mit externem Strom (/F auf eine Datei mit Marke im Temp-Ordner) und ein JPX-Bild: 0 Namensauflösungen,
+  0 Proxy-Auswahlen, 0 neue Kindprozesse (die JVM hat einen Grundbestand von 1 Kindprozess, unverändert), die Marke der
+  externen Datei kommt nicht in den Text.
+
+V-15 Lizenz-/NOTICE-Einträge und Namensgleichheit mit META-INF/LICENSE.                    BESTÄTIGT (Konflikt vorhanden,
+                                                                                            Gegenmaßnahme wirkt)
+  Alle drei PDFBox-JARs tragen META-INF/LICENSE (pdfbox 55.545 Byte, fontbox 17.939, pdfbox-io 11.358), META-INF/NOTICE
+  (855, 356, 171) und META-INF/DEPENDENCIES; commons-logging trägt LICENSE.txt (11.358) und NOTICE.txt (177). Ohne
+  Gegenmaßnahme stünde die erste gleichnamige META-INF/LICENSE (in Klassenpfadreihenfolge die von pdfbox, vor FlatLaf)
+  in der JAR, und Lizenz-FlatLaf.txt enthielte still den falschen Text. D-25 ist umgesetzt: Shade-Filter schließen die
+  Originaleinträge aus; acht Kopien unter skillshield-app/src/main/lizenzen stehen als META-INF/lizenzen/pdfbox/{pdfbox,
+  fontbox,pdfbox-io}/{LICENSE,NOTICE} und META-INF/lizenzen/commons-logging/{LICENSE.txt,NOTICE.txt} in der JAR
+  (IncludeResourceTransformer des vorhandenen Shade-Plugins). JarLizenzenIT: META-INF/LICENSE der JAR ist byte-gleich zu
+  der von FlatLaf; alle acht Texte sind byte-gleich zu den Einträgen der Bibliotheks-JARs und zu den Kopien;
+  NOTICE, DEPENDENCIES, LICENSE.txt und NOTICE.txt stehen nicht unter dem Originalnamen in der JAR; keine doppelten
+  Einträge; keine Bouncy-Castle-, Log4j- oder SLF4J-Klassen in der JAR; die Ersatzschrift (Liberation Sans) ist in der
+  JAR. Die Shade-Warnung nennt als einzige Überlappung META-INF/MANIFEST.MF. Neue Datei .gitattributes (-text für die
+  Lizenzkopien), damit ein Zeilenende-Umbau durch Git (autocrlf=true auf dem Rechner) die Kopien nicht verändert.
+
+V-16 AcroForm ohne Fixups lesbar.                                                           BESTÄTIGT
+  Katalog.getCOSObject().getDictionaryObject(COSName.ACRO_FORM) liefert das Wörterbuch; /XFA, /Fields und /V der Felder
+  sind per COS lesbar (Felder 1, XFA vorhanden, Wert vorhanden). getAcroForm(null) (ohne Fixup-Objekt) liefert ebenfalls
+  das Formular; der COS-Weg wird bevorzugt.
+
+V-17 Faktor AK-64 höchstens 10, 60 s reichen für 200 Seiten (OF-6).                         BESTÄTIGT
+  Gemessen wird Laden (streng, aus byte[]), Zeichen-Durchgang über alle Seiten, Text-Durchgang mit Haken und eine
+  zeichenweise Bereinigung D-4 gegen den Scan (TextScanner.standard) desselben Textes; Median von 3 Läufen:
+    Ticket-Export 5 Seiten (5.930 Byte, 4.219 Zeichen):                 PDF 17 ms,   Scan 14 ms,  Faktor 1,2
+    Betriebshandbuch 150 Seiten, Tabellen, Kopf/Fuß (456.749 Byte,
+      1.066.339 Zeichen; entpackt etwa 1,1 MiB Inhalt):                 PDF 1.530 ms, Scan 504 ms, Faktor 3,0
+    200 Seiten mit 1.008.011 Zeichen (468.111 Byte):                    PDF 1.265 ms, Scan 395 ms, Faktor 3,2
+  Der Faktor liegt bei 3,0 bis 3,2 (ungewärmter erster Lauf 3,2 bis 3,3), weit unter 10; absolute Zeit unter 2 s, weit
+  unter der Grenze 60 s. Kein Freigabe-Stopp. Rechnung der Grenzen: Eingabe bis 10 MiB, entpackt bis 32 MiB, Text bis
+  1.000.000 Zeichen (zeichenweise Bereinigung kostet gegenüber dem Lesen wenig). Die 64-MiB-Bomben (V-2) laufen in
+  164 ms (Inhalt) und 48 ms (Objektstrom), sind also mit der Grenze 16 MiB je Strom der Vorprüfung unkritisch.
+
+
+2. Eingefrorener Stand (AK-58)
+------------------------------
+
+Vor dem ersten Produktcode des Features, am Bezugsstand 6d4186f, sind zusätzlich zu den bestehenden Siegeln
+(DateiStandSiegelTest, DateiPruefstandSiegelTest, PositivKorporaStandSiegelTest, KernQuellenSiegelTest,
+ReferenzTicketStand, alle unverändert und grün) eingefroren:
+
+  DateiAusgabeSiegelTest (io): SHA-256 der Ausgabedatei und der Rückfassung samt Zahl der Funde, je Datei; je Gruppe
+  Anzahl und SHA-256 über die Zeilen: Textdateien-Matrix (24 Fälle) in .txt, .md, .log, .csv; die 16 Ablehnfälle der
+  Textdateien; 100 Zufallsdateien je Format (TXT, MD, LOG, CSV, DOCX, XLSX); Referenz-Ticket in sechs Formaten, ohne
+  Profil und mit Beispielprofil. 13 Gruppen. Zwei Berechnungen hintereinander ergeben dieselben Werte (der Test prüft
+  das; das Deflate des JDK und der Zip-Schreiber sind deterministisch).
+  MeldungenSiegelTest (ui): SHA-256 über den Text jeder Meldung M-1 bis M-18 für keine und die sieben Teilarten der
+  Stufe 1 und die Zahlen 0, 1, 2 (je 24 Texte); in M-1 steht die Endungsliste als Platzhalter, und ein zweiter Test
+  verlangt, dass sie bis auf einen Eintrag ".pdf" die alte ist. Neue Aufzählungswerte (Ablehnung ab M-19, Teilart ab
+  FORMULARE_XFA) sind nicht Teil des Siegels.
+
+Die Prüfsummen stehen im Quelltext in Achterblöcken, getrennt durch "x" (die Test-Wächter gegen Ziffernketten treffen
+in Hexwerten sonst zufällig auf neun Ziffern).
+
+
+3. Läufe (T-1)
+--------------
+
+Voller Lauf mvn -B -o clean verify -Dmaven.test.failure.ignore=true, 1:20 h, BUILD SUCCESS:
+  core 8339 Tests, 1 Fehlschlag (LaufzeitUnterLastTest, angenommene Grenze, unverändert), 2 übersprungen
+  io 825 (Stufe 1: 806; neu 19), 0 Fehlschläge, 15 übersprungen
+  vault 360, 0 Fehlschläge
+  ui 1219 (vorher 1217; neu 2: MeldungenSiegelTest), 0 Fehlschläge, 6 übersprungen
+  app 352 (unverändert) + Paketbau 1 + Lauf jar-tests 75 (vorher 66; neu 9: PdfSpurenMessungIT 5, JarLizenzenIT 4),
+  0 Fehlschläge, 17 übersprungen
+Kein Bestandstest geändert.
+
+
+4. Abweichungen vom Plan und offene Punkte
+------------------------------------------
+
+A-T1-1  Die Marken der Messung heißen lecktest-NN@example.org (wie in Stufe 1), nicht lecktest-NN@kv-beispiel.example:
+        Die Wächter TestdatenWaechterTest in ui und app lassen nur example.org, example.com, example.net und
+        example.invalid zu. Der Wächter im Kern ließe ".example" zu; für T-2 gilt dieselbe Einschränkung.
+A-T1-2  JarLizenzenIT statt JarLizenzenTest: Der Test liest die gebaute JAR und gehört in den Lauf jar-tests (*IT).
+A-T1-3  Zusätzliche Testklassen mit PDFBox-Namen, die in der Liste des Wächters PdfBibliothekWaechterTest (Kap. 9,
+        T-4) stehen müssen: PdfSchriftMapper, PdfMessHilfe, PdfMessEngines, PdfVorabKorpusMessungTest (alle io,
+        Paket de.skillshield.io.pdf), außerdem in app NetzHaken (ohne PDFBox-Namen) und PdfSpurenMessung (steht auf der
+        Liste). PdfVorabMessungTest, PdfSpurenMessung und JarLizenzenIT (Plan: JarLizenzenTest) stehen bereits dort.
+A-T1-4  V-4: kein öffentlicher "Anbieter ohne Systemschriften" (FontMapperImpl paketintern); eigener FontMapper statt
+        dessen (Ausweichweg des Plans, kein Stopp). Den PdfLeser in T-4 nach PdfSchriftMapper bauen.
+A-T1-5  V-10: zusätzlicher Zähler der Formularaufrufe nötig (Abschnitt V-10); Abbrüche als ungeprüfte Ausnahmen
+        (Abschnitt V-3, Ergänzung 1).
+A-T1-6  V-8: Erkennung unlesbarer Zeichen bei Type0 mit ToUnicode braucht die eigene CMap (Abschnitt V-8).
+A-T1-7  V-6: Der Extraktor löst Ligaturen und weitere Präsentationsformen selbst auf; "aufgelöste Zeichen" am Glyphen-
+        Haken zählen (Abschnitt V-6). Seitenende und Zeilentrenner der Bibliothek sind CRLF und müssen auf LF gesetzt
+        werden.
+A-T1-8  Neue Datei .gitattributes (-text für skillshield-app/src/main/lizenzen/**), nicht im Plan.
+A-T1-9  Der volle Lauf lief als Hintergrundauftrag des Werkzeugs (80 Minuten überschreiten die Frist eines
+        Vordergrundaufrufs); es lief immer nur ein Maven-Lauf, und vor dem Bericht läuft nichts mehr.
+
+A-T1-10 Durchlauf 2: Aussagen, die ein Test belegt: V-6 (alle zwölf Marken, AK-10 zeichengleich, Ligaturen), V-10 (Abbruchart
+        Kreis/Tiefe/Zähler, Stapelüberlauf gefangen), V-17 (Faktor höchstens 10 und unter 60 s, nur als Obergrenze
+        geprüft; die Messwerte liegen bei 3). NICHT durch einen Test belegt, nur einmal bei der Entwicklung beobachtet:
+        "Standardauszug der Bibliothek hängt über 20 s bei zwei sich gegenseitig aufrufenden Formularen" (V-10).
+        Neu: PdfSchriftMapperWaechterTest (io) erzwingt für jede Testdatei mit Ladeaufruf von PDFBox den Aufruf von
+        PdfSchriftMapper; PdfMessHilfe ruft ihn in jedem Ladeaufruf selbst. PdfSpurenMessung bricht ab, wenn
+        user.home, java.io.tmpdir, USERPROFILE, LOCALAPPDATA oder APPDATA nicht umgelenkt sind oder pdfbox.fontcache
+        gesetzt ist, und im Modus netz, wenn NetzHaken nicht registriert ist (keine echte Namensauflösung).
+
+Nicht geprüft: Schwachstellen-Datenbank (AK-46; dependency-check ausdrücklich nicht ausgeführt, kein Netz), echte PDF-Dateien
+und PDF-Betrachter (alle Prüfdateien sind synthetisch und aus Bytes gebaut), AES-Verschlüsselung und Zertifikatsschutz
+(nur RC4 40 Bit gemessen), die Standard-Schriftzuordnung im echten Benutzerprofil (bewusst nie ausgeführt), Faktor an
+echten Dokumenten.
