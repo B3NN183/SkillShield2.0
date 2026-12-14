@@ -68,6 +68,16 @@ class DateiWaechterTest {
         return QUELLE.resolve("office").resolve("XmlLeser.java").equals(datei);
     }
 
+    /**
+     * Erweitert durch datei-import-pdf T-3 (Plan Kap. 9, A-10): die eine benannte Stelle ausserhalb von {@code office},
+     * die {@code java.util.zip} benutzen darf, ist der Entpacker der PDF-Vorpruefung. Begruendung: AK-33 verlangt einen
+     * eigenen Zaehler am Entpacken; die Regel "Entpacken nur mit Inflater und Zaehler" bleibt, es kommt genau diese
+     * Datei hinzu (nur {@code Inflater} und {@code DataFormatException}, genau einmal {@code new Inflater(true)}).
+     */
+    private static boolean istEntpacker(Path datei) {
+        return QUELLE.resolve("pdf").resolve("PdfEntpacker.java").equals(datei);
+    }
+
     private static boolean istNeueKlasse(Path datei) {
         return !BESTAND.contains(datei.getFileName().toString());
     }
@@ -98,12 +108,15 @@ class DateiWaechterTest {
             if (istNeueKlasse(datei)) {
                 neue++;
             }
-            for (String v : verstoesse(text(datei), imOfficePaket(datei), istXmlLeser(datei), istNeueKlasse(datei))) {
+            // Erweitert durch datei-import-pdf T-3: der Entpacker der PDF-Vorpruefung darf java.util.zip benutzen
+            boolean zipErlaubt = imOfficePaket(datei) || istEntpacker(datei);
+            for (String v : verstoesse(text(datei), zipErlaubt, istXmlLeser(datei), istNeueKlasse(datei))) {
                 verstoesse.add(QUELLE.relativize(datei) + ": " + v);
             }
         }
         assertTrue(neue >= 15, "die neuen Klassen wurden gefunden: " + neue);
         assertTrue(neue >= 25, "auch die Klassen von T-4 wurden gefunden: " + neue);
+        assertTrue(neue >= 29, "auch die Klassen von datei-import-pdf T-3 wurden gefunden: " + neue);
         assertEquals(List.of(), verstoesse);
     }
 
@@ -119,6 +132,8 @@ class DateiWaechterTest {
         // Erweitert durch datei-import-stufe1 T-4: die acht Klassen des Pakets office (ZIP, XML, Regeln, Paket)
         // Erweitert durch datei-import-stufe1 T-5: Auszug, WordAuszug, Resttexte (office), Ersetzungsplan, Restsuche
         // Erweitert durch datei-import-stufe1 T-6: ExcelAuszug und ExcelRegeln (office)
+        // Erweitert durch datei-import-pdf T-3: Frist, PdfEntpacker, PdfLexer, PdfVorpruefung (pdf; package-info zaehlt
+        // wie in den anderen Paketen nicht)
         Collections.sort(namen);
         assertEquals(List.of("Ablehnung.java", "AnwenderdateiLesestelle.java", "AnwenderdateiSchreibstelle.java",
                 "Ausgabe.java", "DateiAbgelehnt.java", "Dateibericht.java", "Dateien.java", "Dateiformat.java",
@@ -127,8 +142,9 @@ class DateiWaechterTest {
                 "export/Restsuche.java", "office/Auszug.java", "office/Einheit.java", "office/ExcelAuszug.java",
                 "office/ExcelRegeln.java", "office/Officepaket.java", "office/Paketregeln.java",
                 "office/Resttexte.java", "office/Segment.java", "office/WordAuszug.java", "office/XmlLeser.java",
-                "office/XmlSchreiber.java", "office/ZipLeser.java", "office/ZipSchreiber.java",
-                "text/Textdatei.java"), namen);
+                "office/XmlSchreiber.java", "office/ZipLeser.java", "office/ZipSchreiber.java", "pdf/Frist.java",
+                "pdf/PdfEntpacker.java", "pdf/PdfLexer.java", "pdf/PdfVorpruefung.java", "text/Textdatei.java"),
+                namen);
     }
 
     // ------------------------------------------------------------------ Erweitert durch datei-import-stufe1 T-4
@@ -226,10 +242,71 @@ class DateiWaechterTest {
         for (Path datei : quellen()) {
             String name = datei.getFileName().toString();
             if (!name.equals("ZipLeser.java") && !name.equals("ZipSchreiber.java")) {
-                assertEquals(0, LeseStellenTest.vorkommen(text(datei), "Inflater"), name);
+                // Erweitert durch datei-import-pdf T-3: genau eine weitere benannte Stelle darf Inflater benutzen
+                if (!istEntpacker(datei)) {
+                    assertEquals(0, LeseStellenTest.vorkommen(text(datei), "Inflater"), name);
+                }
                 assertEquals(0, LeseStellenTest.vorkommen(text(datei), "Deflater"), name);
             }
         }
+    }
+
+    /** Erweitert durch datei-import-pdf T-3 (A-10): der Entpacker der PDF-Vorpruefung, genau ein {@code Inflater}. */
+    @Test
+    void pdfEntpackerNutztNurInflaterUndDataFormatException_genauEinmalRoh() throws IOException {
+        Path entpacker = QUELLE.resolve("pdf").resolve("PdfEntpacker.java");
+        assertTrue(istEntpacker(entpacker));
+        String t = text(entpacker);
+        assertEquals(1, LeseStellenTest.vorkommen(t, "new Inflater(true)"));
+        assertEquals(1, LeseStellenTest.vorkommen(t, "new Inflater("));
+        assertEquals(0, LeseStellenTest.vorkommen(t, "Deflater"));
+        assertEquals(List.of(), xmlVerstoesse(t, false));
+        assertEquals(List.of(), verstoesse(t, true, false, true));
+        // jedes Stueck von java.util.zip ausser Inflater und DataFormatException waere ein Verstoss
+        assertEquals(List.of("java.util.zip.ZipEntry"), xmlVerstoesse(t + " java.util.zip.ZipEntry", false));
+        assertEquals(List.of("java.util.zip.GZIPInputStream"),
+                xmlVerstoesse(t + " java.util.zip.GZIPInputStream x;", false));
+        // genau die Menge {Inflater, DataFormatException} (Durchlauf 2, R-3): auch CRC32 waere hier ein Verstoss
+        assertEquals(List.of(), entpackerVerstoesse(t));
+        assertTrue(t.contains("java.util.zip.Inflater") && t.contains("java.util.zip.DataFormatException"));
+        // jede andere Datei des Pakets pdf bleibt ohne java.util.zip
+        try (Stream<Path> s = Files.list(QUELLE.resolve("pdf"))) {
+            for (Path p : s.filter(q -> q.toString().endsWith(".java")).toList()) {
+                if (!istEntpacker(p)) {
+                    assertEquals(List.of(), LeseStellenTest.treffer(text(p), NUR_IM_OFFICE_PAKET), p.toString());
+                }
+            }
+        }
+    }
+
+    /** Namen aus {@code java.util.zip}, die der Entpacker nicht benutzen darf (erlaubt: Inflater und Ausnahme). */
+    static List<String> entpackerVerstoesse(String text) {
+        List<String> verstoesse = new ArrayList<>();
+        String t = LeseStellenTest.normalisiert(text);
+        for (int i = t.indexOf("java.util.zip."); i >= 0; i = t.indexOf("java.util.zip.", i + 1)) {
+            int ende = i;
+            while (ende < t.length() && (Character.isJavaIdentifierPart(t.charAt(ende)) || t.charAt(ende) == '.')) {
+                ende++;
+            }
+            String name = t.substring(i, ende);
+            if (!name.equals("java.util.zip.Inflater") && !name.equals("java.util.zip.DataFormatException")
+                    && !name.startsWith("java.util.zip.Inflater.")) {
+                verstoesse.add(name);
+            }
+        }
+        return verstoesse;
+    }
+
+    /** Selbsttest zu R-3: der Entpacker-Waechter schlaegt bei CRC32 und Deflater an, nicht bei den erlaubten Namen. */
+    @Test
+    void selbsttest_entpackerDarfNurInflaterUndDataFormatException() {
+        assertEquals(List.of(),
+                entpackerVerstoesse("import java.util.zip.Inflater; import java.util.zip.DataFormatException;"));
+        assertEquals(List.of("java.util.zip.CRC32"), entpackerVerstoesse("import java.util.zip.CRC32;"));
+        assertEquals(List.of("java.util.zip.Deflater"), entpackerVerstoesse("java.util.zip.Deflater d;"));
+        assertEquals(List.of("java.util.zip.CRC32"),
+                entpackerVerstoesse("java.util.zip.Inflater i; java . util . zip . CRC32 c;"));
+        assertEquals(List.of("java.util.zip."), entpackerVerstoesse("import java.util.zip.*;"));
     }
 
     @Test
