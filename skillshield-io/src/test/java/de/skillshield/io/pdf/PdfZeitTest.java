@@ -267,9 +267,13 @@ class PdfZeitTest {
     }
 
     @Test
-    void ergebnis_traegtNurDieSeitenzahl() throws DateiAbgelehnt {
+    void ergebnis_traegtSeitenzahlUndText_aberDieTextdarstellungNurZahlen() throws DateiAbgelehnt {
+        // Erweitert durch datei-import-pdf T-4b: das Ergebnis traegt jetzt auch den Text (AK-5, AK-52); die
+        // Textdarstellung nennt weiter nur Zahlen, nie den Text.
         PdfDatei.Ergebnis r = PdfDatei.lesen(seiten(3));
         assertEquals(3, r.seiten());
-        assertEquals("Ergebnis[seiten=3]", r.toString());
+        assertEquals("Seite 1\n\nSeite 2\n\nSeite 3", r.text());
+        assertEquals("Ergebnis[seiten=3, zeichen=" + r.text().length() + "]", r.toString());
+        assertTrue(!r.toString().contains("Seite 1"));
     }
 }

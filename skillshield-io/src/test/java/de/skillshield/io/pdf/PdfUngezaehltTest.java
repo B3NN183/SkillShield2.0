@@ -4,6 +4,7 @@ import static de.skillshield.io.pdf.PdfLeckStellen.marke;
 import static de.skillshield.io.pdf.PdfLeseHilfe.geladen;
 import static de.skillshield.io.pdf.PdfLeseHilfe.lauf;
 import static de.skillshield.io.pdf.PdfLeseHilfe.sollwert;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -408,5 +409,75 @@ class PdfUngezaehltTest {
             assertEquals(Ablehnung.UNGUELTIG, a.grund(), anker);
             sollwert("M-7", lauf(boese, 10, anker), anker);
         }
+    }
+
+    // ------------------------------------------------------------------ T-4b: Formulare im eigenen Do (N-17)
+
+    private static final String FORMULAR = "/Subtype /Form /BBox [0 0 10 10] ";
+
+    /** Die Seite ruft ein gewoehnliches Formular, das seinerseits das ungezaehlte Formular ruft (zwei Ebenen). */
+    private static byte[] formularImFormularImDo(int nr, String beschriftung) {
+        PdfBaukasten k = basis(nr);
+        int schlecht = gross(k, FORMULAR + beschriftung);
+        int aussen = k.formular("/XObject << /Fm2 " + schlecht + " 0 R >>", "/Fm2 Do");
+        k.seite(1).xobjekt("Fm1", aussen).roh("/Fm1 Do");
+        return k.bytes();
+    }
+
+    /** Die Zeichenprozedur einer Type3-Schrift ruft mit eigenen Ressourcen das ungezaehlte Formular. */
+    private static byte[] formularInZeichenprozedur(int nr, String beschriftung) {
+        PdfBaukasten k = basis(nr);
+        int schlecht = gross(k, FORMULAR + beschriftung);
+        int prozedur = k.strom("", "100 0 0 0 10 10 d1 /Fm2 Do".getBytes(java.nio.charset.StandardCharsets.ISO_8859_1),
+                false);
+        int f = k.objekt("<< /Type /Font /Subtype /Type3 /FontBBox [0 0 10 10] /FontMatrix [0.1 0 0 0.1 0 0] "
+                + "/CharProcs << /a " + prozedur + " 0 R >> /Encoding << /Type /Encoding /Differences [97 /a] >> "
+                + "/FirstChar 97 /LastChar 97 /Widths [10] /Resources << /XObject << /Fm2 " + schlecht
+                + " 0 R >> >> >>");
+        k.schriftZusatz("/F9 " + f + " 0 R");
+        k.seite(1).roh("BT /F9 12 Tf 50 600 Td (a) Tj ET");
+        return k.bytes();
+    }
+
+    /** Ein Objekt, dessen Wert die Bibliothek als nichts liest (der Koerper ist nur ein Verweis), neben einer Seite. */
+    private static byte[] objektOhneWert(int nr) {
+        PdfBaukasten k = basis(nr);
+        k.objekt("1 0 R");
+        return k.bytes();
+    }
+
+    @TestFactory
+    Stream<DynamicTest> einUngezaehltesFormularImEigenenDo_istM7_ohneEntpacken() {
+        Map<String, Supplier<byte[]>> m = new LinkedHashMap<>();
+        m.put("im-formular-als-anhang", () -> formularImFormularImDo(370, ANHANG));
+        m.put("im-formular-mit-bildfilter-kette", () -> formularImFormularImDo(371, KETTE));
+        m.put("in-zeichenprozedur-als-anhang", () -> formularInZeichenprozedur(372, ANHANG));
+        m.put("in-zeichenprozedur-mit-bildfilter-kette", () -> formularInZeichenprozedur(373, KETTE));
+        return m.entrySet().stream().map(e -> DynamicTest.dynamicTest(e.getKey(), () -> {
+            byte[] datei = e.getValue().get();
+            PdfVorpruefung.Befund v = PdfVorpruefung.pruefen(datei, Frist.ab(30_000_000_000L));
+            assertEquals(1, v.ungezaehlteStroeme().size(), e.getKey() + ": der Strom gilt als ungezaehlt");
+            PdfLeseHilfe.ohneEntpacken("M-7", datei, e.getKey());
+            sollwert("M-7", lauf(datei, 10, e.getKey()), e.getKey());
+        }));
+    }
+
+    @Test
+    void einObjektOhneWert_wirftKeineAusnahmeImFlachenGang() {
+        // Erweitert durch T-4b: der flache Gang uebersprang bis dahin einen fehlenden Wert nicht (NullPointerException
+        // beim Lesen eines Objekts, dessen Koerper nur ein Verweis ist); ueber PdfDatei war das schon M-7
+        byte[] datei = objektOhneWert(374);
+        assertDoesNotThrow(() -> PdfVorpruefung.pruefen(datei, Frist.ab(30_000_000_000L)));
+        assertDoesNotThrow(() -> direkt(datei));
+        DateiAbgelehnt a = lauf(datei, 10, "Objekt ohne Wert");
+        assertTrue(a == null || a.grund() == Ablehnung.UNGUELTIG, "geladen oder M-7, nie etwas anderes");
+    }
+
+    @Test
+    void einBildDasNurGezeichnetWird_bleibtImDoUngezaehltUndErlaubt() {
+        PdfBaukasten k = basis(376);
+        int bild = gross(k, BILD);
+        k.seite(1).xobjekt("Im1", bild).zeichne("Im1", 40, 40, 50, 600);
+        assertEquals(1, geladen(k.bytes(), 10, "Bild im Do").seiten());
     }
 }

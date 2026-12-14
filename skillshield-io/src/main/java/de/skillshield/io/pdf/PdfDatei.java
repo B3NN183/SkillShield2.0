@@ -2,6 +2,8 @@ package de.skillshield.io.pdf;
 
 import de.skillshield.io.Ablehnung;
 import de.skillshield.io.DateiAbgelehnt;
+import de.skillshield.io.Dateibericht;
+import de.skillshield.io.Dateien;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
@@ -17,10 +19,10 @@ import java.util.concurrent.TimeoutException;
  * {@link Frist.Abgelaufen} und der {@link PdfLeser.Abbruch} werden getrennt gefangen; die Frist endet nie als M-7.
  *
  * <p>Reihenfolge (Plan Kap. 8.2): Vorpruefung, laden, flacher Gang, Nutzungspruefung, Seitenbaum, Seitenzahl und
- * -mass, Kreis ueber Type3 und Muster. Das Ergebnis dieses Teils ist nur die Seitenzahl; der Text-Durchgang, die
- * Einordnung (M-19, M-20, M-3 fuer eine Datei ohne Seite) und die Zaehlungen folgen in Teil b und T-5. Die
- * Konstanten {@code MAX_STROM}, {@code MAX_STROEME}, {@code MAX_OBJEKTE} und {@code MAX_TIEFE} stehen nur in
- * {@code PdfVorpruefung} (N-20).
+ * -mass, Kreis ueber Type3 und Muster, Text-Durchgang (Glyphen- und Zeichenbudget M-5), Bereinigen und Verbinden.
+ * Das Ergebnis ist der Text und die Zahlen des Berichts (T-4b); die Einordnung (M-19, M-20, M-3), die Zaehlung der
+ * uebrigen Inhalte und der Zeichen-Durchgang folgen in T-5. Die Konstanten {@code MAX_STROM}, {@code MAX_STROEME},
+ * {@code MAX_OBJEKTE} und {@code MAX_TIEFE} stehen nur in {@code PdfVorpruefung} (N-20).
  *
  * <p>Bekannte Grenze G-75: Kehrt der Faden trotz Frist nicht zurueck (die Bibliothek haengt intern), meldet diese
  * Klasse M-21 und merkt den Faden; solange er lebt, wird jede weitere Datei sofort mit M-21 abgelehnt, und die Bytes
@@ -35,7 +37,7 @@ public final class PdfDatei {
     public static final int MAX_DAUER_SEKUNDEN = 60;
     /** Hoechste Breite und Hoehe von MediaBox und CropBox je Seite in Einheiten (N-2, G-79; M-10). */
     public static final int MAX_SEITENKANTE = 14_400;
-    /** Hoechste Zahl Formularaufrufe je Durchgang und Datei (N-4, G-83; M-10); der Durchgang folgt in Teil b. */
+    /** Hoechste Zahl Formularaufrufe je Durchgang und Datei (N-4, G-83; M-10). */
     public static final int MAX_FORMULARAUFRUFE = 10_000;
 
     /** Zusaetzliche Wartezeit nach der Frist, bevor der Faden als haengend gilt. */
@@ -49,12 +51,25 @@ public final class PdfDatei {
     private PdfDatei() { }
 
     /**
-     * Das Ergebnis von Teil a: die Zahl der Seiten. Es haelt weder Bytes noch Objekte der Bibliothek noch Text;
-     * {@code toString} nennt nur die Zahl.
+     * Das Ergebnis des Lesens: der Text der Datei (bereinigt nach D-4, Seiten mit Text durch eine Leerzeile getrennt)
+     * und die Zahlen des Berichts. Es haelt weder Bytes noch Objekte der Bibliothek; {@code toString} nennt nur Zahlen,
+     * nie den Text (AK-52).
      *
-     * @param seiten Zahl der Blaetter des Seitenbaums
+     * @param text   der Text der Datei
+     * @param bericht die Zahlen des Berichts (bis T-5 nur Seiten, Zeichen und die Zahlen des Text-Durchgangs)
      */
-    public record Ergebnis(int seiten) { }
+    public record Ergebnis(String text, Dateibericht.Pdf bericht) {
+
+        /** Die Zahl der Seiten (Kurzform fuer {@code bericht().seiten()}). */
+        public int seiten() {
+            return bericht.seiten();
+        }
+
+        @Override
+        public String toString() {
+            return "Ergebnis[seiten=" + bericht.seiten() + ", zeichen=" + text.length() + "]";
+        }
+    }
 
     /**
      * Liest die PDF-Datei mit der Frist von 60 Sekunden.
@@ -117,6 +132,30 @@ public final class PdfDatei {
         return HAENGENDE.size();
     }
 
+    /**
+     * Verbindet die Seiten zum Text (D-18) und bildet die Zahlen des Berichts. Mehr als {@link Dateien#MAX_ZEICHEN}
+     * Zeichen sind M-5 (der Leser bricht schon beim Zaehlen ab; das ist die zweite Pruefung am fertigen Text).
+     */
+    private static Ergebnis ergebnis(PdfLeser.Inhalt inhalt) throws DateiAbgelehnt {
+        String text = PdfBereinigung.verbinden(inhalt.seiten().stream().map(PdfLeser.Seite::text).toList());
+        if (text.length() > Dateien.MAX_ZEICHEN) {
+            throw new DateiAbgelehnt(Ablehnung.ZU_LANG);
+        }
+        int aufgeloest = 0;
+        int entfernt = 0;
+        int unlesbar = 0;
+        int trennstrich = 0;
+        for (PdfLeser.Seite s : inhalt.seiten()) {
+            aufgeloest += s.aufgeloest();
+            entfernt += s.entfernt();
+            unlesbar += s.unlesbar();
+            trennstrich += s.trennstrichZeilen();
+        }
+        // Die Zahlen der uebrigen Inhalte (Bilder, Anmerkungen, Felder, ...) folgen mit T-5.
+        return new Ergebnis(text, new Dateibericht.Pdf(inhalt.seiten().size(), text.length(), 0, 0, 0, 0, 0, 0, 0, 0,
+                0, false, 0, aufgeloest, entfernt, unlesbar, trennstrich));
+    }
+
     /** Die Arbeit im Faden; jedes {@link Throwable} wird zu einer Ablehnung (N-9). */
     private static Ergebnis arbeit(byte[] bytes, Frist frist, Runnable bremse) throws DateiAbgelehnt {
         // S-5: die Ablehnungen vorab anlegen, damit sie nach einem OutOfMemoryError nicht neu entstehen muessen
@@ -125,7 +164,7 @@ public final class PdfDatei {
         try {
             PdfVorpruefung.Befund befund = PdfVorpruefung.pruefen(bytes, frist);
             PdfLeser.Inhalt inhalt = PdfLeser.lesen(bytes, befund, frist, bremse);
-            return new Ergebnis(inhalt.seiten());
+            return ergebnis(inhalt);
         } catch (DateiAbgelehnt e) {
             throw e;
         } catch (Frist.Abgelaufen e) {

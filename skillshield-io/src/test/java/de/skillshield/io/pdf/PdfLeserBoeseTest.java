@@ -20,13 +20,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 
 /**
- * Tests des Lesers ueber {@link PdfDatei} (datei-import-pdf T-4 Teil a, N-1, N-2, N-17): jede Pruefdatei der Stufe
- * {@code LESER}, deren Fehler in Teil a liegt, wird mit genau ihrem Sollwert in ihrer Frist abgelehnt; die uebrigen
- * Dateien der Stufe stehen namentlich als Teil b oder T-5 in der Liste (und der Test verlangt, dass die Liste die Stufe
- * vollstaendig aufteilt). Alle gueltigen Dateien (Zwillinge, gueltige Grenzdateien, Korpus, Zufall, Referenz) werden
- * bis zum Ende von Teil a ohne Ablehnung geladen; die Dateien der Stufe {@code EINORDNUNG} ebenso (ihre Ablehnung
- * folgt in T-5). Boese Dateien laufen nur durch {@link PdfDatei}, nie roh durch die Bibliothek. Der Pruefstand ist
- * eingefroren und wird nicht veraendert.
+ * Tests des Lesers ueber {@link PdfDatei} (datei-import-pdf T-4 Teil a und b, N-1, N-2, N-17): jede Pruefdatei der
+ * Stufe {@code LESER}, die der Leser entscheidet (Teil a: Seitenbaum, Teil b: Text-Durchgang), wird mit genau ihrem
+ * Sollwert in ihrer Frist abgelehnt; die uebrigen Dateien der Stufe stehen namentlich als T-5 in der Liste (und der
+ * Test verlangt, dass die Listen die Stufe vollstaendig aufteilen). Alle gueltigen Dateien (Zwillinge, gueltige
+ * Grenzdateien, Korpus, Zufall, Referenz) werden ohne Ablehnung gelesen; die Dateien der Stufe {@code EINORDNUNG}
+ * ebenso (ihre Ablehnung folgt in T-5). Boese Dateien laufen nur durch {@link PdfDatei}, nie roh durch die
+ * Bibliothek. Der Pruefstand ist eingefroren und wird nicht veraendert.
  */
 class PdfLeserBoeseTest {
 
@@ -35,7 +35,7 @@ class PdfLeserBoeseTest {
             "seitenbaum-tiefe-51", "selbstverweis", "selbstverweis-annots", "selbstverweis-extgstate",
             "selbstverweis-laenge", "schrift-muster-kreis", "seitenzahl-riesig", "seite-riesig", "seiten-201");
 
-    /** Teil b: der Text-Durchgang (Formular-Stapel und Tiefe, Stapelueberlauf im Inhalt, Zeichenbudget). */
+    /** Teil b (T-4b): der Text-Durchgang (Formular-Stapel und Tiefe, Stapelueberlauf im Inhalt, Zeichenbudget). */
     private static final List<String> TEIL_B = List.of("formular-kreis", "formular-gegenseitig", "formular-tiefe-21",
             "tiefe-inhalt", "zeichen-1000001");
 
@@ -85,24 +85,43 @@ class PdfLeserBoeseTest {
         sollwert("M-7", e, b.name());
     }
 
+    /**
+     * T-4b (N-1, N-3, N-4, D-16, D-18): jede Datei der Stufe LESER, die der Text-Durchgang entscheidet, wird mit genau
+     * ihrem Sollwert in ihrer Frist abgelehnt. {@code formular-kreis} lehnt schon der flache Gang ab (Selbstverweis im
+     * Formular, N-2.3), {@code formular-gegenseitig} und {@code formular-tiefe-21} der Formular-Stapel,
+     * {@code tiefe-inhalt} der Stapelueberlauf in der Bibliothek (M-7), {@code zeichen-1000001} das Zeichenbudget
+     * (M-5).
+     */
     @TestFactory
-    Stream<DynamicTest> teilB_undT5_sindHierNochNichtAbgelehnt_dieAblehnungFolgtSpaeter() {
-        // Diese Dateien traegt ein Fehler, den Teil b (Text-Durchgang) oder T-5 (XFA) findet; Teil a laedt sie.
-        return Stream.concat(TEIL_B.stream(), T5.stream()).map(name -> DynamicTest.dynamicTest(name, () -> {
+    Stream<DynamicTest> teilB_jedeDateiGenauMitIhremSollwertInIhrerFrist() {
+        return TEIL_B.stream().map(name -> DynamicTest.dynamicTest(name, () -> {
             Boese b = PdfLeseHilfe.boese(name);
             assertEquals(Stufe.LESER, b.stufe(), name);
-            // Der Sollwert bleibt der des Pruefstands; er wird in Teil b bzw. T-5 geprueft. Teil a liest weder
-            // Inhaltsstroeme noch Formulare, also laedt er die Datei.
+            assertFalse(b.gueltig(), name);
             assertTrue(b.erwartung().matches("M-\\d+"), "genau ein Sollwert: " + b.erwartung());
-            DateiAbgelehnt e = lauf(b.datei().get(), b.fristSekunden(), name);
-            if (name.equals("formular-kreis")) {
-                // Das Formular verweist in seinen Ressourcen auf sich selbst: schon der flache Gang (N-2.3, G-81)
-                // lehnt mit M-7 ab, dem Sollwert der Datei. Der Formular-Stapel (Teil b) bleibt die zweite Sicherung
-                // fuer Kreise ueber mehrere Formulare (formular-gegenseitig).
-                sollwert(b.erwartung(), e, name);
-            } else {
-                assertEquals(null, e, name);
-            }
+            sollwert(b.erwartung(), lauf(b.datei().get(), b.fristSekunden(), name), name);
+        }));
+    }
+
+    /** Der Zwilling jeder Datei aus Teil b (die gueltige Grenzdatei) wird gelesen, nicht abgelehnt. */
+    @TestFactory
+    Stream<DynamicTest> teilB_dieZwillingeWerdenGelesen() {
+        return TEIL_B.stream().filter(n -> !n.equals("formular-kreis") && !n.equals("formular-gegenseitig")
+                && !n.equals("tiefe-inhalt")).map(name -> DynamicTest.dynamicTest(name, () -> {
+                    Boese b = PdfLeseHilfe.boese(name);
+                    assertTrue(b.zwilling() != null, name + " hat einen Zwilling");
+                    geladen(b.zwilling().get(), b.fristSekunden(), "zwilling-" + name);
+                }));
+    }
+
+    /** XFA ist T-5: bis dahin wird die Datei gelesen, nicht abgelehnt (M-13 folgt mit der Einordnung). */
+    @TestFactory
+    Stream<DynamicTest> t5_dieAblehnungFolgtSpaeter() {
+        return T5.stream().map(name -> DynamicTest.dynamicTest(name, () -> {
+            Boese b = PdfLeseHilfe.boese(name);
+            assertEquals(Stufe.LESER, b.stufe(), name);
+            assertTrue(b.erwartung().matches("M-\\d+"), "genau ein Sollwert: " + b.erwartung());
+            assertEquals(null, lauf(b.datei().get(), b.fristSekunden(), name), name);
         }));
     }
 
@@ -117,7 +136,7 @@ class PdfLeserBoeseTest {
     }
 
     @TestFactory
-    Stream<DynamicTest> alleGueltigenDateien_ladenBisZumEndeVonTeilA_ohneAblehnung() {
+    Stream<DynamicTest> alleGueltigenDateien_werdenOhneAblehnungGelesen() {
         List<PdfLeseHilfe.Gueltig> liste = PdfLeseHilfe.gueltige();
         assertTrue(liste.size() >= 250, "Zwillinge, Grenzdateien, Korpus, Referenz, Zufall: " + liste.size());
         return liste.stream().map(g -> DynamicTest.dynamicTest(g.name(), () -> {

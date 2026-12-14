@@ -373,8 +373,8 @@ class LeseStellenTest {
     /**
      * Erweitert durch datei-import-pdf T-4a, vom Nutzer am 14.12.2026 freigegeben, N-29: Die eigene Schriftzuordnung
      * von {@code io/pdf/PdfLeser.java} liest die mitgelieferte Ersatzschrift der PDF-Bibliothek aus deren JAR, damit
-     * die Bibliothek nie Systemschriften sucht und keinen Zwischenspeicher im Benutzerordner anlegt. Die Ausnahme gilt nur
-     * fuer diese Datei und nur fuer genau einen Aufruf {@code FontMapper.class.getResourceAsStream(ERSATZ)} mit der
+     * die Bibliothek nie Systemschriften sucht und keinen Zwischenspeicher im Benutzerordner anlegt. Die Ausnahme gilt
+     * nur fuer diese Datei und nur fuer genau einen Aufruf {@code FontMapper.class.getResourceAsStream(ERSATZ)} mit der
      * Konstante {@code private static final String ERSATZ} mit genau dem Wert von {@link #ERSATZSCHRIFT_PFAD}.
      * {@code getResource(}, {@code getSystemResource}, {@code ResourceBundle}, {@code ClassLoader}, {@code openStream},
      * {@code openConnection} und jede andere Lese-API bleiben auch dort verboten.
@@ -395,7 +395,72 @@ class LeseStellenTest {
         if (vorkommen(text, "ClassLoader") > 0) {
             a.add("ClassLoader");
         }
+        // Verschaerft (datei-import-pdf T-4b, niedriger Hinweis aus T-4a): Der Bezeichner ERSATZ darf im Code, also
+        // ohne Kommentare und Zeichenketten, genau zweimal vorkommen (die Erklaerung und der eine Aufruf). Ein
+        // verschattender Bezeichner (Parameter, lokale Variable, Feld) gleichen Namens faende sich sonst nicht.
+        // Unicode-Escapes werden vor dem Entfernen aufgeloest, wie es der Compiler tut: sonst liesse sich ein
+        // Bezeichner oder ein Zeilenende (etwa nach einem Zeilenkommentar) per Escape am Zaehlen vorbeischmuggeln.
+        String aufgeloest = UNICODE_ESCAPE.matcher(text).replaceAll(
+                m -> Matcher.quoteReplacement(String.valueOf((char) Integer.parseInt(m.group(1), 16))));
+        if (wort(ohneKommentareUndZeichenketten(aufgeloest), "ERSATZ") != 2) {
+            a.add("der Bezeichner ERSATZ kommt im Code nicht genau zweimal vor (Erklaerung und Aufruf)");
+        }
         return a;
+    }
+
+    /**
+     * Entfernt Kommentare ({@code //} und Blockkommentare) und den Inhalt von Zeichen- und Zeichenkettenliteralen
+     * sowie von Textbloecken; Zeilenumbrueche bleiben. Nur fuer die Zaehlung des Bezeichners ERSATZ.
+     */
+    static String ohneKommentareUndZeichenketten(String q) {
+        StringBuilder b = new StringBuilder(q.length());
+        int i = 0;
+        int n = q.length();
+        while (i < n) {
+            char c = q.charAt(i);
+            if (c == '/' && i + 1 < n && q.charAt(i + 1) == '/') {
+                while (i < n && q.charAt(i) != '\n') {
+                    i++;
+                }
+            } else if (c == '/' && i + 1 < n && q.charAt(i + 1) == '*') {
+                i += 2;
+                while (i + 1 < n && !(q.charAt(i) == '*' && q.charAt(i + 1) == '/')) {
+                    if (q.charAt(i) == '\n') {
+                        b.append('\n');
+                    }
+                    i++;
+                }
+                i = Math.min(n, i + 2);
+                b.append(' ');
+            } else if (c == '"' && q.startsWith("\"\"\"", i)) {
+                i += 3;
+                while (i < n && !q.startsWith("\"\"\"", i)) {
+                    if (q.charAt(i) == '\\') {
+                        i++;
+                    }
+                    if (i < n && q.charAt(i) == '\n') {
+                        b.append('\n');
+                    }
+                    i++;
+                }
+                i = Math.min(n, i + 3);
+                b.append("\"\"");
+            } else if (c == '"' || c == '\'') {
+                i++;
+                while (i < n && q.charAt(i) != c && q.charAt(i) != '\n') {
+                    if (q.charAt(i) == '\\') {
+                        i++;
+                    }
+                    i++;
+                }
+                i = Math.min(n, i + 1);
+                b.append(c).append(c);
+            } else {
+                b.append(c);
+                i++;
+            }
+        }
+        return b.toString();
     }
 
     /**
@@ -444,6 +509,24 @@ class LeseStellenTest {
         assertFalse(getResourceFunde(true, ERSATZ_QUELLE.replace("getResourceAsStream", "getResource")).isEmpty());
         // weitere Lese-APIs bleiben auch dort verboten
         assertFalse(getResourceFunde(true, ERSATZ_QUELLE + " // ClassLoader").isEmpty());
+        // Verschaerfung T-4b: der Bezeichner ERSATZ genau zweimal im Code (Erklaerung, Aufruf)
+        assertEquals(List.of(), getResourceFunde(true, ERSATZ_QUELLE + " // ERSATZ ERSATZ /* ERSATZ */"),
+                "Kommentare zaehlen nicht");
+        assertEquals(List.of(), getResourceFunde(true, ERSATZ_QUELLE + " class Z { String s = \"ERSATZ ERSATZ\"; }"),
+                "Zeichenketten zaehlen nicht");
+        assertFalse(getResourceFunde(true, ERSATZ_QUELLE.replace("void f() {", "void f(String ERSATZ) {")).isEmpty(),
+                "ein Parameter gleichen Namens verschattet die Konstante");
+        assertFalse(getResourceFunde(true, ERSATZ_QUELLE.replace("void f() {", "void f() { String ERSATZ = \"/x\";"))
+                .isEmpty(), "eine lokale Variable gleichen Namens verschattet die Konstante");
+        assertFalse(getResourceFunde(true, ERSATZ_QUELLE + " class Y { int ERSATZ; }").isEmpty(),
+                "ein weiteres Feld gleichen Namens");
+        // Verschaerfung T-4b, Durchlauf 2: Escapes werden vor dem Zaehlen aufgeloest
+        assertFalse(getResourceFunde(true, ERSATZ_QUELLE.replace("(ERSATZ); } }",
+                "(ERSATZ); // \\u000a String ERSATZ = \"/x\"; } }")).isEmpty(), "Zeilenende per Escape nach //");
+        assertFalse(getResourceFunde(true, ERSATZ_QUELLE.replace("void f() {", "void f(String ERSA\\u0054Z) {"))
+                .isEmpty(), "Bezeichner per Escape");
+        assertEquals(2, wort(ohneKommentareUndZeichenketten(ERSATZ_QUELLE), "ERSATZ"));
+        assertEquals(0, wort(ohneKommentareUndZeichenketten("x = \"ERSATZ\"; // ERSATZ\n/* ERSATZ */ 'a'"), "ERSATZ"));
         assertTrue(treffer(ERSATZ_QUELLE + " x.getSystemResource(a);", LESE_APIS).contains("getSystemResource"));
         assertTrue(treffer(ERSATZ_QUELLE + " ResourceBundle b;", LESE_APIS).contains("ResourceBundle"));
         assertTrue(treffer(ERSATZ_QUELLE + " u.openStream();", LESE_APIS).contains("openStream"));

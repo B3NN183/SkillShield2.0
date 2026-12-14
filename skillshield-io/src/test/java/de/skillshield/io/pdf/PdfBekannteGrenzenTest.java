@@ -1,19 +1,26 @@
 package de.skillshield.io.pdf;
 
 import static de.skillshield.io.pdf.PdfLeckStellen.marke;
+import static de.skillshield.io.pdf.PdfLeseHilfe.geladen;
 import static de.skillshield.io.pdf.PdfLeseHilfe.lauf;
 import static de.skillshield.io.pdf.PdfLeseHilfe.sollwert;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.skillshield.core.model.Finding;
+import de.skillshield.io.DateiTestHilfe;
 import java.io.IOException;
+import java.util.List;
+import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 
 /**
- * Bekannte Grenzen G-79 bis G-82 und G-86 (datei-import-pdf Plan Kap. 16, N-2, N-17): je ein Test, der die Grenze als
- * Absicht festhaelt. In jedem Fall ist die Datei <i>sonst lesbar</i> (die Kontrolle liest den Text mit der Bibliothek
- * selbst, nur eigene Dateien dieser Klasse, kein Pruefstand) und wird trotzdem abgelehnt. Das ist gewollt: im Zweifel
- * ablehnen (Schutz vor Differenzen und Schleifen), mit dem Weg "neu erzeugen". G-83 bis G-85 folgen mit Teil b.
+ * Bekannte Grenzen G-79 bis G-82, G-86 (datei-import-pdf Plan Kap. 16, N-2, N-17) und, mit T-4b, G-55, G-77, G-78, G-83
+ * und G-85: je ein Test, der die Grenze als Absicht festhaelt. Bei den Ablehnungen (G-79 bis G-83, G-86) ist die Datei
+ * <i>sonst lesbar</i> (die Kontrolle liest den Text mit der Bibliothek selbst, nur eigene Dateien dieser Klasse, kein
+ * Pruefstand) und wird trotzdem abgelehnt. Das ist gewollt: im Zweifel ablehnen (Schutz vor Differenzen und
+ * Schleifen), mit dem Weg "neu erzeugen". G-84 folgt mit T-5.
  */
 class PdfBekannteGrenzenTest {
 
@@ -78,6 +85,73 @@ class PdfBekannteGrenzenTest {
         int b = k.formular("/Font << /F1 " + k.helvetica() + " 0 R >>", "BT /F1 10 Tf (b) Tj ET");
         k.seite(1).xobjekt("A", a).xobjekt("B", b).roh("/A Do /B Do");
         assertEquals(null, lauf(k.bytes(), 30, "gemeinsame Ressourcen"));
+    }
+
+    // ------------------------------------------------------------------------- T-4b (G-55, G-77, G-78, G-83, G-85)
+
+    private static final String LIGATUR_UND_CO = Character.toString(0xFB50);
+
+    @Test
+    void bekannteGrenzeG55_einWertDerUeberEinZeilenendeGetrenntIstWirdNichtErkannt_dasZeilenendeBleibt() {
+        String marke = marke(450);
+        PdfBaukasten k = PdfBaukasten.neu();
+        k.seite().zeile(50, 700, 12, "Postfach " + marke.substring(0, 16)).zeile(50, 684, 12, marke.substring(16));
+        String text = geladen(k.bytes(), 30, "G-55").text();
+        assertEquals("Postfach " + marke.substring(0, 16) + "\n" + marke.substring(16), text,
+                "die Zeilen bleiben, wie die Bibliothek sie liefert (D-5)");
+        Function<String, List<Finding>> scanner = DateiTestHilfe.standard();
+        assertTrue(scanner.apply("Postfach " + marke).stream().anyMatch(f -> f.originalValue().equals(marke)),
+                "in einer Zeile waere der Wert ein Fund");
+        assertTrue(scanner.apply(text).stream().noneMatch(f -> f.originalValue().contains(marke.substring(16))),
+                "ueber das Zeilenende getrennt wird er nicht erkannt");
+    }
+
+    @Test
+    void bekannteGrenzeG77_zeichenAusDemPrivatenBereichGeltenAlsUnlesbar_siewerdenEntferntUndGezaehlt() {
+        PdfBaukasten k = PdfBaukasten.neu();
+        // Aufzaehlungszeichen einer Symbolschrift: private Zeichen, danach lesbarer Text
+        k.seite().zeile(50, 700, 12, Character.toString(0xE000) + " Punkt eins", PdfBaukasten.Schrift.TYPE0)
+                .zeile(50, 684, 12, Character.toString(0xF0001) + " Punkt zwei", PdfBaukasten.Schrift.TYPE0);
+        PdfDatei.Ergebnis r = geladen(k.bytes(), 30, "G-77");
+        assertEquals(2, r.bericht().unlesbareZeichen());
+        assertFalse(r.text().contains(Character.toString(0xE000)));
+        assertTrue(r.text().contains("Punkt eins") && r.text().contains("Punkt zwei"));
+    }
+
+    @Test
+    void bekannteGrenzeG78_leereZeilenAmAnfangUndEndeUndSeitenOhneTextEntfallen() {
+        PdfBaukasten k = PdfBaukasten.neu();
+        k.seite();
+        k.seite().zeile(50, 700, 12, "  ").zeile(50, 684, 12, "Text").zeile(50, 668, 12, " ");
+        k.seite();
+        PdfDatei.Ergebnis r = geladen(k.bytes(), 30, "G-78");
+        assertEquals("Text", r.text());
+        assertEquals(3, r.bericht().seiten());
+    }
+
+    @Test
+    void bekannteGrenzeG83_mehrAlsZehntausendFormularaufrufeWerdenAbgelehnt_obwohlLesbar() throws IOException {
+        PdfBaukasten k = BoesePdfs.einSeite(MARKE);
+        int f = k.formular("", "q Q");
+        k.seite(1).xobjekt("Fm1", f).roh("/Fm1 Do\n".repeat(10_001));
+        byte[] datei = k.bytes();
+        assertTrue(kontrolle(datei).contains(MARKE), "die Bibliothek liest die Datei");
+        sollwert("M-10", lauf(datei, 30, "G-83"), "G-83");
+        PdfBaukasten genau = BoesePdfs.einSeite(MARKE);
+        int g = genau.formular("", "q Q");
+        genau.seite(1).xobjekt("Fm1", g).roh("/Fm1 Do\n".repeat(10_000));
+        assertEquals(null, lauf(genau.bytes(), 30, "10000 Aufrufe"));
+    }
+
+    @Test
+    void bekannteGrenzeG85_dieBibliothekFormtPraesentationsformenSelbstUm_derTextWeichtVomOriginalAb() {
+        PdfBaukasten k = PdfBaukasten.neu();
+        k.seite().zeile(50, 700, 12, "a" + LIGATUR_UND_CO + "b", PdfBaukasten.Schrift.TYPE0);
+        PdfDatei.Ergebnis r = geladen(k.bytes(), 30, "G-85");
+        assertTrue(r.text().contains(Character.toString(0x0671)), "die Darstellungsform wird zum Grundzeichen");
+        assertFalse(r.text().contains(LIGATUR_UND_CO));
+        assertEquals(1, r.bericht().aufgeloesteZeichen(), "die Umformung wird am Glyphen-Haken gezaehlt");
+        assertEquals(0, r.bericht().entfernteZeichen());
     }
 
     @Test
