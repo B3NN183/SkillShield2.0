@@ -25,7 +25,9 @@ import org.junit.jupiter.api.Test;
  * Zeichenketten (ein Wort in einem Kommentar oder einer Zeichenkette ist weder Ladeaufruf noch Schutz),
  * leerraumtolerant und auch in voll qualifizierter Schreibweise ({@code new org.apache.pdfbox.pdfparser.PDFParser
  * (...)}), mit statisch importiertem {@code loadPDF}, als Methodenreferenz ({@code Loader::loadPDF},
- * {@code PDFParser::new}, {@code PDFTextStripper::new}), sowie fuer {@code PDFRenderer},
+ * {@code PDFParser::new}, {@code PDFTextStripper::new}), seit datei-import-pdf T-4 (N-12) auch {@code new
+ * PDDocument(...)} und die Durchgaenge aus {@code PdfMessEngines} ({@code TextDurchgang}, {@code ZeichenDurchgang},
+ * {@code DoOhneBild}), sowie fuer {@code PDFRenderer},
  * {@code FontMappers.instance()},
  * {@code PDFontFactory.createFont}, {@code PDTrueTypeFont.load} und {@code PDType1CFont}. Die Ausnahmen gelten
  * nach Pfad relativ zum Modul ({@code skillshield-io/de/skillshield/io/pdf/PdfMessEngines.java}), nicht nach
@@ -51,7 +53,15 @@ class PdfSchriftMapperWaechterTest {
             Pattern.compile("\\bPDFontFactory\\s*\\.\\s*createFont\\b"),
             Pattern.compile("\\bPDTrueTypeFont\\s*\\.\\s*load\\w*\\s*\\("),
             Pattern.compile("\\bPDType1CFont\\b"),
-            Pattern.compile("\\bPDCIDFontType[02]\\w*\\s*\\(")
+            Pattern.compile("\\bPDCIDFontType[02]\\w*\\s*\\("),
+            // Erweitert durch datei-import-pdf T-4 (N-12, security-Hinweis zu T-2): ein Dokument von Hand und die
+            // Durchgaenge und Hilfen aus PdfMessEngines stossen die Schriftzuordnung ebenfalls an.
+            Pattern.compile("\\bnew\\s+(?:[\\w$]+\\s*\\.\\s*)*PDDocument\\s*\\("),
+            Pattern.compile("\\bPDDocument\\s*::\\s*new\\b"),
+            Pattern.compile("\\bnew\\s+(?:[\\w$]+\\s*\\.\\s*)*(?:TextDurchgang|ZeichenDurchgang|DoOhneBild|Nichts)"
+                    + "\\s*\\("),
+            Pattern.compile("\\b(?:TextDurchgang|ZeichenDurchgang|DoOhneBild)\\s*::\\s*new\\b"),
+            Pattern.compile("\\bPdfMessEngines\\s*\\.\\s*\\w+\\s*::\\s*new\\b")
     );
 
     /** Der Schutz: ein echter Aufruf im Code (nicht im Kommentar oder in einer Zeichenkette). */
@@ -210,6 +220,32 @@ class PdfSchriftMapperWaechterTest {
         assertFalse(verstoesse("m/A.java", "new PDCIDFontType2 (d, c);").isEmpty());
         assertTrue(verstoesse("m/A.java", "PdfSchriftMapper.installieren(); f = PDFParser::new;").isEmpty());
         assertTrue(verstoesse("m/A.java", "// f = PDFParser::new;").isEmpty());
+    }
+
+    /**
+     * Erweitert durch datei-import-pdf T-4 (N-12): genau der Fall aus dem security-Hinweis zu T-2 - ein Dokument von
+     * Hand ({@code new PDDocument()}) und ein Durchgang aus {@code PdfMessEngines}, ohne die Zuordnung zu schuetzen.
+     */
+    @Test
+    void selbsttest_n12_neuesDokumentUndDurchgaengeAusDenMessEnginesWerdenErkannt() {
+        String fall = "PDDocument d = new PDDocument(); d.addPage(new PDPage());\n"
+                + "new PdfMessEngines.TextDurchgang(true).lies(d);";
+        assertFalse(verstoesse("m/A.java", fall).isEmpty(), "der Fall aus dem security-Hinweis");
+        assertTrue(verstoesse("m/A.java", "PdfSchriftMapper.installieren();\n" + fall).isEmpty());
+        assertFalse(verstoesse("m/A.java", "PDDocument d = new PDDocument();").isEmpty());
+        assertFalse(verstoesse("m/A.java", "new org.apache.pdfbox.pdmodel.PDDocument ( );").isEmpty());
+        assertFalse(verstoesse("m/A.java", "new\n PDDocument\n(b);").isEmpty());
+        assertFalse(verstoesse("m/A.java", "Supplier<PDDocument> s = PDDocument::new;").isEmpty());
+        assertFalse(verstoesse("m/A.java", "new TextDurchgang(false);").isEmpty());
+        assertFalse(verstoesse("m/A.java", "new PdfMessEngines.ZeichenDurchgang();").isEmpty());
+        assertFalse(verstoesse("m/A.java", "new PdfMessEngines . DoOhneBild (e);").isEmpty());
+        assertFalse(verstoesse("m/A.java", "Supplier<Object> s = PdfMessEngines.ZeichenDurchgang::new;").isEmpty());
+        assertFalse(verstoesse("m/A.java", "Supplier<Object> s = ZeichenDurchgang :: new;").isEmpty());
+        assertTrue(verstoesse("m/A.java", "// new PDDocument();").isEmpty());
+        assertTrue(verstoesse("m/A.java", "String s = \"new PDDocument()\";").isEmpty());
+        assertTrue(verstoesse("m/A.java", "PdfSchriftMapper.schriftenOhneSystem(); new PDDocument();").isEmpty());
+        assertTrue(verstoesse("m/A.java", "var d = PdfMessHilfe.streng(b);").isEmpty(),
+                "die Ladehilfen schuetzen selbst");
     }
 
     @Test

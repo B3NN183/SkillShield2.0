@@ -117,6 +117,7 @@ class DateiWaechterTest {
         assertTrue(neue >= 15, "die neuen Klassen wurden gefunden: " + neue);
         assertTrue(neue >= 25, "auch die Klassen von T-4 wurden gefunden: " + neue);
         assertTrue(neue >= 29, "auch die Klassen von datei-import-pdf T-3 wurden gefunden: " + neue);
+        assertTrue(neue >= 31, "auch die Klassen von datei-import-pdf T-4 wurden gefunden: " + neue);
         assertEquals(List.of(), verstoesse);
     }
 
@@ -134,6 +135,7 @@ class DateiWaechterTest {
         // Erweitert durch datei-import-stufe1 T-6: ExcelAuszug und ExcelRegeln (office)
         // Erweitert durch datei-import-pdf T-3: Frist, PdfEntpacker, PdfLexer, PdfVorpruefung (pdf; package-info zaehlt
         // wie in den anderen Paketen nicht)
+        // Erweitert durch datei-import-pdf T-4 (Teil a): PdfDatei und PdfLeser (pdf)
         Collections.sort(namen);
         assertEquals(List.of("Ablehnung.java", "AnwenderdateiLesestelle.java", "AnwenderdateiSchreibstelle.java",
                 "Ausgabe.java", "DateiAbgelehnt.java", "Dateibericht.java", "Dateien.java", "Dateiformat.java",
@@ -143,7 +145,8 @@ class DateiWaechterTest {
                 "office/ExcelRegeln.java", "office/Officepaket.java", "office/Paketregeln.java",
                 "office/Resttexte.java", "office/Segment.java", "office/WordAuszug.java", "office/XmlLeser.java",
                 "office/XmlSchreiber.java", "office/ZipLeser.java", "office/ZipSchreiber.java", "pdf/Frist.java",
-                "pdf/PdfEntpacker.java", "pdf/PdfLexer.java", "pdf/PdfVorpruefung.java", "text/Textdatei.java"),
+                "pdf/PdfDatei.java", "pdf/PdfEntpacker.java", "pdf/PdfLeser.java", "pdf/PdfLexer.java",
+                "pdf/PdfVorpruefung.java", "text/Textdatei.java"),
                 namen);
     }
 

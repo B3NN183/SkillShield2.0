@@ -627,7 +627,21 @@ public final class Texte {
             case NICHT_GESPEICHERT -> "Die Datei wurde nicht gespeichert (Schreibfehler).";
             case NICHT_DARSTELLBAR -> "Ein Zeichen ist im Zielformat nicht darstellbar. Es wurde nichts "
                     + "gespeichert.";
+            // Erweitert durch datei-import-pdf T-4 (Teil a): M-19 bis M-22
+            case SEITEN_OHNE_TEXT -> (zahl <= 0 ? "Seiten" : seitenZahl(zahl)) + " ohne Text (gescannt oder nur "
+                    + "Bild). Die Texterkennung folgt später. Es wurde nichts geladen.";
+            case TEXT_UNLESBAR -> (zahl <= 0 ? "Der Text" : "Bei " + seitenZahl(zahl) + " ist der Text")
+                    + " nicht lesbar (Schrift ohne Zuordnung). Es wurde nichts geladen.";
+            case ZU_AUFWENDIG -> "Die Bearbeitung der Datei ist zu aufwendig (Zeit oder Speicher überschritten). "
+                    + "Es wurde nichts geladen.";
+            case PDF_NICHT_ZURUECK -> "Eine PDF-Datei kann nicht zurückübersetzt werden. Bitte die "
+                    + "pseudonymisierte Textdatei (.txt) wählen.";
         };
+    }
+
+    /** Erweitert durch datei-import-pdf T-4: "1 Seite" oder "3 Seiten" (nur eine Zahl, nie ein Text der Datei). */
+    private static String seitenZahl(int zahl) {
+        return zahl == 1 ? "1 Seite" : zahl + " Seiten";
     }
 
     private static String zahlText(int zahl, String einzahl, String mehrzahl) {
@@ -651,6 +665,7 @@ public final class Texte {
             case OBJEKTE -> "Diagramme oder Objekte";
             case EXTERNE_VERWEISE -> "externe Verweise";
             case SONSTIGES -> "sonstiges";
+            case FORMULARE_XFA -> "Formulare (XFA)"; // Erweitert durch datei-import-pdf T-4 (N-14)
         };
     }
 

@@ -365,6 +365,91 @@ class LeseStellenTest {
         return Set.of();
     }
 
+    // ------------------------------------------------------------------ Ersatzschrift von PdfLeser (N-29)
+
+    /** Der feste Pfad der einen Ressource, die {@code PdfLeser.java} lesen darf (Ersatzschrift in der pdfbox-JAR). */
+    static final String ERSATZSCHRIFT_PFAD = "/org/apache/pdfbox/resources/ttf/LiberationSans-Regular.ttf";
+
+    /**
+     * Erweitert durch datei-import-pdf T-4a, vom Nutzer am 14.12.2026 freigegeben, N-29: Die eigene Schriftzuordnung
+     * von {@code io/pdf/PdfLeser.java} liest die mitgelieferte Ersatzschrift der PDF-Bibliothek aus deren JAR, damit
+     * die Bibliothek nie Systemschriften sucht und keinen Zwischenspeicher im Benutzerordner anlegt. Die Ausnahme gilt nur
+     * fuer diese Datei und nur fuer genau einen Aufruf {@code FontMapper.class.getResourceAsStream(ERSATZ)} mit der
+     * Konstante {@code private static final String ERSATZ} mit genau dem Wert von {@link #ERSATZSCHRIFT_PFAD}.
+     * {@code getResource(}, {@code getSystemResource}, {@code ResourceBundle}, {@code ClassLoader}, {@code openStream},
+     * {@code openConnection} und jede andere Lese-API bleiben auch dort verboten.
+     *
+     * @return die Abweichungen der Quelle von dieser Form (leer: die Ausnahme gilt)
+     */
+    static List<String> abweichungenDerErsatzschrift(String text) {
+        List<String> a = new ArrayList<>();
+        if (vorkommen(text, "getResource") != 1) {
+            a.add("getResource nicht genau einmal");
+        }
+        if (vorkommen(text, "FontMapper.class.getResourceAsStream(ERSATZ)") != 1) {
+            a.add("der Aufruf ist nicht genau einmal FontMapper.class.getResourceAsStream(ERSATZ)");
+        }
+        if (vorkommen(text, "private static final String ERSATZ = \"" + ERSATZSCHRIFT_PFAD + "\";") != 1) {
+            a.add("ERSATZ ist nicht genau einmal die feste Konstante");
+        }
+        if (vorkommen(text, "ClassLoader") > 0) {
+            a.add("ClassLoader");
+        }
+        return a;
+    }
+
+    /**
+     * Die Funde von {@code getResource} in einer Quelle nach Abzug der Ausnahme: nur {@code istPdfLeser} (die Datei
+     * {@code io/pdf/PdfLeser.java}) darf den einen Aufruf in der festen Form haben.
+     */
+    static List<String> getResourceFunde(boolean istPdfLeser, String text) {
+        List<String> funde = new ArrayList<>(treffer(text, List.of("getResource")));
+        if (istPdfLeser) {
+            List<String> a = abweichungenDerErsatzschrift(text);
+            if (a.isEmpty()) {
+                funde.remove("getResource");
+            } else {
+                funde.addAll(a);
+            }
+        }
+        return funde;
+    }
+
+    private static boolean istPdfLeser(String modul, Path datei) {
+        return "io".equals(modul) && datei.getFileName().toString().equals("PdfLeser.java")
+                && datei.getParent().getFileName().toString().equals("pdf");
+    }
+
+    private static final String ERSATZ_QUELLE = "class X { private static final String ERSATZ = \""
+            + ERSATZSCHRIFT_PFAD + "\"; void f() { FontMapper.class.getResourceAsStream(ERSATZ); } }";
+
+    @Test
+    void selbsttest_dieAusnahmeFuerDieErsatzschriftIstGenauSoEng() {
+        assertEquals(List.of(), getResourceFunde(true, ERSATZ_QUELLE), "die feste Form ist erlaubt");
+        assertEquals(List.of(), getResourceFunde(true, ERSATZ_QUELLE.replace("FontMapper.class.",
+                "FontMapper . class . ")), "Leerraum aendert nichts");
+        // dieselbe Zeile in einer anderen Datei
+        assertEquals(List.of("getResource"), getResourceFunde(false, ERSATZ_QUELLE));
+        // ein zweites Vorkommen in PdfLeser.java
+        assertFalse(getResourceFunde(true, ERSATZ_QUELLE + " class Y { void g() { "
+                + "FontMapper.class.getResourceAsStream(ERSATZ); } }").isEmpty());
+        // anderer Pfad, andere Konstante
+        assertFalse(getResourceFunde(true, ERSATZ_QUELLE.replace("LiberationSans-Regular", "Anders")).isEmpty());
+        assertFalse(getResourceFunde(true, ERSATZ_QUELLE.replace("ERSATZ", "FONT")).isEmpty());
+        assertFalse(getResourceFunde(true, ERSATZ_QUELLE.replace("(ERSATZ)", "(\"/x\")")).isEmpty());
+        // anderer Empfaenger
+        assertFalse(getResourceFunde(true, ERSATZ_QUELLE.replace("FontMapper.class", "Eigene.class")).isEmpty());
+        assertFalse(getResourceFunde(true, ERSATZ_QUELLE.replace("FontMapper.class", "Object.class")).isEmpty());
+        // getResource( statt getResourceAsStream(
+        assertFalse(getResourceFunde(true, ERSATZ_QUELLE.replace("getResourceAsStream", "getResource")).isEmpty());
+        // weitere Lese-APIs bleiben auch dort verboten
+        assertFalse(getResourceFunde(true, ERSATZ_QUELLE + " // ClassLoader").isEmpty());
+        assertTrue(treffer(ERSATZ_QUELLE + " x.getSystemResource(a);", LESE_APIS).contains("getSystemResource"));
+        assertTrue(treffer(ERSATZ_QUELLE + " ResourceBundle b;", LESE_APIS).contains("ResourceBundle"));
+        assertTrue(treffer(ERSATZ_QUELLE + " u.openStream();", LESE_APIS).contains("openStream"));
+        assertTrue(treffer(ERSATZ_QUELLE + " u.openConnection();", LESE_APIS).contains("openConnection"));
+    }
+
     // ------------------------------------------------------------------ der Wachtest
 
     @Test
@@ -381,6 +466,11 @@ class LeseStellenTest {
                         && !istDatei(modul, datei, "io", ANWENDER_LESESTELLE)) {
                     List<String> gefunden = new ArrayList<>(treffer(text(datei), LESE_APIS));
                     gefunden.removeAll(leseApisFrei(modul, datei));
+                    if (istPdfLeser(modul, datei)) {
+                        // Erweitert durch datei-import-pdf T-4a (N-29): nur die eine feste Ersatzschrift
+                        gefunden.remove("getResource");
+                        gefunden.addAll(getResourceFunde(true, text(datei)));
+                    }
                     for (String api : gefunden) {
                         verstoesse.add(modul + "/" + datei.getFileName() + ": " + api);
                     }

@@ -54,14 +54,23 @@ class DateiMeldungenTest {
         STICHWORT.put(Ablehnung.ZIEL, "Ziel");
         STICHWORT.put(Ablehnung.NICHT_GESPEICHERT, "nicht gespeichert");
         STICHWORT.put(Ablehnung.NICHT_DARSTELLBAR, "nicht darstellbar");
+        // Erweitert durch datei-import-pdf T-4 (Kap. 11 Nr. 7): M-19 bis M-22 mit den Stichworten der Anforderung
+        STICHWORT.put(Ablehnung.SEITEN_OHNE_TEXT, "ohne Text");
+        STICHWORT.put(Ablehnung.TEXT_UNLESBAR, "nicht lesbar");
+        STICHWORT.put(Ablehnung.ZU_AUFWENDIG, "zu aufwendig");
+        STICHWORT.put(Ablehnung.PDF_NICHT_ZURUECK, "Textdatei");
     }
 
     @TempDir
     Path ordner;
 
+    // Erweitert durch datei-import-pdf T-4: M-1 bis M-18 der Stufe 1 bleiben, M-19 bis M-22 kommen dazu (22 Werte)
     @Test
-    void esGibtGenauAchtzehnMeldungenUndJedeHatEinStichwort() {
-        assertEquals(18, Ablehnung.values().length);
+    void esGibtGenauZweiundzwanzigMeldungenUndJedeHatEinStichwort() {
+        assertEquals(22, Ablehnung.values().length);
+        assertEquals(Ablehnung.NICHT_DARSTELLBAR, Ablehnung.values()[17], "M-18 bleibt an seiner Stelle");
+        assertEquals(Ablehnung.SEITEN_OHNE_TEXT, Ablehnung.values()[18]);
+        assertEquals(Ablehnung.PDF_NICHT_ZURUECK, Ablehnung.values()[21]);
         assertEquals(Ablehnung.values().length, STICHWORT.size());
         for (Ablehnung grund : Ablehnung.values()) {
             String text = Texte.ablehnung(new DateiAbgelehnt(grund));
@@ -102,6 +111,7 @@ class DateiMeldungenTest {
         erwartet.put(Teilart.OBJEKTE, "Diagramme oder Objekte");
         erwartet.put(Teilart.EXTERNE_VERWEISE, "externe Verweise");
         erwartet.put(Teilart.SONSTIGES, "sonstiges");
+        erwartet.put(Teilart.FORMULARE_XFA, "Formulare (XFA)"); // Erweitert durch datei-import-pdf T-4 (N-14)
         assertEquals(Teilart.values().length, erwartet.size());
         for (Map.Entry<Teilart, String> e : erwartet.entrySet()) {
             String text = Texte.ablehnung(new DateiAbgelehnt(Ablehnung.NICHT_GEPRUEFT, e.getKey()));
@@ -125,6 +135,27 @@ class DateiMeldungenTest {
         }
         assertFalse(Texte.ablehnung(new DateiAbgelehnt(Ablehnung.NICHT_GEPRUEFT, Teilart.BILDER, 5)).contains("(5"),
                 "die Zahl steht nur bei Formeln");
+    }
+
+    // Erweitert durch datei-import-pdf T-4: M-19 bis M-22 aus dem Aufzaehlungswert, mit Zahl der Seiten, ohne Inhalt
+    @Test
+    void m19BisM22NennenIhreStichworteUndDieZahlDerSeiten() {
+        String eine = Texte.ablehnung(new DateiAbgelehnt(Ablehnung.SEITEN_OHNE_TEXT, 1));
+        String drei = Texte.ablehnung(new DateiAbgelehnt(Ablehnung.SEITEN_OHNE_TEXT, 3));
+        assertTrue(eine.startsWith("1 Seite ohne Text") && eine.contains("gescannt"), eine);
+        assertTrue(drei.startsWith("3 Seiten ohne Text") && drei.contains("gescannt"), drei);
+        assertTrue(eine.contains("nichts geladen") && drei.contains("Texterkennung"), drei);
+        String unlesbar = Texte.ablehnung(new DateiAbgelehnt(Ablehnung.TEXT_UNLESBAR, 2));
+        assertTrue(unlesbar.contains("2 Seiten") && unlesbar.contains("nicht lesbar"), unlesbar);
+        assertTrue(Texte.ablehnung(new DateiAbgelehnt(Ablehnung.TEXT_UNLESBAR, 1)).contains("1 Seite ist"));
+        assertFalse(Texte.ablehnung(new DateiAbgelehnt(Ablehnung.TEXT_UNLESBAR)).contains("0"));
+        assertFalse(Texte.ablehnung(new DateiAbgelehnt(Ablehnung.SEITEN_OHNE_TEXT)).contains("0"));
+        String aufwendig = Texte.ablehnung(new DateiAbgelehnt(Ablehnung.ZU_AUFWENDIG));
+        assertTrue(aufwendig.contains("zu aufwendig") && aufwendig.contains("Zeit oder Speicher"), aufwendig);
+        String zurueck = Texte.ablehnung(new DateiAbgelehnt(Ablehnung.PDF_NICHT_ZURUECK));
+        assertTrue(zurueck.contains("Textdatei") && zurueck.contains("zurück") && zurueck.contains("PDF"), zurueck);
+        assertTrue(Texte.ablehnung(new DateiAbgelehnt(Ablehnung.NICHT_GEPRUEFT, Teilart.FORMULARE_XFA))
+                .contains("Formulare (XFA)"));
     }
 
     @Test
@@ -348,6 +379,12 @@ class DateiMeldungenTest {
         belege.put(Ablehnung.NICHT_GESPEICHERT, List.of("DateiMeldungenTest#m16UndM17UeberDasSpeichern"));
         belege.put(Ablehnung.NICHT_DARSTELLBAR, List.of("SitzungDateiTest#"
                 + "nichtDarstellbarerOriginalwertErgibtM18UndNichtsWirdGeschrieben"));
+        // Erweitert durch datei-import-pdf T-4: Text und Stichwort von M-19 bis M-22; die Ausloesung ueber die Sitzung
+        // folgt mit der Fassade (T-5, T-6)
+        for (Ablehnung a : List.of(Ablehnung.SEITEN_OHNE_TEXT, Ablehnung.TEXT_UNLESBAR, Ablehnung.ZU_AUFWENDIG,
+                Ablehnung.PDF_NICHT_ZURUECK)) {
+            belege.put(a, List.of("DateiMeldungenTest#m19BisM22NennenIhreStichworteUndDieZahlDerSeiten"));
+        }
         assertEquals(Ablehnung.values().length, belege.size(), "jede Meldung hat einen Beleg");
         for (Map.Entry<Ablehnung, List<String>> e : belege.entrySet()) {
             for (String beleg : e.getValue()) {

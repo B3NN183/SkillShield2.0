@@ -100,13 +100,30 @@ class DateiAnleitungTest {
         return texte;
     }
 
+    /**
+     * Erweitert durch datei-import-pdf T-4: Die Anleitung zitiert bis T-7 nur die Meldungen M-1 bis M-18 und die sieben
+     * Teilarten der Stufe 1. M-19 bis M-22 und die Teilart FORMULARE_XFA kommen mit dem Abschnitt PDF der Anleitung in
+     * T-7 dazu (Plan Kap. 11 Nr. 11); dann entfaellt diese Beschraenkung.
+     */
+    static final int STUFE1_GRUENDE = 18;
+
+    static final int STUFE1_TEILARTEN = 7;
+
+    static List<Ablehnung> gruende() {
+        return List.of(Ablehnung.values()).subList(0, STUFE1_GRUENDE);
+    }
+
+    static List<Teilart> teilarten() {
+        return List.of(Teilart.values()).subList(0, STUFE1_TEILARTEN);
+    }
+
     /** Alle Meldungen M-1 bis M-18 mit jeder Teilart und den Zahlen 0 bis 3, Schluessel nur zur Fehlersuche. */
     static Map<String, String> meldungen() {
         Map<String, String> map = new java.util.LinkedHashMap<>();
-        for (Ablehnung grund : Ablehnung.values()) {
+        for (Ablehnung grund : gruende()) {
             for (int zahl = 0; zahl <= 3; zahl++) {
                 if (grund == Ablehnung.NICHT_GEPRUEFT) {
-                    for (Teilart teilart : Teilart.values()) {
+                    for (Teilart teilart : teilarten()) {
                         map.put(grund + "/" + teilart + "/" + zahl,
                                 Texte.ablehnung(new DateiAbgelehnt(grund, teilart, zahl)));
                     }
@@ -151,10 +168,10 @@ class DateiAnleitungTest {
         List<String> zitate = ErsteSchritteTest.zitate(abschnitt);
         Map<String, String> alle = meldungen();
         List<String> fehlt = new ArrayList<>();
-        for (Ablehnung grund : Ablehnung.values()) {
+        for (Ablehnung grund : gruende()) {
             List<String> arten = new ArrayList<>();
             if (grund == Ablehnung.NICHT_GEPRUEFT) {
-                for (Teilart t : Teilart.values()) {
+                for (Teilart t : teilarten()) {
                     arten.add("/" + t + "/");
                 }
             } else {
@@ -294,11 +311,39 @@ class DateiAnleitungTest {
         assertEquals(32_767, Auszug.MAX_ZELLE);
     }
 
+    /** Der feste Anfang der Meldungen M-19 bis M-22 (ohne Zahl), gefaltet, wie ihn die Anleitung zitieren muesste. */
+    private static List<String> anfaengeNeuerMeldungen() {
+        List<String> anfaenge = new ArrayList<>();
+        for (Ablehnung g : List.of(Ablehnung.SEITEN_OHNE_TEXT, Ablehnung.TEXT_UNLESBAR, Ablehnung.ZU_AUFWENDIG,
+                Ablehnung.PDF_NICHT_ZURUECK)) {
+            anfaenge.add(ErsteSchritteTest.ascii(Texte.ablehnung(new DateiAbgelehnt(g))).substring(0, 24));
+        }
+        return anfaenge;
+    }
+
+    /**
+     * Stolperdraht fuer T-7 (datei-import-pdf T-4, reviewer R-3): Solange {@link #STUFE1_GRUENDE} und
+     * {@link #STUFE1_TEILARTEN} die Pruefung auf M-1 bis M-18 begrenzen, darf die Anleitung weder M-19 bis M-22 noch
+     * "Formulare (XFA)" nennen. Sobald sie das tut, wird dieser Test rot: Dann muss T-7 die Begrenzung aufheben, damit
+     * die neuen Meldungen wie die alten auf Zitat und Weg geprueft werden.
+     */
+    @Test
+    void stolperdraht_dieAnleitungNenntDieNeuenMeldungenNochNicht_solangeDieBegrenzungGilt() throws IOException {
+        assertEquals(18, STUFE1_GRUENDE, "die Begrenzung gilt");
+        String text = ErsteSchritteTest.ascii(anleitung());
+        for (String anfang : anfaengeNeuerMeldungen()) {
+            assertFalse(text.contains(anfang), "T-7: Die Anleitung nennt jetzt \"" + anfang + "\"; die Begrenzung "
+                    + "STUFE1_GRUENDE/STUFE1_TEILARTEN aufheben, damit auch M-19 bis M-22 geprueft werden");
+        }
+        assertFalse(text.contains("Formulare (XFA)"), "T-7: Teilart FORMULARE_XFA, Begrenzung aufheben");
+    }
+
     @Test
     void jedeMeldungHatEinZitatMitDemWeg_undJedesZitatStehtWortgleichImProgramm() throws Exception {
         String text = anleitung();
         String abschnitt = ErsteSchritteTest.abschnitt(text, "Was abgelehnt wird und was Sie dann tun");
-        assertEquals(18, Ablehnung.values().length, "M-1 bis M-18");
+        assertEquals(22, Ablehnung.values().length, "M-1 bis M-22 (M-19 bis M-22 in der Anleitung ab T-7)");
+        assertEquals(18, gruende().size(), "M-1 bis M-18 stehen in der Anleitung");
         assertEquals(List.of(), nichtZitierteMeldungen(abschnitt), "Meldungen ohne Zitat");
         assertEquals(List.of(), punkteOhneWeg(abschnitt), "Meldungen ohne Weg");
         assertEquals(List.of(), unbekannteZitate(text, programmTexte()), "Zitate, die es im Programm nicht gibt");
@@ -386,6 +431,6 @@ class DateiAnleitungTest {
         assertEquals(1, punkteOhneWeg("- Ohne Zitat und ohne alles Weitere hier.\n").size(), "ohne Zitat");
         assertEquals(List.of(), punkteOhneWeg("- " + o + "Dieses Format." + s + " Waehlen Sie eine andere Datei.\n"));
         // 17 Gruende zu je vier Zahlen; M-13 mit sieben Teilarten zu je vier Zahlen
-        assertEquals(17 * 4 + Teilart.values().length * 4, meldungen().size(), "Zahl der Meldungen");
+        assertEquals(17 * 4 + STUFE1_TEILARTEN * 4, meldungen().size(), "Zahl der Meldungen");
     }
 }

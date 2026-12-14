@@ -36,10 +36,12 @@ import java.util.Set;
  * eines Stroms ist eine Ganzzahl und stimmt (M-7). Zuletzt {@code /Size} ueber der Grenze (M-10); dass {@code /Size}
  * eine Ganzzahl ist, wird als Voraussetzung schon beim Lesen der Kette verlangt.</li>
  * </ol>
- * Offene Stelle (G-71, T-4): Ob ein Strom als Bild oder Anhang gilt, entscheidet sein eigenes Woerterbuch. Ein
- * Inhalts-, Formular- oder Schriftstrom, der so beschriftet ist, wird hier weder entpackt noch gezaehlt; die
- * Bibliothek wuerde ihn spaeter ohne diese Grenze entpacken. T-4 muss das beim Lesen der benutzten Stroeme abfangen.
- * Das Gesagte gilt darum nur fuer Stroeme, die nicht so beschriftet sind.
+ * Beschriftung gegen Nutzung (N-17, G-86): Ob ein Strom als Bild oder Anhang gilt, entscheidet sein eigenes
+ * Woerterbuch. Ein Inhalts-, Formular- oder Schriftstrom, der so beschriftet ist, wird hier weder entpackt noch
+ * gezaehlt; die Bibliothek wuerde ihn spaeter ohne diese Grenze entpacken. Darum liefert {@link #pruefen} den
+ * {@link Befund} mit der Menge dieser ungezaehlten Stroeme, und {@code PdfLeser} lehnt sie an allen Stellen ab, an
+ * denen die Bibliothek entpackt. Objekt- und Querverweisstroeme werden unabhaengig von jeder Beschriftung entpackt und
+ * gezaehlt; tragen sie eine Bild- oder Anhangsbeschriftung, ist das M-7.
  * <p>
  * Grenzen: Objekte hoechstens 100 000 (M-10), Lexer-Tiefe hoechstens 100 (M-7). Die Frist wird in jeder Schleife
  * kooperativ geprueft ({@link Frist}). Kein regulaerer Ausdruck, keine Bibliothek, kein Text in Ausnahmen. Grenzen
@@ -104,8 +106,16 @@ final class PdfVorpruefung {
     private final Map<Integer, Long> ganzAn = new HashMap<>();
     private final Set<Integer> abschnittStarts = new HashSet<>();
     private final Map<Integer, byte[]> xrefDaten = new HashMap<>();
-    private final Map<Integer, List<int[]>> objektstroeme = new HashMap<>();
+    /** Die gezaehlten Objektstroeme nach der Stelle (Versatz) ihres Objekts, mit den Nummern ihrer Objekte (S-1). */
+    private final Map<Integer, int[]> objektstroeme = new HashMap<>();
+    /** Die Typ-2-Eintraege der Querverweisstroeme {@code {Nummer, Strom, Index}}, geprueft nach dem Zusammenfuehren. */
+    private final List<long[]> typ2 = new ArrayList<>();
+    /** Wie oft eine Objektnummer im Gang vorkommt (mehrere Fassungen) und welche Nummern ungezaehlt sind (S-1). */
+    private final Map<Long, Integer> nummernAnzahl = new HashMap<>();
+    private final Set<Long> ungezaehltNummern = new HashSet<>();
     private final List<long[]> offeneLaengen = new ArrayList<>();
+    /** Die ungezaehlten Stroeme (Bild, Anhang), Objektnummer mal 65 536 plus Generation (N-17). */
+    private final Set<Long> ungezaehlt = new HashSet<>();
 
     private PdfVorpruefung(byte[] b, Frist frist, long[] gesamt, int maxStrom) {
         this.b = b;
@@ -115,12 +125,32 @@ final class PdfVorpruefung {
     }
 
     /**
-     * Prueft die Datei; kehrt zurueck, wenn sie die Vorpruefung besteht.
+     * Das Ergebnis einer bestandenen Vorpruefung (N-17): die Menge der ungezaehlten Stroeme, also aller Bild- und
+     * Anhangsstroeme, die nie entpackt und nie gezaehlt wurden. Jeder Eintrag ist {@code Objektnummer << 16 |
+     * Generation}. Der Leser lehnt ab, wenn einer davon an einer Stelle steht, die die Bibliothek entpacken wuerde
+     * (G-86). Der Befund traegt nur Zahlen.
+     *
+     * @param ungezaehlteStroeme Objektnummer und Generation der ungezaehlten Stroeme
+     */
+    record Befund(Set<Long> ungezaehlteStroeme) {
+
+        Befund {
+            ungezaehlteStroeme = Set.copyOf(ungezaehlteStroeme);
+        }
+
+        @Override
+        public String toString() {
+            return "Befund[ungezaehlteStroeme=" + ungezaehlteStroeme.size() + "]";
+        }
+    }
+
+    /**
+     * Prueft die Datei; liefert den {@link Befund}, wenn sie die Vorpruefung besteht.
      *
      * @throws DateiAbgelehnt M-7, M-8, M-10 oder M-13 (nie mit Text); die Frist wirft {@link Frist.Abgelaufen}
      */
-    static void pruefen(byte[] b, Frist f) throws DateiAbgelehnt {
-        pruefen(b, f, new long[] {0, MAX_STROEME}, MAX_STROM);
+    static Befund pruefen(byte[] b, Frist f) throws DateiAbgelehnt {
+        return pruefen(b, f, new long[] {0, MAX_STROEME}, MAX_STROM);
     }
 
     /**
@@ -128,8 +158,10 @@ final class PdfVorpruefung {
      * zaehlt die entpackten Bytes aller Stroeme, {@code gesamt[1]} ist ihre Grenze. Hat das Feld ein drittes Element,
      * zaehlt {@code gesamt[2]} die gelesenen Abschnitte der Querverweise (Test fuer S-4).
      */
-    static void pruefen(byte[] b, Frist f, long[] gesamt, int maxStrom) throws DateiAbgelehnt {
-        new PdfVorpruefung(b, f, gesamt, maxStrom).lauf();
+    static Befund pruefen(byte[] b, Frist f, long[] gesamt, int maxStrom) throws DateiAbgelehnt {
+        PdfVorpruefung p = new PdfVorpruefung(b, f, gesamt, maxStrom);
+        p.lauf();
+        return new Befund(p.ungezaehlt);
     }
 
     private static DateiAbgelehnt ungueltig() {
@@ -145,6 +177,7 @@ final class PdfVorpruefung {
         ende();
         kette();
         gang();
+        doppelteUngezaehlte();
         Map<Integer, Long> effektiv = querverweise();
         laengen(effektiv);
         groessen();
@@ -453,6 +486,7 @@ final class PdfVorpruefung {
             throw zuViel();
         }
         objekte.put(start, nr << 16 | gen);
+        nummernAnzahl.merge(nr, 1, Integer::sum);
         Wert body = lx.wert(true);
         lx.leerraum();
         String wort = lx.schluesselwort();
@@ -460,7 +494,7 @@ final class PdfVorpruefung {
             if (!body.istWoerterbuch()) {
                 throw ungueltig();
             }
-            strom(lx, start, nr, body);
+            strom(lx, start, nr, gen, body);
             lx.leerraum();
             wort = lx.schluesselwort();
         } else if (body.art == Wert.Art.GANZ) {
@@ -471,7 +505,7 @@ final class PdfVorpruefung {
         }
     }
 
-    private void strom(PdfLexer lx, int start, long nr, Wert d) throws DateiAbgelehnt {
+    private void strom(PdfLexer lx, int start, long nr, long gen, Wert d) throws DateiAbgelehnt {
         int ds = lx.pos();
         if (ds < eofEnde && b[ds] == '\r') {
             ds++;
@@ -550,6 +584,14 @@ final class PdfVorpruefung {
             throw ungueltig();
         }
         if (art == Art.UNBEACHTET) {
+            // N-17: Objekt- und Querverweisstroeme werden immer entpackt und gezaehlt; eine Beschriftung als Bild oder
+            // Anhang daran ist ein Widerspruch. Jeder andere Bild- oder Anhangsstrom bleibt ungezaehlt und wird dem
+            // Leser gemeldet, der ihn an entpackten Stellen ablehnt.
+            if (xref || objstm) {
+                throw ungueltig();
+            }
+            ungezaehlt.add(nr << 16 | gen);
+            ungezaehltNummern.add(nr);
             return;
         }
         boolean behalten = xref || objstm;
@@ -562,7 +604,7 @@ final class PdfVorpruefung {
         if (xref) {
             xrefDaten.put(start, vorhersage(daten, d));
         } else if (objstm) {
-            objektstrom(nr, d, vorhersage(daten, d));
+            objektstrom(start, d, vorhersage(daten, d));
         }
     }
 
@@ -618,7 +660,7 @@ final class PdfVorpruefung {
 
     // ------------------------------------------------------------------------------------ Objektstrom, Vorhersage
 
-    private void objektstrom(long nr, Wert d, byte[] daten) throws DateiAbgelehnt {
+    private void objektstrom(int start, Wert d, byte[] daten) throws DateiAbgelehnt {
         Wert nW = d.get("N");
         Wert fW = d.get("First");
         if (nW == null || fW == null || nW.art != Wert.Art.GANZ || fW.art != Wert.Art.GANZ || nW.zahl < 0
@@ -663,7 +705,7 @@ final class PdfVorpruefung {
                 throw ungueltig();
             }
         }
-        objektstroeme.computeIfAbsent((int) nr, k -> new ArrayList<>()).add(nummern);
+        objektstroeme.put(start, nummern);
     }
 
     private static long parameter(Wert dp, String schluessel, long vorgabe) throws DateiAbgelehnt {
@@ -774,6 +816,10 @@ final class PdfVorpruefung {
                 }
             }
         }
+        for (long[] e : typ2) {
+            frist.pruefen();
+            imObjektstromPruefen(e[0], e[1], e[2], effektiv);
+        }
         return effektiv;
     }
 
@@ -843,7 +889,7 @@ final class PdfVorpruefung {
                     eintragPruefen(nr, f2, f3);
                     effektiv.putIfAbsent(nr, f2);
                 } else if (typ == 2) {
-                    imObjektstromPruefen(nr, f2, f3);
+                    typ2.add(new long[] {nr, f2, f3});
                     effektiv.putIfAbsent(nr, IM_STROM);
                 } else {
                     throw ungueltig();
@@ -852,16 +898,32 @@ final class PdfVorpruefung {
         }
     }
 
-    private void imObjektstromPruefen(int nr, long strom, long index) throws DateiAbgelehnt {
-        List<int[]> liste = strom > Integer.MAX_VALUE ? null : objektstroeme.get((int) strom);
-        if (liste != null) {
-            for (int[] nummern : liste) {
-                if (index >= 0 && index < nummern.length && nummern[(int) index] == nr) {
-                    return;
-                }
+    /**
+     * S-1: Ein Typ-2-Eintrag gilt nur, wenn der wirksame Eintrag des Stroms ein Typ-1-Versatz mit Generation 0 ist,
+     * der genau auf einen gezaehlten Objektstrom zeigt, und der Index auf die Nummer des Objekts zeigt. Sonst koennte
+     * die Bibliothek unter derselben Nummer einen anderen, nie gezaehlten Strom als Objektstrom entpacken.
+     */
+    private void imObjektstromPruefen(long nr, long strom, long index, Map<Integer, Long> effektiv)
+            throws DateiAbgelehnt {
+        Long versatz = strom > Integer.MAX_VALUE ? null : effektiv.get((int) strom);
+        if (versatz == null || versatz < 0 || versatz > Integer.MAX_VALUE) {
+            throw ungueltig();
+        }
+        int[] nummern = objektstroeme.get((int) (long) versatz);
+        Long objekt = objekte.get((int) (long) versatz);
+        if (nummern == null || objekt == null || objekt >> 16 != strom || (objekt & 0xFFFF) != 0 || index < 0
+                || index >= nummern.length || nummern[(int) index] != nr) {
+            throw ungueltig();
+        }
+    }
+
+    /** S-1: Eine Objektnummer, die mit einer ungezaehlten Fassung vorkommt, darf nur einmal vorkommen. */
+    private void doppelteUngezaehlte() throws DateiAbgelehnt {
+        for (Long nr : ungezaehltNummern) {
+            if (nummernAnzahl.get(nr) > 1) {
+                throw ungueltig();
             }
         }
-        throw ungueltig();
     }
 
     private static long feld(byte[] d, int pos, int breite) throws DateiAbgelehnt {

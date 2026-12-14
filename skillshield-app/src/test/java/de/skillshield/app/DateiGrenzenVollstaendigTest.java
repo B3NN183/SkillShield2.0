@@ -261,17 +261,23 @@ class DateiGrenzenVollstaendigTest {
         Pattern methode = Pattern.compile("void\\s+(bekannteGrenze\\w*)\\s*\\(");
         Pattern nummer = Pattern.compile("[Gg](\\d+)(?!\\d)");
         TreeSet<Integer> gefunden = new TreeSet<>();
+        // Erweitert durch datei-import-pdf T-4 (Plan Kap. 14, T-4: bekannteGrenze-Tests fuer G-79 bis G-86): Die Tests
+        // im Paket pdf gehoeren zu G-52 bis G-87 des Features datei-import-pdf; ihre Nummern werden getrennt geprueft
+        // (nur im Bereich 52 bis 87), die Liste dieses Tests mit G-1 bis G-51 bleibt fuer alle anderen unveraendert.
+        // Die vollstaendige Liste G-52 bis G-87 folgt in T-7 (Kap. 11 Nr. 11).
+        TreeSet<Integer> pdf = new TreeSet<>();
         try (Stream<Path> s = Files.walk(io)) {
             for (Path datei : s.filter(p -> p.toString().endsWith(".java")).toList()) {
                 String name = datei.getFileName().toString();
                 if (name.startsWith("Profil") || name.startsWith("Tresor")) {
                     continue; // Grenzen anderer Features mit eigenen Nummern
                 }
+                TreeSet<Integer> ziel = datei.getParent().getFileName().toString().equals("pdf") ? pdf : gefunden;
                 Matcher m = methode.matcher(lesen(datei));
                 while (m.find()) {
                     Matcher n = nummer.matcher(m.group(1));
                     if (n.find()) {
-                        gefunden.add(Integer.parseInt(n.group(1)));
+                        ziel.add(Integer.parseInt(n.group(1)));
                     }
                 }
             }
@@ -279,6 +285,8 @@ class DateiGrenzenVollstaendigTest {
         assertTrue(gefunden.size() >= 30, "es wurden Grenztests gefunden: " + gefunden);
         assertTrue(gefunden.last() <= ANZAHL, "die hoechste Nummer eines Tests: G-" + gefunden.last());
         assertTrue(GRENZEN.keySet().containsAll(gefunden), "jede Nummer eines Tests steht in der Liste");
+        assertTrue(pdf.isEmpty() || pdf.first() >= ANZAHL + 1 && pdf.last() <= 87,
+                "Grenztests im Paket pdf nur fuer G-52 bis G-87: " + pdf);
     }
 
     // ------------------------------------------------------------------ Gegenproben

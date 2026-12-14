@@ -1,9 +1,10 @@
 package de.skillshield.io;
 
 /**
- * Die Gruende, aus denen eine Datei abgelehnt wird (datei-import-stufe1, D-13, D-27): genau die Meldungen M-1 bis
- * M-18, in dieser Reihenfolge. Der Wert traegt nie Inhalt, Namen oder Pfade; den deutschen Text baut die Oberflaeche
- * aus dem Wert (Teil von T-3). Welche Inhalte zu M-13 und M-14 fuehren, steht in D-7 und D-8; die Grenzen dazu sind
+ * Die Gruende, aus denen eine Datei abgelehnt wird (datei-import-stufe1, D-13, D-27): die Meldungen M-1 bis M-18
+ * der Stufe 1 und M-19 bis M-22 der PDF-Stufe (datei-import-pdf D-21), in dieser Reihenfolge. Der Wert traegt nie
+ * Inhalt, Namen oder Pfade; den deutschen Text baut die Oberflaeche aus dem Wert (Teil von T-3). Welche Inhalte zu
+ * M-13 und M-14 fuehren, steht in D-7 und D-8; die Grenzen dazu sind
  * G-1, G-10, G-19, G-34, G-35, G-42, G-45 bis G-49 (abgelehnt) und G-36 bis G-38, G-40, G-41, G-43, G-46, G-50, G-51
  * (Restsuche).
  */
@@ -43,9 +44,17 @@ public enum Ablehnung {
     /** M-17: Datei nicht gespeichert. */
     NICHT_GESPEICHERT,
     /** M-18: Zeichen im Zielzeichensatz oder in XML nicht darstellbar (nur Rueckuebersetzung). */
-    NICHT_DARSTELLBAR;
+    NICHT_DARSTELLBAR,
+    /** M-19 (datei-import-pdf): Seiten ohne Text, gescannt oder nur Bild (mit Zahl der Seiten). */
+    SEITEN_OHNE_TEXT,
+    /** M-20 (datei-import-pdf): Text nicht lesbar, Schrift ohne Zuordnung (mit Zahl der Seiten). */
+    TEXT_UNLESBAR,
+    /** M-21 (datei-import-pdf): Bearbeitung zu aufwendig (Zeit oder Speicher ueberschritten). */
+    ZU_AUFWENDIG,
+    /** M-22 (datei-import-pdf): eine PDF-Datei kann nicht zurueckuebersetzt werden. */
+    PDF_NICHT_ZURUECK;
 
-    /** Die Nummer der Meldung: 1 fuer M-1 bis 18 fuer M-18. */
+    /** Die Nummer der Meldung: 1 fuer M-1 bis 22 fuer M-22. */
     public int nummer() {
         return ordinal() + 1;
     }

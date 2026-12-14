@@ -6,5 +6,7 @@ package de.skillshield.io;
  * G-34, G-35, G-42, G-45 bis G-49.
  */
 public enum Teilart {
-    BILDER, KOMMENTARE, AENDERUNGEN, FORMELN, OBJEKTE, EXTERNE_VERWEISE, SONSTIGES
+    BILDER, KOMMENTARE, AENDERUNGEN, FORMELN, OBJEKTE, EXTERNE_VERWEISE, SONSTIGES,
+    /** Dynamische PDF-Formulare (XFA); datei-import-pdf D-21, N-14. */
+    FORMULARE_XFA
 }

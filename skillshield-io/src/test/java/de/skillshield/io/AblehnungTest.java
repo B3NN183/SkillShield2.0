@@ -19,8 +19,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * Die Meldungsgruende M-1 bis M-18 (datei-import-stufe1 T-2; AK-68 im io-Teil, D-13, D-27): genau achtzehn Werte in der
- * Reihenfolge des Plans; die Ausnahme traegt nur Wert, Teilart und Zahl, nie Text. Jeder Grund, den die Textformate
+ * Die Meldungsgruende M-1 bis M-22 (datei-import-stufe1 T-2; AK-68 im io-Teil, D-13, D-27; seit datei-import-pdf T-4 mit
+ * M-19 bis M-22): genau zweiundzwanzig Werte, die 18 der Stufe 1 zuerst, in der Reihenfolge des Plans; die Ausnahme traegt nur Wert, Teilart und Zahl, nie Text. Jeder Grund, den die Textformate
  * ausloesen koennen (M-1 bis M-6, M-16 bis M-18), wird hier an einer echten Datei ausgeloest; M-7 bis M-15 folgen mit
  * den Office-Formaten (T-4 bis T-6).
  */
@@ -43,16 +43,21 @@ class AblehnungTest {
         return wurzel.resolve(name).toString();
     }
 
+    // Erweitert durch datei-import-pdf T-4 (Kap. 11 Nr. 1): die 18 Werte der Stufe 1 bleiben in ihrer Reihenfolge,
+    // M-19 bis M-22 und die Teilart FORMULARE_XFA kommen am Ende dazu (22 Werte, 8 Teilarten)
     @Test
-    void esGibtGenauAchtzehnGruendeInDerReihenfolgeDesPlans() {
+    void esGibtGenauZweiundzwanzigGruendeInDerReihenfolgeDesPlans() {
         assertEquals(List.of("FORMAT", "NICHT_LESBAR", "KEIN_TEXT", "ZU_GROSS", "ZU_LANG", "ZEICHENSATZ", "UNGUELTIG",
                 "GESCHUETZT", "MAKROS", "ARCHIVGRENZEN", "ARCHIVAUFBAU", "XML", "NICHT_GEPRUEFT", "RESTFUND",
-                "NICHT_ERSETZBAR", "ZIEL", "NICHT_GESPEICHERT", "NICHT_DARSTELLBAR"),
+                "NICHT_ERSETZBAR", "ZIEL", "NICHT_GESPEICHERT", "NICHT_DARSTELLBAR", "SEITEN_OHNE_TEXT",
+                "TEXT_UNLESBAR", "ZU_AUFWENDIG", "PDF_NICHT_ZURUECK"),
                 Arrays.stream(Ablehnung.values()).map(Enum::name).toList());
         for (int i = 0; i < Ablehnung.values().length; i++) {
             assertEquals(i + 1, Ablehnung.values()[i].nummer());
         }
-        assertEquals(7, Teilart.values().length);
+        assertEquals(22, Ablehnung.PDF_NICHT_ZURUECK.nummer());
+        assertEquals(8, Teilart.values().length);
+        assertEquals(Teilart.FORMULARE_XFA, Teilart.values()[7], "die sieben Teilarten der Stufe 1 bleiben vorn");
     }
 
     @Test
