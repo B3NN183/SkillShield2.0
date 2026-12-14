@@ -1,10 +1,11 @@
 # Architektur: Datei-Import, Stufe 2: PDF-Dateien (`datei-import-pdf`)
 
-Status: vom Nutzer am 14.12.2026 freigegeben. Nachträge vom 14.12.2026 nach T-1 und T-2 (Kap. 21, N-1 bis N-16) und
-nach der security-Prüfung von T-3 (Kap. 21, N-17 bis N-22); sie gehen dem Text davor vor, wo beide sich widersprechen,
-und die betroffenen Stellen sind mit „(N-n)“ nachgezogen. Grundlage: `anforderung.md` (AK-1 bis AK-70, D-1 bis D-13,
-M-19 bis M-22, G-52 bis G-70, OF-1 bis OF-8, S-1 bis S-6), `messung-t1.txt`. Bezugsstand der Freigabe: Commit
-`ae148c1`. Die Entscheidungen hier zählen ab D-14 weiter, neue Grenzen ab G-71. **(V-n)** = Vermutung über die
+Status: vom Nutzer am 14.12.2026 freigegeben. Nachträge vom 14.12.2026 nach T-1 und T-2 (Kap. 21, N-1 bis N-16), nach
+der security-Prüfung von T-3 (N-17 bis N-22) und nach der security-Prüfung von T-4 Teil a (N-23 bis N-30); sie gehen
+dem Text davor vor, wo beide sich widersprechen, und die betroffenen Stellen sind mit „(N-n)“ nachgezogen. **Offen:
+eine Entscheidung des Nutzers zur Schriftressource (N-29, Kap. 20).** Grundlage: `anforderung.md` (AK-1 bis AK-70,
+D-1 bis D-13, M-19 bis M-22, G-52 bis G-70, OF-1 bis OF-8, S-1 bis S-6), `messung-t1.txt`. Bezugsstand der Freigabe:
+Commit `ae148c1`. Die Entscheidungen hier zählen ab D-14 weiter, neue Grenzen ab G-71. **(V-n)** = Vermutung über die
 Bibliothek oder den Bestand; T-1 hat sie gemessen (Ergebnis in `messung-t1.txt`, Folgen in Kap. 21). Einzige neue
 Bibliothek: Apache PDFBox mit ihren zwingenden Abhängigkeiten (Freigabe des Nutzers vom 11.12.2026, Version am
 14.12.2026). Kein neues Build-Plugin.
@@ -17,13 +18,14 @@ der Datei streng (Kopf, Ende, Querverweise, Verschlüsselung, externe Ströme) u
 Bibliothek später entpacken könnte, mit einem eigenen Zähler (16 MiB je Strom, 32 MiB gesamt). Wo die Vorprüfung eine
 Datei anders lesen könnte als PDFBox, wird abgelehnt (N-18). Erst eine Datei, die diese Prüfung besteht, bekommt PDFBox
 zu sehen, und zwar **nur als Bytes** und **nur in einer Klasse** (`PdfLeser`). PDFBox liest streng (ohne Reparatur);
-der Leser prüft danach den Objektgraphen auf Widersprüche (Selbstverweise, Seitenbaum, Seitenmaß, Ressourcen-Kreise,
-ungezählte Ströme an entpackten Stellen; N-2, N-17) und führt nur zwei eigene Durchgänge über die Seiten aus: einen
-Text-Durchgang (Unterklasse des Text-Extraktors) und einen Zeichen-Durchgang (zählt Bilder, Zeichnungen und
-Bildfläche, ohne ein Bild zu entpacken). Der gelesene Text wird nach D-4 bereinigt, die Seiten werden mit einer
-Leerzeile verbunden, und der Text geht wie eingefügter Text an die `Sitzung`. Gespeichert wird genau Bereich 3 als
-`.txt` in UTF-8 ohne Kennung; die Rückübersetzung ist die vorhandene für Textdateien. Das Lesen läuft in einem eigenen
-Arbeitsfaden mit Frist (60 s); Protokollausgabe der Bibliothek ist abgeschaltet, Systemschriften werden nie gesucht.
+der Leser prüft danach den Objektgraphen auf Widersprüche (Selbstverweise, Seitenbaum mit `/Parent`, Seitenmaß,
+Ressourcen-Kreise, ungezählte Ströme an entpackten Stellen; N-2, N-17, N-25) und führt nur zwei eigene Durchgänge über
+die Seiten aus: einen Text-Durchgang (Unterklasse des Text-Extraktors) und einen Zeichen-Durchgang (zählt Bilder,
+Zeichnungen und Bildfläche, ohne ein Bild zu entpacken). Der gelesene Text wird nach D-4 bereinigt, die Seiten werden
+mit einer Leerzeile verbunden, und der Text geht wie eingefügter Text an die `Sitzung`. Gespeichert wird genau
+Bereich 3 als `.txt` in UTF-8 ohne Kennung; die Rückübersetzung ist die vorhandene für Textdateien. Das Lesen läuft in
+einem eigenen Arbeitsfaden mit Frist (60 s); Protokollausgabe der Bibliothek ist abgeschaltet, Systemschriften werden
+nie gesucht.
 
 ```
 Oberfläche (ui)                       skillshield-io                                             Datei
@@ -57,7 +59,8 @@ Datei zurückübersetzen: .txt wie Stufe 1; .pdf -> M-22
 - `DateiWaechterTest`: `java.util.zip` nur im Paket `office`, `Inflater` nur in `ZipLeser`/`ZipSchreiber`, kein
   regulärer Ausdruck in neuen Klassen, eine feste Liste der neuen Klassen. `LogikArchitekturTest`: ui-Logik darf aus io
   genau zwölf Typen importieren (darunter `Dateibericht`). `DateiauswahlWaechterTest`: verbietet in ui/app u. a.
-  `de.skillshield.io.office|text|export`.
+  `de.skillshield.io.office|text|export`. `LeseStellenTest` sperrt Lesewege (darunter, nach dem Befund in T-4,
+  `getResourceAsStream`) außerhalb benannter Dateien (N-29).
 - Enforcer: Positivlisten (`exclude *` plus `includes`) nur in `skillshield-ui` und `skillshield-app`; io hat nur die
   Modulrichtung. `PomPluginlisteTest` friert die Plugin-Menge ein (`maven-jar-plugin`, `maven-shade-plugin` sind
   freigegeben). Shade nimmt bei gleichnamigen Einträgen den ersten; `StartbareJarIT` und `PaketInhaltIT` verlangen
@@ -112,24 +115,32 @@ Datei zurückübersetzen: .txt wie Stufe 1; .pdf -> M-22
   8. **Querverweise** (schließt eine Parser-Differenz zwischen Lexer und PDFBox): Jeder benutzte Eintrag einer
      `xref`-Tabelle und jeder Typ-1-Eintrag eines Querverweisstroms (PNG-Prädiktoren 10 bis 15 werden dafür selbst
      aufgelöst, TIFF-Prädiktor M-7) muss genau auf den Anfang eines im Gang gesehenen Objekts mit derselben Nummer
-     zeigen; Typ-2-Einträge auf einen gesehenen Objektstrom mit gültigem Index; `startxref`, `/Prev` und `/XRefStm`
-     auf einen gesehenen Abschnitt. Sonst M-7. `/Size` höchstens 100 000; die Summe der Einträge aller
+     zeigen. **Typ-2-Einträge** müssen auf genau den gezählten Objektstrom an der Stelle zeigen, auf die der geltende
+     Querverweis für dessen Nummer zeigt (Typ 1, Generation 0), mit gültigem Index; eine Objektnummer, die in der Datei
+     mehrfach vorkommt und von der eine Fassung ein ungezählter Strom ist, ist M-7 (N-24). `startxref`, `/Prev` und
+     `/XRefStm` müssen auf einen gesehenen Abschnitt zeigen. Eine Objektnummer ab `/Size` und ein `/Index`-Bereich über
+     `/Size` hinaus sind M-7 (N-27). Sonst M-7. `/Size` höchstens 100 000; die Summe der Einträge aller
      Querverweisströme über alle Abschnitte höchstens 100 000 (M-10, N-18 d). Damit kann PDFBox kein Objekt erreichen,
      das die Vorprüfung nicht gesehen hat.
   9. **Grundsatz (N-18):** Wo die Vorprüfung eine Datei anders lesen kann als PDFBox, wird abgelehnt (M-7), nie
      „nach bestem Wissen“ weitergelesen. Bekannter Fall: In einer Klammer-Zeichenfolge, in der auf `)` bei noch offenen
      Klammern ein Zeilenende und dann `/` oder `>` folgt, beendet PDFBox die Zeichenfolge vorzeitig; das ist M-7 (sonst
-     ließen sich `/Encrypt` oder `/Filter` verstecken).
+     ließen sich `/Encrypt` oder `/Filter` verstecken). Derselbe Grundsatz gilt im Leser (N-25: `/Parent`).
 - **D-16: Was PDFBox ausführen darf.** Laden streng mit `PDFParser(…).parse(false)` aus `byte[]` mit
   `IOUtils.createMemoryOnlyStreamCache()` (V-1, V-5). Danach nur eigene Prüfungen und Durchgänge auf Ebene der
   COS-Objekte oder eigener Unterklassen:
   - **Graph-Prüfungen nach dem Laden (N-2, N-17):** flacher Gang über alle Objekte der Querverweise mit
     Selbstverweis-Prüfung (M-7, G-81); Prüfung der entpackten Stellen gegen die ungezählten Ströme der Vorprüfung (M-7,
-    G-86); Kreisprüfung über Type3-Schriften und Muster der Seitenressourcen (M-7, G-82).
+    G-86; auch Schriften aus `/ExtGState` und `/UseCMap`, N-26); Kreisprüfung über Type3-Schriften und Muster der
+    Seitenressourcen (M-7, G-82).
   - Seitenbaum, Lesezeichen, Namensbäume (`EmbeddedFiles`, `JavaScript`, `Dests`), Feldbaum: **eigene iterative
     Durchläufe** mit Besucht-Menge (Kreis M-7), Tiefe höchstens 50 (M-7), Seiten höchstens 200 (M-10). `/Count` wird
-    **nie zum Zählen** benutzt; der `/Count` der Wurzel muss aber gleich der selbst gezählten Seitenzahl sein, sonst M-7
-    (N-2, G-80). Breite und Höhe von MediaBox und CropBox jeder Seite höchstens 14 400 Einheiten, sonst M-10 (N-2, G-79).
+    **nie zum Zählen** benutzt; der `/Count` der Wurzel muss aber eine Ganzzahl und gleich der selbst gezählten
+    Seitenzahl sein, sonst M-7 (N-2, G-80). Breite und Höhe von MediaBox und CropBox jeder Seite höchstens 14 400
+    Einheiten, sonst M-10 (N-2, G-79). **Seitenbaum-Strenge (N-25, N-27, G-88):** Jeder Knoten ist ein Wörterbuch,
+    `/Kids` ist ein Feld, jede Box ein Feld aus vier Zahlen; jedes Kind trägt `/Parent` (ersatzweise `/P`) identisch mit
+    dem Knoten, aus dessen `/Kids` es kommt, die Wurzel trägt kein `/Parent`; sonst M-7 (PDFBox vererbt Ressourcen und
+    Maße über `/Parent`, unser Gang folgt `/Kids`: beide müssen denselben Baum sehen).
   - **Text-Durchgang:** Unterklasse von `PDFTextStripper`, `setSortByPosition(true)`, alle Trenner ausdrücklich auf `\n`
     oder leer (N-7), Erfassung je Seite über die Seiten-Haken (V-9). Der Operator `Do` ist ersetzt: nur
     Formular-XObjekte werden (über das COS-Wörterbuch, ohne ein Bildobjekt zu bauen) betreten, mit eigenem
@@ -151,12 +162,12 @@ Datei zurückübersetzen: .txt wie Stufe 1; .pdf -> M-22
   - Nie aufgerufen (Wächter, Kap. 9): Speichern, Darstellen, Drucken, XFA-Auswertung, FDF/XFDF, Anhangsinhalt, Bild
     dekodieren, Entschlüsseln, Laden über Datei oder Pfad.
 - **D-17: Zeit und Faden.** `PdfDatei` führt Vorprüfung und Lesen in **einem** eigenen Daemon-Faden aus und wartet
-  höchstens bis zur Frist (60 s ab Beginn) plus 2 s. Die Frist wird kooperativ geprüft: in jeder Schleife der
+  höchstens bis zur Frist (60 s ab Beginn) plus 2 s Nachlauf. Die Frist wird kooperativ geprüft: in jeder Schleife der
   Vorprüfung, bei jedem Operator beider Durchgänge, je Seite, je Knoten der eigenen Durchläufe; `Frist.pruefen()` wirft
   die ungeprüfte Ausnahme `Frist.Abgelaufen`, die `PdfDatei` am Rand zu M-21 macht (N-19). Kehrt der Faden trotzdem
   nicht zurück (Bibliothek hängt intern), meldet `PdfDatei` M-21 und merkt den Faden; solange er lebt, wird jede weitere
-  PDF-Datei sofort mit M-21 abgelehnt (keine Stapelung, G-75). Im Faden wird **jedes `Throwable`** gefangen (N-9):
-  `OutOfMemoryError` M-21, `StackOverflowError` M-7, jedes andere (auch `NoClassDefFoundError`,
+  PDF-Datei sofort mit M-21 abgelehnt (keine Stapelung, G-75). Im Faden wird **jedes `Throwable`** gefangen (N-9,
+  N-28): `OutOfMemoryError` M-21, jedes andere (auch `StackOverflowError`, `NoClassDefFoundError`,
   `ExceptionInInitializerError`) M-7; nie mit Text oder Ursache. Keine Abbruchtaste (G-63).
 - **D-18: Text bilden.** Je Seite der Text in Leserichtung der Bibliothek; Zeilen bleiben (D-5). Leere Zeilen am Anfang
   und Ende einer Seite entfallen (G-78); Seiten ohne Text entfallen; zwischen zwei Seiten steht genau eine Leerzeile
@@ -200,10 +211,11 @@ Datei zurückübersetzen: .txt wie Stufe 1; .pdf -> M-22
 - **D-23: Protokoll, Schriften, Zwischenablage der Bibliothek.** Im statischen Initialisierer von `PdfLeser` (vor der
   ersten Nutzung einer PDFBox-Klasse, N-8): JUL-Logger `org.apache.pdfbox`, `org.apache.fontbox`,
   `org.apache.commons.logging` auf `Level.OFF`, ohne Eltern-Handler, mit starker Referenz (V-3 bestätigt); eigener
-  `FontMapper` (geschachtelte Klasse in `PdfLeser`, nach der Vorlage `PdfSchriftMapper`), der für jede Anfrage die in der
-  pdfbox-JAR mitgelieferte Liberation Sans liefert, gesetzt über `FontMappers.set` (V-4: ein öffentlicher Anbieter ohne
-  Systemschriften ist nicht erreichbar); Laden nur aus `byte[]` mit reiner Speicher-Zwischenablage (V-5). Keine
-  Systemeigenschaft wird gesetzt.
+  `FontMapper` (geschachtelte Klasse in `PdfLeser`, nach der Vorlage `PdfSchriftMapper`), gesetzt über
+  `FontMappers.set` (V-4: ein öffentlicher Anbieter ohne Systemschriften ist nicht erreichbar); Laden nur aus `byte[]`
+  mit reiner Speicher-Zwischenablage (V-5). Keine Systemeigenschaft wird gesetzt. **Woher die Ersatzschrift kommt, ist
+  offen (N-29):** Die Vorlage liest Liberation Sans per `getResourceAsStream` aus der pdfbox-JAR; das widerspricht der
+  Zusage „`LeseStellenTest` unverändert“ (Kap. 9). Die Wege und die Empfehlung stehen in Kap. 20; der Nutzer entscheidet.
 - **D-24: Prüf-PDFs ohne Bibliothek, io-Test-JAR.** Alle Prüf-PDFs baut `PdfBaukasten` (io-Testbaum) aus Bytes nach
   ISO 32000-1 (mehr als die 15 aus AK-65). io bekommt ein Test-JAR (vorhandenes `maven-jar-plugin`, Ziel `test-jar`,
   wie in vault); ui und app nutzen es im Test-Scope. Begründung: eine Quelle statt Kopien wie in Stufe 1; die
@@ -240,16 +252,17 @@ entsteht nichts in Heim-, Temp-, Arbeitsordner, und die Suchklassen werden nicht
 ein Schriftname mit Marke auf den Fehlerstrom). Nachweis im Produkt: AK-48, AK-49.
 
 **OF-3 (Zeit und Speicher).** Grenzen für Entpacken, Objekte, Tiefe, Querverweise: Vorprüfung (D-15), also vor der
-Bibliothek; dass PDFBox keinen ungezählten Strom entpackt, sichert die Nutzungsprüfung N-17. Seitenbaum, Formulare,
-Gliederung, Namensbäume: eigene Durchläufe und Zähler (D-16). Zeit: eigener Faden mit kooperativer Frist und harter
-Wartegrenze (D-17). Speicher: Eingabe ≤ 10 MiB, entpackt ≤ 32 MiB, Text ≤ 1 000 000 Zeichen; `OutOfMemoryError` im
-Faden wird M-21. Ein Abbruch der Bibliothek von außen ist in Java nicht möglich; das Restrisiko „Bibliothek hängt
-intern“ ist G-75.
+Bibliothek; dass PDFBox keinen ungezählten Strom entpackt, sichern die Objektstrom-Regel N-24 und die Nutzungsprüfung
+N-17/N-26. Seitenbaum, Formulare, Gliederung, Namensbäume: eigene Durchläufe und Zähler (D-16). Zeit: eigener Faden mit
+kooperativer Frist und harter Wartegrenze (D-17). Speicher: Eingabe ≤ 10 MiB, entpackt ≤ 32 MiB, Text ≤ 1 000 000
+Zeichen; `OutOfMemoryError` im Faden wird M-21. Ein Abbruch der Bibliothek von außen ist in Java nicht möglich; das
+Restrisiko „Bibliothek hängt intern“ ist G-75.
 
-**OF-4 (Bytes statt Pfad, Wächter).** Die Lesestelle bleibt die einzige Leserin (`LeseStellenTest` unverändert).
-Ein neuer Wächter hält fest: Namen aus `org.apache.pdfbox`, `org.apache.fontbox`, `org.apache.commons.logging` stehen
-im Produkt nur in `pdf/PdfLeser.java`; dort genau ein Ladeaufruf mit `byte[]`, keine Datei-, Pfad-, Temp- oder
-Speicher-Methoden (Liste Kap. 9). Ein Test in app liest dafür die Quellen aller fünf Module.
+**OF-4 (Bytes statt Pfad, Wächter).** Die Lesestelle bleibt die einzige Leserin von Anwenderdateien. Ein neuer Wächter
+hält fest: Namen aus `org.apache.pdfbox`, `org.apache.fontbox`, `org.apache.commons.logging` stehen im Produkt nur in
+`pdf/PdfLeser.java`; dort genau ein Ladeaufruf mit `byte[]`, keine Datei-, Pfad-, Temp- oder Speicher-Methoden (Liste
+Kap. 9). Ein Test in app liest dafür die Quellen aller fünf Module. Ob `LeseStellenTest` eine benannte Ausnahme für das
+Lesen der Ersatzschrift bekommt, ist offen (N-29).
 
 **OF-5 (Bereinigung und Zeilen).** Gemessen (V-6): Mit `setSortByPosition(true)` stehen Beschriftung und Wert einer
 Tabellenzeile in einer Zeile mit genau einem Leerzeichen (AK-10), Kopf- und Fußzeilen an ihrer Stelle (AK-11). Die
@@ -273,10 +286,10 @@ Prüfdatei; jede Marke wird vorher an ihrer Stelle in den Bytes bzw. im entpackt
 ## 5. Antworten an security (architektonischer Teil)
 
 - **S-1:** Bombe, Filterketten, Objekt- und Querverweisströme: D-15.5/6; falsch beschriftete Ströme an entpackten
-  Stellen: N-17; Lesedifferenzen zwischen Vorprüfung und PDFBox: Grundsatz N-18; Schleifen und Tiefe: D-15.3, D-16;
-  riesige Zählangaben: nie zum Zählen benutzt, gegen die eigene Zählung geprüft bzw. `/Size` und Querverweis-Einträge
-  begrenzt; Seitenmaß begrenzt; externer Strom: M-13. Meldungstext: nur Aufzählungswerte (D-21), Ausnahmen der
-  Bibliothek werden im Faden gefangen und nie weitergereicht.
+  Stellen: N-17, N-26; doppelte Objektnummern: N-24; Lesedifferenzen zwischen Vorprüfung, Leser und PDFBox: Grundsatz
+  N-18, N-25; Schleifen und Tiefe: D-15.3, D-16; riesige Zählangaben: nie zum Zählen benutzt, gegen die eigene Zählung
+  geprüft bzw. `/Size` und Querverweis-Einträge begrenzt; Seitenmaß begrenzt; externer Strom: M-13. Meldungstext: nur
+  Aufzählungswerte (D-21), Ausnahmen der Bibliothek werden im Faden gefangen und nie weitergereicht.
 - **S-2:** D-23; Prüfung AK-48/AK-49 in zweiter JVM; keine Temp-Datei (Speicher-Zwischenablage, V-5).
 - **S-3:** Text gelangt nur über den Text-Durchgang in den Text; Bereinigung entfernt oder ersetzt nur die Zeichen aus
   D-4 (die Bibliothek formt zusätzlich Präsentationsformen um, G-85); Seitentrenner ist `\n`; nichts anderes wird
@@ -329,7 +342,7 @@ public final class PdfDatei {                                       // Fassade d
     public static final int MAX_SEITEN = 200, MAX_DAUER_SEKUNDEN = 60,
         MAX_SEITENKANTE = 14_400, MAX_FORMULARAUFRUFE = 10_000;     // N-2, N-4
     // MAX_STROM, MAX_STROEME, MAX_OBJEKTE, MAX_TIEFE stehen in PdfVorpruefung und werden nur referenziert (N-20)
-    public record Ergebnis(String text, Dateibericht.Pdf bericht) { }   // toString ohne Text
+    public record Ergebnis(String text, Dateibericht.Pdf bericht) { }   // toString ohne Text (ab T-4b)
     public static Ergebnis lesen(byte[] bytes) throws DateiAbgelehnt;   // Faden, Frist, Reihenfolge Kap. 8.2
     static Ergebnis lesen(byte[] bytes, Frist frist, Runnable bremse) throws DateiAbgelehnt; }  // Test: AK-35
 final class Frist { static Frist ab(long dauerNanos); void pruefen();  // wirft Frist.Abgelaufen (ungeprüft, N-19)
@@ -343,7 +356,7 @@ final class PdfLexer { /* Objekt-Lesen ab Position, Tiefe, Namen mit #xx; Werte:
 final class PdfEntpacker { static byte[] flate(byte[] a, int von, int bis, int grenze, long[] gesamt, boolean behalten)
         throws DateiAbgelehnt; }                                    // einziger Inflater außerhalb office
 final class PdfLeser {                                              // einzige Klasse mit PDFBox-Namen
-    // statischer Initialisierer: Protokoll aus, eigener FontMapper (D-23, N-8)
+    // statischer Initialisierer: Protokoll aus, eigener FontMapper (D-23, N-8; Quelle der Schrift: N-29)
     // private static final class Abbruch extends RuntimeException  // trägt nur die Ablehnung (N-3)
     record Seite(String text, int lesbarNichtLeer, int unlesbar, boolean glyphen, boolean zeichnung, int bilder,
         double groessterBildanteil, int anmerkungen, int trennstrichZeilen, int aufgeloest) { }
@@ -401,7 +414,7 @@ Laufzeitmessung aus `DateiLaufzeitTest` (Referenzlauf).
 | `MAX_ZEICHEN` | 1 000 000 bereinigte Zeichen inkl. Trenner | `Dateien` (= `Sitzung.MAX_ZEICHEN`) | M-5 |
 | `MAX_STROM` | 16 777 216 Byte entpackt je Strom | `PdfVorpruefung` (N-20) | M-10 |
 | `MAX_STROEME` | 33 554 432 Byte entpackt gesamt | `PdfVorpruefung` (N-20) | M-10 |
-| `MAX_DAUER_SEKUNDEN` | 60 | `PdfDatei` | M-21 |
+| `MAX_DAUER_SEKUNDEN` | 60 (plus 2 s Nachlauf der Wartegrenze) | `PdfDatei` | M-21 |
 | `MAX_OBJEKTE` | 100 000 (Objekte, `/Size`, Summe der Querverweisstrom-Einträge, Knoten der Durchläufe) | `PdfVorpruefung` (N-20) | M-10 |
 | `MAX_TIEFE` | 100 (Verschachtelung im Lexer) | `PdfVorpruefung` (N-20) | M-7 |
 | `MAX_SEITENKANTE` (N-2) | 14 400 Einheiten (Breite und Höhe von MediaBox und CropBox je Seite) | `PdfDatei` | M-10 |
@@ -414,15 +427,18 @@ Laufzeitmessung aus `DateiLaufzeitTest` (Referenzlauf).
 Nachprüfung M-2/M-4. (3) 0 Byte M-3. (4) Kopf M-7. (5) Vorprüfung: Ende und `startxref` M-7; Verschlüsselung über alle
 Trailer der Kette M-8 (Kette mit Besucht-Menge); Gang über die oberste Ebene (Syntax und strenge Formen nach N-18, Tiefe
 M-7; Objektzahl M-10; je Strom Länge M-7, extern M-13, `Crypt` M-8, `/DP` und `/DecodeParms` ohne Flate M-7,
-Filterregel M-7, Beschriftung an Objekt- oder Querverweisstrom M-7, Entpacken M-10/M-7; Objektströme); Querverweise und
-verwiesene Längen M-7; `/Size` und Summe der Querverweisstrom-Einträge M-10. (6) PDFBox streng laden M-7,
-`isEncrypted()` M-8. (6a, N-2) Flacher Gang über alle Objekte: Selbstverweis M-7. (6b, N-17) Ungezählter Strom an einer
-entpackten Stelle M-7. (7) `/XFA` M-13 „Formulare (XFA)“. (8) Seitenbaum: fehlt/Kreis/Tiefe M-7, mehr als 200 M-10;
-`/Count` der Wurzel ungleich der Zählung M-7; Seitenmaß über 14 400 M-10; Kreis über Type3-Schriften und Muster M-7.
-(9) Zählen (Kreis M-7, Knoten M-10). (10) Seiten der Reihe nach: Zeichen-Durchgang, Text-Durchgang (Formular-Kreis und
--Tiefe M-7, ungezähltes Formular M-7, Formularaufrufe M-10, Zeichenbudget M-5). (11) Einordnung: M-19, dann M-20, dann
-keine Seite oder alle leer M-3. (12) Bereinigen und Verbinden; nur Leerraum M-3. Jederzeit: Frist M-21,
-`OutOfMemoryError` M-21, `StackOverflowError` M-7, jedes andere `Throwable` M-7.
+Filterregel M-7, Beschriftung an Objekt- oder Querverweisstrom M-7, Entpacken M-10/M-7; Objektströme); Querverweise
+(Typ-2 auf den gezählten Objektstrom, doppelte Nummer mit ungezählter Fassung, Nummer ab `/Size`, `/Index` über
+`/Size`; N-24, N-27) und verwiesene Längen M-7; `/Size` und Summe der Querverweisstrom-Einträge M-10. (6) PDFBox streng
+laden M-7, `isEncrypted()` M-8. (6a, N-2) Flacher Gang über alle Objekte: Selbstverweis M-7. (7) `/XFA` M-13
+„Formulare (XFA)“. (8, N-27) Seitenbaum-Durchlauf: mehr als 200 Blätter **sofort** M-10; Strukturfehler (fehlt, Kreis,
+Tiefe, kein Wörterbuch, `/Kids` kein Feld, `/Parent` passt nicht, Box nicht vier Zahlen, `/Count` keine Ganzzahl oder
+ungleich der Zählung) werden **aufgeschoben**; danach (8a, N-17/N-26) die Nutzungsprüfung der ungezählten Ströme über die
+gesammelten Seiten M-7; dann der aufgeschobene Seitenbaum-Fehler M-7; dann Seitenmaß über 14 400 M-10 und Kreis über
+Type3-Schriften und Muster M-7. (9) Zählen (Kreis M-7, Knoten M-10). (10) Seiten der Reihe nach: Zeichen-Durchgang,
+Text-Durchgang (Formular-Kreis und -Tiefe M-7, ungezähltes Formular M-7, Formularaufrufe M-10, Zeichenbudget M-5).
+(11) Einordnung: M-19, dann M-20, dann keine Seite oder alle leer M-3. (12) Bereinigen und Verbinden; nur Leerraum M-3.
+Jederzeit: Frist M-21, `OutOfMemoryError` M-21, jedes andere `Throwable` (auch `StackOverflowError`) M-7.
 
 ### 8.3 Bedrohungen, Gegenmaßnahmen, Tests
 
@@ -430,8 +446,10 @@ keine Seite oder alle leer M-3. (12) Bereinigen und Verbinden; nur Leerraum M-3.
 |---|---|---|
 | Dekompressionsbombe im Inhaltsstrom, auch mit kleiner Längenangabe | eigener Zähler D-15.6, Abbruch bei Grenze + 1 | `bombe-inhalt-17mib`, `bombe-kleine-laenge`, Zähler ≤ Grenze + 1, Abbruch ≤ 10 s (AK-33) |
 | Bombe in Objekt-, Querverweis-, Schriftstrom (vor/beim Laden entpackt) | Vorprüfung entpackt **jeden** Nicht-Bild-Strom vor PDFBox; Objekt- und Querverweisströme immer | `bombe-objektstrom`, `bombe-querverweisstrom`, `bombe-schrift` |
-| Bombe in einem Strom, der als Bild oder Anhang beschriftet ist (`/Subtype /Image`, `/Type /EmbeddedFile`, Kette `[/FlateDecode /DCTDecode]`), aber als Seiteninhalt, Formular, Schrift oder Zeichenzuordnung benutzt wird | Vorprüfung liefert die ungezählten Ströme; Leser lehnt sie an entpackten Stellen ab (N-17, G-86) | drei neue Tests in T-4 (je Beschriftung als `/Contents`), dazu Formular und Schriftdatei; M-7 ≤ 10 s |
-| Lesedifferenz zwischen Vorprüfung und PDFBox (vorzeitig beendete Zeichenfolge, `/DP`, `/DecodeParms` ohne Flate, zirkuläre Querverweiskette) | Grundsatz N-18: Ablehnung | Tests in T-3 (Durchlauf 2) |
+| Objektstrom unter doppelter Nummer: gültiger Objektstrom gezählt, danach eine Flate-Bombe mit Bild-Beschriftung unter derselben Nummer, Querverweis zeigt auf die Bombe | Typ-2-Einträge nur auf den gezählten Objektstrom an seiner Stelle; doppelte Nummer mit ungezählter Fassung M-7 (N-24) | Test in T-4a (eigene Datei), M-7 ≤ 10 s, nichts entpackt |
+| Bombe in einem Strom, der als Bild oder Anhang beschriftet ist (`/Subtype /Image`, `/Type /EmbeddedFile`, Kette `[/FlateDecode /DCTDecode]`), aber als Seiteninhalt, Formular, Schrift (auch über `/ExtGState /Font`), Zeichenzuordnung oder `/UseCMap` benutzt wird | Vorprüfung liefert die ungezählten Ströme; Leser lehnt sie an entpackten Stellen ab (N-17, N-26, G-86) | `PdfUngezaehltTest` (T-4a statisch, T-4b im eigenen `Do`); M-7 ≤ 10 s |
+| Seitenbaum, den PDFBox anders sieht als unser Gang (`/Parent` zeigt woanders hin; Ressourcen und Maße werden über `/Parent` vererbt) | `/Parent` muss gleich dem Knoten sein, aus dessen `/Kids` das Kind kommt (N-25, G-88) | Test in T-4a, M-7 |
+| Lesedifferenz zwischen Vorprüfung und PDFBox (vorzeitig beendete Zeichenfolge, `/DP`, `/DecodeParms` ohne Flate, zirkuläre Querverweiskette, Nummer ab `/Size`) | Grundsatz N-18: Ablehnung | Tests in T-3 |
 | Filterketten, Flate in Flate, LZW, RunLength | nur `FlateDecode` einzeln für Nicht-Bild-Ströme (G-71) | `kette-a85-flate`, `flate-flate`, `lzw-inhalt`, `runlength-inhalt` → M-7 |
 | viele Ströme über 32 MiB | Gesamtzähler | `viele-stroeme-32mib-plus1` → M-10, `…-genau` → geladen |
 | Bild mit riesigen Maßen oder Bild-Bombe; Anhang-Bombe | Bild- und Anhangsströme nie entpackt, `Do`/`BI` ohne Bild-Objekt | `bild-100000`, `bild-bombe`, `anhang-bombe-nie-entpackt` → geladen ≤ 5 s, Zähler 0 Bildbytes (AK-36) |
@@ -441,7 +459,7 @@ keine Seite oder alle leer M-3. (12) Bereinigen und Verbinden; nur Leerraum M-3.
 | Verzweigungsgeflecht von Formularen ohne Kreis | Zähler der Formularaufrufe (N-4) | Test mit Geflecht 12 × 3 → M-10 |
 | Verschachtelung 10 000 Ebenen (Objekt, Objektstrom, Inhaltsstrom) | Lexer-Tiefe 100; im Inhaltsstrom `StackOverflowError` → M-7 (V-10 bestätigt) | `tiefe-objekt`, `tiefe-objektstrom`, `tiefe-inhalt` |
 | Seitenzahl 2 147 483 647, Querverweis mit 1 Mio. Einträgen, negative Länge, riesige Seitengröße | `/Count` gegen Zählung (N-2); `/Size` und Einträge ≤ 100 000; Längenprüfung; Seitenmaß ≤ 14 400 (N-2) | `seitenzahl-riesig` (M-7), `xref-eine-million` (M-10), `laenge-negativ` (M-7), `seite-riesig` (M-10), ≤ 30 s (AK-34) |
-| Hängen der Bibliothek | Frist kooperativ, harte Wartegrenze, Sperre bei hängendem Faden (G-75) | `bremse` im Test (AK-35); Programm bedienbar |
+| Hängen der Bibliothek | Frist kooperativ, harte Wartegrenze mit 2 s Nachlauf, Sperre bei hängendem Faden (G-75) | `bremse` im Test (AK-35); Programm bedienbar |
 | JavaScript, Aktionen beim Öffnen, Starten, Absenden, GoToR, URI | nie ausgeführt (keine Aktions-API benutzt), nur gezählt | `aktionen-nie-ausfuehren`; kein Kindprozess, keine Verbindung, Quelle byte-gleich |
 | externer Strom oder externer Filter (`/F`, `/FFilter`) | M-13 „externe Verweise“ in der Vorprüfung | `extern-strom`, `externer-filter`; Marke nirgends (AK-30) |
 | nicht eingebettete Schrift → Systemschriftsuche, Zwischenspeicher | D-23 | AK-48 in zweiter JVM |
@@ -458,7 +476,7 @@ keine Seite oder alle leer M-3. (12) Bereinigen und Verbinden; nur Leerraum M-3.
 - **Kein Klartext außerhalb des Arbeitsspeichers:** keine Temp-Datei, kein Schriftenspeicher, keine Protokollzeile.
 - **Ausgabe:** genau Bereich 3 als UTF-8; keine Metadaten, keine Seitenmarken (S-3).
 - **Laufzeit:** alle eigenen Schritte linear in der Eingabe (Lexer vorwärts, Suche nach `endstream` vorwärts ohne
-  Rücksprung, Entpacken begrenzt, Selbstverweis-, Nutzungs- und Kreisprüfung je Objekt einmal, Bereinigung
+  Rücksprung, Entpacken begrenzt, Selbstverweis-, Nutzungs-, `/Parent`- und Kreisprüfung je Objekt einmal, Bereinigung
   zeichenweise); kein regulärer Ausdruck (Wächter).
 
 ## 9. Wächter (erweitert, nie gelockert)
@@ -477,7 +495,7 @@ keine Seite oder alle leer M-3. (12) Bereinigen und Verbinden; nur Leerraum M-3.
   `PdfVorabKorpusMessungTest`, `PdfPruefLese`, `PdfBaukastenSelbstpruefungTest`, `PdfSchriftMapperWaechterTest`; app
   `PdfSpurenMessung`, `PdfSpurenMessungIT`. Jede weitere Datei ist ein Verstoß. `de.skillshield.io.pdf` wird in ui und
   app nicht importiert.
-- **`PdfSchriftMapperWaechterTest` (io, aus T-1, verschärft in T-4, N-12):** erkennt als Ladeaufruf auch `new
+- **`PdfSchriftMapperWaechterTest` (io, aus T-1, verschärft in T-4a, N-12):** erkennt als Ladeaufruf auch `new
   PDDocument(` und die Erzeugung von Dokumenten oder Durchgängen über Unterklassen und Hilfen aus `PdfMessEngines` und
   `PdfMessHilfe`; Selbsttest mit genau dem Fall aus dem security-Hinweis zu T-2.
 - **`DateiWaechterTest` (io), Erweiterung mit Begründung:** Liste der neuen Klassen um die sieben Klassen von `pdf`;
@@ -485,9 +503,10 @@ keine Seite oder alle leer M-3. (12) Bereinigen und Verbinden; nur Leerraum M-3.
   einmal `new Inflater(true)`; die Regel „kein `Inflater` sonst“ bekommt genau diese eine benannte Datei. Begründung:
   AK-33 verlangt einen eigenen Zähler am Entpacken; die Regel „Entpacken nur mit `Inflater` und Zähler“ bleibt, es kommt
   eine benannte Stelle hinzu. Alle übrigen Regeln wortgleich; die Regel ohne regulären Ausdruck gilt auch für `pdf`.
-- **Unverändert:** `LeseStellenTest` (eine Lese-, eine Schreibstelle), `QuelltextWaechterTest` (ui, app),
-  `ArchitekturRegelnTest`, `LogikArchitekturTest`, `DateiauswahlWaechterTest`, `KernQuellenSiegelTest`, Siegeltests,
-  `PomPluginlisteTest`.
+- **`LeseStellenTest` (io): offen (N-29).** Die Zusage „unverändert“ gilt nur, wenn der Nutzer Weg (b) wählt. Bei Weg
+  (a) bekommt er genau eine benannte Ausnahme (Kap. 20). Bis zur Entscheidung wird er nicht geändert.
+- **Unverändert:** `QuelltextWaechterTest` (ui, app), `ArchitekturRegelnTest`, `LogikArchitekturTest`,
+  `DateiauswahlWaechterTest`, `KernQuellenSiegelTest`, Siegeltests, `PomPluginlisteTest`.
 - **`SpurenfreiheitIT`/`DateiProbe` (app):** neue Fälle mit echten Prüf-PDFs (nicht eingebettete Schriften, Fehlerfälle,
   Abbruch); zusätzlich Netz- und Prozesshaken in der zweiten JVM (`NetzHaken`, nur Testcode). `ZweiteJvm` bleibt
   unverändert.
@@ -498,8 +517,8 @@ Der Prüfstand entsteht in T-2 vor jeder Lese-Logik und wird mit SHA-256 über a
 Sollwert-Zeilen eingefroren (`PdfPruefstandSiegelTest`). **Ein Treffer im Prüfstand ändert das Produkt, nie den
 Prüfstand.** Alle Daten sind erfunden; Marken haben die Form `lecktest-NN@example.org` wie im eingefrorenen Prüfstand
 (N-13, N-22); keine Datei ist eine Ressource echter Herkunft; feste Erzeugerangaben, festes Datum, keine Angaben eines
-Rechners. Tests, die nach dem Einfrieren dazukommen (z. B. N-17, N-18), bauen ihre Dateien mit `PdfBaukasten` in der
-eigenen Testklasse und ändern den eingefrorenen Prüfstand nicht.
+Rechners. Tests, die nach dem Einfrieren dazukommen (z. B. N-17, N-18, N-24 bis N-27), bauen ihre Dateien mit
+`PdfBaukasten` in der eigenen Testklasse und ändern den eingefrorenen Prüfstand nicht.
 
 - **`PdfBaukasten` (io-Testbaum, ohne PDFBox, D-24):** Seiten mit Textzeilen (Lage, Schrift, Größe, Farbe,
   Darstellungsart), Tabellen, Kopf-/Fußzeilen, Formular-XObjekte (Kasten), Bilder (XObjekt mit Maßen, Filter, Daten;
@@ -541,7 +560,7 @@ eigenen Testklasse und ändern den eingefrorenen Prüfstand nicht.
 
 Kein Test entfällt, keiner wird schwächer; die alte Absicht bleibt erhalten.
 
-1. `AblehnungTest` (io, T-4/T-5): Namensliste 18 → 22, `Teilart` 7 → 8; Zeile 85 löst M-1 mit `a.png` statt `a.pdf` aus.
+1. `AblehnungTest` (io, T-4a/T-5): Namensliste 18 → 22, `Teilart` 7 → 8; Zeile 85 löst M-1 mit `a.png` statt `a.pdf` aus.
 2. `DateiformatTest` (io, T-5): `a.pdf` aus `ABGELEHNT` in die angenommenen Endungen; Wertliste um `PDF`; die
    Pfad-Beispiele mit `.pdf` (Zeilen 92/93) behalten ihre Erwartung oder bekommen eine andere abgelehnte Endung.
 3. `DateienTextTest` (io, T-5) Zeile 573: `x.pdf` → `x.png` (M-1 bleibt Prüfziel). Zeile 142 ff. (`%PDF-` in Textendung
@@ -550,17 +569,23 @@ Kein Test entfällt, keiner wird schwächer; die alte Absicht bleibt erhalten.
    `bekannteGrenzeG14_bilderWerdenAlsFormatAbgelehnt`; dazu der Eintrag in `DateiGrenzenVollstaendigTest` (app, T-5).
 5. `SitzungDateiTest:144`, `DateiMeldungenTest:172`, `DateiAblaufTest:225` (ui, T-5): die Datei für „Format abgelehnt“
    wird `.png`; die PDF-Fälle kommen als neue Tests dazu.
-6. `DateiWaechterTest` (io, T-3, T-4): Kap. 9. `PdfSchriftMapperWaechterTest` (io, T-4): Kap. 9 (verschärft).
-7. `DateiMeldungenTest` (ui, T-4, T-6): Matrix um M-19 bis M-22 und die PDF-Fassungen; M-1-Stichworte mit `.pdf`.
+6. `DateiWaechterTest` (io, T-3, T-4a): Kap. 9. `PdfSchriftMapperWaechterTest` (io, T-4a): Kap. 9 (verschärft).
+   `LeseStellenTest`: nur nach der Entscheidung zu N-29 und nur bei Weg (a).
+7. `DateiMeldungenTest` (ui, T-4a, T-6): Matrix um M-19 bis M-22 und die PDF-Fassungen; M-1-Stichworte mit `.pdf`.
 8. Pom-Positivlisten (ui, app, T-1): je vier Einträge (AK-45). Erledigt.
 9. `SpurenfreiheitIT`/`DateiProbe` (app, T-6): die bisherige „PDF“-Quelle (`%PDF-1.4`, nur Kopf) wird als Fall
    „abgelehntes Format“ eine `.png`-Datei; PDF-Fälle neu; `erwarteteZiele` berücksichtigt `.txt`-Ziele aus PDF-Quellen.
 10. Tests auf `HINWEIS_DATEIEN`, `ERLAUBTE_ENDUNGEN` und `DateiAuswahl.ENDUNGEN` (V, T-6): Stichworte bzw. Liste ergänzt.
 11. `ErsteSchritteTest` Punkt 7, `DokumenteWiderspruchsfreiTest` (PDF jetzt unterstützt; „PDF und Screenshots“ wird
-    alte Aussage), `DateiAnleitungTest` (Stichworte, Beispiele), `DateiGrenzenVollstaendigTest` (G-52 bis G-87)
+    alte Aussage), `DateiAnleitungTest` (Stichworte, Beispiele), `DateiGrenzenVollstaendigTest` (G-52 bis G-88)
     (app, T-7).
-12. Tests von T-3, die `PdfVorpruefung.pruefen` als `void` aufrufen (T-4, N-17): Rückgabe `Befund` wird ignoriert oder
+12. Tests von T-3, die `PdfVorpruefung.pruefen` als `void` aufrufen (T-4a, N-17): Rückgabe `Befund` wird ignoriert oder
     geprüft; keine Erwartung entfällt.
+13. **Zwischenstand bis T-7 (N-30):** `DateiAnleitungTest` ist bis T-7 auf die Meldungen M-1 bis M-18 begrenzt; ein
+    Stolperdraht-Test schlägt an, sobald die Anleitung eine Meldung ab M-19 nennt oder die Begrenzung nicht mehr nötig
+    ist. T-7 hebt die Begrenzung auf und entfernt den Stolperdraht. `DateiGrenzenVollstaendigTest` prüft die Grenztests
+    des Pakets `pdf` bis T-7 nur auf den Nummernbereich G-52 bis G-87 (G-88 kommt mit T-4a dazu, N-25); den vollen Abgleich
+    mit Anforderung, Architektur, Anleitung und README macht T-7.
 
 **Regel für unerwartete Fälle:** Schlägt ein anderer Bestandstest an, prüft der engineer, ob die Ursache allein ein
 **hinzugefügtes** Element ist (neuer Aufzählungswert, neue Endung, neuer Text, neue Abhängigkeit in der JAR) und jede
@@ -596,12 +621,12 @@ freigegeben; SHA-256 der JARs in `messung-t1.txt`.
 | V | Annahme | Ergebnis T-1 | Folge |
 |---|---|---|---|
 | V-1 | nicht-nachsichtiges Laden | bestätigt (`parse(false)`); Kopf/Ende prüft PDFBox nicht | D-15.1 bleibt nötig |
-| V-2 | Entpacken ohne Grenze, Objektströme beim Laden | bestätigt; Bilder baut der Standardauszug gar nicht | eigenes `Do` nur zum Zählen; PDFBox entpackt nach Nutzung, nicht nach Beschriftung (T-3-Prüfung) → N-17 |
+| V-2 | Entpacken ohne Grenze, Objektströme beim Laden | bestätigt; Bilder baut der Standardauszug gar nicht | eigenes `Do` nur zum Zählen; PDFBox entpackt nach Nutzung und Objektnummer, nicht nach Beschriftung (T-3, T-4a) → N-17, N-24, N-26 |
 | V-3 | Operatoren ersetzbar | bestätigt; PDFBox fängt `IOException` aus Operatoren; JUL-Bindung | N-3, D-23 |
-| V-4 | Schriftzuordnung ersetzbar | öffentlicher Anbieter nicht erreichbar; eigener `FontMapper` wirkt | N-8 |
+| V-4 | Schriftzuordnung ersetzbar | öffentlicher Anbieter nicht erreichbar; eigener `FontMapper` wirkt | N-8, N-29 |
 | V-5 | nur Arbeitsspeicher | bestätigt | – |
 | V-6 | verborgener Text, Tabelle, Sonderzeichen | alle zwölf Marken im Text; AK-10 bestätigt; Bibliothek löst Ligaturen und Präsentationsformen selbst auf; CRLF als Trenner | N-6, N-7, N-16, G-85 |
-| V-7 | Korpussätze zeichengleich | 5 758 / 5 758 | – |
+| V-7 | Korpussätze zeichengleich | 5 758 / 5 758 (mit Liberation Sans als Ersatzschrift) | N-29 |
 | V-8 | Glyphen ohne Zuordnung erkennbar | nicht bei Type0 mit lückenhafter ToUnicode | N-5 |
 | V-9 | Seiten-Haken | bestätigt | – |
 | V-10 | Stapelüberlauf fangbar, kein Hängen | bestätigt; gegenseitige Formulare hängen ohne eigene Prüfung | N-4 |
@@ -617,7 +642,8 @@ freigegeben; SHA-256 der JARs in `messung-t1.txt`.
 
 Nach jedem Task: `mvn -o verify` grün (außer der angenommenen Ausnahme `LaufzeitUnterLastTest`), Testzahlen je Modul im
 Bericht, jede Bestandstest-Änderung einzeln begründet, `bekannteGrenze…`-Tests für die berührten Grenzen. Für jede
-Prüfstand-Datei der Stufe eines Tasks gilt ihr Sollwert genau (N-1).
+Prüfstand-Datei der Stufe eines Tasks gilt ihr Sollwert genau (N-1). T-4 ist nach R-7 in T-4a und T-4b geteilt (N-23);
+der Umfang ist derselbe.
 
 ### T-1: Bibliothek einbinden, Stand einfrieren, am echten JAR messen (abgenommen)
 
@@ -652,32 +678,47 @@ Prüfstand-Datei der Stufe eines Tasks gilt ihr Sollwert genau (N-1).
 - **AK:** 2, 18 (Vorprüfung), 25 (Vorprüfung), 26 (Querverweise), 30 (externer Strom), 32 (Ströme), 33, 34 (Teil),
   36 (Zähler), 37 (io, Vorprüfung).
 
-### T-4: io – Lesen mit PDFBox: Graph-Prüfungen und Text (Fassade noch ohne PDF)
+### T-4a: io – Laden mit PDFBox, Graph- und Nutzungsprüfungen, Seitenbaum, Faden und Frist (N-23)
 
-- **Dateien:** `pdf/PdfVorpruefung` (Rückgabe `Befund` mit der Menge der ungezählten Ströme; Beschriftung als Bild oder
-  Anhang an Objekt- oder Querverweisstrom M-7; N-17, falls T-3 das nicht schon liefert), `pdf/PdfLeser` (statischer
-  Initialisierer mit Protokoll aus und eigenem `FontMapper` (N-8); Laden; `Abbruch` als ungeprüfte Ausnahme (N-3);
-  flacher Gang mit Selbstverweis-Prüfung; Nutzungsprüfung der ungezählten Ströme (N-17); Seitenbaum mit `/Count`- und
-  Seitenmaß-Prüfung; Kreisprüfung Type3/Muster (N-2); Text-Durchgang mit Formular-`Do`, Stapel, Tiefe, Zähler (N-4),
-  CMap-Auswertung (N-5), Zählung aufgelöster Zeichen (N-6), Trennern (N-7), Zeichenbudget), `pdf/PdfBereinigung`,
-  `pdf/PdfDatei` (Faden, Frist, `Frist.Abgelaufen` → M-21 und `Abbruch` getrennt gefangen (N-19), `Throwable` (N-9),
-  Konstanten aus `PdfVorpruefung` referenziert (N-20), Reihenfolge bis Schritt 8 und Text, M-5, M-20, M-3),
-  `Ablehnung` (+ M-19 bis M-22), `Teilart` (+ `FORMULARE_XFA`), `Dateibericht` (+ `Pdf`); ui `Texte` (Fälle M-19 bis
-  M-22 und `teilartText(FORMULARE_XFA)` = „Formulare (XFA)“, weil beide `switch` vollständig sein müssen; N-14);
-  Tests `PdfBereinigungTest` (D-4 je Punkt, D-5, AK-13, AK-14), `PdfTextTest` (AK-8 bis AK-12, AK-15, AK-16 Textteil,
-  AK-17), `PdfLeserBoeseTest` (alle Dateien mit Stufe `LESER` außer XFA und dem Zeichen-Durchgang: genau ihr Sollwert
-  in ihrer Frist), `PdfUngezaehltTest` (N-17: je ein 20-MiB-Flate-Strom als `/Contents` mit `/Subtype /Image`, mit
-  `/Type /EmbeddedFile`, mit `[/FlateDecode /DCTDecode]`; dazu als Formular-XObjekt, als Schriftdatei und als
-  ToUnicode; jeweils M-7 in ≤ 10 s, entpackt wird nichts; Gegenprobe: echte Bilder und Anhänge laden),
-  `PdfZeitTest` (AK-35, Faden-Sperre G-75, `Frist.Abgelaufen` → M-21), `PdfGrenzenTest` (Seiten, Zeichen,
-  Seitenkante, Formularaufrufe), `PdfProtokollTest` (AK-49 über alle Prüf-PDFs im Lauf), `PdfFundgleichheitTest`
-  (AK-59), `PdfWaechterTest`, `PdfSchriftMapperWaechterTest` (verschärft, N-12), app `PdfBibliothekWaechterTest`;
-  Bestandstests Kap. 11 Nr. 1, 6, 7, 12.
-- **Abnahme:** AK-8 bis AK-17 mit Prüfstand; Korpussätze zeichengleich; kein `\r` im Text; Zeitgrenze als Konstante 60,
-  Abbruch mit `bremse`; keine Ausgabe auf Strömen und JUL; `PdfDatei.Ergebnis` hält keine Bytes und keine
-  Bibliotheksobjekte; kein ungezählter Strom wird entpackt; `bekannteGrenze…`-Tests G-79 bis G-83, G-85, G-86.
-- **AK:** 5 (io), 8–17, 32 (Seiten, Zeichen, Zeit), 33 (N-17), 34 (Teil), 35, 47 (Wächter), 49, 50, 51 (Texte M-19 bis
-  M-22), 52 (io), 59.
+- **Dateien:** `pdf/PdfVorpruefung` (`Befund` mit den ungezählten Strömen, Beschriftung an Objekt-/Querverweisstrom M-7,
+  Objektstrom-Regel und doppelte Nummern N-24, Nummer ab `/Size` und `/Index` über `/Size` N-27, soweit nicht aus T-3),
+  `pdf/PdfLeser` (statischer Initialisierer mit Protokoll aus und eigenem `FontMapper` (N-8; Quelle der Ersatzschrift
+  nach der Entscheidung N-29); strenges Laden; `Abbruch` (N-3); flacher Gang mit Selbstverweis-Prüfung; Seitenbaum mit
+  Strenge, `/Parent` (N-25), `/Count`, aufgeschobenem Fehler und Seitenmaß (N-27, N-2); statische Nutzungsprüfung der
+  ungezählten Ströme über die Ressourcen jeder Seite, auch `/ExtGState /Font` und `/UseCMap` (N-17, N-26); Kreisprüfung
+  Type3/Muster), `pdf/PdfDatei` (Faden, Frist 60 s plus 2 s Nachlauf, `Frist.Abgelaufen` → M-21 getrennt von `Abbruch`,
+  `OutOfMemoryError` → M-21, jedes andere `Throwable` → M-7 (N-28), Sperre bei hängendem Faden, Konstanten aus
+  `PdfVorpruefung` referenziert, Reihenfolge bis Schritt 8a; Rückgabe bis T-4b als paketinternes Zwischenergebnis ohne
+  Text), `Ablehnung` (+ M-19 bis M-22), `Teilart` (+ `FORMULARE_XFA`); ui `Texte` (Fälle M-19 bis M-22 und
+  `teilartText(FORMULARE_XFA)` = „Formulare (XFA)“, N-14).
+- **Tests:** `PdfLeserBoeseTest` (Dateien mit Stufe `LESER`, die ohne Text-Durchgang entschieden werden:
+  `seitenbaum-fehlt`, `-kreis`, `-ring`, `-tiefe-51`, `selbstverweis`, `-annots`, `-extgstate`, `schrift-muster-kreis`,
+  `seitenzahl-riesig`, `seite-riesig`, `seiten-201`; genau ihr Sollwert in ihrer Frist), `PdfUngezaehltTest` (statisch:
+  `/Contents` mit `/Subtype /Image`, mit `/Type /EmbeddedFile`, mit `[/FlateDecode /DCTDecode]`; Schriftdatei,
+  ToUnicode, `/ExtGState /Font`, `/UseCMap`; M-7 ≤ 10 s, nichts entpackt; Gegenprobe `bild-bombe`,
+  `anhang-bombe-nie-entpackt`), `PdfGraphTest` (Objektstrom unter doppelter Nummer N-24, `/Parent` falsch, fehlend, an der
+  Wurzel N-25, Kind kein Wörterbuch, `/Kids` kein Feld, Box nicht vier Zahlen, `/Count` als Kommazahl, mehr als 200
+  Seiten mit späterem Fehler → M-10 N-27), `PdfZeitTest` (AK-35, Nachlauf, Faden-Sperre G-75, `Frist.Abgelaufen` → M-21,
+  OOM → M-21, sonstige → M-7), `PdfGrenzenTest` (Seiten, Seitenkante), `PdfWaechterTest`, `PdfSchriftMapperWaechterTest`
+  (verschärft, N-12), app `PdfBibliothekWaechterTest`; Bestandstests Kap. 11 Nr. 1, 6, 7, 12, 13.
+- **Abnahme:** alle genannten Dateien mit genau ihrem Sollwert; kein ungezählter Strom wird entpackt; keine Ausgabe auf
+  Strömen und JUL beim Laden; `bekannteGrenze…`-Tests G-79 bis G-82, G-86, G-88. **Vorbehalt N-29:** Ohne Entscheidung
+  des Nutzers darf T-4a `LeseStellenTest` nicht ändern; die Hauptsitzung legt den Punkt vor der Abnahme vor.
+- **AK:** 32 (Seiten, Zeit), 33 (N-17, N-24), 34 (Teil), 35, 47 (Wächter), 49 (Laden), 50 (Laden), 51 (Texte M-19 bis
+  M-22).
+
+### T-4b: io – Text-Durchgang, Bereinigung, Bericht (N-23)
+
+- **Dateien:** `pdf/PdfLeser` (Text-Durchgang mit Formular-`Do`, Stapel, Tiefe, Zähler (N-4), dynamischer
+  Nutzungsprüfung im eigenen `Do` (N-17), CMap-Auswertung (N-5), Zählung aufgelöster Zeichen (N-6), Trennern (N-7),
+  Zeichenbudget), `pdf/PdfBereinigung`, `pdf/PdfDatei` (Text, `Ergebnis`, M-5, M-20, M-3), `Dateibericht` (+ `Pdf`).
+- **Tests:** `PdfBereinigungTest` (D-4 je Punkt, D-5, AK-13, AK-14), `PdfTextTest` (AK-8 bis AK-12, AK-15, AK-16
+  Textteil, AK-17), `PdfLeserBoeseTest` (übrige `LESER`-Dateien: `formular-kreis`, `-gegenseitig`, `-tiefe-21`,
+  `tiefe-inhalt`, `zeichen-1000001`), `PdfUngezaehltTest` (Formular im eigenen `Do`), `PdfGrenzenTest` (Zeichen,
+  Formularaufrufe), `PdfProtokollTest` (AK-49 über alle Prüf-PDFs im Lauf), `PdfFundgleichheitTest` (AK-59).
+- **Abnahme:** AK-8 bis AK-17 mit Prüfstand; Korpussätze zeichengleich; kein `\r` im Text; `PdfDatei.Ergebnis` hält keine
+  Bytes und keine Bibliotheksobjekte; `bekannteGrenze…`-Tests G-83, G-85.
+- **AK:** 5 (io), 8–17, 32 (Zeichen), 33 (Formular), 34 (Teil), 49, 50, 52 (io), 59.
 
 ### T-5: io – Ablehnungen, nicht übernommene Inhalte, Fassade frei
 
@@ -688,8 +729,10 @@ Prüfstand-Datei der Stufe eines Tasks gilt ihr Sollwert genau (N-1).
   `Texte.dateibericht` (Bedingung `istOffice`); Tests `PdfAbgelehntTest` (alle 121 Dateien über die Fassade: genau der
   Sollwert in der Frist), `PdfInhalteTest` (AK-26, AK-27, AK-31, AK-23), `PdfAktionenTest` (AK-30 im Prozess),
   `PdfLecktestIoTest` (AK-29 auf io-Ebene, 58 Stellen, Ausgabebytes UTF-8/UTF-16, Text, Ausnahmen; Stelle 57 als G-84),
-  `PdfFehlalarmTest` (AK-60 io: 0 Funde, 0 Ablehnungen; Bericht nennt je Strenge-Regel aus G-87 die Zahl der Treffer am
-  Korpus, N-21), `DateienPdfTest` (AK-1, AK-3 je Ablehnungsfall, AK-38/AK-39 io); Bestandstests Kap. 11 Nr. 2–5.
+  `PdfFehlalarmTest` (AK-60 io: 0 Funde, 0 Ablehnungen; Bericht nennt je Strenge-Regel aus G-87 und G-88 die Zahl der
+  Treffer am Korpus, N-21; misst zusätzlich inkrementell gespeicherte gültige PDFs mit ersetztem Bild gegen die Regel
+  „doppelte Nummer“ aus G-86, N-27), `DateienPdfTest` (AK-1, AK-3 je Ablehnungsfall, AK-38/AK-39 io); Bestandstests
+  Kap. 11 Nr. 2–5.
 - **Abnahme:** wie freigegeben; `bekannteGrenze…` G-84, G-87.
 - **AK:** 1 (io), 2, 3, 7 (io-Zahlen), 18–27, 29 (io), 30, 31, 32 (Datei), 33, 34, 36, 37 (io), 38 (io), 39 (io),
   43 (io), 51 (io), 60 (io).
@@ -712,9 +755,10 @@ Prüfstand-Datei der Stufe eines Tasks gilt ihr Sollwert genau (N-1).
 - **Dateien:** io `PdfLecktestGesamtTest` (58 Stellen, mit Bericht-, Status-, Dialog- und Meldungstexten über die
   Sitzung), `ReferenzTicketPdfTest` (AK-61 bis AK-63), `PdfLaufzeitTest` (AK-64), `PdfFehlalarmTest` über die Sitzung
   (AK-60), Vergleich der Siegel aus T-1 (AK-58), voller Lauf AK-49; `docs/betrieb/dateien-anleitung.md` (Abschnitt PDF,
-  Grenzen G-52 bis G-87), `docs/betrieb/erste-schritte.md`, `README.md`, `anforderung.md` (Nachtrag G-71 bis G-87),
-  Nachträge dieser Datei; Tests `ErsteSchritteTest`, `DokumenteWiderspruchsfreiTest`, `DateiAnleitungTest`,
-  `DateiGrenzenVollstaendigTest` (G-52 bis G-87), Javadoc-Prüfung; Bestandstests Kap. 11 Nr. 11.
+  Grenzen G-52 bis G-88, Meldungen M-19 bis M-22), `docs/betrieb/erste-schritte.md`, `README.md`, `anforderung.md`
+  (Nachtrag G-71 bis G-88), Nachträge dieser Datei; Tests `ErsteSchritteTest`, `DokumenteWiderspruchsfreiTest`,
+  `DateiAnleitungTest` (Begrenzung auf M-1 bis M-18 und Stolperdraht aufgehoben, N-30), `DateiGrenzenVollstaendigTest`
+  (G-52 bis G-88, voller Abgleich), Javadoc-Prüfung; Bestandstests Kap. 11 Nr. 11, 13.
 - **Abnahme:** wie freigegeben.
 - **AK:** 29, 42, 45 (Bericht), 46, 47 (Bericht), 49, 58, 60, 61, 62, 63, 64, 66, 67, 68, 69, 70.
 
@@ -726,19 +770,19 @@ Prüfstand-Datei der Stufe eines Tasks gilt ihr Sollwert genau (N-1).
 | 2 | T-3, T-5 | 20 | T-5 | 38 | T-5, T-6 | 56 | T-6 [U] |
 | 3 | T-5, T-6 | 21 | T-5 | 39 | T-5, T-6 | 57 | T-6 |
 | 4 | T-6 | 22 | T-5 | 40 | T-6 | 58 | T-1, T-7 |
-| 5 | T-4, T-6 | 23 | T-5 | 41 | T-6 | 59 | T-4 (T-1) |
+| 5 | T-4b, T-6 | 23 | T-5 | 41 | T-6 | 59 | T-4b (T-1) |
 | 6 | T-6 | 24 | T-5 | 42 | T-6, T-7 | 60 | T-2, T-5, T-7 |
 | 7 | T-5, T-6 | 25 | T-3, T-5 | 43 | T-5, T-6 | 61 | T-7 (T-2) |
-| 8 | T-4 | 26 | T-3, T-5 | 44 | T-6 | 62 | T-7 (T-2) |
-| 9 | T-4 | 27 | T-5 | 45 | T-1, T-7 | 63 | T-7 (T-2) |
-| 10 | T-4 (T-1) | 28 | T-6 | 46 | T-1, T-7 | 64 | T-7 (T-1) |
-| 11 | T-4 | 29 | T-5, T-7 | 47 | T-1, T-4, T-7 | 65 | T-2 ([Betrachter] nicht geprüft) |
-| 12 | T-4 | 30 | T-3, T-5, T-6 | 48 | T-6 (T-1) | 66 | T-7 |
-| 13 | T-4 | 31 | T-5 | 49 | T-4, T-7 (T-1) | 67 | T-7 |
-| 14 | T-4 | 32 | T-3, T-4, T-5 | 50 | T-4 | 68 | T-7 |
-| 15 | T-4 | 33 | T-3, T-4, T-5 | 51 | T-4, T-5, T-6 | 69 | T-7 (Grenztests je Task) |
-| 16 | T-4, T-6 | 34 | T-3, T-4, T-5 | 52 | T-4, T-6 | 70 | jeder Task, T-7 |
-| 17 | T-4 | 35 | T-4 | 53 | T-6 [U] | | |
+| 8 | T-4b | 26 | T-3, T-5 | 44 | T-6 | 62 | T-7 (T-2) |
+| 9 | T-4b | 27 | T-5 | 45 | T-1, T-7 | 63 | T-7 (T-2) |
+| 10 | T-4b (T-1) | 28 | T-6 | 46 | T-1, T-7 | 64 | T-7 (T-1) |
+| 11 | T-4b | 29 | T-5, T-7 | 47 | T-1, T-4a, T-7 | 65 | T-2 ([Betrachter] nicht geprüft) |
+| 12 | T-4b | 30 | T-3, T-5, T-6 | 48 | T-6 (T-1) | 66 | T-7 |
+| 13 | T-4b | 31 | T-5 | 49 | T-4a, T-4b, T-7 (T-1) | 67 | T-7 |
+| 14 | T-4b | 32 | T-3, T-4a, T-4b, T-5 | 50 | T-4a, T-4b | 68 | T-7 |
+| 15 | T-4b | 33 | T-3, T-4a, T-4b, T-5 | 51 | T-4a, T-5, T-6 | 69 | T-7 (Grenztests je Task) |
+| 16 | T-4b, T-6 | 34 | T-3, T-4a, T-4b, T-5 | 52 | T-4b, T-6 | 70 | jeder Task, T-7 |
+| 17 | T-4b | 35 | T-4a | 53 | T-6 [U] | | |
 | 18 | T-3, T-5 | 36 | T-3, T-5 | 54 | T-6 | | |
 
 ## 16. Neue bekannte Grenzen (je ein Test `bekannteGrenze…`)
@@ -747,13 +791,13 @@ Prüfstand-Datei der Stufe eines Tasks gilt ihr Sollwert genau (N-1).
   doppeltes Flate) außerhalb von Bildern und Anhängen lehnen die Datei ab (M-7, Weg: neu erzeugen).
 - **G-72** Strenger Aufbau: Bytes vor `%PDF-`, Daten nach dem letzten `%%EOF`, unbekannte Wörter zwischen den Objekten,
   Verschachtelung über 100, über 100 000 Objekte oder Querverweis-Einträge, `/Filter`, `/Subtype` oder `/Type` eines
-  Stroms als Verweis, `/DP` oder `/DecodeParms` ohne Flate, falsche Querverweise und Längen, Formulare tiefer als 20
-  lehnen ab (M-7 bzw. M-10).
+  Stroms als Verweis, `/DP` oder `/DecodeParms` ohne Flate, falsche Querverweise und Längen, Objektnummern ab `/Size`,
+  `/Index`-Bereiche über `/Size`, Formulare tiefer als 20 lehnen ab (M-7 bzw. M-10).
 - **G-73** Ein Strom, dessen Daten in einer externen Datei liegen, lehnt die Datei ab (M-13 „externe Verweise“).
 - **G-74** Beginnt der gelesene Text mit `%PDF-`, lässt sich die gespeicherte Textdatei nicht wieder laden (M-6).
-- **G-75** Hängt die Bibliothek ausnahmsweise ohne Rückkehr, meldet das Programm nach 60 Sekunden M-21; der Lesevorgang
-  läuft im Hintergrund bis zum Beenden weiter, hält die Datei im Arbeitsspeicher, und weitere PDF-Dateien werden bis
-  dahin mit M-21 abgelehnt.
+- **G-75** Hängt die Bibliothek ausnahmsweise ohne Rückkehr, meldet das Programm nach 60 Sekunden (plus 2 s Nachlauf)
+  M-21; der Lesevorgang läuft im Hintergrund bis zum Beenden weiter, hält die Datei im Arbeitsspeicher, und weitere
+  PDF-Dateien werden bis dahin mit M-21 abgelehnt.
 - **G-76** Die Bildfläche wird aus der Lage berechnet, nicht am Seitenrand beschnitten; ein über den Rand reichendes Bild
   zählt voll (mehr Rückfragen, nie weniger).
 - **G-77** Zeichen aus dem privaten Bereich von Unicode (oft Aufzählungszeichen von Symbolschriften) gelten als
@@ -761,8 +805,8 @@ Prüfstand-Datei der Stufe eines Tasks gilt ihr Sollwert genau (N-1).
 - **G-78** Leere Zeilen am Anfang und Ende einer Seite entfallen; Seiten ohne Text erscheinen nicht im Text.
 - **G-79 (N-2)** Seiten breiter oder höher als 14 400 Einheiten (200 Zoll; MediaBox oder CropBox) lehnen die Datei ab
   (M-10).
-- **G-80 (N-2)** Stimmt die Seitenzahl im Kopf des Seitenbaums (`/Count`) nicht mit den tatsächlichen Seiten überein,
-  wird die Datei abgelehnt (M-7), auch wenn sie sich sonst lesen ließe.
+- **G-80 (N-2)** Stimmt die Seitenzahl im Kopf des Seitenbaums (`/Count`) nicht mit den tatsächlichen Seiten überein
+  oder ist sie keine Ganzzahl, wird die Datei abgelehnt (M-7), auch wenn sie sich sonst lesen ließe.
 - **G-81 (N-2)** Ein Objekt, das auf sich selbst verweist, lehnt die Datei ab (M-7), auch an einer Stelle, die nie
   gelesen würde.
 - **G-82 (N-2)** Ein Kreis über Type3-Schriften und Muster in den Ressourcen lehnt die Datei ab (M-7), auch wenn er nie
@@ -773,13 +817,20 @@ Prüfstand-Datei der Stufe eines Tasks gilt ihr Sollwert genau (N-1).
 - **G-85 (N-6)** Die Bibliothek formt Präsentationsformen (Ligaturen, armenische, hebräische und arabische
   Darstellungsformen) und Richtungszeichen wie U+202E selbst um; der Text kann darin vom Original abweichen
   (Ergänzung zu G-64 und G-70).
-- **G-86 (N-17)** Ein Strom, der als Bild oder Anhang beschriftet ist (auch über einen Bildfilter am Ende der
-  Filterkette), aber als Seiteninhalt, Formular, Schriftdatei, Zeichenzuordnung, Type3-Glyphe oder Muster benutzt wird,
-  lehnt die Datei ab (M-7).
+- **G-86 (N-17, N-24, N-26)** Ein Strom, der als Bild oder Anhang beschriftet ist (auch über einen Bildfilter am Ende der
+  Filterkette), aber als Seiteninhalt, Formular, Schriftdatei (auch über `/ExtGState`), Zeichenzuordnung (auch
+  `/UseCMap`), Type3-Glyphe oder Muster benutzt wird, lehnt die Datei ab (M-7). Ebenso eine Objektnummer, die mehrfach
+  vorkommt und von der eine Fassung ein solcher ungezählter Strom ist, auch in einer älteren Fassung einer inkrementell
+  gespeicherten Datei (mögliche Ablehnung gültiger Dateien, in denen ein Bild unter derselben Nummer ersetzt wurde; T-5
+  misst).
 - **G-87 (N-18, N-21)** Strenge Schreibweisen: Namen mit `#` ohne zwei Hexziffern, Zahlen mit mehr als 18 Stellen, ein
   Querverweis-Eintrag, der nicht genau 20 Byte lang ist, `stream` ohne LF oder CRLF danach, TIFF-Prädiktor im
   Querverweisstrom und eine Klammer-Zeichenfolge, die PDFBox anders beendet (`)` mit noch offenen Klammern, dann
   Zeilenende und `/` oder `>`), lehnen die Datei ab (M-7), auch wenn ein nachsichtiger Leser sie lesen würde.
+- **G-88 (N-25, N-27)** Strenger Seitenbaum: Jeder Knoten und jede Seite ist ein Wörterbuch, `/Kids` ist ein Feld, jede
+  Seitenbox ein Feld aus vier Zahlen, und jedes Kind verweist mit `/Parent` (ersatzweise `/P`) genau auf den Knoten, in
+  dessen `/Kids` es steht; die Wurzel hat kein `/Parent`. Sonst M-7. Hat die Datei mehr als 200 Seiten, gewinnt M-10
+  auch dann, wenn der Seitenbaum danach einen Fehler hätte.
 
 Die Grenzfälle aus AK-12 (außerhalb des Rands, ausgeschaltete Ebene, gedrehte Seite) werden gelesen (V-6); sie sind
 keine Grenze (N-16).
@@ -790,7 +841,8 @@ keine Grenze (N-16).
 - AK-65 [Betrachter]: Stichprobe von 5 Prüf-PDFs in einem echten PDF-Betrachter.
 - Verhalten an echten PDFs (Ticketsystem, Wiki, Word, LibreOffice, Browser-Druck, Scanner): Leserichtung, Zeilenumbrüche
   in Werten, Reparaturbedarf, Schriften ohne Zuordnung, Anteil gescannter Seiten, Häufigkeit der neuen Ablehnungen
-  G-79 bis G-82, G-86 und G-87 (Probelauf, Frage 1 und 2 der Anforderung).
+  G-79 bis G-82, G-86 bis G-88, insbesondere G-86 bei inkrementell gespeicherten Dateien und G-88 bei Werkzeugen, die
+  `/Parent` nachlässig schreiben (Probelauf, Frage 1 und 2 der Anforderung).
 - AK-46, soweit eine Prüfung gegen eine aktuelle Schwachstellen-Datenbank Netzzugriff braucht.
 - Laufzeit auf dem Zielrechner, symbolische Links (wie Stufe 1), „Zuletzt verwendet“ unter Windows (G-4).
 - Das in T-1 einmal beobachtete Hängen des Standardauszugs bei sich gegenseitig aufrufenden Formularen ist nicht als
@@ -803,7 +855,8 @@ Von `Plan.md`:
 - **A-1 (Kap. 3):** „Export“ einer PDF ist eine Textdatei (aus der Anforderung, D-1).
 - **A-2 (Kap. 4):** PDFBox wie vorgesehen; zusätzlich die zwingenden Abhängigkeiten `fontbox`, `pdfbox-io`,
   `commons-logging` (vom Nutzer am 14.12.2026 bestätigt).
-- **A-3 (Kap. 5, 11):** In `io` läuft das PDF-Lesen in einem eigenen Faden (D-17). Lese- und Schreibstellen unverändert.
+- **A-3 (Kap. 5, 11):** In `io` läuft das PDF-Lesen in einem eigenen Faden (D-17). Lese- und Schreibstellen für
+  Anwenderdateien unverändert; ob das Programm eine Ressource aus der eigenen JAR liest, entscheidet der Nutzer (N-29).
 
 Von der Anforderung (beim Freigabe-Stopp sichtbar):
 
@@ -811,7 +864,7 @@ Von der Anforderung (beim Freigabe-Stopp sichtbar):
   Fassungen von M-4, M-7, M-10, M-16 (D-21).
 - **A-5 (D-6):** Die Stromgrenzen gelten für **alle** Nicht-Bild-Ströme der Datei, nicht nur für gelesene.
 - **A-6 (D-12):** Zusätzliche Ablehnungen G-71 bis G-73; nach T-2 auch G-79 bis G-83 (N-2, N-4); nach T-3 G-86 und
-  G-87 (N-17, N-18).
+  G-87 (N-17, N-18); nach T-4a G-88 und die Erweiterungen von G-86 (N-24 bis N-27).
 - **A-7 (AK-7, D-4, D-5):** „aufgelöste“ und „entfernte“ Zeichen als zwei Zahlen, unlesbare getrennt; Trennstrich-
   Zeilen zählen auch U+2010, U+2011 und den weichen Trennstrich am Zeilenende.
 - **A-8 (AK-17, AK-19, AK-21):** „unlesbar“ umfasst U+FFFD und den privaten Bereich (G-77); „Seite ohne Text“ heißt
@@ -822,43 +875,69 @@ Von der Anforderung (beim Freigabe-Stopp sichtbar):
 - **A-12 (D-4 (1), AK-13, N-6):** Ligaturen löst schon die Bibliothek auf; dazu formt sie weitere Präsentationsformen um
   (G-85). D-4 sagt „alles andere bleibt unverändert“; für diese Bereiche gilt das nicht.
 - **A-13 (D-3, N-10):** `/ActualText` im Inhalt: Ersatztext statt sichtbarem Text (G-84), keine Ablehnung.
+- **A-14 (Umfangsrahmen „höchstens 7 Tasks“, N-23):** T-4 ist nach R-7 in T-4a und T-4b geteilt; der Inhalt ist
+  derselbe, es sind acht Durchläufe statt sieben.
 - Streichungen nach D-12: **keine**.
 
 ## 19. Risiken
 
 - **R-1** Mein Wissen über die PDFBox-Schnittstelle war in Teilen veraltet; T-1 hat gemessen, die Folgen stehen in Kap. 21.
 - **R-2** Die strenge Prüfung lehnt echte Dateien ab (Bytes nach `%%EOF`, ASCII85, Reparatur nötig, falsches `/Count`,
-  Selbstverweis, sehr große Seiten, strenge Schreibweisen); gewollt (G-59, G-71, G-72, G-79 bis G-82, G-86, G-87), aber
-  spürbar. Gegenmittel: Probelauf; der Fehlalarm-Bericht von T-5 nennt die Treffer je Strenge-Regel (N-21).
+  Selbstverweis, sehr große Seiten, strenge Schreibweisen, nachlässiges `/Parent`, Bild unter wiederverwendeter Nummer);
+  gewollt (G-59, G-71, G-72, G-79 bis G-82, G-86 bis G-88), aber spürbar. Gegenmittel: Probelauf; der Fehlalarm-Bericht
+  von T-5 nennt die Treffer je Strenge-Regel (N-21).
 - **R-3** Die Vorprüfung ist ein eigener kleiner PDF-Leser; jede Lesedifferenz zu PDFBox ist eine Angriffsstelle. Der
-  Grundsatz N-18 macht jede gefundene Differenz zur Ablehnung; weitere Differenzen sind nicht ausgeschlossen.
+  Grundsatz N-18 macht jede gefundene Differenz zur Ablehnung; weitere Differenzen sind nicht ausgeschlossen (T-3 und
+  T-4a haben bereits mehrere gefunden: N-18, N-24, N-25).
 - **R-4** Hängen in der Schriftenverarbeitung der Bibliothek ist nicht von außen abbrechbar (G-75).
 - **R-5** Leserichtung und Leerzeichen echter PDFs können Kontextwort und Wert trennen (G-56).
 - **R-6** Die JAR wird um etwa 5 MB größer; Startzeit unverändert, weil PDFBox erst beim ersten PDF lädt.
-- **R-7** T-4 ist durch die Graph-Prüfungen (N-2) und die Nutzungsprüfung (N-17) größer geworden; passt er nicht in
-  einen Durchlauf, wird er geteilt (Graph- und Nutzungsprüfungen und Seitenbaum zuerst, Text-Durchgang danach). T-7
-  bündelt Gesamtprüfung und Dokumente.
+- **R-7** T-4 ist geteilt (N-23). T-7 bündelt Gesamtprüfung und Dokumente; passt T-7 nicht in einen Durchlauf, werden
+  die Dokumente nach Absprache mit der Hauptsitzung ein eigener Schritt.
+- **R-8** Die offene Entscheidung N-29 hält die Abnahme von T-4a auf, wenn sie nicht vorher fällt.
 
 ## 20. Offene Punkte für die Freigabe
 
-Erledigt mit der Freigabe vom 14.12.2026 (Herunterladen, Version, Abhängigkeiten, Lizenzen in der JAR). Offen bleibt
-AK-46 (Schwachstellenprüfung mit Netz) und der empfohlene Probelauf mit echten PDFs.
+Erledigt mit der Freigabe vom 14.12.2026 (Herunterladen, Version, Abhängigkeiten, Lizenzen in der JAR). Offen bleiben
+AK-46 (Schwachstellenprüfung mit Netz), der empfohlene Probelauf mit echten PDFs und:
+
+**N-29: Woher kommt die Ersatzschrift? (Entscheidung des Nutzers nötig).** Der eigene `FontMapper` (D-23, N-8) liefert
+für jede nicht eingebettete Schrift eine Ersatzschrift. Die Vorlage aus T-1 liest dafür Liberation Sans mit
+`getResourceAsStream` aus der pdfbox-JAR. `LeseStellenTest` erlaubt das heute nicht, und der Plan hat zugesagt, ihn nicht
+zu ändern.
+
+- **Weg (a): eng benannte Ausnahme im Wächter.** `LeseStellenTest` erlaubt `getResourceAsStream` genau in
+  `pdf/PdfLeser.java`, genau einmal, mit einer festen Konstante als Ressourcenname (der Pfad der Liberation Sans in der
+  pdfbox-JAR), mit Selbsttests (ein zweiter Aufruf, ein anderer Name, eine andere Datei schlagen an). Folgen: Gelesen wird
+  nur eine Ressource aus der eigenen ausgelieferten JAR, keine Datei des Anwenders, kein Pfad, nichts außerhalb des
+  Programms; das Verhalten ist das in T-1 gemessene (V-4, V-7: 5 758 von 5 758 Korpussätzen zeichengleich, AK-10
+  bestätigt). Kosten: eine benannte Erweiterung eines Bestandswächters (Kap. 11 Nr. 6), sichtbar im Bericht.
+- **Weg (b): im Code erzeugte Minimal-Schrift ohne Ressource.** `PdfLeser` baut eine kleine Ersatzschrift selbst (ohne
+  Lesen). Folgen: `LeseStellenTest` bleibt unverändert. Aber die Laufweiten nicht eingebetteter Schriften würden dann aus
+  dieser Minimal-Schrift kommen, wo keine `/Widths` in der Datei stehen; der Extraktor setzt Wortgrenzen und
+  Zeilenaufbau nach den Laufweiten. Risiko: Leerzeichen fehlen oder kommen hinzu, Wörter kleben zusammen, eine
+  Tabellenzeile zerfällt; das ändert Funde (AK-10, AK-59, AK-62) und kann Fehlalarme oder fehlende Funde erzeugen. Die
+  Messungen V-6, V-7 und V-17 müssten wiederholt werden; mehr eigener Code.
+- **Empfehlung: Weg (a).** Er ist kleiner, bereits gemessen und hält das, worum es dem Wächter geht (keine Anwenderdatei,
+  kein Pfad, keine Spur); Weg (b) tauscht eine eng begrenzte, prüfbare Ausnahme gegen ein Risiko bei den Funden, das
+  nach der Leitlinie „Fehlalarme sind fast so schädlich wie fehlende Funde“ schwerer wiegt. Bis zur Entscheidung ändert
+  T-4a den Wächter nicht und baut Weg (b) nicht (R-8).
 
 ## 21. Nachträge nach T-1 und T-2 (14.12.2026)
 
 Grundlage: `messung-t1.txt`, Prüfstand `BoesePdfs` (121 Dateien mit Sollwert, Stufe, Frist) und `PdfLeckStellen`
-(58 Stellen); ab N-17 die security-Prüfung von T-3. Entscheidungsregel des Nutzers: im Zweifel mehr ablehnen und
-schützen; bei Zielkonflikt fehlalarmärmer, kleiner, einfacher.
+(58 Stellen); ab N-17 die security-Prüfung von T-3, ab N-23 die von T-4 Teil a. Entscheidungsregel des Nutzers: im
+Zweifel mehr ablehnen und schützen; bei Zielkonflikt fehlalarmärmer, kleiner, einfacher.
 
-- **N-1 Bedeutung der Stufe im Prüfstand (Kap. 10, 14; T-3, T-4, T-5).** Je Datei gilt genau ein Sollwert; „geladen“ ist
-  für eine böse Datei nie zulässig. Die Stufe ist die **späteste** Stufe, die mit genau diesem Sollwert ablehnen muss;
-  dass eine frühere Stufe **mit demselben Sollwert** ablehnt, ist nur für Dateien einer benannten Liste im Test von T-3
-  zulässig, jede andere frühere Ablehnung und jeder andere Sollwert ist ein Fehler. Die Liste hat heute einen Eintrag:
-  `selbstverweis-laenge` (Stufe `LESER`): Die Vorprüfung lehnt sie nach D-15.4 schon ab (M-7), weil die verwiesene
-  Länge kein Ganzzahl-Objekt ist, sondern der Strom selbst. Empfehlung an die Hauptsitzung: Die Stufe dieser Datei vor
-  dem Einfrieren auf `VORPRUEFUNG` setzen; dann bleibt die Liste leer. Ist der Prüfstand schon eingefroren, gilt die
-  Liste.
-- **N-2 Sollwerte, die der freigegebene Plan nicht erreichte (D-16, Kap. 8.1–8.3, 16; T-4, T-5).**
+- **N-1 Bedeutung der Stufe im Prüfstand (Kap. 10, 14; T-3, T-4a, T-4b, T-5).** Je Datei gilt genau ein Sollwert;
+  „geladen“ ist für eine böse Datei nie zulässig. Die Stufe ist die **späteste** Stufe, die mit genau diesem Sollwert
+  ablehnen muss; dass eine frühere Stufe **mit demselben Sollwert** ablehnt, ist nur für Dateien einer benannten Liste im
+  Test von T-3 zulässig, jede andere frühere Ablehnung und jeder andere Sollwert ist ein Fehler. Die Liste hat heute einen
+  Eintrag: `selbstverweis-laenge` (Stufe `LESER`): Die Vorprüfung lehnt sie nach D-15.4 schon ab (M-7), weil die
+  verwiesene Länge kein Ganzzahl-Objekt ist, sondern der Strom selbst. Empfehlung an die Hauptsitzung: Die Stufe dieser
+  Datei vor dem Einfrieren auf `VORPRUEFUNG` setzen; dann bleibt die Liste leer. Ist der Prüfstand schon eingefroren,
+  gilt die Liste.
+- **N-2 Sollwerte, die der freigegebene Plan nicht erreichte (D-16, Kap. 8.1–8.3, 16; T-4a, T-5).**
   1. `seitenzahl-riesig` (M-7, `LESER`): Der `/Count` der Wurzel des Seitenbaums muss eine Ganzzahl und gleich der
      selbst gezählten Zahl der Blätter sein, sonst M-7 (G-80). Geprüft nach dem eigenen Durchlauf; mehr als 200 Blätter
      gewinnt vorher mit M-10 (der Durchlauf bricht beim 201. Blatt ab). Nur die Wurzel, nicht die Zwischenknoten (kleiner,
@@ -893,36 +972,36 @@ schützen; bei Zielkonflikt fehlalarmärmer, kleiner, einfacher.
      (Stapelüberlauf, M-7), XFA, 201 Seiten, 1 000 001 Zeichen → `LESER`; M-19, M-20, M-3 → `EINORDNUNG`; 0 Byte und
      10 MiB + 1 → `LESESTELLE`; gültige Grenzdateien, nie entpackte Bild- und Anhangsbomben, Aktionen, kaputtes Farbprofil,
      zwei Fassungen → `GELADEN`.
-- **N-3 Abbrüche als ungeprüfte Ausnahme (D-16, D-17; T-4).** PDFBox fängt `IOException` aus Operatoren und liest weiter
-  (V-3). Formular-Kreis, -Tiefe, -Zähler, Zeichenbudget und die Graph-Prüfungen werfen darum eine eigene ungeprüfte
-  Ausnahme (`PdfLeser.Abbruch`, trägt nur den Aufzählungswert), die am Rand von `PdfLeser` zu `DateiAbgelehnt` wird. Die
-  Tiefengrenze bricht ab, sie kehrt nicht nur zurück. Die Frist hat ihre eigene ungeprüfte Ausnahme (N-19).
-- **N-4 Zähler der Formularaufrufe (D-16, Kap. 8.1; T-4, T-5).** Zusätzlich zu Kreis und Tiefe 20: höchstens
+- **N-3 Abbrüche als ungeprüfte Ausnahme (D-16, D-17; T-4a, T-4b).** PDFBox fängt `IOException` aus Operatoren und liest
+  weiter (V-3). Formular-Kreis, -Tiefe, -Zähler, Zeichenbudget und die Graph-Prüfungen werfen darum eine eigene
+  ungeprüfte Ausnahme (`PdfLeser.Abbruch`, trägt nur den Aufzählungswert), die am Rand von `PdfLeser` zu `DateiAbgelehnt`
+  wird. Die Tiefengrenze bricht ab, sie kehrt nicht nur zurück. Die Frist hat ihre eigene ungeprüfte Ausnahme (N-19).
+- **N-4 Zähler der Formularaufrufe (D-16, Kap. 8.1; T-4b, T-5).** Zusätzlich zu Kreis und Tiefe 20: höchstens
   `MAX_FORMULARAUFRUFE = 10 000` Formularaufrufe je Durchgang und Datei, sonst M-10 (G-83). Grund (V-10): ein
   Verzweigungsgeflecht ohne Kreis (12 Ebenen × 3 Aufrufe) ergibt 177 147 Aufrufe; zwei sich gegenseitig aufrufende
   Formulare ließen den Standardauszug über 20 s laufen. Der Prototyp bricht bei 10 000 nach 0,4 s ab.
-- **N-5 Unlesbare Zeichen bei Type0 mit ToUnicode (D-19; T-4).** `PDType0Font.toUnicode` liefert für einen Code, der in
+- **N-5 Unlesbare Zeichen bei Type0 mit ToUnicode (D-19; T-4b).** `PDType0Font.toUnicode` liefert für einen Code, der in
   der ToUnicode-CMap fehlt, den Code selbst als Zeichen (V-8). Der Leser liest die ToUnicode-CMap jeder Type0-Schrift
   einmal selbst (öffentlicher `CMapParser`, Zwischenspeicher je Dokument nach Identität der Schrift; der Strom ist von der
   Vorprüfung gezählt und nach N-17 kein ungezählter Strom) und wertet einen fehlenden Eintrag als unlesbar. Bei einfachen
   Schriften ist `toUnicode == null` unlesbar; der Rohcode wird nie ausgegeben.
-- **N-6 Aufgelöste Zeichen am Glyphen-Haken (D-20; T-4).** Die Bibliothek löst Ligaturen und Präsentationsformen selbst
+- **N-6 Aufgelöste Zeichen am Glyphen-Haken (D-20; T-4b).** Die Bibliothek löst Ligaturen und Präsentationsformen selbst
   auf (V-6: U+FB00–U+FDFF, U+FE70–U+FEFF; zudem U+202E). Gezählt wird darum am Glyphen-Haken: jedes Zeichen der
   Zuordnung in diesen Bereichen zählt als aufgelöst. `PdfBereinigung` behält D-4 (1) als zweite Sicherung, zählt dort
   aber nur, was noch übrig ist (keine Doppelzählung). Die übrigen Umformungen sind G-85; der AK-13-Test hält sie fest.
-- **N-7 Trenner (D-16, D-18; T-4).** Die Bibliothek schreibt Zeilen- und Seitenende mit dem Systemzeilenende (CRLF).
+- **N-7 Trenner (D-16, D-18; T-4b).** Die Bibliothek schreibt Zeilen- und Seitenende mit dem Systemzeilenende (CRLF).
   Gesetzt werden `setLineSeparator("\n")`, `setPageStart("")`, `setPageEnd("\n")`, Absatz- und Artikeltrenner leer; ein
   Test verlangt, dass der Rohtext jeder Seite kein `\r` enthält, das nicht aus einer Glyphe stammt.
-- **N-8 Schriftzuordnung und Protokoll (D-23; T-4).** Kein öffentlicher Anbieter ohne Systemschriften (V-4). `PdfLeser`
+- **N-8 Schriftzuordnung und Protokoll (D-23; T-4a).** Kein öffentlicher Anbieter ohne Systemschriften (V-4). `PdfLeser`
   setzt im statischen Initialisierer zuerst das Protokoll ab, dann `FontMappers.set` mit einem eigenen `FontMapper`
-  (geschachtelte Klasse, nach `PdfSchriftMapper`: Liberation Sans aus der pdfbox-JAR für `getTrueTypeFont`,
-  `getFontBoxFont`, `getCIDFont`). Ein Fehler im Initialisierer wird im Faden als `Throwable` gefangen (N-9).
-- **N-9 Verschlüsselung und Fehler der Bibliothek (D-15.2, D-17; T-3, T-4, T-5).** Zertifikatsschutz lässt PDFBox einen
+  (geschachtelte Klasse, nach `PdfSchriftMapper`, für `getTrueTypeFont`, `getFontBoxFont`, `getCIDFont`). Woher die
+  Ersatzschrift kommt: N-29. Ein Fehler im Initialisierer wird im Faden als `Throwable` gefangen (N-9).
+- **N-9 Verschlüsselung und Fehler der Bibliothek (D-15.2, D-17; T-3, T-4a, T-5).** Zertifikatsschutz lässt PDFBox einen
   `NoClassDefFoundError` werfen (Bouncy Castle fehlt), leeres Benutzerkennwort entschlüsselt sie selbst. Darum prüft die
   Vorprüfung `Encrypt` in allen Trailern, Querverweisstrom-Wörterbüchern und entlang `/Prev` und `/XRefStm`, bevor
   irgendein PDFBox-Aufruf geschieht (Prüfstand: `verschluesselt-*-xrefstrom`, `verschluesselt-nur-aelterer-trailer`).
-  `PdfDatei` fängt im Faden jedes `Throwable` (OOM M-21, Stapelüberlauf M-7, alles andere M-7); `Dateien` fängt beim
-  Aufruf von `PdfDatei` zusätzlich jedes `Throwable` außer `DateiAbgelehnt` und macht daraus M-7.
+  `PdfDatei` fängt im Faden jedes `Throwable` (N-28); `Dateien` fängt beim Aufruf von `PdfDatei` zusätzlich jedes
+  `Throwable` außer `DateiAbgelehnt` und macht daraus M-7.
 - **N-10 `/ActualText` im Inhaltsstrom (S-3, Kap. 16; T-5, T-7).** Gemessen: Der Auszug gibt den Ersatztext statt des
   sichtbaren Textes aus (Lecktest-Stelle 57: Marke im Ersatztext → ersetzt; Stelle 43 im Strukturbaum → nicht
   übernommen). Entscheidung: **bekannte Grenze G-84, keine Ablehnung.** Begründung: Die Leitregel D-3 bleibt erfüllt;
@@ -931,15 +1010,15 @@ schützen; bei Zielkonflikt fehlalarmärmer, kleiner, einfacher.
   Anleitung nennt die Grenze (T-7); keine neue Zahl im Bericht (kleiner).
 - **N-11 Doppelte Flate-Kette (G-71; keine Änderung).** PDFBox entfernt doppelte Filter und liest den Strom dann falsch;
   die Vorprüfung lehnt `flate-flate` ohnehin mit M-7 ab. Nur Begründung.
-- **N-12 Wächter (Kap. 9; T-4).** Liste der Testdateien mit Bibliotheksnamen nachgezogen (Kap. 9). Offener niedriger
+- **N-12 Wächter (Kap. 9; T-4a).** Liste der Testdateien mit Bibliotheksnamen nachgezogen (Kap. 9). Offener niedriger
   security-Hinweis aus T-2: `PdfSchriftMapperWaechterTest` erkennt `new PDDocument()` mit einer Unterklasse aus
-  `PdfMessEngines` nicht. Behebung in T-4 mit Selbsttest für genau diesen Fall.
+  `PdfMessEngines` nicht. Behebung in T-4a mit Selbsttest für genau diesen Fall.
 - **N-13 Namen (Kap. 8.3, 9, 10, 14).** Marken `lecktest-NN@example.org` (die Test-Wächter in ui und app lassen nur
   `example.org/.com/.net/.invalid` zu); Prüfstand-Namen `kopf-1-byte-davor`, `kopf-zip`, `kopf-docx`,
   `ende-daten-danach` (statt der Plannamen); `JarLizenzenIT` statt `JarLizenzenTest` (liest die gebaute JAR, Lauf
   `jar-tests`); Lecktest 58 Stellen, böse Dateien 121.
-- **N-14 `FORMULARE_XFA` in T-4 (D-21; T-4).** Mit dem neuen Wert von `Teilart` braucht `Texte.teilartText` in T-4 den
-  Fall „Formulare (XFA)“, weil der `switch` vollständig sein muss.
+- **N-14 `FORMULARE_XFA` in T-4a (D-21).** Mit dem neuen Wert von `Teilart` braucht `Texte.teilartText` den Fall
+  „Formulare (XFA)“, weil der `switch` vollständig sein muss.
 - **N-15 Build (Kap. 6.4, 12; T-1).** Version 3.0.5 und commons-logging 1.3.5 festgeschrieben; acht Lizenzkopien statt
   vier (pdfbox, fontbox, pdfbox-io je LICENSE und NOTICE, commons-logging zwei); neue Datei `.gitattributes` (`-text` für
   die Kopien), damit Git die Zeilenenden nicht umbaut.
@@ -948,7 +1027,7 @@ schützen; bei Zielkonflikt fehlalarmärmer, kleiner, einfacher.
 
 ### Nachträge nach der security-Prüfung von T-3 (14.12.2026)
 
-- **N-17 Beschriftung gegen Nutzung der ungezählten Ströme (D-15.5, D-16, Kap. 6.2, 8.2, 8.3, 16; T-4, T-5).**
+- **N-17 Beschriftung gegen Nutzung der ungezählten Ströme (D-15.5, D-16, Kap. 6.2, 8.2, 8.3, 16; T-4a, T-4b, T-5).**
   Befund (security, gemessen an PDFBox 3.0.5): Ein Flate-Inhaltsstrom, den die Seite als `/Contents` benutzt, mit
   `/Subtype /Image`, mit `/Type /EmbeddedFile` oder mit der Filterkette `[/FlateDecode /DCTDecode]` besteht die
   Vorprüfung, weil sie ihn nach der Beschriftung als Bild oder Anhang nicht entpackt; PDFBox entpackt ihn dann ohne
@@ -956,18 +1035,19 @@ schützen; bei Zielkonflikt fehlalarmärmer, kleiner, einfacher.
   1. `PdfVorpruefung.pruefen` liefert einen `Befund` mit der Menge der **ungezählten Ströme** (Objektnummer und
      Generation aller Bild- und Anhangsströme nach D-15.5). Objekt- und Querverweisströme werden unabhängig von jeder
      Beschriftung immer entpackt und gezählt; tragen sie eine Bild- oder Anhangsbeschriftung, ist das M-7.
-  2. `PdfLeser` lehnt mit M-7 ab (Schritt 6b, G-86), wenn ein Strom aus dieser Menge an einer Stelle steht, die PDFBox in
+  2. `PdfLeser` lehnt mit M-7 ab (Schritt 8a, G-86), wenn ein Strom aus dieser Menge an einer Stelle steht, die PDFBox in
      unserem Ablauf entpacken würde: `/Contents` einer Seite (Strom oder Feld von Strömen), ein Formular-XObjekt, das ein
      Durchgang betreten würde (geprüft vor dem Betreten im eigenen `Do`), eine Schriftdatei (`/FontFile`, `/FontFile2`,
-     `/FontFile3` im Schriftdeskriptor, auch der Nachkommen einer Type0-Schrift), eine `/ToUnicode`-CMap, eine
-     `/Encoding`-CMap als Strom, eine `/CIDToGIDMap` als Strom, die `/CharProcs` einer Type3-Schrift und ein Muster. Die
-     Prüfung läuft statisch über die Ressourcen jeder Seite (dieselbe lineare Tiefensuche mit Fertig-Menge wie N-2.5,
-     hier aber auch über Formulare) und zusätzlich dynamisch im eigenen `Do`; Bilder, die nur über `Do`/`BI` als Bild
-     gezeichnet werden, bleiben ungezählt und erlaubt.
-  3. Tests in T-4 (`PdfUngezaehltTest`, eigene Dateien, der eingefrorene Prüfstand bleibt): die drei gemessenen Fälle als
-     `/Contents`, dazu als Formular, Schriftdatei und ToUnicode; je M-7 in ≤ 10 s, ohne dass entpackt wird; Gegenprobe
-     mit echten Bild- und Anhangsbomben aus dem Prüfstand (`bild-bombe`, `anhang-bombe-nie-entpackt`: weiter geladen).
-  4. Liefert T-3 den `Befund` noch nicht, kommt er in T-4 dazu (Änderung der Rückgabe von `void` auf `Befund`, Kap. 11
+     `/FontFile3` im Schriftdeskriptor, auch der Nachkommen einer Type0-Schrift, auch einer Schrift aus
+     `/ExtGState /Font`, N-26), eine `/ToUnicode`-CMap, eine `/Encoding`-CMap als Strom samt `/UseCMap` (N-26), eine
+     `/CIDToGIDMap` als Strom, die `/CharProcs` einer Type3-Schrift und ein Muster. Die Prüfung läuft statisch über die
+     Ressourcen jeder Seite (lineare Tiefensuche mit Fertig-Menge, auch über Formulare; T-4a) und zusätzlich dynamisch im
+     eigenen `Do` (T-4b); Bilder, die nur über `Do`/`BI` als Bild gezeichnet werden, bleiben ungezählt und erlaubt.
+  3. Tests (`PdfUngezaehltTest`, eigene Dateien, der eingefrorene Prüfstand bleibt): die drei gemessenen Fälle als
+     `/Contents`, dazu als Formular, Schriftdatei, ToUnicode, `/ExtGState /Font` und `/UseCMap`; je M-7 in ≤ 10 s, ohne
+     dass entpackt wird; Gegenprobe mit echten Bild- und Anhangsbomben aus dem Prüfstand (`bild-bombe`,
+     `anhang-bombe-nie-entpackt`: weiter geladen).
+  4. Liefert T-3 den `Befund` noch nicht, kommt er in T-4a dazu (Änderung der Rückgabe von `void` auf `Befund`, Kap. 11
      Nr. 12). Restgrenze G-86 für gültige, aber falsch beschriftete Dateien (selten; Ablehnung ist die sichere Richtung).
 - **N-18 Grundsatz „anders gelesen → abgelehnt“ und die Regeln aus T-3 Durchlauf 2 (D-15.2–15.4, D-15.9, Kap. 8.2, 16;
   T-3).** Wo die Vorprüfung eine Datei anders lesen kann als PDFBox, wird mit M-7 abgelehnt. Umgesetzt in T-3:
@@ -977,21 +1057,59 @@ schützen; bei Zielkonflikt fehlalarmärmer, kleiner, einfacher.
   (d) Summe der Einträge aller Querverweisströme über alle Abschnitte höchstens `MAX_OBJEKTE` (100 000), sonst M-10;
   (e) Besucht-Menge der Querverweiskette über die normierte Startstelle, jeder Abschnitt nur einmal. Grenzen: G-72
   (erweitert), G-87.
-- **N-19 Frist als ungeprüfte Ausnahme (D-17, Kap. 6.2; T-3, T-4).** `Frist.pruefen()` wirft in T-3 die ungeprüfte
-  `Frist.Abgelaufen` (M-21 gibt es dort noch nicht). T-4 fängt sie am Rand von `PdfDatei` getrennt von `PdfLeser.Abbruch`
-  und macht daraus M-21; da sie ungeprüft ist, wirkt sie auch aus Haken innerhalb von PDFBox (N-3). Ein Test belegt, dass
-  sie nie als M-7 endet.
-- **N-20 Ort der Konstanten (Kap. 6.2, 8.1; T-3, T-4).** `MAX_STROM`, `MAX_STROEME`, `MAX_OBJEKTE`, `MAX_TIEFE` stehen in
+- **N-19 Frist als ungeprüfte Ausnahme (D-17, Kap. 6.2; T-3, T-4a).** `Frist.pruefen()` wirft in T-3 die ungeprüfte
+  `Frist.Abgelaufen` (M-21 gibt es dort noch nicht). T-4a fängt sie am Rand von `PdfDatei` getrennt von
+  `PdfLeser.Abbruch` und macht daraus M-21; da sie ungeprüft ist, wirkt sie auch aus Haken innerhalb von PDFBox (N-3).
+  Ein Test belegt, dass sie nie als M-7 endet.
+- **N-20 Ort der Konstanten (Kap. 6.2, 8.1; T-3, T-4a).** `MAX_STROM`, `MAX_STROEME`, `MAX_OBJEKTE`, `MAX_TIEFE` stehen in
   `PdfVorpruefung`; `PdfDatei` und `PdfLeser` referenzieren sie und doppeln sie nicht. In `PdfDatei` stehen
   `MAX_SEITEN`, `MAX_DAUER_SEKUNDEN`, `MAX_SEITENKANTE`, `MAX_FORMULARAUFRUFE`.
-- **N-21 Strenge als sichtbare Fehlalarmquelle (G-87; T-5, T-7).** Folgende Regeln der Vorprüfung sind strenger als
-  PDFBox und können echte Dateien treffen: Namen mit `#` ohne zwei Hexziffern, Zahlen mit mehr als 18 Stellen, strenges
-  20-Byte-Format der Querverweistabelle, `stream` nur mit LF oder CRLF, TIFF-Prädiktor, dazu N-18 a bis c; jeweils M-7.
-  Sie bleiben (Richtung Schutz). Damit sie sichtbar bleiben, nennt der Bericht von `PdfFehlalarmTest` (T-5) je Regel die
-  Zahl der Treffer am Korpus und an den Zufalls-PDFs (Soll 0), und die Anleitung (T-7) nennt sie unter G-87 mit dem Weg
-  „neu erzeugen“.
+- **N-21 Strenge als sichtbare Fehlalarmquelle (G-87, G-88; T-5, T-7).** Folgende Regeln sind strenger als PDFBox und
+  können echte Dateien treffen: Namen mit `#` ohne zwei Hexziffern, Zahlen mit mehr als 18 Stellen, strenges
+  20-Byte-Format der Querverweistabelle, `stream` nur mit LF oder CRLF, TIFF-Prädiktor, N-18 a bis c, dazu die
+  Seitenbaum-Strenge aus N-25 und N-27; jeweils M-7. Sie bleiben (Richtung Schutz). Damit sie sichtbar bleiben, nennt der
+  Bericht von `PdfFehlalarmTest` (T-5) je Regel die Zahl der Treffer am Korpus und an den Zufalls-PDFs (Soll 0), und die
+  Anleitung (T-7) nennt sie unter G-87 und G-88 mit dem Weg „neu erzeugen“.
 - **N-22 Marken (Kap. 10).** Plan an den eingefrorenen Prüfstand angeglichen: `lecktest-NN@example.org`.
 
-Entscheidungen des Nutzers sind für die Nachträge N-1 bis N-22 nicht nötig: keine neue Bibliothek, kein neues Plugin,
-keine Änderung am freigegebenen Umfang; die neuen Ablehnungen (G-79 bis G-83, G-86, G-87) folgen der Regel „im Zweifel
-ablehnen“, G-84 der Regel „fehlalarmärmer“.
+### Nachträge nach der security-Prüfung von T-4 Teil a (14.12.2026)
+
+- **N-23 Schnitt T-4a/T-4b (Kap. 14, 15, 18; R-7).** T-4 ist geteilt. **T-4a:** Laden, Graph- und Nutzungsprüfungen
+  (statisch), Seitenbaum, `PdfDatei` mit Faden und Frist, M-19 bis M-22 in `Ablehnung`/`Texte`, Wächter. **T-4b:**
+  Text-Durchgang, `PdfBereinigung`, `Dateibericht.Pdf`, G-83 bis G-85, Nutzungsprüfung im eigenen `Do`. Dateien, Tests
+  und AK je Teil in Kap. 14, Zuordnung in Kap. 15. Inhalt und Abnahme zusammen wie das bisherige T-4; acht Durchläufe
+  statt sieben (A-14).
+- **N-24 Objektstrom nur über die richtige Stelle (D-15.8, Kap. 8.2, 8.3, 16; T-4a).** Befund: Die Vorprüfung ordnete
+  Objektströme nur über die Nummer zu; mit zwei Objekten gleicher Nummer (gültiger Objektstrom, danach eine Flate-Bombe
+  mit Bild-Beschriftung, der Querverweis zeigt auf die Bombe) entpackt PDFBox die Bombe schon beim Laden. Regel:
+  Typ-2-Einträge müssen auf genau den gezählten Objektstrom an der Stelle zeigen, auf die der geltende Querverweis seiner
+  Nummer zeigt (Typ 1, Generation 0), sonst M-7; eine Objektnummer, die mehrfach vorkommt und von der eine Fassung ein
+  ungezählter Strom ist, ist M-7 (G-86). Test in T-4a mit eigener Datei.
+- **N-25 `/Parent` und `/Kids` müssen übereinstimmen (D-15.9, D-16, Kap. 8.2, 8.3, 16; T-4a).** Befund: PDFBox vererbt
+  Ressourcen und Maße über `/Parent` (ersatzweise `/P`), unser Gang folgt `/Kids`; zeigen beide auf verschiedene Knoten,
+  sieht PDFBox andere Ressourcen als unsere Nutzungsprüfung. Regel: Jedes Kind trägt `/Parent` (oder ersatzweise `/P`)
+  identisch mit dem Knoten, aus dessen `/Kids` es kommt; die Wurzel trägt kein `/Parent`; sonst M-7 (G-88). Grundsatz
+  N-18 im Leser.
+- **N-26 Nutzungsprüfung ergänzt (N-17.2; T-4a).** Eine Schrift aus `/ExtGState` → `/Font [ref size]` gehört zur
+  Nutzungsprüfung (PDFBox lädt die Schrift und entpackt ihre Schriftdatei bei `gs`); ebenso eine `/UseCMap` als Strom.
+- **N-27 Weitere Strenge in T-4a und Reihenfolge (D-15.8, D-16, Kap. 8.2, 16; T-3, T-4a, T-5).** Je M-7: Seite oder
+  Kind des Seitenbaums kein Wörterbuch, `/Kids` kein Feld, eine Box kein Feld aus vier Zahlen, `/Count` als Kommazahl;
+  aus T-3: Objektnummer ab `/Size`, `/Index`-Bereich über `/Size`. Reihenfolge: Mehr als 200 Seiten meldet M-10 sofort,
+  auch wenn der Seitenbaum danach einen Fehler hätte; Strukturfehler des Seitenbaums werden aufgeschoben, zuerst läuft
+  die Nutzungsprüfung über die gesammelten Seiten (M-7), dann wird der aufgeschobene Seitenbaum-Fehler gemeldet (M-7).
+  G-86 ist um die doppelte Nummer erweitert, auch in einer älteren Fassung (mögliche Ablehnung gültiger, inkrementell
+  gespeicherter PDFs mit ersetztem Bild); T-5 misst das im Fehlalarm-Bericht. Grenzen G-72 (erweitert), G-88 (neu).
+- **N-28 Fehlerabbildung in `PdfDatei` (D-17; T-4a).** Im Faden: `OutOfMemoryError` → M-21, jedes andere `Throwable`
+  (auch `StackOverflowError`) → M-7, `Frist.Abgelaufen` → M-21; die Wartegrenze ist die Frist plus 2 s Nachlauf.
+- **N-29 Quelle der Ersatzschrift: offene Entscheidung des Nutzers (D-23, Kap. 9, 20; T-4a).** Die Vorlage liest Liberation
+  Sans per `getResourceAsStream` aus der pdfbox-JAR; das widerspricht der Zusage „`LeseStellenTest` unverändert“. Wege
+  (a) und (b) mit Folgen und die Empfehlung (a) stehen in Kap. 20. Hier wird nichts entschieden; bis zur Entscheidung
+  ändert T-4a den Wächter nicht und baut Weg (b) nicht.
+- **N-30 Zwischenstände von Bestandstests bis T-7 (Kap. 11 Nr. 13).** `DateiAnleitungTest` ist bis T-7 auf M-1 bis M-18
+  begrenzt, mit einem Stolperdraht-Test; T-7 hebt die Begrenzung auf. `DateiGrenzenVollstaendigTest` prüft die
+  Grenztests des Pakets `pdf` bis T-7 nur auf den Bereich G-52 bis G-87 (ab T-4a G-88); der volle Abgleich folgt in T-7.
+
+Entscheidungen des Nutzers sind für N-1 bis N-28 und N-30 nicht nötig: keine neue Bibliothek, kein neues Plugin,
+keine Änderung am freigegebenen Inhalt; die neuen Ablehnungen folgen der Regel „im Zweifel ablehnen“, G-84 der Regel
+„fehlalarmärmer“. **N-29 braucht die Entscheidung des Nutzers** (Änderung eines Bestandswächters gegen eine Zusage des
+freigegebenen Plans).
