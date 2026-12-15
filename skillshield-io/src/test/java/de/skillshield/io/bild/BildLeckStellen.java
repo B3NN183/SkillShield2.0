@@ -10,6 +10,10 @@ import de.skillshield.io.bild.BildBaukasten.Block;
 import de.skillshield.io.bild.BildBaukasten.Eintrag;
 import de.skillshield.io.bild.BildBaukasten.Jpeg;
 import de.skillshield.io.bild.BildBaukasten.Png;
+import de.skillshield.io.bild.PruefbildMaler.Farben;
+import de.skillshield.io.bild.PruefbildMaler.Format;
+import de.skillshield.io.bild.PruefbildMaler.Grund;
+import de.skillshield.io.bild.PruefbildMaler.Parameter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -22,9 +26,10 @@ import java.util.function.Supplier;
  * ("die Marke steht in den Bytes an ihrer Stelle", bei Komprimiertem nach dem Entpacken) und die Erwartung an das
  * Produkt. Die Stellen dieses Teils sind gueltige Bilder, die geladen werden; die Marke steht nirgends in der Ausgabe
  * ({@link Erwartung#NICHT_UEBERNOMMEN}); eine Stelle (Nummer 32) ist ein ungueltig gebautes Bild und wird abgelehnt
- * ({@link Erwartung#ABGELEHNT}). Alles aus Bytes gebaut, ohne das Bildpaket des JDK. Marken 1 bis 33; der
- * Pixel-Teil (Pixeltext, Vorschaubild mit Pixel-Marke, Dateiname, Ordnername und Zielname) kommt in T-4 mit Marken ab
- * 101 und ergaenzt diese Liste auf mehr als 30 Stellen (AK-61: mindestens 25).
+ * ({@link Erwartung#ABGELEHNT}). Alles aus Bytes gebaut, ohne das Bildpaket des JDK. {@link #alle()} liefert die
+ * Marken 1 bis 33. Der Pixel-Teil (Pixeltext, Vorschaubild mit Pixel-Marke, Datei-, Ordner- und Zielname, Marken 101
+ * bis 110, T-4) steht in {@link #pixelStellen()}; {@link #gesamt()} fasst beide auf 43 Stellen zusammen (AK-61:
+ * mindestens 25).
  */
 final class BildLeckStellen {
 
@@ -63,6 +68,93 @@ final class BildLeckStellen {
         s.pngNebenbloecke();
         s.angehaengtes();
         return s.liste;
+    }
+
+    /**
+     * Eine Stelle des Pixel-Teils (datei-import-screenshots T-4) mit dem, was das Siegel braucht: der Soll-Text des
+     * gezeichneten Bildes (leer bei den Namen) und die Zeichenparameter als feste Zeichenfolge (leer bei den Namen).
+     *
+     * @param stelle die Stelle (Nummer ab 101)
+     * @param sollZeilen der Soll-Text des Bildes
+     * @param parameter die Zeichenparameter
+     */
+    record PixelStelle(Stelle stelle, List<String> sollZeilen, String parameter) { }
+
+    /** Die Stellen des Pixel-Teils in fester Reihenfolge (Nummern 101 bis 110, ohne Luecke). */
+    static List<PixelStelle> pixelStellen() {
+        List<PixelStelle> l = new ArrayList<>();
+        l.add(pixeltext(101, "pixeltext-12-punkt", Parameter.von("Dialog", 12, Farben.DUNKEL_AUF_HELL, Format.PNG),
+                "png"));
+        l.add(pixeltext(102, "pixeltext-20-punkt", Parameter.von("Dialog", 20, Farben.DUNKEL_AUF_HELL, Format.PNG),
+                "png"));
+        l.add(pixeltext(103, "pixeltext-hell-auf-dunkel",
+                Parameter.von("Monospaced", 14, Farben.HELL_AUF_DUNKEL, Format.PNG), "png"));
+        l.add(pixeltext(104, "pixeltext-auf-muster", Parameter.von("Dialog", 14, Farben.DUNKEL_AUF_HELL, Format.PNG)
+                .mitGrund(Grund.MUSTER), "png"));
+        l.add(pixeltext(105, "pixeltext-jpeg-75", Parameter.von("Dialog", 14, Farben.DUNKEL_AUF_HELL, Format.JPEG75),
+                "jpg"));
+        l.add(pixeltext(106, "pixeltext-klein-9-punkt", Parameter.von("Dialog", 9, Farben.DUNKEL_AUF_HELL, Format.PNG),
+                "png"));
+        l.add(vorschauPixel(107));
+        l.add(name(108, "dateiname-mit-marke"));
+        l.add(name(109, "ordnername-mit-marke"));
+        l.add(name(110, "zielname-mit-marke"));
+        return l;
+    }
+
+    /** Die Stellen des Pixel-Teils ohne die Angaben fuer das Siegel. */
+    static List<Stelle> pixel() {
+        return pixelStellen().stream().map(PixelStelle::stelle).toList();
+    }
+
+    /** Alle Stellen: Metadaten-Teil (1 bis 33) und Pixel-Teil (101 bis 110); AK-61 verlangt mindestens 25. */
+    static List<Stelle> gesamt() {
+        List<Stelle> l = new ArrayList<>(alle());
+        l.addAll(pixel());
+        return l;
+    }
+
+    private static List<String> pixelZeilen(int nr) {
+        return List.of("Bitte die Rückmeldung senden an:", marke(nr), "Vielen Dank.");
+    }
+
+    private static PixelStelle pixeltext(int nr, String name, Parameter p, String endung) {
+        List<String> zeilen = pixelZeilen(nr);
+        Stelle s = new Stelle(nr, name, "Pixeltext", endung, Erwartung.ERSETZT_ODER_NICHT_GELESEN, marke(nr),
+                () -> PruefbildMaler.zeichne(zeilen, p).bytes(),
+                d -> (BildRohleser.istPng(d) || BildRohleser.istJpeg(d)) && !BildRohleser.roh(d, marke(nr))
+                        && zeilen.contains(marke(nr)));
+        return new PixelStelle(s, zeilen, p.kennung());
+    }
+
+    /** Das Vorschaubild in den EXIF-Daten zeigt die Marke nur als Pixeltext; es wird nie gelesen. */
+    private static PixelStelle vorschauPixel(int nr) {
+        List<String> zeilen = List.of(marke(nr));
+        Parameter p = Parameter.von("Dialog", 10, Farben.DUNKEL_AUF_HELL, Format.JPEG75);
+        Stelle s = new Stelle(nr, "vorschaubild-mit-pixel-marke", "Vorschaubild", "jpg", Erwartung.NICHT_UEBERNOMMEN,
+                marke(nr), () -> mitExif(List.of(Eintrag.text(0x010E, "Pruefbild")), List.of(), List.of(),
+                        PruefbildMaler.zeichne(zeilen, p).bytes()),
+                d -> BildRohleser.istJpeg(d) && !BildRohleser.roh(d, marke(nr))
+                        && BildRohleser.suche(d, PruefbildMaler.zeichne(zeilen, p).bytes()));
+        return new PixelStelle(s, zeilen, p.kennung());
+    }
+
+    /**
+     * Eine Stelle, an der die Marke im Namen steht (Datei-, Ordner- oder Zielname), nie in den Bytes. Die Datei ist ein
+     * kleines, gueltiges Graubild; den Namen setzt der Test, der die Stelle benutzt ({@link #namensart}).
+     */
+    private static PixelStelle name(int nr, String name) {
+        Stelle s = new Stelle(nr, name, "Namen", "png", Erwartung.NICHT_UEBERNOMMEN, marke(nr),
+                () -> png().bytes(), d -> BildRohleser.istPng(d) && !BildRohleser.roh(d, marke(nr)));
+        return new PixelStelle(s, List.of(), "");
+    }
+
+    /** Wo die Marke einer Stelle der Gruppe Namen steht: {@code datei}, {@code ordner}, {@code ziel}, sonst null. */
+    static String namensart(Stelle s) {
+        if (!"Namen".equals(s.gruppe())) {
+            return null;
+        }
+        return s.name().startsWith("dateiname") ? "datei" : s.name().startsWith("ordnername") ? "ordner" : "ziel";
     }
 
     private static Jpeg jpeg() {
