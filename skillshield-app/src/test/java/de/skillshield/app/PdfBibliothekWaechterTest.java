@@ -33,7 +33,8 @@ class PdfBibliothekWaechterTest {
     private static final Pattern PDF_PAKET = Pattern.compile("de\\s*\\.\\s*skillshield\\s*\\.\\s*io\\s*\\.\\s*pdf\\b");
     private static final Pattern PRODUKT = Pattern.compile(
             "de\\s*\\.\\s*skillshield\\s*\\.\\s*io\\s*\\.\\s*pdf\\s*\\.\\s*"
-            + "(?:PdfDatei|PdfLeser|PdfVorpruefung|PdfLexer|PdfEntpacker|PdfBereinigung|Frist)\\b");
+            + "(?:PdfDatei|PdfLeser|PdfVorpruefung|PdfLexer|PdfEntpacker|PdfBereinigung|Frist|PdfGlyphen|PdfBudget"
+            + "|PdfZahlen|PdfEinordnung|PdfOperanden)\\b");
     private static final Pattern NUR_FASSADE = Pattern.compile(
             "de\\s*\\.\\s*skillshield\\s*\\.\\s*io\\s*\\.\\s*pdf\\s*\\.\\s*(?!PdfDatei\\b)");
 

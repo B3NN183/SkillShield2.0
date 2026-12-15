@@ -161,8 +161,13 @@ class PdfGrenzenTest {
     }
 
     @Test
-    void einBaumOhneSeite_wirdVomLeserNochNichtAbgelehnt_dieEinordnungFolgtInT5() {
-        assertEquals(0, geladen(PdfBaukasten.neu().bytes(), 30, "keine Seite").seiten());
+    void einBaumOhneSeite_wirdVomLeserNichtAbgelehnt_dieEinordnungLehntMitM3Ab() throws DateiAbgelehnt {
+        // Erweitert durch datei-import-pdf T-5 (N-2.6): der Leser liefert eine leere Seitenliste, M-3 folgt in der
+        // Einordnung (der Sollwert der Datei keine-seite ist M-3, Stufe EINORDNUNG)
+        byte[] datei = PdfBaukasten.neu().bytes();
+        PdfVorpruefung.Befund v = PdfVorpruefung.pruefen(datei, Frist.ab(30_000_000_000L));
+        assertEquals(0, PdfLeser.lesen(datei, v, Frist.ab(30_000_000_000L)).seiten().size(), "der Leser liest sie");
+        abgelehnt("M-3", datei, "keine Seite");
     }
 
     // -------------------------------------------------------------------------------- Zeichen (T-4b, D-6, D-18, M-5)

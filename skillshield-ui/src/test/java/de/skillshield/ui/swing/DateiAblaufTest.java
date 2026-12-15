@@ -222,7 +222,7 @@ class DateiAblaufTest {
         Aufbau a = new Aufbau();
         edt(() -> a.panel.eingabeBereich().eingabe().setText("eigener Text"));
 
-        a.oeffnen(a.datei("x.pdf", "%PDF"));
+        a.oeffnen(a.datei("x.png", "%PDF")); // Erweitert durch datei-import-pdf T-5: .pdf wird jetzt angenommen
 
         edt(() -> {
             assertEquals("eigener Text", a.panel.eingabeBereich().eingabe().getText());

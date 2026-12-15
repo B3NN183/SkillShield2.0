@@ -15,7 +15,8 @@ import org.junit.jupiter.api.Test;
  */
 class DateiformatTest {
 
-    private static final List<String> ABGELEHNT = List.of("a.pdf", "a.png", "a.jpg", "a.doc", "a.xls", "a.docm",
+    // Erweitert durch datei-import-pdf T-5 (Kap. 11 Nr. 2): a.pdf ist ein angenommenes Format, nicht mehr abgelehnt
+    private static final List<String> ABGELEHNT = List.of("a.png", "a.jpg", "a.doc", "a.xls", "a.docm",
             "a.xlsm", "a.dotx", "a.dotm", "a.xltx", "a.rtf", "a.odt", "a.html", "a.json", "a.xml", "a.zip", "a.exe",
             "a.lnk", "a.docx.exe", "datei", "a.txt.", "a.", ".", "", "a.tx", "a.txtx", "a.t xt", "a.txt ");
 
@@ -27,7 +28,16 @@ class DateiformatTest {
             assertEquals(Optional.of(f), Dateiformat.ausDateiname("DATEI." + f.endung().toUpperCase()), f.name());
             assertEquals(Optional.of(f), Dateiformat.ausDateiname("a.b." + mischschreibung(f.endung())), f.name());
         }
-        assertEquals(6, Dateiformat.values().length);
+        // Erweitert durch datei-import-pdf T-5: sechs Formate der Stufe 1 und PDF; die Stufe-1-Formate bleiben gleich
+        assertEquals(7, Dateiformat.values().length);
+        assertEquals(Optional.of(Dateiformat.PDF), Dateiformat.ausDateiname("a.pdf"));
+        assertEquals(Dateiformat.TXT, Dateiformat.PDF.ausgabe(), "eine PDF-Datei wird als Textdatei ausgegeben");
+        assertFalse(Dateiformat.PDF.istText() || Dateiformat.PDF.istOffice());
+        for (Dateiformat f : List.of(Dateiformat.TXT, Dateiformat.MD, Dateiformat.LOG, Dateiformat.CSV,
+                Dateiformat.DOCX, Dateiformat.XLSX)) {
+            assertEquals(f, f.ausgabe(), "Stufe 1: die Ausgabe hat das Format der Quelle");
+            assertEquals(f == Dateiformat.DOCX || f == Dateiformat.XLSX, f.istOffice(), f.name());
+        }
     }
 
     private static String mischschreibung(String endung) {
@@ -89,8 +99,10 @@ class DateiformatTest {
     @Test
     void dieEndungWirdVorDemNamenGeprueft_ohneDateizugriff() {
         // M-1 und nicht M-2: Die Datei besteht nicht, wuerde aber erst beim Laden geprueft
-        for (String pfad : List.of("Z:\\gibt-es-nicht\\a.pdf", "/gibt/es/nicht/a.exe", "a.docx.exe", "datei",
-                "ordner/a.txt.", "a:b.pdf")) {
+        // Erweitert durch datei-import-pdf T-5: die Beispiele mit .pdf behalten ihre Erwartung mit einer abgelehnten
+        // Endung (.png): Z:\\gibt-es-nicht\\a.png und a:b.png
+        for (String pfad : List.of("Z:\\gibt-es-nicht\\a.png", "/gibt/es/nicht/a.exe", "a.docx.exe", "datei",
+                "ordner/a.txt.", "a:b.png")) {
             DateiAbgelehnt e = assertThrows(DateiAbgelehnt.class, () -> Dateiquelle.aus(pfad), pfad.length() + "");
             assertEquals(Ablehnung.FORMAT, e.grund(), "Laenge " + pfad.length());
         }

@@ -75,7 +75,7 @@ class DateiGrenzenVollstaendigTest {
         g(12, "io", "io/AnwenderdateiSchreibstelleTest.java",
                 "waehrendDesErsetzensLiegtGenauEineZwischendateiImZielordner_G12");
         g(13, "io", "io/AnwenderdateiSchreibstelleTest.java", "dieAusgabeTraegtDenZeitpunktDesSpeicherns_G13");
-        g(14, "io", neu, "bekannteGrenzeG14_pdfUndBilderWerdenAlsFormatAbgelehnt");
+        g(14, "io", neu, "bekannteGrenzeG14_bilderWerdenAlsFormatAbgelehnt");
         g(15, "io", neu, "bekannteGrenzeG15_dasLadenHatKeinenAbbruchUndKeinenFortschritt");
         g(16, "io", "io/DateienTextTest.java",
                 "bekannteGrenze_einErsetzterWertMitTrennzeichenKannDieSpaltenAendern_G16");

@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
  * und G-85: je ein Test, der die Grenze als Absicht festhaelt. Bei den Ablehnungen (G-79 bis G-83, G-86) ist die Datei
  * <i>sonst lesbar</i> (die Kontrolle liest den Text mit der Bibliothek selbst, nur eigene Dateien dieser Klasse, kein
  * Pruefstand) und wird trotzdem abgelehnt. Das ist gewollt: im Zweifel ablehnen (Schutz vor Differenzen und
- * Schleifen), mit dem Weg "neu erzeugen". G-84 folgt mit T-5.
+ * Schleifen), mit dem Weg "neu erzeugen". Mit T-5 kommen G-84 und G-87 dazu.
  */
 class PdfBekannteGrenzenTest {
 
@@ -152,6 +152,42 @@ class PdfBekannteGrenzenTest {
         assertFalse(r.text().contains(LIGATUR_UND_CO));
         assertEquals(1, r.bericht().aufgeloesteZeichen(), "die Umformung wird am Glyphen-Haken gezaehlt");
         assertEquals(0, r.bericht().entfernteZeichen());
+    }
+
+    // ------------------------------------------------------------------------------------------------ T-5 (G-84, G-87)
+
+    @Test
+    void bekannteGrenzeG84_einErsatztextImInhaltErsetztDenSichtbarenText_dieMarkeImErsatztextWirdGeprueft()
+            throws IOException {
+        PdfBaukasten k = PdfBaukasten.neu();
+        k.seite().zeile(50, 780, 12, "Normaler Text ohne Marke.")
+                .roh("/Span << /ActualText " + PdfBaukasten.lit(marke(461)) + " >> BDC")
+                .zeile(50, 520, 12, "Sichtbarer Text").roh("EMC");
+        byte[] datei = k.bytes();
+        assertTrue(kontrolle(datei).contains(marke(461)), "die Bibliothek liefert den Ersatztext");
+        assertFalse(kontrolle(datei).contains("Sichtbarer Text"), "und nicht den sichtbaren Text");
+        PdfDatei.Ergebnis r = geladen(datei, 30, "G-84");
+        assertTrue(r.text().contains(marke(461)), "der Ersatztext ist Seitentext und wird geprueft");
+        assertFalse(r.text().contains("Sichtbarer Text"), "der sichtbare Text fehlt in der Ausgabe");
+        Function<String, List<Finding>> scanner = DateiTestHilfe.standard();
+        assertTrue(scanner.apply(r.text()).stream().anyMatch(f -> f.originalValue().equals(marke(461))),
+                "die Marke im Ersatztext ist ein Fund und wird ersetzt");
+        // ein ActualText im Strukturbaum (nicht im Inhalt) wird nicht uebernommen (Lecktest-Stelle 43)
+        PdfBaukasten s = PdfBaukasten.neu();
+        s.seite().zeile(50, 780, 12, "Normaler Text ohne Marke.");
+        assertFalse(geladen(s.strukturbaum("Bild", marke(462)).bytes(), 30, "Strukturbaum").text()
+                .contains(marke(462)));
+    }
+
+    @Test
+    void bekannteGrenzeG87_strengeSchreibweisenLehnenDieDateiAb_auchWennEinNachsichtigerLeserSieLesenWuerde()
+            throws IOException {
+        // ein Querverweis-Eintrag mit 19 statt 20 Byte; die Bibliothek liest die Datei trotzdem
+        byte[] gut = BoesePdfs.gut(MARKE);
+        byte[] kurz = BoesePdfs.ersetzeErste(gut, "00000 n \n", "00000 n\n");
+        assertTrue(kontrolle(kurz).contains(MARKE), "die Bibliothek liest die Datei mit dem 19-Byte-Eintrag");
+        sollwert("M-7", lauf(kurz, 30, "G-87 Eintrag"), "19-Byte-Eintrag");
+        assertEquals(null, lauf(gut, 30, "gueltig"), "die gueltige Fassung wird geladen");
     }
 
     @Test

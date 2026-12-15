@@ -118,6 +118,7 @@ class DateiWaechterTest {
         assertTrue(neue >= 25, "auch die Klassen von T-4 wurden gefunden: " + neue);
         assertTrue(neue >= 29, "auch die Klassen von datei-import-pdf T-3 wurden gefunden: " + neue);
         assertTrue(neue >= 31, "auch die Klassen von datei-import-pdf T-4 wurden gefunden: " + neue);
+        assertTrue(neue >= 35, "auch die Klassen von datei-import-pdf T-5 (N-37) wurden gefunden: " + neue);
         assertEquals(List.of(), verstoesse);
     }
 
@@ -137,6 +138,8 @@ class DateiWaechterTest {
         // wie in den anderen Paketen nicht)
         // Erweitert durch datei-import-pdf T-4 (Teil a): PdfDatei und PdfLeser (pdf)
         // Erweitert durch datei-import-pdf T-4b: PdfBereinigung (pdf, rein, ohne Bibliothek)
+        // Erweitert durch datei-import-pdf T-5 (N-37): PdfBudget, PdfEinordnung, PdfGlyphen, PdfZahlen (pdf, aus
+        // PdfLeser ausgelagert, ohne Bibliothek)
         Collections.sort(namen);
         assertEquals(List.of("Ablehnung.java", "AnwenderdateiLesestelle.java", "AnwenderdateiSchreibstelle.java",
                 "Ausgabe.java", "DateiAbgelehnt.java", "Dateibericht.java", "Dateien.java", "Dateiformat.java",
@@ -146,8 +149,9 @@ class DateiWaechterTest {
                 "office/ExcelRegeln.java", "office/Officepaket.java", "office/Paketregeln.java",
                 "office/Resttexte.java", "office/Segment.java", "office/WordAuszug.java", "office/XmlLeser.java",
                 "office/XmlSchreiber.java", "office/ZipLeser.java", "office/ZipSchreiber.java", "pdf/Frist.java",
-                "pdf/PdfBereinigung.java", "pdf/PdfDatei.java", "pdf/PdfEntpacker.java", "pdf/PdfLeser.java",
-                "pdf/PdfLexer.java", "pdf/PdfVorpruefung.java", "text/Textdatei.java"),
+                "pdf/PdfBereinigung.java", "pdf/PdfBudget.java", "pdf/PdfDatei.java", "pdf/PdfEinordnung.java",
+                "pdf/PdfEntpacker.java", "pdf/PdfGlyphen.java", "pdf/PdfLeser.java", "pdf/PdfLexer.java",
+                "pdf/PdfOperanden.java", "pdf/PdfVorpruefung.java", "pdf/PdfZahlen.java", "text/Textdatei.java"),
                 namen);
     }
 

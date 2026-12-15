@@ -114,14 +114,20 @@ class PdfLeserBoeseTest {
                 }));
     }
 
-    /** XFA ist T-5: bis dahin wird die Datei gelesen, nicht abgelehnt (M-13 folgt mit der Einordnung). */
+    /**
+     * Erweitert durch datei-import-pdf T-5 (N-1, Kap. 8.2 Schritt 7): XFA wird mit genau ihrem Sollwert M-13 und der
+     * Teilart "Formulare (XFA)" abgelehnt, in ihrer Frist, nach dem Laden und vor dem Seitenbaum.
+     */
     @TestFactory
-    Stream<DynamicTest> t5_dieAblehnungFolgtSpaeter() {
+    Stream<DynamicTest> t5_xfaWirdMitM13AbgelehntMitDerTeilartFormulareXfa() {
         return T5.stream().map(name -> DynamicTest.dynamicTest(name, () -> {
             Boese b = PdfLeseHilfe.boese(name);
             assertEquals(Stufe.LESER, b.stufe(), name);
-            assertTrue(b.erwartung().matches("M-\\d+"), "genau ein Sollwert: " + b.erwartung());
-            assertEquals(null, lauf(b.datei().get(), b.fristSekunden(), name), name);
+            assertEquals("M-13", b.erwartung());
+            DateiAbgelehnt e = lauf(b.datei().get(), b.fristSekunden(), name);
+            sollwert(b.erwartung(), e, name);
+            assertEquals(de.skillshield.io.Teilart.FORMULARE_XFA, e.teilart().orElseThrow(), name);
+            assertDoesNotThrow(() -> PdfVorpruefung.pruefen(b.datei().get(), Frist.ab(60_000_000_000L)), name);
         }));
     }
 
@@ -145,16 +151,23 @@ class PdfLeserBoeseTest {
         }));
     }
 
+    /**
+     * Erweitert durch datei-import-pdf T-5: Die Dateien der Stufe EINORDNUNG besteht der Leser (er liest sie ohne
+     * Ablehnung), die Einordnung lehnt sie mit genau ihrem Sollwert ab (M-19, M-20, M-3).
+     */
     @TestFactory
-    Stream<DynamicTest> dieDateienDerStufeEinordnung_ladenInTeilA_ihreAblehnungFolgtInT5() {
+    Stream<DynamicTest> dieDateienDerStufeEinordnung_derLeserLiestSie_dieEinordnungLehntSieMitIhremSollwertAb() {
         List<Boese> liste = BoesePdfs.alle().stream().filter(b -> b.stufe() == Stufe.EINORDNUNG).toList();
         assertTrue(liste.size() >= 12, "Dateien der Stufe EINORDNUNG: " + liste.size());
         return liste.stream().map(b -> DynamicTest.dynamicTest(b.name(), () -> {
-            PdfDatei.Ergebnis r = geladen(b.datei().get(), b.fristSekunden(), b.name());
+            byte[] datei = b.datei().get();
+            PdfVorpruefung.Befund v = PdfVorpruefung.pruefen(datei, Frist.ab(60_000_000_000L));
+            PdfLeser.Inhalt inhalt = PdfLeser.lesen(datei, v, Frist.ab(60_000_000_000L));
             // keine-seite: der Seitenbaum liefert eine leere Liste (N-2.6), M-3 folgt in der Einordnung
             if (b.name().equals("keine-seite")) {
-                assertEquals(0, r.seiten());
+                assertEquals(0, inhalt.seiten().size());
             }
+            sollwert(b.erwartung(), lauf(datei, b.fristSekunden(), b.name()), b.name());
         }));
     }
 

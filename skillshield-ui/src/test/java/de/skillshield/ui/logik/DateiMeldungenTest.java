@@ -200,7 +200,8 @@ class DateiMeldungenTest {
 
     @Test
     void m1UeberDieSitzung() throws IOException {
-        assertTrue(ueberDieSitzung("datei-" + MARKE + ".pdf", "%PDF-1.4".getBytes(StandardCharsets.UTF_8))
+        // Erweitert durch datei-import-pdf T-5 (Kap. 11 Nr. 5): .pdf wird angenommen, abgelehnt wird jetzt .png
+        assertTrue(ueberDieSitzung("datei-" + MARKE + ".png", "%PDF-1.4".getBytes(StandardCharsets.UTF_8))
                 .contains("Format"));
     }
 

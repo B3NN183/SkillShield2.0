@@ -141,7 +141,9 @@ class SitzungDateiTest {
 
     @Test
     void falschesFormatWirdVorDemLadenMitM1AbgelehntOhneZustandsaenderung() throws IOException {
-        Path pdf = datei("beispiel.pdf", "%PDF-1.4");
+        // Erweitert durch datei-import-pdf T-5 (Kap. 11 Nr. 5): .pdf ist ein unterstuetztes Format, die Datei fuer
+        // "Format abgelehnt" ist jetzt eine .png
+        Path pdf = datei("beispiel.png", "%PDF-1.4");
         dialoge.oeffnenPfade.add(pdf.toString());
 
         Optional<DateiAuftrag> auftrag = sitzung.dateiOeffnenAnfordern("");

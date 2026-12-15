@@ -12,8 +12,10 @@ import de.skillshield.io.office.Auszug;
 import de.skillshield.io.office.ExcelAuszug;
 import de.skillshield.io.office.Officepaket;
 import de.skillshield.io.office.WordAuszug;
+import de.skillshield.io.pdf.PdfDatei;
 import de.skillshield.io.text.Textdatei;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -39,6 +41,11 @@ import java.util.function.Function;
  * ist sie ausserhalb der ersetzten Stellen byte-gleich zur Eingabe (AK-16, AK-17). Rueckuebersetzt wird mit
  * {@code Reidentifier.restore} auf den ganzen Text (AK-61).
  *
+ * <p><b>PDF (datei-import-pdf T-5):</b> {@code .pdf} wird mit einem Limit von {@value #MAX_PDFDATEI} Byte gelesen und
+ * ueber {@link PdfDatei} zu Text und Zahlen; die Bytes werden danach mit 0 ueberschrieben. Die Ausgabe ist der Text
+ * aus Bereich 3 als UTF-8 ohne Kennung, das Ziel endet auf {@code .txt} ({@link Dateiformat#ausgabe()}); eine
+ * Rueckuebersetzung einer PDF-Datei ist M-22.
+ *
  * <p>Alle Ausnahmen sind {@link DateiAbgelehnt} mit festem Wert, nie mit Inhalt, Pfad oder Ausnahmetext (D-27).
  */
 public final class Dateien {
@@ -48,6 +55,9 @@ public final class Dateien {
 
     /** Groesste Office-Datei in Byte (D-5); gilt ab T-4. */
     public static final int MAX_OFFICEDATEI = 10_485_760;
+
+    /** Groesste PDF-Datei in Byte (datei-import-pdf, M-4), geprueft vor dem Oeffnen und beim begrenzten Lesen. */
+    public static final int MAX_PDFDATEI = 10_485_760;
 
     /** Groesster Text einer Datei in Zeichen (UTF-16-Einheiten) inklusive Trennern (D-5, M-5). */
     public static final int MAX_ZEICHEN = 1_000_000;
@@ -63,9 +73,37 @@ public final class Dateien {
      */
     public static GeladeneDatei laden(Dateiquelle q) throws DateiAbgelehnt {
         Dateiformat format = q.format();
+        int grenze = format.istText() ? MAX_TEXTDATEI : format == Dateiformat.PDF ? MAX_PDFDATEI : MAX_OFFICEDATEI;
         // genau ein Aufruf der Lesestelle (LeseStellenTest)
-        byte[] bytes = AnwenderdateiLesestelle.lesen(q.pfad(), format.istText() ? MAX_TEXTDATEI : MAX_OFFICEDATEI);
+        byte[] bytes = AnwenderdateiLesestelle.lesen(q.pfad(), grenze);
+        if (format == Dateiformat.PDF) {
+            return pdfAusBytes(bytes);
+        }
         return format.istText() ? textAusBytes(format, bytes) : officeAusBytes(format, bytes);
+    }
+
+    /**
+     * Laedt eine {@code .pdf} aus den gelesenen Bytes (datei-import-pdf D-14, D-17, N-9): 0 Byte M-3, dann
+     * {@link PdfDatei#lesen}. Jede Ablehnung der PDF-Stufe bleibt, ein Speichermangel wird M-21 und jeder andere Fehler
+     * M-7, nie mit Text oder Ursache. Die gelesenen Bytes werden danach mit 0 ueberschrieben (S-6); nach dem Laden
+     * haelt die Datei nur Text und Zahlen (AK-5).
+     */
+    static GeladeneDatei pdfAusBytes(byte[] bytes) throws DateiAbgelehnt {
+        try {
+            if (bytes.length == 0) {
+                throw new DateiAbgelehnt(Ablehnung.KEIN_TEXT);
+            }
+            PdfDatei.Ergebnis e = PdfDatei.lesen(bytes);
+            return GeladeneDatei.pdf(e.text(), e.bericht());
+        } catch (DateiAbgelehnt e) {
+            throw e;
+        } catch (OutOfMemoryError e) {
+            throw new DateiAbgelehnt(Ablehnung.ZU_AUFWENDIG);
+        } catch (Throwable e) {
+            throw new DateiAbgelehnt(Ablehnung.UNGUELTIG);
+        } finally {
+            Arrays.fill(bytes, (byte) 0);
+        }
     }
 
     /**
@@ -146,9 +184,10 @@ public final class Dateien {
         if (d.auszug() != null) {
             return officeAusgabe(d, bereich3, angewaehlt, zuordnung, scanner, abgewaehlteWerte);
         }
-        if (!d.format().istText()) {
+        if (!d.format().istText() && d.format() != Dateiformat.PDF) {
             throw new DateiAbgelehnt(Ablehnung.FORMAT);
         }
+        // eine PDF-Datei wird wie Text ausgegeben: genau Bereich 3, UTF-8 ohne Kennung (D-22)
         byte[] bytes;
         try {
             bytes = Textdatei.kodieren(bereich3, d.zeichensatz());
@@ -167,6 +206,9 @@ public final class Dateien {
     public static Rueckgabe zurueckuebersetzt(GeladeneDatei d, PlaceholderMapping zuordnung) throws DateiAbgelehnt {
         if (d.auszug() != null) {
             return officeRueckgabe(d, zuordnung);
+        }
+        if (d.format() == Dateiformat.PDF) {
+            throw new DateiAbgelehnt(Ablehnung.PDF_NICHT_ZURUECK); // zweite Sicherung zu Sitzung (D-22)
         }
         if (!d.format().istText()) {
             throw new DateiAbgelehnt(Ablehnung.FORMAT);
@@ -263,7 +305,7 @@ public final class Dateien {
         for (Dateiquelle q : quellen) {
             pfade.add(q.pfad());
         }
-        return AnwenderdateiSchreibstelle.imProgramm().pruefen(pfad, format.endung(), pfade);
+        return AnwenderdateiSchreibstelle.imProgramm().pruefen(pfad, format.ausgabe().endung(), pfade);
     }
 
     /**

@@ -278,10 +278,12 @@ class PdfTextTest {
 
     @Test
     void ak13_steuerzeichen_wirdEntfernt_unddasErsatzzeichenFFFDIstEineUnlesbareGlyphe() {
-        PdfDatei.Ergebnis r = lies(typ0("ab" + Character.toString(7) + "cd" + Character.toString(0xFFFD) + "ef"),
-                "Steuerzeichen");
+        // Erweitert durch datei-import-pdf T-5: mit der Einordnung (D-19) lehnt die Seite ab, wenn mehr als 10 Prozent
+        // der Glyphen unlesbar sind; darum steht hinter den Zeichen des Falls genug lesbarer Text (eine von 30)
+        PdfDatei.Ergebnis r = lies(typ0("ab" + Character.toString(7) + "cd" + Character.toString(0xFFFD)
+                + "ef und noch genug weiterer Text"), "Steuerzeichen");
         // die entfernte Glyphe hinterlaesst eine Luecke, an der die Bibliothek ein Leerzeichen setzen kann (G-77)
-        assertEquals("abcdef", r.text().replace(" ", ""));
+        assertEquals("abcdefundnochgenugweitererText", r.text().replace(" ", ""));
         assertFalse(r.text().contains(Character.toString(7)));
         assertFalse(r.text().contains(Character.toString(0xFFFD)));
         assertEquals(1, r.bericht().entfernteZeichen(), "das Steuerzeichen wird nach D-4 entfernt");
@@ -398,8 +400,10 @@ class PdfTextTest {
         for (var c : PdfLeser.Seite.class.getRecordComponents()) {
             assertTrue(c.getType() == int.class || c.getType() == String.class, c.getName());
         }
+        // Erweitert durch datei-import-pdf T-5: der Inhalt traegt die Seiten (Liste) und die Zahlen der Datei (D-20)
         for (var c : PdfLeser.Inhalt.class.getRecordComponents()) {
-            assertEquals(List.class, c.getType(), c.getName());
+            assertTrue(c.getType() == List.class || c.getType() == int.class || c.getType() == boolean.class,
+                    c.getName());
         }
     }
 
@@ -435,7 +439,7 @@ class PdfTextTest {
     // ---------------------------------------------------------------------------------------------- Bericht (T-4b)
 
     @Test
-    void derBericht_nenntSeitenZeichenUndDieZahlenDesTextDurchgangs_dieUebrigenFolgenInT5() {
+    void derBericht_nenntSeitenZeichenUndDieZahlenDesTextDurchgangs_dieDateiTraegtNichtUebernommenes() {
         PdfDatei.Ergebnis r = lies(PdfBerichtDateien.zaehlung(), "Zaehlung");
         assertEquals(2, r.bericht().seiten());
         assertEquals("Normaler Text auf Seite eins.\n\nNormaler Text auf Seite zwei.", r.text());
@@ -443,7 +447,9 @@ class PdfTextTest {
         assertEquals(0, r.bericht().aufgeloesteZeichen());
         assertEquals(0, r.bericht().entfernteZeichen());
         assertEquals(0, r.bericht().unlesbareZeichen());
-        assertFalse(r.bericht().rueckfrageNoetig(), "die Zahlen fuer die Rueckfrage fuellt T-5");
+        // Erweitert durch datei-import-pdf T-5: die Zaehl-Datei traegt Kommentare, ausgefuellte Felder und Anhaenge
+        assertTrue(r.bericht().rueckfrageNoetig(), "Kommentare, ausgefuellte Felder und Anhaenge (D-11)");
+        assertFalse(lies(fuenfSeiten(), "fuenf").bericht().rueckfrageNoetig(), "reiner Text: keine Rueckfrage");
     }
 
     @Test

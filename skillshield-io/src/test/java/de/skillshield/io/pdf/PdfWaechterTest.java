@@ -132,6 +132,38 @@ class PdfWaechterTest {
         assertTrue(original.contains("ERSATZ = \"/org/apache/pdfbox/resources/ttf/LiberationSans-Regular.ttf\""));
     }
 
+    /** Die Obergrenze der Zeilen von {@code PdfLeser.java} (datei-import-pdf N-37). */
+    static final int MAX_ZEILEN_LESER = 1_200;
+
+    /** Die Zahl der Zeilen eines Textes, wie {@code wc -l} sie zaehlt (ein Zeilenende am Schluss zaehlt nicht mehr). */
+    static int zeilen(String text) {
+        int n = 0;
+        for (int i = 0; i < text.length(); i++) {
+            if (text.charAt(i) == '\n') {
+                n++;
+            }
+        }
+        return n + (text.isEmpty() || text.endsWith("\n") ? 0 : 1);
+    }
+
+    @Test
+    void pdfLeser_hatHoechstensZwoelfhundertZeilen_neueLogikOhneBibliothekKommtInEigeneKlassen() throws IOException {
+        String original = Files.readString(PAKET.resolve("PdfLeser.java"), StandardCharsets.UTF_8);
+        assertTrue(zeilen(original) <= MAX_ZEILEN_LESER, "PdfLeser.java hat " + zeilen(original) + " Zeilen");
+        // die ausgelagerten Klassen existieren und kennen die Bibliothek nicht (die Regel steht in einem anderen Test)
+        for (String name : List.of("PdfGlyphen", "PdfBudget", "PdfZahlen", "PdfEinordnung")) {
+            assertTrue(Files.isRegularFile(PAKET.resolve(name + ".java")), name);
+        }
+        // Selbsttest des Zaehlers
+        assertEquals(0, zeilen(""));
+        assertEquals(1, zeilen("a"));
+        assertEquals(1, zeilen("a\n"));
+        assertEquals(2, zeilen("a\nb"));
+        assertEquals(3, zeilen("a\n\nb\n"));
+        assertTrue(zeilen("x\n".repeat(MAX_ZEILEN_LESER + 1)) > MAX_ZEILEN_LESER, "1 201 Zeilen waeren zu viele");
+        assertTrue(zeilen("x\n".repeat(MAX_ZEILEN_LESER)) <= MAX_ZEILEN_LESER, "1 200 Zeilen sind erlaubt");
+    }
+
     @Test
     void pdfLeser_wirftNurUngeprueftAusDenDurchlaeufen_undKenntKeinThreadSleep() {
         assertTrue(LESER.contains("extends RuntimeException"), "Abbruch ist ungeprueft (N-3)");

@@ -570,7 +570,7 @@ class DateienTextTest {
             assertEquals(e.grund().name(), e.getMessage());
         }
         // Namen: Format, Ziel
-        DateiAbgelehnt format = assertThrows(DateiAbgelehnt.class, () -> Dateiquelle.aus("lecktest-ordner/x.pdf"));
+        DateiAbgelehnt format = assertThrows(DateiAbgelehnt.class, () -> Dateiquelle.aus("lecktest-ordner/x.png"));
         assertFalse(TextDateiHilfe.sichtbar(format).contains("lecktest"));
         DateiAbgelehnt ziel = assertThrows(DateiAbgelehnt.class,
                 () -> Dateien.zielPruefen(ordner.resolve("lecktest-ziel.md").toString(), Dateiformat.TXT, List.of()));

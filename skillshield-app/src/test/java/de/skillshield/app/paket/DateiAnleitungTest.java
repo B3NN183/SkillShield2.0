@@ -298,10 +298,19 @@ class DateiAnleitungTest {
         String abschnitt = ErsteSchritteTest.abschnitt(anleitung(), "Welche Dateien gehen");
         List<String> stichworte = new ArrayList<>(List.of("PDF", "Screenshots", "UTF-8", "Windows-1252",
                 "selben Zeichensatz", "nicht waehlen"));
+        // Erweitert durch datei-import-pdf T-5 (Kap. 11, Regel fuer unerwartete Faelle): PDF ist ein neuer
+        // Aufzaehlungswert; die Anleitung nennt ihn erst mit dem Abschnitt PDF in T-7 (N-30). Bis dahin gelten die
+        // sechs Formate der Stufe 1 unveraendert; T-7 nimmt PDF in die Pruefung auf.
+        int stufe1 = 0;
         for (Dateiformat f : Dateiformat.values()) {
+            if (f == Dateiformat.PDF) {
+                continue;
+            }
+            stufe1++;
             stichworte.add("`." + f.name().toLowerCase(Locale.ROOT) + "`");
         }
-        assertEquals(6, Dateiformat.values().length, "sechs Formate");
+        assertEquals(6, stufe1, "sechs Formate der Stufe 1");
+        assertEquals(7, Dateiformat.values().length, "sechs Formate der Stufe 1 und PDF");
         assertEquals(List.of(), ErsteSchritteTest.fehlende(abschnitt, stichworte), "Formate");
         assertEquals(4, Dateien.MAX_TEXTDATEI / (1024 * 1024));
         assertEquals(10, Dateien.MAX_OFFICEDATEI / (1024 * 1024));

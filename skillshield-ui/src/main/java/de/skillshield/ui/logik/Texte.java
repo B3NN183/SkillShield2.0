@@ -496,6 +496,7 @@ public final class Texte {
             case CSV -> "CSV-Datei";
             case DOCX -> "Word-Dokument";
             case XLSX -> "Excel-Tabelle";
+            case PDF -> "PDF-Dokument"; // Erweitert durch datei-import-pdf T-5 (Plan Kap. 6.3)
         };
     }
 
@@ -536,7 +537,7 @@ public final class Texte {
         StringBuilder text = new StringBuilder("Format: ").append(formatName(bericht.format())).append('.');
         bericht.zeichensatz().ifPresent(z -> text.append(" Zeichensatz: ").append(zeichensatzName(z)).append('.'));
         text.append(" Einheiten: ").append(bericht.einheiten()).append('.');
-        if (!bericht.format().istText()) {
+        if (bericht.format().istOffice()) { // datei-import-pdf T-5: nicht bei PDF (der PDF-Bericht folgt in T-6)
             text.append(" Eigenschaften, die beim Speichern entfernt werden: ").append(bericht.eigenschaften())
                     .append('.');
         }

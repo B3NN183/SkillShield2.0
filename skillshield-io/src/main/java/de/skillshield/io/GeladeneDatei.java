@@ -52,6 +52,15 @@ public final class GeladeneDatei {
                 auszug.ausgeblendeteZeilen(), auszug.ausgeblendeteSpalten()));
     }
 
+    /**
+     * Eine geladene PDF-Datei (datei-import-pdf D-22): eine Einheit, der gelesene Text, die Zahlen im Bericht. Die
+     * Ausgabe ist UTF-8 ohne Kennung ({@code Zeichensatz.UTF8}); der Bericht nennt keinen Zeichensatz der Quelle.
+     */
+    static GeladeneDatei pdf(String text, Dateibericht.Pdf zahlen) {
+        return new GeladeneDatei(Dateiformat.PDF, text, Zeichensatz.UTF8, null,
+                new Dateibericht(Dateiformat.PDF, Optional.empty(), 1, 0, 0, 0, 0, Optional.of(zahlen)));
+    }
+
     /** Das Format. */
     public Dateiformat format() {
         return format;

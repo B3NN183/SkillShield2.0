@@ -3,20 +3,19 @@ package de.skillshield.io.pdf;
 import de.skillshield.io.Ablehnung;
 import de.skillshield.io.DateiAbgelehnt;
 import de.skillshield.io.Dateien;
+import de.skillshield.io.Teilart;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
-import java.io.Writer;
-import java.text.Normalizer;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Deque;
 import java.util.IdentityHashMap;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import org.apache.fontbox.FontBoxFont;
@@ -24,8 +23,12 @@ import org.apache.fontbox.cmap.CMap;
 import org.apache.fontbox.cmap.CMapParser;
 import org.apache.fontbox.ttf.TTFParser;
 import org.apache.fontbox.ttf.TrueTypeFont;
+import org.apache.pdfbox.contentstream.PDFStreamEngine;
 import org.apache.pdfbox.contentstream.operator.Operator;
 import org.apache.pdfbox.contentstream.operator.OperatorProcessor;
+import org.apache.pdfbox.contentstream.operator.state.Concatenate;
+import org.apache.pdfbox.contentstream.operator.state.Restore;
+import org.apache.pdfbox.contentstream.operator.state.Save;
 import org.apache.pdfbox.cos.COSArray;
 import org.apache.pdfbox.cos.COSBase;
 import org.apache.pdfbox.cos.COSDictionary;
@@ -37,6 +40,7 @@ import org.apache.pdfbox.cos.COSNumber;
 import org.apache.pdfbox.cos.COSObject;
 import org.apache.pdfbox.cos.COSObjectKey;
 import org.apache.pdfbox.cos.COSStream;
+import org.apache.pdfbox.cos.COSString;
 import org.apache.pdfbox.io.IOUtils;
 import org.apache.pdfbox.io.RandomAccessRead;
 import org.apache.pdfbox.io.RandomAccessReadBuffer;
@@ -58,71 +62,32 @@ import org.apache.pdfbox.util.Matrix;
 import org.apache.pdfbox.util.Vector;
 
 /**
- * Die einzige Klasse des Produkts, die die PDF-Bibliothek benutzt (datei-import-pdf D-14, D-16, D-23, N-3, N-8). Sie
- * bekommt nur Bytes, und zwar erst, nachdem {@link PdfVorpruefung} sie bestanden haben. Der Wachter {@code
- * PdfWaechterTest} haelt fest, dass hier genau ein Ladeaufruf aus {@code byte[]} steht und nichts, was eine Datei
- * oeffnet, speichert, darstellt, entschluesselt oder ein Bild entpackt.
+ * Die einzige Klasse des Produkts, die die PDF-Bibliothek benutzt (datei-import-pdf D-14, D-16, D-23, N-3, N-8, N-37).
+ * Sie bekommt nur Bytes, nachdem {@link PdfVorpruefung} sie bestanden haben. {@code PdfWaechterTest}: genau ein
+ * Ladeaufruf aus {@code byte[]}, nichts, was eine Datei oeffnet, speichert, darstellt oder entschluesselt,
+ * hoechstens 1 200 Zeilen; Bibliotheksfreies steht in {@link PdfGlyphen}, {@link PdfBudget}, {@link PdfZahlen}.
  *
- * <p>T-4 (Risiko R-7), Teil a und b: Laden, Graph- und Nutzungspruefungen, Seitenbaum und der Text-Durchgang.
- * Reihenfolge (Plan Kap. 8.2, der erste Fehler gewinnt):
- * <ol>
- * <li>(6) Streng laden ohne Reparatur ({@code parse(false)}), Zwischenablage nur im Arbeitsspeicher: Fehler M-7;
- * verschluesselt M-8.</li>
- * <li>(6a, N-2.3, G-81) Flacher Gang ueber alle Objekte der Querverweise: ein Objekt, das innerhalb seiner direkten
- * Werte auf sich selbst verweist, ist M-7.</li>
- * <li>(6b, N-17, G-86) Nutzungspruefung: ein ungezaehlter Strom aus dem {@link PdfVorpruefung.Befund} an einer Stelle,
- * die die Bibliothek entpacken wuerde (Seiteninhalt, Formular, Schriftdatei, Zeichenzuordnung, Zeichenprozeduren,
- * Muster), ist M-7. Statisch ueber die Ressourcen jeder Seite, durch Formulare, Schriften und Muster.</li>
- * <li>(8, N-2.1, N-2.2, N-2.4, N-2.6, G-79, G-80) Seitenbaum: eigener iterativer Durchlauf mit Besucht-Menge (Kreis
- * M-7), Tiefe hoechstens 50 (M-7), hoechstens 200 Seiten (M-10); {@code /Count} der Wurzel wird nie zum Zaehlen
- * benutzt, muss aber der eigenen Zaehlung gleichen (M-7); Breite und Hoehe von MediaBox und CropBox hoechstens 14 400
- * Einheiten (M-10). Ein Baum ohne Seite ist hier kein Fehler (die Einordnung lehnt ihn mit M-3 ab).</li>
- * <li>(8, N-2.5, G-82) Kreispruefung ueber Type3-Schriften und Muster der Seitenressourcen: M-7.</li>
- * <li>(10, D-16, D-18, D-19, N-4 bis N-7, N-17) Text-Durchgang: ein Text-Extraktor mit eigenem {@code Do}, der nur
- * Formulare betritt (Stapel: Kreis oder Tiefe ueber 20 ist M-7, mehr als 10 000 Aufrufe M-10, ein ungezaehlter Strom
- * als Formular M-7), mit Zaehlung der lesbaren und unlesbaren Glyphen (Type0-Schriften mit eigener Auswertung der
- * Zeichenzuordnung), der aufgeloesten Zeichen am Glyphen-Haken, den Trennern {@code \n} und dem Zeichenbudget (mehr als
- * 1 000 000 bereinigte Zeichen ist M-5). Farboperatoren werden uebersprungen, ein Bild wird nie gebaut.</li>
- * </ol>
- * Die Fehler des Seitenbaums werden aufgeschoben, bis die Nutzungspruefung ueber die bis dahin gefundenen Seiten
- * gelaufen ist; so bleibt die Reihenfolge des Plans.
- *
- * <p>Abbrueche sind ungepruefte {@link Abbruch}, weil die Bibliothek eine {@code IOException} aus Haken abfaengt und
- * weiterliest (N-3); sie tragen nur die {@link Ablehnung}. Die Frist ({@link Frist.Abgelaufen}) wird in jedem Schritt
- * der Durchlaeufe und alle 256 Glyphen geprueft. Kein Strom wird je entpackt ausser denen, die die Bibliothek fuer
- * den Text braucht (die Vorpruefung hat sie gezaehlt): die Klasse liest sonst nur COS-Schluessel und Verweise. Die
- * Ressourcen der Seite und der Formulare fuehrt der Text-Durchgang selbst mit (Woerterbuecher, nie ein Bild).
- *
- * <p>Grenzen: G-79 (Seitenmass), G-80 ({@code /Count}), G-81 (Selbstverweis), G-82 (Kreis ueber Type3 und Muster),
- * G-83 (Formularaufrufe), G-85 (Umformung durch die Bibliothek), G-86 (Beschriftung gegen Nutzung). Kein Klartext in
- * Ausnahmen oder Protokoll.
+ * <p>Reihenfolge (Plan Kap. 8.2, der erste Fehler gewinnt): (6) laden, (6a) flacher Gang, (7) {@code /XFA} M-13,
+ * (8) Seitenbaum, Nutzungspruefung, Kreis, (9) Zaehlen (D-20), (10) Zeichen-Durchgang (Stromengine mit Positivliste)
+ * und Text-Durchgang (Text-Extraktor); beide fuehren die Ressourcen selbst (N-31) und begrenzen die Tiefe offener
+ * {@code q} und markierter Inhalte (M-10). Abbrueche sind ungepruefte {@link Abbruch} (N-3, die Bibliothek
+ * faengt {@code IOException} aus Haken); Grenzen G-79 bis G-91 (G-84: {@code /ActualText} ersetzt den sichtbaren Text).
  */
 final class PdfLeser {
 
-    /** Hoechste Tiefe des Seitenbaums, gezaehlt in Knoten mit {@code /Kids} auf einem Pfad (D-16). */
+    /** Hoechste Tiefe des Seitenbaums und der Durchlaeufe auf einem Pfad (D-16); mehr ist M-7. */
     static final int MAX_BAUMTIEFE = 50;
-
     /** Hoechste Zahl Verweise, denen {@code ziel} hintereinander folgt (Verweis auf Verweis); mehr ist M-7. */
     static final int MAX_VERWEISKETTE = 16;
-
     /** Hoechste Laenge der Kette von {@code /UseCMap}-Stroemen einer Zeichenzuordnung; mehr ist M-7 (N-26). */
     static final int MAX_CMAP_KETTE = 16;
-
-    /** Hoechste Tiefe der verschachtelten Formulare im Text-Durchgang; das 21. Formular ist M-7 (D-16). */
+    /** Hoechste Tiefe der verschachtelten Formulare je Durchgang; das 21. Formular ist M-7 (D-16). */
     static final int MAX_FORMULARTIEFE = 20;
+    /** Hoechste Zahl Glyphen je Datei (alle Seiten und Formulare, auch unlesbare); mehr ist M-5 (D-6, N-32). */
+    static final long MAX_GLYPHEN = PdfBudget.MAX_GLYPHEN;
 
-    /** Alle so viele Glyphen prueft der Text-Durchgang die Frist (zusaetzlich zu jedem Operator). */
-    private static final int GLYPHEN_TAKT = 256;
-
-    /** Hoechste Zahl Glyphen je Datei (alle Seiten und Formulare, auch unlesbare); mehr ist M-5 (D-6). */
-    static final long MAX_GLYPHEN = 2L * Dateien.MAX_ZEICHEN;
-
-    /**
-     * Das Ende des ersten Bereichs der Praesentationsformen, U+FDFF in Dezimalschreibweise (N-6, G-85). Dezimal, weil
-     * das Wachter-Muster fuer verbotene Namen jeden Bezeichner mit der Folge F-D-F in Grossbuchstaben (auch ein
-     * Hex-Literal) trifft.
-     */
-    private static final int PRAESENTATION_ENDE = 65_023;
+    private static final COSName JAVASCRIPT = COSName.getPDFName("JavaScript");
+    private static final COSName OC_EIGENSCHAFTEN = COSName.getPDFName("OCProperties");
 
     /** Die starken Verweise auf die Logger der Bibliothek (JUL haelt Logger nur schwach). */
     private static final List<Logger> LOGGER = new ArrayList<>();
@@ -151,8 +116,12 @@ final class PdfLeser {
         private final transient DateiAbgelehnt ablehnung;
 
         Abbruch(Ablehnung grund) {
+            this(grund, null);
+        }
+
+        Abbruch(Ablehnung grund, Teilart teilart) {
             super(null, null, false, false);
-            this.ablehnung = new DateiAbgelehnt(grund);
+            this.ablehnung = new DateiAbgelehnt(grund, teilart);
         }
 
         /** Die Ablehnung, die der Rand von {@link PdfLeser} wirft. */
@@ -162,30 +131,34 @@ final class PdfLeser {
     }
 
     /**
-     * Das Ergebnis des Text-Durchgangs fuer eine Seite. {@code text} ist schon bereinigt (D-4); {@code lesbarNichtLeer}
-     * und {@code unlesbar} zaehlen Glyphen (D-19), {@code glyphen} alle Glyphen, auch Leerzeichen und unlesbare;
-     * {@code trennstrichZeilen} zaehlt Zeilen mit Trennstrich am Ende vor der Bereinigung (D-20); {@code aufgeloest}
-     * und {@code entfernt} sind die Zahlen des Berichts (N-6); {@code rohCr} zaehlt Wagenruecklaeufe im Rohtext (N-7,
-     * nur zur Pruefung). Zeichnungen, Bilder, Anmerkungen und die Zahlen der uebrigen Inhalte folgen in T-5.
-     * {@code toString} nennt nur Zahlen.
+     * Das Ergebnis des Lesens fuer eine Seite: der bereinigte Text (D-4) und Zahlen, {@code toString} nennt nur Zahlen.
+     * {@code grosseBilder} ist 1, wenn die Bildflaechen der Seite zusammen die halbe Seitenflaeche erreichen (G-76).
+     * {@code rohCr} zaehlt Wagenruecklaeufe im Rohtext, die eine Glyphe liefert; es bleibt, weil der Test von N-7
+     * daran belegt, dass die Bibliothek kein Systemzeilenende schreibt (N-38); es traegt nie Text.
      */
     record Seite(String text, int lesbarNichtLeer, int unlesbar, int glyphen, int trennstrichZeilen, int aufgeloest,
-            int entfernt, int rohCr) {
+            int entfernt, int rohCr, int zeichenvorgaenge, int bilder, int grosseBilder, int anmerkungen) {
+
+        /** Dieselbe Seite mit den Zahlen des Zeichen-Durchgangs und der Anmerkungen. */
+        Seite mit(int[] zeichen, int anmerkungenDerSeite) {
+            return new Seite(text, lesbarNichtLeer, unlesbar, glyphen, trennstrichZeilen, aufgeloest, entfernt, rohCr,
+                    zeichen[0], zeichen[1], zeichen[2], anmerkungenDerSeite);
+        }
 
         @Override
         public String toString() {
             return "Seite[zeichen=" + text.length() + ", lesbar=" + lesbarNichtLeer + ", unlesbar=" + unlesbar
-                    + ", glyphen=" + glyphen + ", trennstrichZeilen=" + trennstrichZeilen + ", aufgeloest="
-                    + aufgeloest + ", entfernt=" + entfernt + ", rohCr=" + rohCr + "]";
+                    + ", glyphen=" + glyphen + ", rohCr=" + rohCr + ", bilder=" + bilder + "]";
         }
     }
 
-    /** Das Ergebnis des Lesens: die Seiten des Seitenbaums in ihrer Reihenfolge. */
-    record Inhalt(List<Seite> seiten) {
+    /** Das Ergebnis des Lesens: die Seiten des Seitenbaums in ihrer Reihenfolge und die Zahlen der Datei (D-20). */
+    record Inhalt(List<Seite> seiten, int links, int kommentare, int felder, int ausgefuellt, int anhaenge, int ebenen,
+            boolean javaScript, int lesezeichen) {
 
         @Override
         public String toString() {
-            return "Inhalt[seiten=" + seiten.size() + "]";
+            return "Inhalt[seiten=" + seiten.size() + ", links=" + links + ", felder=" + felder + "]";
         }
     }
 
@@ -197,25 +170,6 @@ final class PdfLeser {
         final List<Blatt> blaetter = new ArrayList<>();
         COSDictionary wurzel;
         Abbruch fehler;
-    }
-
-    /** Der Takt der Durchlaeufe: Test-Bremse, Unterbrechung und Frist. */
-    private static final class Takt {
-        private final Frist frist;
-        private final Runnable bremse;
-
-        Takt(Frist frist, Runnable bremse) {
-            this.frist = frist;
-            this.bremse = bremse;
-        }
-
-        void schritt() {
-            bremse.run();
-            if (Thread.currentThread().isInterrupted()) {
-                throw new Frist.Abgelaufen();
-            }
-            frist.pruefen();
-        }
     }
 
     /** Ein Ziel nach dem Folgen von Verweisen und ob ein Objekt auf dem Weg ungezaehlt ist. */
@@ -234,30 +188,41 @@ final class PdfLeser {
     /**
      * Liest die Datei (nur nach bestandener Vorpruefung).
      *
-     * @throws DateiAbgelehnt M-7, M-8 oder M-10 (nie mit Text); die Frist wirft {@link Frist.Abgelaufen}
+     * @throws DateiAbgelehnt M-7, M-8, M-10 oder M-13 (nie mit Text); die Frist wirft {@link Frist.Abgelaufen}
      */
     static Inhalt lesen(byte[] b, PdfVorpruefung.Befund v, Frist f) throws DateiAbgelehnt {
-        return lesen(b, v, f, () -> { });
+        return lesen(b, v, f, () -> { }, MAX_GLYPHEN);
     }
 
-    /** Wie {@link #lesen(byte[], PdfVorpruefung.Befund, Frist)}, mit einer Bremse, die jeder Schritt ruft (Tests). */
+    /** Wie {@link #lesen(byte[], PdfVorpruefung.Befund, Frist)}, mit einer Bremse, die jeder Schritt ruft. */
     static Inhalt lesen(byte[] b, PdfVorpruefung.Befund v, Frist f, Runnable bremse) throws DateiAbgelehnt {
         return lesen(b, v, f, bremse, MAX_GLYPHEN);
     }
 
-    /** Wie oben, mit einer kleineren Glyphengrenze (nur paketintern, fuer Tests; das Produkt benutzt MAX_GLYPHEN). */
+    /** Wie oben, mit kleinerer Glyphengrenze (nur paketintern, fuer Tests; das Produkt benutzt MAX_GLYPHEN). */
     static Inhalt lesen(byte[] b, PdfVorpruefung.Befund v, Frist f, Runnable bremse, long maxGlyphen)
             throws DateiAbgelehnt {
-        Takt takt = new Takt(f, bremse);
+        return lesen(b, v, f, bremse, maxGlyphen, Dateien.MAX_ZEICHEN);
+    }
+
+    /** Wie oben, auch mit einer kleineren Zeichengrenze (nur fuer Tests der Schichten des Zeichenbudgets, N-38). */
+    static Inhalt lesen(byte[] b, PdfVorpruefung.Befund v, Frist f, Runnable bremse, long maxGlyphen,
+            long maxZeichen) throws DateiAbgelehnt {
+        PdfBudget.Takt takt = new PdfBudget.Takt(f, bremse);
         try (PDDocument doc = laden(b)) {
             takt.schritt();
             if (doc.isEncrypted()) {
                 throw new Abbruch(Ablehnung.GESCHUETZT);
             }
             COSDocument cos = doc.getDocument();
-            flacherGang(cos, takt);
-            COSBase katalog = cos.getTrailer().getDictionaryObject(COSName.ROOT);
-            Baum baum = seitenbaum(katalog instanceof COSDictionary k ? k : null, takt);
+            boolean javaScript = flacherGang(cos, takt);
+            COSBase k = cos.getTrailer().getDictionaryObject(COSName.ROOT);
+            COSDictionary katalog = k instanceof COSDictionary d ? d : null;
+            if (katalog != null && katalog.getDictionaryObject(COSName.ACRO_FORM) instanceof COSDictionary form
+                    && form.containsKey(COSName.XFA)) {
+                throw new Abbruch(Ablehnung.NICHT_GEPRUEFT, Teilart.FORMULARE_XFA); // (7) dynamische Formulare
+            }
+            Baum baum = seitenbaum(katalog, takt);
             nutzungPruefen(baum.blaetter, v.ungezaehlteStroeme(), takt);
             if (baum.fehler != null) {
                 throw baum.fehler;
@@ -265,8 +230,18 @@ final class PdfLeser {
             zaehlungPruefen(baum);
             masse(baum.blaetter, takt);
             kreisPruefen(baum.blaetter, takt);
-            return new Inhalt(new TextDurchgang(baum.blaetter, v.ungezaehlteStroeme(), takt, maxGlyphen)
-                    .lies(doc));
+            PdfZahlen z = new PdfZahlen(takt);
+            int[] anmerkungen = zaehlen(katalog, baum.blaetter, z);
+            List<int[]> zeichen = new ZeichenDurchgang(new Fuehrung(v.ungezaehlteStroeme(), takt,
+                    new PdfBudget(takt, maxGlyphen, maxZeichen))).lies(baum.blaetter);
+            List<Seite> text = new TextDurchgang(baum.blaetter, new Fuehrung(v.ungezaehlteStroeme(), takt,
+                    new PdfBudget(takt, maxGlyphen, maxZeichen))).lies(doc);
+            List<Seite> seiten = new ArrayList<>();
+            for (int i = 0; i < text.size(); i++) {
+                seiten.add(text.get(i).mit(zeichen.get(i), anmerkungen[i]));
+            }
+            return new Inhalt(seiten, z.links, z.kommentare, z.felder, z.ausgefuellt, z.anhaenge, z.ebenen,
+                    javaScript, z.lesezeichen);
         } catch (Abbruch a) {
             throw a.ablehnung();
         } catch (IOException e) {
@@ -282,18 +257,21 @@ final class PdfLeser {
 
     // ------------------------------------------------------------------------------------------ 6a: flacher Gang
 
-    /** Prueft jedes Objekt der Querverweise auf einen Verweis auf sich selbst (N-2.3, G-81). */
-    private static void flacherGang(COSDocument cos, Takt takt) {
+    /** Selbstverweis M-7 (N-2.3, G-81); liefert, ob ein Woerterbuch {@code /S /JavaScript} oder {@code /JS} hat. */
+    private static boolean flacherGang(COSDocument cos, PdfBudget.Takt takt) {
+        boolean javaScript = false;
         List<COSObjectKey> schluessel = new ArrayList<>(cos.getXrefTable().keySet());
         for (COSObjectKey k : schluessel) {
             takt.schritt();
             COSBase wert = cos.getObjectFromPool(k).getObject();
-            selbstverweisPruefen(wert, k.getNumber(), k.getGeneration());
+            javaScript |= selbstverweisPruefen(wert, k.getNumber(), k.getGeneration());
         }
+        return javaScript;
     }
 
-    /** Sucht in den direkten Werten (Woerterbuecher und Felder eingeschlossen) einen Verweis auf {@code nr gen}. */
-    private static void selbstverweisPruefen(COSBase wert, long nr, int gen) {
+    /** Sucht in den direkten Werten einen Verweis auf {@code nr gen} (M-7); meldet JavaScript-Woerterbuecher. */
+    private static boolean selbstverweisPruefen(COSBase wert, long nr, int gen) {
+        boolean javaScript = false;
         Deque<COSBase> offen = new ArrayDeque<>();
         if (wert != null) { // ein Objekt ohne Wert (zum Beispiel "null") hat keinen Verweis auf sich
             offen.push(wert);
@@ -306,6 +284,7 @@ final class PdfLeser {
                     throw ungueltig();
                 }
             } else if (c instanceof COSDictionary d) {
+                javaScript |= d.containsKey(COSName.JS) || JAVASCRIPT.equals(d.getDictionaryObject(COSName.S));
                 for (Map.Entry<COSName, COSBase> e : d.entrySet()) {
                     offen.push(e.getValue());
                 }
@@ -315,11 +294,12 @@ final class PdfLeser {
                 }
             }
         }
+        return javaScript;
     }
 
     // ------------------------------------------------------------------------------------------ 8: Seitenbaum
 
-    private static Baum seitenbaum(COSDictionary katalog, Takt takt) {
+    private static Baum seitenbaum(COSDictionary katalog, PdfBudget.Takt takt) {
         Baum baum = new Baum();
         try {
             COSBase w = katalog == null ? null : katalog.getDictionaryObject(COSName.PAGES);
@@ -338,7 +318,7 @@ final class PdfLeser {
     private record Rahmen(COSDictionary knoten, COSArray kinder, int[] index, int tiefe, COSDictionary ressourcen,
             COSBase media, COSBase crop) { }
 
-    private static void baumGang(Baum baum, Takt takt) {
+    private static void baumGang(Baum baum, PdfBudget.Takt takt) {
         Set<COSDictionary> besucht = Collections.newSetFromMap(new IdentityHashMap<>());
         Deque<Rahmen> stapel = new ArrayDeque<>();
         betreten(baum, baum.wurzel, null, 0, null, null, null, besucht, stapel, takt);
@@ -356,12 +336,7 @@ final class PdfLeser {
         }
     }
 
-    /**
-     * S-2: Die Bibliothek erbt Ressourcen und Seitenmasse ueber {@code /Parent} (ersatzweise {@code /P}), unser Gang
-     * ueber {@code /Kids}. Beide Wege muessen gleich sein: Jedes Kind nennt als Eltern genau den Knoten, aus dessen
-     * {@code /Kids} es kommt; nennen {@code /Parent} und {@code /P} verschiedene Ziele, oder traegt die Wurzel
-     * eines von beiden, ist das M-7.
-     */
+    /** S-2: {@code /Parent} (ersatzweise {@code /P}) nennt den Knoten, aus dessen {@code /Kids} das Kind kommt. */
     private static void elternPruefen(COSDictionary knoten, COSDictionary besitzer) {
         COSBase p = knoten.getDictionaryObject(COSName.PARENT);
         COSBase q = knoten.getDictionaryObject(COSName.P);
@@ -378,19 +353,16 @@ final class PdfLeser {
 
     private static void betreten(Baum baum, COSDictionary knoten, COSDictionary besitzer, int tiefeOben,
             COSDictionary erbRessourcen, COSBase erbMedia, COSBase erbCrop, Set<COSDictionary> besucht,
-            Deque<Rahmen> stapel, Takt takt) {
+            Deque<Rahmen> stapel, PdfBudget.Takt takt) {
         takt.schritt();
         if (!besucht.add(knoten)) {
             throw ungueltig();
         }
         elternPruefen(knoten, besitzer);
-        // Absicherung, nicht erreichbar: indirekte Knoten sind durch die Vorpruefung auf MAX_OBJEKTE Objekte begrenzt,
-        // und direkte Kinder-Woerterbuecher brauchen ein /Parent auf ihr Objekt, das ein Selbstverweis (M-7) waere.
-        if (besucht.size() > PdfVorpruefung.MAX_OBJEKTE) {
+        if (besucht.size() > PdfVorpruefung.MAX_OBJEKTE) { // Absicherung, nicht erreichbar (Vorpruefung, Selbstverweis)
             throw zuViel();
         }
-        // S-1 (N-18): Die Bibliothek nimmt bei einem vorhandenen /Resources, das kein Woerterbuch ist, leere
-        // Ressourcen; die eigene Fuehrung wuerde weiter erben. Darum ist ein solcher Wert M-7.
+        // S-1 (N-18): Ein /Resources, das kein Woerterbuch ist, liest die Bibliothek als leer; darum M-7.
         COSBase res = knoten.getDictionaryObject(COSName.RESOURCES);
         if (res == null ? knoten.containsKey(COSName.RESOURCES) : !(res instanceof COSDictionary)) {
             throw ungueltig();
@@ -428,7 +400,7 @@ final class PdfLeser {
     }
 
     /** Breite und Hoehe von MediaBox und CropBox jeder Seite hoechstens {@code MAX_SEITENKANTE} (N-2.2, G-79). */
-    private static void masse(List<Blatt> blaetter, Takt takt) {
+    private static void masse(List<Blatt> blaetter, PdfBudget.Takt takt) {
         for (Blatt b : blaetter) {
             takt.schritt();
             kantePruefen(b.mediaBox());
@@ -450,52 +422,18 @@ final class PdfLeser {
             }
             w[i] = n.floatValue();
         }
-        double breite = Math.abs(w[2] - w[0]);
-        double hoehe = Math.abs(w[3] - w[1]);
-        if (!(breite <= PdfDatei.MAX_SEITENKANTE && hoehe <= PdfDatei.MAX_SEITENKANTE)) {
+        if (!(Math.max(Math.abs(w[2] - w[0]), Math.abs(w[3] - w[1])) <= PdfDatei.MAX_SEITENKANTE)) {
             throw zuViel();
         }
     }
 
     // ------------------------------------------------------------------------------- 8: Kreis ueber Type3 und Muster
 
-    /**
-     * Tiefensuche von den Ressourcen jeder Seite, die nur Type3-Schriften und Mustern folgt; ein Knoten, der auf dem
-     * aktuellen Pfad wiederkehrt, ist M-7 (N-2.5, G-82). Fertig besuchte Knoten werden nicht erneut betreten.
-     */
-    private static void kreisPruefen(List<Blatt> blaetter, Takt takt) {
-        Map<COSDictionary, Boolean> zustand = new IdentityHashMap<>();
-        for (Blatt b : blaetter) {
-            for (COSDictionary start : kanten(b.ressourcen())) {
-                if (zustand.containsKey(start)) {
-                    continue;
-                }
-                Deque<COSDictionary> pfad = new ArrayDeque<>();
-                Deque<Iterator<COSDictionary>> iter = new ArrayDeque<>();
-                zustand.put(start, Boolean.TRUE);
-                pfad.push(start);
-                iter.push(kanten(ressourcenVon(start)).iterator());
-                while (!iter.isEmpty()) {
-                    takt.schritt();
-                    Iterator<COSDictionary> it = iter.peek();
-                    if (!it.hasNext()) {
-                        iter.pop();
-                        zustand.put(pfad.pop(), Boolean.FALSE);
-                        continue;
-                    }
-                    COSDictionary n = it.next();
-                    Boolean z = zustand.get(n);
-                    if (Boolean.TRUE.equals(z)) {
-                        throw ungueltig();
-                    }
-                    if (z == null) {
-                        zustand.put(n, Boolean.TRUE);
-                        pfad.push(n);
-                        iter.push(kanten(ressourcenVon(n)).iterator());
-                    }
-                }
-            }
-        }
+    /** Kreis ueber Type3-Schriften und Muster der Seitenressourcen ist M-7 (N-2.5, G-82). */
+    private static void kreisPruefen(List<Blatt> blaetter, PdfBudget.Takt takt) {
+        List<COSDictionary> starts = new ArrayList<>();
+        blaetter.forEach(b -> starts.addAll(kanten(b.ressourcen())));
+        PdfZahlen.kreisfrei(starts, n -> kanten(ressourcenVon(n)), takt);
     }
 
     private static COSDictionary ressourcenVon(COSDictionary knoten) {
@@ -536,18 +474,15 @@ final class PdfLeser {
 
     // ------------------------------------------------------------------------- 6b: Beschriftung gegen Nutzung (N-17)
 
-    /**
-     * Lehnt ab, wenn ein ungezaehlter Strom an einer Stelle steht, die die Bibliothek entpacken wuerde (N-17, G-86).
-     * Rein statisch ueber die Ressourcen jeder Seite; es wird kein Strom gelesen.
-     */
-    private static void nutzungPruefen(List<Blatt> blaetter, Set<Long> schlecht, Takt takt) {
-        // Kein frueher Ausstieg bei leerer Menge: die Kette der /UseCMap-Stroeme (Kreis, Laenge) ist auch ohne
-        // ungezaehlte Stroeme zu pruefen.
+    /** Ein ungezaehlter Strom, den die Bibliothek entpacken wuerde, ist M-7 (N-17, G-86); zaehlt die Operanden. */
+    private static void nutzungPruefen(List<Blatt> blaetter, Set<Long> schlecht, PdfBudget.Takt takt) {
+        // kein frueher Ausstieg bei leerer Menge: die /UseCMap-Ketten sind auch ohne ungezaehlte Stroeme zu pruefen
         Set<COSBase> gesehen = Collections.newSetFromMap(new IdentityHashMap<>());
         Deque<COSDictionary> offen = new ArrayDeque<>();
+        PdfOperanden o = new PdfOperanden(takt);
         for (Blatt b : blaetter) {
             takt.schritt();
-            inhaltPruefen(b.seite().getItem(COSName.CONTENTS), schlecht);
+            inhaltPruefen(b.seite().getItem(COSName.CONTENTS), schlecht, o);
             if (b.ressourcen() != null) {
                 offen.push(b.ressourcen());
             }
@@ -558,12 +493,12 @@ final class PdfLeser {
             if (!gesehen.add(res)) {
                 continue;
             }
-            formulareUndMuster(res, COSName.XOBJECT, true, schlecht, offen);
-            formulareUndMuster(res, COSName.PATTERN, false, schlecht, offen);
+            formulareUndMuster(res, COSName.XOBJECT, true, schlecht, offen, o);
+            formulareUndMuster(res, COSName.PATTERN, false, schlecht, offen, o);
             if (res.getDictionaryObject(COSName.FONT) instanceof COSDictionary schriften) {
                 for (Map.Entry<COSName, COSBase> e : schriften.entrySet()) {
                     if (ziel(e.getValue(), schlecht).wert() instanceof COSDictionary f && gesehen.add(f)) {
-                        schriftPruefen(f, schlecht, offen);
+                        schriftPruefen(f, schlecht, offen, o);
                     }
                 }
             }
@@ -572,7 +507,7 @@ final class PdfLeser {
                 for (Map.Entry<COSName, COSBase> e : zustaende.entrySet()) {
                     COSDictionary f = zustandsSchrift(e.getValue(), schlecht);
                     if (f != null && gesehen.add(f)) {
-                        schriftPruefen(f, schlecht, offen);
+                        schriftPruefen(f, schlecht, offen, o);
                     }
                 }
             }
@@ -589,20 +524,48 @@ final class PdfLeser {
         return null;
     }
 
-    private static void inhaltPruefen(COSBase roh, Set<Long> schlecht) {
+    /** Der Seiteninhalt (ein Strom oder eine Folge): nicht ungezaehlt, und die Operanden der Folge sind gezaehlt. */
+    private static void inhaltPruefen(COSBase roh, Set<Long> schlecht, PdfOperanden o) {
         Ziel z = ziel(roh, schlecht);
+        List<COSStream> folge = new ArrayList<>();
         if (z.wert() instanceof COSArray a) {
             for (COSBase e : a) {
                 stromPruefen(e, schlecht);
+                if (ziel(e, schlecht).wert() instanceof COSStream s) {
+                    folge.add(s);
+                }
             }
-        } else if (z.wert() instanceof COSStream && z.ungezaehlt()) {
-            throw ungueltig();
+        } else if (z.wert() instanceof COSStream s) {
+            if (z.ungezaehlt()) {
+                throw ungueltig();
+            }
+            folge.add(s);
         }
+        operanden(folge, o);
+    }
+
+    /** Zaehlt die Token einer Folge von Inhaltsstroemen vor dem Parsen der Bibliothek (M-10, {@link PdfOperanden}). */
+    private static void operanden(List<COSStream> folge, PdfOperanden o) {
+        if (folge.isEmpty() || folge.size() == 1 && !o.neu(folge.get(0))) {
+            return;
+        }
+        byte[] puffer = new byte[8_192];
+        for (COSStream s : folge) {
+            try (RandomAccessRead r = s.createView()) {
+                for (int n = r.read(puffer); n > 0; n = r.read(puffer)) {
+                    o.fuettere(puffer, n);
+                }
+            } catch (IOException e) {
+                throw ungueltig();
+            }
+            o.trenner();
+        }
+        o.pruefen();
     }
 
     /** Formular-XObjekte (nur Untertyp Form) oder Muster eines Ressourcenwoerterbuchs. */
     private static void formulareUndMuster(COSDictionary res, COSName art, boolean nurFormulare, Set<Long> schlecht,
-            Deque<COSDictionary> offen) {
+            Deque<COSDictionary> offen, PdfOperanden o) {
         if (!(res.getDictionaryObject(art) instanceof COSDictionary eintraege)) {
             return;
         }
@@ -618,6 +581,9 @@ final class PdfLeser {
             if (z.ungezaehlt()) {
                 throw ungueltig();
             }
+            if (nurFormulare) {
+                operanden(List.of(s), o); // nur Formulare betreten die Durchgaenge, Muster nicht
+            }
             if (s.getDictionaryObject(COSName.RESOURCES) instanceof COSDictionary r) {
                 offen.push(r);
             }
@@ -625,7 +591,8 @@ final class PdfLeser {
     }
 
     /** Die Strome einer Schrift: Zeichenzuordnungen, Schriftdateien, Zeichenprozeduren; Ressourcen von Type3. */
-    private static void schriftPruefen(COSDictionary f, Set<Long> schlecht, Deque<COSDictionary> offen) {
+    private static void schriftPruefen(COSDictionary f, Set<Long> schlecht, Deque<COSDictionary> offen,
+            PdfOperanden o) {
         cmapPruefen(f.getItem(COSName.TO_UNICODE), schlecht);
         cmapPruefen(f.getItem(COSName.ENCODING), schlecht);
         // S-2 (N-18): Bei Type0 ist ein vorhandenes /ToUnicode, das kein Strom ist, M-7 (die Bibliothek wuerde raten)
@@ -648,10 +615,12 @@ final class PdfLeser {
         if (f.getDictionaryObject(COSName.CHAR_PROCS) instanceof COSDictionary prozeduren) {
             for (Map.Entry<COSName, COSBase> e : prozeduren.entrySet()) {
                 stromPruefen(e.getValue(), schlecht);
-                // S-3 (N-18): Die Bibliothek nimmt zuerst die eigenen /Resources einer Zeichenprozedur; die Fuehrung
-                // der Ressourcen kennt sie nicht. Eine Zeichenprozedur mit /Resources ist M-7.
-                if (ziel(e.getValue(), schlecht).wert() instanceof COSStream s && s.containsKey(COSName.RESOURCES)) {
-                    throw ungueltig();
+                // S-3 (N-18, N-31 e): eine Zeichenprozedur mit eigenen /Resources ist M-7
+                if (ziel(e.getValue(), schlecht).wert() instanceof COSStream s) {
+                    if (s.containsKey(COSName.RESOURCES)) {
+                        throw ungueltig();
+                    }
+                    operanden(List.of(s), o);
                 }
             }
         }
@@ -669,12 +638,7 @@ final class PdfLeser {
         }
     }
 
-    /**
-     * Eine Zeichenzuordnung ({@code /ToUnicode}, {@code /Encoding}) und die Kette ihrer {@code /UseCMap}-Stroeme
-     * (N-26): jeder Strom der Kette wird wie die Zuordnung selbst geprueft (ungezaehlt: M-7). Ein Kreis in der Kette
-     * oder eine Kette ueber {@link #MAX_CMAP_KETTE} Glieder ist M-7; ein Name als {@code /UseCMap} (vordefiniert) ist
-     * kein Strom und beendet die Kette. PDFBox 3.0.5 liest den Schluessel nicht; im Zweifel wird abgelehnt.
-     */
+    /** Zeichenzuordnung samt {@code /UseCMap}-Kette (N-26): ungezaehlt, Kreis oder zu lang ist M-7. */
     private static void cmapPruefen(COSBase roh, Set<Long> schlecht) {
         Set<COSBase> besucht = Collections.newSetFromMap(new IdentityHashMap<>());
         COSBase aktuell = roh;
@@ -719,93 +683,206 @@ final class PdfLeser {
         return new Ziel(c, schlechtes);
     }
 
-    // ------------------------------------------------------------------------------------------ 10: Text-Durchgang
+    // ------------------------------------------------------------------------------------------ 9: Zaehlen (D-20)
 
-    private static Abbruch zuLang() {
-        return new Abbruch(Ablehnung.ZU_LANG);
-    }
+    /** Ein Knoten eines iterativen Durchlaufs mit Tiefe und einem Merker (Feldbaum: geerbter Wert). */
+    private record Knoten(COSDictionary d, int tiefe, boolean merker) { }
 
-    /** Ob die Zuordnung einer Glyphe unlesbar ist: leer oder nur U+FFFD, U+FFFE, U+FFFF, privater Bereich (D-19). */
-    private static boolean unlesbar(String u) {
-        return u == null || u.isEmpty() || u.codePoints().allMatch(
-                c -> c == 0xFFFD || c == 0xFFFE || c == 0xFFFF || c >= 0xE000 && c <= 0xF8FF || c >= 0xF0000);
-    }
-
-    /** Ob die Zuordnung ein Zeichen enthaelt, das kein Leerraum ist (D-19: Seite mit Text). */
-    private static boolean mitNichtLeerraum(String u) {
-        return u.codePoints().anyMatch(c -> !PdfBereinigung.istLeerraum(c));
-    }
-
-    /**
-     * Zaehlt die Zeichen einer Zuordnung, die die Bibliothek selbst umformt (N-6, G-85): Zeichen der Bereiche U+FB00
-     * bis U+FDFF und U+FE70 bis U+FEFF, deren Umformung (NFKC) sie veraendert, und U+202E.
-     */
-    private static int umgeformt(String u) {
-        int n = 0;
-        for (int i = 0; i < u.length(); ) {
-            int c = u.codePointAt(i);
-            i += Character.charCount(c);
-            if (c == 0x202E) {
-                n++;
-            } else if (c >= 0xFB00 && c <= PRAESENTATION_ENDE || c >= 0xFE70 && c <= 0xFEFF) {
-                String z = new String(Character.toChars(c));
-                if (!Normalizer.normalize(z, Normalizer.Form.NFKC).equals(z)) {
-                    n++;
+    /** Zaehlt Anmerkungen, Felder, Anhaenge, Ebenen und Lesezeichen (D-20); liefert die Anmerkungen je Seite. */
+    private static int[] zaehlen(COSDictionary katalog, List<Blatt> blaetter, PdfZahlen z) {
+        int[] jeSeite = new int[blaetter.size()];
+        List<COSDictionary> widgets = new ArrayList<>();
+        Set<COSDictionary> bekannt = Collections.newSetFromMap(new IdentityHashMap<>());
+        for (int i = 0; i < jeSeite.length; i++) {
+            COSBase a = blaetter.get(i).seite().getDictionaryObject(COSName.ANNOTS);
+            if (a == null || a instanceof COSNull) {
+                continue;
+            }
+            if (!(a instanceof COSArray feld)) {
+                throw ungueltig();
+            }
+            for (int j = 0; j < feld.size(); j++) {
+                z.knoten();
+                if (!(feld.getObject(j) instanceof COSDictionary an)) {
+                    continue;
+                }
+                jeSeite[i]++;
+                z.anmerkung(an.getNameAsString(COSName.SUBTYPE));
+                if ("Widget".equals(an.getNameAsString(COSName.SUBTYPE))) {
+                    widgets.add(an);
                 }
             }
         }
-        return n;
-    }
-
-    /** Ob die Zeile {@code roh[von, bis)} nach Buchstabe oder Ziffer auf einen Trennstrich endet (D-20). */
-    private static boolean endetAufTrennstrich(String roh, int von, int bis) {
-        int ende = bis;
-        while (ende > von && PdfBereinigung.istLeerraum(roh.codePointBefore(ende))) {
-            ende -= Character.charCount(roh.codePointBefore(ende));
+        if (katalog == null) {
+            return jeSeite;
         }
-        if (ende - von < 2) {
-            return false;
-        }
-        char last = roh.charAt(ende - 1);
-        if (last != '-' && last != 0x2010 && last != 0x2011 && last != 0xAD) {
-            return false;
-        }
-        return Character.isLetterOrDigit(roh.codePointBefore(ende - 1));
-    }
-
-    /** Zaehlt die Zeilen des Rohtextes mit Trennstrich am Ende (D-5, D-20, AK-15). */
-    private static int trennstrichZeilen(String roh) {
-        int zahl = 0;
-        int von = 0;
-        for (int i = 0; i <= roh.length(); i++) {
-            if (i == roh.length() || roh.charAt(i) == '\n') {
-                if (endetAufTrennstrich(roh, von, i)) {
-                    zahl++;
+        if (katalog.getDictionaryObject(COSName.ACRO_FORM) instanceof COSDictionary form
+                && form.getDictionaryObject(COSName.FIELDS) instanceof COSArray wurzeln) {
+            z.durchlauf(kinder(wurzeln, 1, false, false), Knoten::tiefe, Knoten::d, k -> {
+                boolean wert = k.merker() || nichtLeer(k.d().getDictionaryObject(COSName.V));
+                bekannt.add(k.d());
+                kinder(k.d().getDictionaryObject(COSName.KIDS), 0, false, false).forEach(w -> bekannt.add(w.d()));
+                // ein Kind mit Namen ist ein Feld; ein Kind ohne Namen ist nur ein Widget
+                List<Knoten> felder = kinder(k.d().getDictionaryObject(COSName.KIDS), k.tiefe() + 1, wert, true);
+                if (felder.isEmpty()) {
+                    z.felder++;
+                    z.ausgefuellt += wert ? 1 : 0;
                 }
-                von = i + 1;
+                return felder;
+            });
+        }
+        for (COSDictionary w : widgets) { // ein Widget, das zu keinem Feld des Baums gehoert, ist selbst ein Feld
+            if (!bekannt.contains(w)) {
+                z.felder++;
+                z.ausgefuellt += nichtLeer(w.getDictionaryObject(COSName.V)) ? 1 : 0;
             }
         }
-        return zahl;
+        if (katalog.getDictionaryObject(COSName.NAMES) instanceof COSDictionary namen
+                && namen.getDictionaryObject(COSName.EMBEDDED_FILES) instanceof COSDictionary baum) {
+            z.durchlauf(List.of(new Knoten(baum, 1, false)), Knoten::tiefe, Knoten::d, k -> {
+                z.anhaenge += k.d().getDictionaryObject(COSName.NAMES) instanceof COSArray p ? p.size() / 2 : 0;
+                return kinder(k.d().getDictionaryObject(COSName.KIDS), k.tiefe() + 1, false, false);
+            });
+        }
+        if (katalog.getDictionaryObject(OC_EIGENSCHAFTEN) instanceof COSDictionary oc
+                && oc.getDictionaryObject(COSName.OCGS) instanceof COSArray ebenen) {
+            z.ebenen = ebenen.size();
+        }
+        if (katalog.getDictionaryObject(COSName.OUTLINES) instanceof COSDictionary gliederung
+                && gliederung.getDictionaryObject(COSName.FIRST) instanceof COSDictionary erstes) {
+            z.durchlauf(List.of(new Knoten(erstes, 1, false)), Knoten::tiefe, Knoten::d, k -> {
+                z.lesezeichen++;
+                List<Knoten> weiter = new ArrayList<>();
+                for (COSName n : List.of(COSName.NEXT, COSName.FIRST)) { // Geschwister gleiche Tiefe, Kind eine tiefer
+                    if (k.d().getDictionaryObject(n) instanceof COSDictionary c) {
+                        weiter.add(new Knoten(c, n == COSName.NEXT ? k.tiefe() : k.tiefe() + 1, false));
+                    }
+                }
+                return weiter;
+            });
+        }
+        return jeSeite;
     }
 
-    private static int wagenruecklaeufe(String roh) {
-        int n = 0;
-        for (int i = 0; i < roh.length(); i++) {
-            if (roh.charAt(i) == '\r') {
-                n++;
+    /** Die Woerterbuecher eines Feldes als Knoten der Tiefe {@code tiefe}; mit {@code nurMitName} nur solche mit /T. */
+    private static List<Knoten> kinder(COSBase feld, int tiefe, boolean merker, boolean nurMitName) {
+        List<Knoten> r = new ArrayList<>();
+        if (feld instanceof COSArray a) {
+            for (int i = 0; i < a.size(); i++) {
+                if (a.getObject(i) instanceof COSDictionary d && (!nurMitName || d.containsKey(COSName.T))) {
+                    r.add(new Knoten(d, tiefe, merker));
+                }
             }
         }
-        return n;
+        return r;
     }
 
-    /** Das ersetzte Farb-Operatorwort: tut nichts (keine Farbraeume, keine Farbprofile, V-3). */
-    private static final class Nichts extends OperatorProcessor {
+    /** Ob ein Feldwert {@code /V} vorhanden und nicht leer ist (D-20). */
+    private static boolean nichtLeer(COSBase v) {
+        return v != null && !(v instanceof COSNull) && !(v instanceof COSString s && s.getBytes().length == 0)
+                && !(v instanceof COSName n && n.getName().isEmpty()) && !(v instanceof COSArray a && a.size() == 0);
+    }
+
+    // ------------------------------------------------------------------ Ressourcen und Formulare (N-4, N-17, N-31)
+
+    /** Die selbst gefuehrten Ressourcen und der Formular-Stapel eines Durchgangs (N-31). */
+    private static final class Fuehrung {
+        final Set<Long> schlecht;
+        final PdfBudget.Takt takt;
+        final PdfBudget budget;
+        final Deque<COSDictionary> ressourcen = new ArrayDeque<>();
+        final Deque<COSStream> offeneFormulare = new ArrayDeque<>();
+
+        Fuehrung(Set<Long> schlecht, PdfBudget.Takt takt, PdfBudget budget) {
+            this.schlecht = schlecht;
+            this.takt = takt;
+            this.budget = budget;
+        }
+
+        /** Beginnt eine Seite: ihre Ressourcen sind die einzigen, der Formular-Stapel ist leer. */
+        void seite(Blatt b) {
+            ressourcen.clear();
+            ressourcen.push(b.ressourcen() == null ? new COSDictionary() : b.ressourcen());
+            offeneFormulare.clear();
+            budget.stapelLeeren();
+        }
+    }
+
+    /** Das ersetzte {@code Do} beider Durchgaenge (D-16, N-4, N-17): nur Formulare, ein Bild nur an den Haken. */
+    private static final class Aufruf extends OperatorProcessor {
+
+        private final Fuehrung f;
+        private final Runnable bildHaken;
+
+        Aufruf(PDFStreamEngine engine, Fuehrung f, Runnable bildHaken) {
+            super(engine);
+            this.f = f;
+            this.bildHaken = bildHaken;
+        }
+
+        @Override
+        public String getName() {
+            return "Do";
+        }
+
+        @Override
+        public void process(Operator operator, List<COSBase> operanden) throws IOException {
+            f.takt.schritt();
+            if (operanden.isEmpty() || !(operanden.get(0) instanceof COSName name)
+                    || !(f.ressourcen.peek().getDictionaryObject(COSName.XOBJECT) instanceof COSDictionary objekte)) {
+                return;
+            }
+            Ziel z = ziel(objekte.getItem(name), f.schlecht);
+            if (!(z.wert() instanceof COSStream strom)) {
+                return;
+            }
+            String art = strom.getNameAsString(COSName.SUBTYPE);
+            if (!COSName.FORM.getName().equals(art)) {
+                if (bildHaken != null && COSName.IMAGE.getName().equals(art)) {
+                    bildHaken.run(); // ein Bild (oder nichts) wird nie betreten
+                }
+                return;
+            }
+            if (z.ungezaehlt()) {
+                throw ungueltig();
+            }
+            if (f.offeneFormulare.size() >= MAX_FORMULARTIEFE || f.offeneFormulare.stream().anyMatch(o -> o == strom)) {
+                throw ungueltig();
+            }
+            f.budget.formularaufruf();
+            COSBase eigene = strom.getDictionaryObject(COSName.RESOURCES);
+            if (eigene == null ? strom.containsKey(COSName.RESOURCES) : !(eigene instanceof COSDictionary)) {
+                throw ungueltig(); // die Bibliothek nimmt dann leere Ressourcen (N-18)
+            }
+            f.offeneFormulare.push(strom);
+            f.ressourcen.push(eigene instanceof COSDictionary d ? d : f.ressourcen.peek());
+            long stapel = f.budget.stapelBeginnen();
+            try {
+                getContext().showForm(new PDFormXObject(strom));
+            } finally {
+                f.budget.stapelBeenden(stapel);
+                f.ressourcen.pop();
+                f.offeneFormulare.pop();
+            }
+        }
+    }
+
+    /** Ein ersetztes Operatorwort mit Haken; mit {@code echt} folgt danach der Operator der Bibliothek. */
+    private static final class Haken extends OperatorProcessor {
 
         private final String name;
+        private final BiConsumer<Operator, List<COSBase>> haken;
+        private final OperatorProcessor echt;
 
-        Nichts(PDFTextStripper engine, String name) {
+        Haken(PDFStreamEngine engine, String name, BiConsumer<Operator, List<COSBase>> haken) {
+            this(engine, name, haken, null);
+        }
+
+        Haken(PDFStreamEngine engine, String name, BiConsumer<Operator, List<COSBase>> haken, OperatorProcessor echt) {
             super(engine);
             this.name = name;
+            this.haken = haken;
+            this.echt = echt;
         }
 
         @Override
@@ -814,50 +891,127 @@ final class PdfLeser {
         }
 
         @Override
-        public void process(Operator operator, List<COSBase> operanden) {
-            // bewusst leer
+        public void process(Operator operator, List<COSBase> operanden) throws IOException {
+            haken.accept(operator, operanden);
+            if (echt != null) {
+                echt.process(operator, operanden);
+            }
         }
     }
 
+    /** {@code q} und {@code Q} beider Durchgaenge zaehlen die Tiefe, bevor die Bibliothek den Zustand kopiert. */
+    private static void stapel(PDFStreamEngine e, Fuehrung f) {
+        e.addOperator(new Haken(e, "q", (o, a) -> f.budget.qAuf(), new Save(e)));
+        e.addOperator(new Haken(e, "Q", (o, a) -> f.budget.qZu(), new Restore(e)));
+    }
+
+    // ------------------------------------------------------------------------------------ 10: Zeichen-Durchgang
+
     /**
-     * Der Text-Durchgang (D-16, D-18, D-19): ein Text-Extraktor mit allen Trennern auf {@code \n} oder leer (N-7),
-     * ersetztem {@code Do} (nur Formulare, N-4, N-17), uebersprungenen Farboperatoren und Haken an den Glyphen (D-19,
-     * N-5, N-6) und an den Seiten (V-9). Die Seiten liefert die Bibliothek aus demselben Seitenbaum, den der eigene
-     * Durchlauf geprueft hat ({@code /Parent} stimmt, N-25); eine Seite, die der Durchlauf nicht kennt, ist M-7.
+     * Der Zeichen-Durchgang (D-16, D-19): Stromengine mit Positivliste der Operatoren; zaehlt je Seite Vorgaenge,
+     * Bilder und Bildflaechen ohne ein Bild zu bauen; die Textoperatoren zaehlen nur eine untere Schranke der Glyphen.
+     */
+    private static final class ZeichenDurchgang extends PDFStreamEngine {
+
+        private static final List<String> MALEN = List.of("m", "l", "c", "v", "y", "h", "re", "S", "s", "f", "F", "f*",
+                "B", "B*", "b", "b*", "n", "W", "W*", "sh");
+
+        private final Fuehrung f;
+        private int vorgaenge;
+        private int bilder;
+        private int grosse;
+        private double flaeche;
+        private double summe;
+
+        ZeichenDurchgang(Fuehrung f) {
+            super();
+            this.f = f;
+            addOperator(new Concatenate(this));
+            stapel(this, f);
+            for (String n : MALEN) {
+                addOperator(new Haken(this, n, (o, a) -> vorgaenge++));
+            }
+            for (String n : List.of("Tj", "TJ", "'", "\"")) {
+                addOperator(new Haken(this, n, (o, a) -> {
+                    vorgaenge++;
+                    f.budget.glyphen(glyphenAus(a));
+                }));
+            }
+            addOperator(new Haken(this, "BI", (o, a) -> bild()));
+            addOperator(new Aufruf(this, f, this::bild));
+        }
+
+        /** Eine untere Schranke der Glyphen der Zeichenfolgen unter den Operanden (vier Bytes je Code). */
+        private static long glyphenAus(List<? extends COSBase> operanden) {
+            long n = 0;
+            for (COSBase o : operanden) {
+                if (o instanceof COSString s) {
+                    n += (s.getBytes().length + 3) / 4;
+                } else if (o instanceof COSArray a) {
+                    n += glyphenAus(a.toList());
+                }
+            }
+            return n;
+        }
+
+        /** Ein Bildaufruf: gezaehlt, mit der Flaeche aus der Lage (G-76: nicht am Rand beschnitten). */
+        private void bild() {
+            vorgaenge++;
+            bilder++;
+            Matrix m = getGraphicsState().getCurrentTransformationMatrix();
+            double a = Math.abs((double) m.getValue(0, 0) * m.getValue(1, 1) - (double) m.getValue(0, 1)
+                    * m.getValue(1, 0));
+            summe = Math.min(flaeche, summe + a);
+            grosse = summe * 2 >= flaeche ? 1 : 0; // die Flaechen je Seite werden aufsummiert, hoechstens die Seite
+        }
+
+        @Override
+        protected void processOperator(Operator operator, List<COSBase> operanden) throws IOException {
+            f.takt.schritt();
+            super.processOperator(operator, operanden);
+        }
+
+        /** Liest alle Seiten der Reihe nach; je Blatt: Zeichenvorgaenge, Bilder, grosse Bilder. */
+        List<int[]> lies(List<Blatt> blaetter) throws IOException {
+            List<int[]> r = new ArrayList<>();
+            for (Blatt b : blaetter) {
+                f.takt.schritt();
+                PDPage seite = new PDPage(b.seite());
+                flaeche = (double) seite.getCropBox().getWidth() * seite.getCropBox().getHeight();
+                vorgaenge = 0;
+                bilder = 0;
+                grosse = 0;
+                summe = 0;
+                f.seite(b);
+                processPage(seite);
+                r.add(new int[] {vorgaenge, bilder, grosse});
+            }
+            return r;
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------ 10: Text-Durchgang
+
+    /**
+     * Der Text-Durchgang (D-16, D-18, D-19): ein Text-Extraktor mit Trennern {@code \n} oder leer (N-7), ersetztem
+     * {@code Do}, uebersprungenen Farboperatoren und Haken an Glyphen (N-5, N-6) und Seiten (V-9). Eine Seite, die der
+     * eigene Seitenbaum nicht kennt, ist M-7 (N-35).
      */
     private static final class TextDurchgang extends PDFTextStripper {
 
-        private static final Seite LEERE_SEITE = new Seite("", 0, 0, 0, 0, 0, 0, 0);
+        private static final Seite LEERE_SEITE = new Seite("", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
         private final List<Blatt> liste;
         private final Map<COSDictionary, Blatt> blaetter = new IdentityHashMap<>();
-        private final Set<Long> schlecht;
-        private final Takt takt;
+        private final Fuehrung f;
         private final Map<COSDictionary, Seite> fertig = new IdentityHashMap<>();
         private final Map<COSStream, CMap> zuordnungen = new IdentityHashMap<>();
-        private final Deque<COSDictionary> ressourcen = new ArrayDeque<>();
-        private final Deque<COSStream> offeneFormulare = new ArrayDeque<>();
-        private final COSDictionary keine = new COSDictionary();
-        private int formularAufrufe;
-        private final long maxGlyphen;
-        private long glyphenGesamt;
-        private long vorher;
-        private boolean seiteMitText;
-        // die laufende Seite
-        private final StringBuilder roh = new StringBuilder();
-        private PdfBereinigung.Mitzaehler zaehler = new PdfBereinigung.Mitzaehler();
-        private int gezaehlt;
-        private int lesbar;
-        private int nichtLesbar;
-        private int glyphen;
-        private int aufgeloestAmHaken;
+        private final PdfGlyphen.Zaehler glyphen = new PdfGlyphen.Zaehler();
 
-        TextDurchgang(List<Blatt> liste, Set<Long> schlecht, Takt takt, long maxGlyphen) {
+        TextDurchgang(List<Blatt> liste, Fuehrung f) {
             super();
             this.liste = liste;
-            this.schlecht = schlecht;
-            this.takt = takt;
-            this.maxGlyphen = maxGlyphen;
+            this.f = f;
             for (Blatt b : liste) {
                 blaetter.put(b.seite(), b);
             }
@@ -870,15 +1024,16 @@ final class PdfLeser {
             setArticleStart("");
             setArticleEnd("");
             setShouldSeparateByBeads(false);
-            addOperator(new Aufruf());
+            addOperator(new Aufruf(this, f, null));
+            stapel(this, f);
             for (String n : List.of("CS", "cs", "SC", "SCN", "sc", "scn", "G", "g", "RG", "rg", "K", "k")) {
-                addOperator(new Nichts(this, n));
+                addOperator(new Haken(this, n, (o, a) -> { }));
             }
         }
 
         /** Liest alle Seiten und liefert je Blatt des Seitenbaums das Ergebnis (Seiten ohne Inhalt: leer). */
         List<Seite> lies(PDDocument doc) throws IOException {
-            writeText(doc, new Schreiber());
+            writeText(doc, f.budget.schreiber());
             List<Seite> r = new ArrayList<>();
             for (Blatt b : liste) {
                 Seite s = fertig.get(b.seite());
@@ -887,118 +1042,51 @@ final class PdfLeser {
             return r;
         }
 
-        /** Der Schreiber: nimmt den Rohtext einer Seite auf und zaehlt das Zeichenbudget beim Schreiben (D-18). */
-        private final class Schreiber extends Writer {
-
-            @Override
-            public void write(char[] zeichen, int von, int laenge) {
-                roh.append(zeichen, von, laenge);
-                int n = roh.length();
-                while (gezaehlt < n) {
-                    char c = roh.charAt(gezaehlt);
-                    if (Character.isHighSurrogate(c) && gezaehlt + 1 >= n) {
-                        break; // der zweite Teil kommt mit dem naechsten Schreibaufruf
-                    }
-                    int cp = roh.codePointAt(gezaehlt);
-                    zaehler.zeichen(cp);
-                    gezaehlt += Character.charCount(cp);
-                }
-                long sicher = zaehler.sicher();
-                long trenner = seiteMitText && sicher > 0 ? PdfBereinigung.SEITENTRENNER.length() : 0;
-                if (vorher + trenner + sicher > Dateien.MAX_ZEICHEN) {
-                    throw zuLang();
-                }
-            }
-
-            @Override
-            public void flush() { }
-
-            @Override
-            public void close() { }
-        }
-
         @Override
         protected void processOperator(Operator operator, List<COSBase> operanden) throws IOException {
-            takt.schritt();
+            f.takt.schritt();
             super.processOperator(operator, operanden);
         }
 
         @Override
         protected void startPage(PDPage seite) throws IOException {
             super.startPage(seite);
-            takt.schritt();
+            f.takt.schritt();
             Blatt b = blaetter.get(seite.getCOSObject());
             if (b == null) {
                 throw ungueltig();
             }
-            ressourcen.clear();
-            ressourcen.push(b.ressourcen() == null ? keine : b.ressourcen());
-            offeneFormulare.clear();
-            roh.setLength(0);
-            zaehler = new PdfBereinigung.Mitzaehler();
-            gezaehlt = 0;
-            lesbar = 0;
-            nichtLesbar = 0;
-            glyphen = 0;
-            aufgeloestAmHaken = 0;
+            f.seite(b);
+            f.budget.seiteBeginnen();
+            glyphen.zuruecksetzen();
         }
 
         @Override
         protected void endPage(PDPage seite) throws IOException {
             super.endPage(seite);
-            String text = roh.toString();
+            String text = f.budget.roh();
             PdfBereinigung.Ergebnis e = PdfBereinigung.seite(text);
-            int laenge = e.text().length();
-            if (laenge > 0) {
-                vorher += (seiteMitText ? PdfBereinigung.SEITENTRENNER.length() : 0) + laenge;
-                seiteMitText = true;
-            }
-            if (vorher > Dateien.MAX_ZEICHEN) {
-                throw zuLang();
-            }
-            fertig.put(seite.getCOSObject(), new Seite(e.text(), lesbar, nichtLesbar, glyphen,
-                    trennstrichZeilen(text), aufgeloestAmHaken + e.aufgeloest(), e.entfernt(),
-                    wagenruecklaeufe(text)));
-            // die Seite ist abgerechnet: ein spaeter Schreibaufruf der Bibliothek zaehlt nicht doppelt
-            roh.setLength(0);
-            zaehler = new PdfBereinigung.Mitzaehler();
-            gezaehlt = 0;
+            f.budget.seiteBeenden(e.text().length());
+            fertig.put(seite.getCOSObject(), new Seite(e.text(), glyphen.lesbar(), glyphen.unlesbar(),
+                    glyphen.glyphen(), PdfGlyphen.trennstrichZeilen(text), glyphen.aufgeloest() + e.aufgeloest(),
+                    e.entfernt(), PdfGlyphen.wagenruecklaeufe(text), 0, 0, 0, 0));
         }
 
         /**
-         * Der Glyphen-Haken (D-19, N-5, N-6): Eine Glyphe ohne gueltige Zuordnung wird nicht weitergegeben, sondern
-         * gezaehlt; der Rohcode wird nie als Zeichen ausgegeben (die Bibliothek wuerde bei einfachen Schriften den
-         * Code als Zeichen nehmen). Bei Type0-Schriften mit {@code /ToUnicode} liefert die Bibliothek fuer einen Code,
-         * der in der Zuordnung fehlt, den Code selbst; darum wird die Zuordnung hier selbst gelesen (einmal je Strom).
+         * Der Glyphen-Haken (D-19, N-5, N-6): Eine Glyphe ohne gueltige Zuordnung wird gezaehlt, nicht weitergegeben
+         * (nie als Rohcode); jede Glyphe zaehlt zuerst gegen die Glyphengrenze (N-32).
          */
         @Override
         protected void showGlyph(Matrix matrix, PDFont schrift, int code, Vector verschiebung) throws IOException {
-            // S-4 (D-6): harte Grenze fuer alle Glyphen der Datei (auch unlesbare und spaeter entfernte), bevor die
-            // Bibliothek die Textposition der Seite vormerkt; das Zeichenbudget greift erst beim Schreiben.
-            if (++glyphenGesamt > maxGlyphen) {
-                throw zuLang();
+            f.budget.glyphe();
+            if (glyphen.glyphe(zuordnung(schrift, code, schrift.toUnicode(code)))) {
+                super.showGlyph(matrix, schrift, code, verschiebung);
             }
-            if ((glyphenGesamt & (GLYPHEN_TAKT - 1)) == 0) {
-                takt.schritt();
-            }
-            glyphen++;
-            String u = zuordnung(schrift, code, schrift.toUnicode(code));
-            if (unlesbar(u)) {
-                nichtLesbar++;
-                return;
-            }
-            if (mitNichtLeerraum(u)) {
-                lesbar++;
-            }
-            aufgeloestAmHaken += umgeformt(u);
-            super.showGlyph(matrix, schrift, code, verschiebung);
         }
 
         /**
-         * Bei Type0 mit {@code /ToUnicode} als Strom: fehlt der Code in der Zuordnung, ist die Glyphe unlesbar (N-5).
-         * Bei Type0 ganz ohne {@code /ToUnicode} und mit der Kodierung {@code Identity-H} oder {@code Identity-V}
-         * gibt es keine Zuordnung: Was die Bibliothek dann aus der Ersatzschrift ableitet (gemessen: ein Zeichen des
-         * Schriftbilds, nicht des Textes), ist geraten und gilt als unlesbar (D-19, AK-17).
+         * Type0 mit {@code /ToUnicode}: fehlt der Code in der Zuordnung, ist die Glyphe unlesbar (N-5); Type0 ohne
+         * {@code /ToUnicode} mit {@code Identity-H} oder {@code -V} ist geraten und unlesbar (N-34, G-91).
          */
         private String zuordnung(PDFont schrift, int code, String u) {
             if (!(schrift instanceof PDType0Font)) {
@@ -1034,74 +1122,33 @@ final class PdfLeser {
                 throw ungueltig(); // zweite Sicherung zu S-3 (die statische Pruefung lehnt schon ab)
             }
             COSBase r = prozedur.getFont().getCOSObject().getDictionaryObject(COSName.RESOURCES);
-            ressourcen.push(r instanceof COSDictionary d ? d : ressourcen.peek());
+            f.ressourcen.push(r instanceof COSDictionary d ? d : f.ressourcen.peek());
+            long stapel = f.budget.stapelBeginnen();
             try {
                 super.processType3Stream(prozedur, matrix);
             } finally {
-                ressourcen.pop();
+                f.budget.stapelBeenden(stapel);
+                f.ressourcen.pop();
             }
         }
 
-        /**
-         * Das ersetzte {@code Do} (D-16, N-4, N-17): nur Formulare werden betreten, ohne ein Bildobjekt zu bauen.
-         * Vor dem Betreten: ungezaehlter Strom M-7, Kreis oder Tiefe ueber {@link #MAX_FORMULARTIEFE} M-7, mehr als
-         * {@link PdfDatei#MAX_FORMULARAUFRUFE} Aufrufe M-10.
-         */
-        private final class Aufruf extends OperatorProcessor {
+        /** Die offenen markierten Inhalte legt die Bibliothek auf einen Stapel; die Tiefe ist begrenzt. */
+        @Override
+        public void beginMarkedContentSequence(COSName tag, COSDictionary eigenschaften) {
+            f.budget.markiertAuf();
+            super.beginMarkedContentSequence(tag, eigenschaften);
+        }
 
-            Aufruf() {
-                super(TextDurchgang.this);
-            }
-
-            @Override
-            public String getName() {
-                return "Do";
-            }
-
-            @Override
-            public void process(Operator operator, List<COSBase> operanden) throws IOException {
-                takt.schritt();
-                if (operanden.isEmpty() || !(operanden.get(0) instanceof COSName name)
-                        || !(ressourcen.peek().getDictionaryObject(COSName.XOBJECT) instanceof COSDictionary objekte)) {
-                    return;
-                }
-                Ziel z = ziel(objekte.getItem(name), schlecht);
-                if (!(z.wert() instanceof COSStream strom)
-                        || !COSName.FORM.getName().equals(strom.getNameAsString(COSName.SUBTYPE))) {
-                    return; // ein Bild (oder nichts): wird nicht betreten
-                }
-                if (z.ungezaehlt()) {
-                    throw ungueltig();
-                }
-                if (offeneFormulare.size() >= MAX_FORMULARTIEFE || offeneFormulare.stream().anyMatch(o -> o == strom)) {
-                    throw ungueltig();
-                }
-                if (++formularAufrufe > PdfDatei.MAX_FORMULARAUFRUFE) {
-                    throw zuViel();
-                }
-                COSBase eigene = strom.getDictionaryObject(COSName.RESOURCES);
-                if (eigene == null ? strom.containsKey(COSName.RESOURCES) : !(eigene instanceof COSDictionary)) {
-                    throw ungueltig(); // die Bibliothek nimmt dann leere Ressourcen (N-18)
-                }
-                offeneFormulare.push(strom);
-                ressourcen.push(eigene instanceof COSDictionary d ? d : ressourcen.peek());
-                try {
-                    getContext().showForm(new PDFormXObject(strom));
-                } finally {
-                    ressourcen.pop();
-                    offeneFormulare.pop();
-                }
-            }
+        @Override
+        public void endMarkedContentSequence() {
+            f.budget.markiertZu();
+            super.endMarkedContentSequence();
         }
     }
 
     // ------------------------------------------------------------------------------------------ Schriftzuordnung
 
-    /**
-     * Die eigene Schriftzuordnung (D-23, N-8): fuer jede Anfrage die in der Bibliothek mitgelieferte Liberation Sans,
-     * nie eine Systemschrift und nie ein Zwischenspeicher im Benutzerordner. Die Schrift wird erst bei der ersten
-     * Anfrage aus der JAR gelesen.
-     */
+    /** Die eigene Schriftzuordnung (D-23, N-8): immer die mitgelieferte Liberation Sans, nie eine Systemschrift. */
     private static final class Schriftzuordnung implements FontMapper {
 
         private static final String ERSATZ = "/org/apache/pdfbox/resources/ttf/LiberationSans-Regular.ttf";

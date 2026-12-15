@@ -183,8 +183,9 @@ class DateiBekannteGrenzenTest {
     }
 
     @Test
-    void bekannteGrenzeG14_pdfUndBilderWerdenAlsFormatAbgelehnt() {
-        for (String name : List.of("a.pdf", "a.png", "a.jpg", "a.jpeg", "a.tif")) {
+    void bekannteGrenzeG14_bilderWerdenAlsFormatAbgelehnt() {
+        // Erweitert durch datei-import-pdf T-5 (Kap. 11 Nr. 4): PDF ist seit dieser Stufe ein unterstuetztes Format
+        for (String name : List.of("a.png", "a.jpg", "a.jpeg", "a.tif")) {
             assertEquals(Optional.empty(), Dateiformat.ausDateiname(name), name);
         }
     }

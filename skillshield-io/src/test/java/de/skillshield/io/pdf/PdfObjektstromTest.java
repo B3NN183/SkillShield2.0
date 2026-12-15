@@ -148,10 +148,14 @@ class PdfObjektstromTest {
     }
 
     @Test
-    void dieHandgebauteDateiIstGueltig_derObjektstromTraegtKatalogSeitenbaumUndSeite() {
+    void dieHandgebauteDateiIstGueltig_derObjektstromTraegtKatalogSeitenbaumUndSeite() throws Exception {
         assertDoesNotThrow(() -> PdfVorpruefung.pruefen(gueltig(), Frist.ab(30_000_000_000L))
                 .ungezaehlteStroeme());
-        assertEquals(1, geladen(gueltig(), 10, "gueltig").seiten());
+        // Erweitert durch datei-import-pdf T-5: Vorpruefung und Leser lesen die Datei (eine Seite); ihre einzige Seite
+        // ist leer, darum lehnt die Einordnung sie mit M-3 ab (AK-22)
+        PdfVorpruefung.Befund v = PdfVorpruefung.pruefen(gueltig(), Frist.ab(30_000_000_000L));
+        assertEquals(1, PdfLeser.lesen(gueltig(), v, Frist.ab(30_000_000_000L)).seiten().size());
+        sollwert("M-3", lauf(gueltig(), 10, "gueltig"), "nur leere Seiten");
     }
 
     @Test

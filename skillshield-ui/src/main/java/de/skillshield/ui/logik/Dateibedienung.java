@@ -74,7 +74,7 @@ public final class Dateibedienung {
 
     /** {@code true}, wenn eine Office-Datei geladen ist (Einheiten mit Trennstellen, Restsuche). */
     boolean officeModus() {
-        return datei != null && !datei.format().istText();
+        return datei != null && datei.format().istOffice(); // Erweitert durch datei-import-pdf T-5: nicht bei PDF
     }
 
     /**

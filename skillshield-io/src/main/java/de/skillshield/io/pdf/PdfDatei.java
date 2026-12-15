@@ -3,7 +3,6 @@ package de.skillshield.io.pdf;
 import de.skillshield.io.Ablehnung;
 import de.skillshield.io.DateiAbgelehnt;
 import de.skillshield.io.Dateibericht;
-import de.skillshield.io.Dateien;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
@@ -18,16 +17,17 @@ import java.util.concurrent.TimeoutException;
  * {@link OutOfMemoryError} ergeben M-21, {@link StackOverflowError} und jedes andere M-7, nie mit Text oder Ursache.
  * {@link Frist.Abgelaufen} und der {@link PdfLeser.Abbruch} werden getrennt gefangen; die Frist endet nie als M-7.
  *
- * <p>Reihenfolge (Plan Kap. 8.2): Vorpruefung, laden, flacher Gang, Nutzungspruefung, Seitenbaum, Seitenzahl und
- * -mass, Kreis ueber Type3 und Muster, Text-Durchgang (Glyphen- und Zeichenbudget M-5), Bereinigen und Verbinden.
- * Das Ergebnis ist der Text und die Zahlen des Berichts (T-4b); die Einordnung (M-19, M-20, M-3), die Zaehlung der
- * uebrigen Inhalte und der Zeichen-Durchgang folgen in T-5. Die Konstanten {@code MAX_STROM}, {@code MAX_STROEME},
- * {@code MAX_OBJEKTE} und {@code MAX_TIEFE} stehen nur in {@code PdfVorpruefung} (N-20).
+ * <p>Reihenfolge (Plan Kap. 8.2): Vorpruefung, laden, flacher Gang, {@code /XFA}, Nutzungspruefung, Seitenbaum,
+ * Seitenzahl und -mass, Kreis ueber Type3 und Muster, Zaehlen, Zeichen-Durchgang und Text-Durchgang (Glyphen- und
+ * Zeichenbudget M-5) in {@code PdfLeser}, dann die Einordnung (M-19, M-20, M-3, D-19) und der Bericht in {@code
+ * PdfEinordnung}. Das Ergebnis ist der Text und die Zahlen des Berichts. Die Konstanten {@code MAX_STROM}, {@code
+ * MAX_STROEME}, {@code MAX_OBJEKTE} und {@code MAX_TIEFE} stehen nur in {@code PdfVorpruefung} (N-20).
  *
  * <p>Bekannte Grenze G-75: Kehrt der Faden trotz Frist nicht zurueck (die Bibliothek haengt intern), meldet diese
- * Klasse M-21 und merkt den Faden; solange er lebt, wird jede weitere Datei sofort mit M-21 abgelehnt, und die Bytes
- * bleiben im Arbeitsspeicher. Es gibt keine Abbruchtaste (G-63). Die Klasse ist ohne Zustand, ausser diesem Merker. Die
- * Fassade des Produkts ({@code Dateien}) ruft sie erst mit T-5 auf; bis dahin wird {@code .pdf} mit M-1 abgelehnt.
+ * Klasse M-21 und merkt den Faden; solange er lebt, wird jede weitere Datei sofort mit M-21 abgelehnt. {@code Dateien}
+ * ueberschreibt die gelesenen Bytes in jedem Fall mit 0; nur die Kopie, die die Bibliothek im haengenden Faden haelt,
+ * bleibt bis zum Programmende im Arbeitsspeicher. Es gibt keine Abbruchtaste (G-63). Die Klasse ist ohne Zustand,
+ * ausser diesem Merker. Die Fassade des Produkts ({@code Dateien}) ruft sie seit T-5 auf.
  */
 public final class PdfDatei {
 
@@ -56,7 +56,7 @@ public final class PdfDatei {
      * nie den Text (AK-52).
      *
      * @param text   der Text der Datei
-     * @param bericht die Zahlen des Berichts (bis T-5 nur Seiten, Zeichen und die Zahlen des Text-Durchgangs)
+     * @param bericht die Zahlen des Berichts (D-20)
      */
     public record Ergebnis(String text, Dateibericht.Pdf bericht) {
 
@@ -132,30 +132,6 @@ public final class PdfDatei {
         return HAENGENDE.size();
     }
 
-    /**
-     * Verbindet die Seiten zum Text (D-18) und bildet die Zahlen des Berichts. Mehr als {@link Dateien#MAX_ZEICHEN}
-     * Zeichen sind M-5 (der Leser bricht schon beim Zaehlen ab; das ist die zweite Pruefung am fertigen Text).
-     */
-    private static Ergebnis ergebnis(PdfLeser.Inhalt inhalt) throws DateiAbgelehnt {
-        String text = PdfBereinigung.verbinden(inhalt.seiten().stream().map(PdfLeser.Seite::text).toList());
-        if (text.length() > Dateien.MAX_ZEICHEN) {
-            throw new DateiAbgelehnt(Ablehnung.ZU_LANG);
-        }
-        int aufgeloest = 0;
-        int entfernt = 0;
-        int unlesbar = 0;
-        int trennstrich = 0;
-        for (PdfLeser.Seite s : inhalt.seiten()) {
-            aufgeloest += s.aufgeloest();
-            entfernt += s.entfernt();
-            unlesbar += s.unlesbar();
-            trennstrich += s.trennstrichZeilen();
-        }
-        // Die Zahlen der uebrigen Inhalte (Bilder, Anmerkungen, Felder, ...) folgen mit T-5.
-        return new Ergebnis(text, new Dateibericht.Pdf(inhalt.seiten().size(), text.length(), 0, 0, 0, 0, 0, 0, 0, 0,
-                0, false, 0, aufgeloest, entfernt, unlesbar, trennstrich));
-    }
-
     /** Die Arbeit im Faden; jedes {@link Throwable} wird zu einer Ablehnung (N-9). */
     private static Ergebnis arbeit(byte[] bytes, Frist frist, Runnable bremse) throws DateiAbgelehnt {
         // S-5: die Ablehnungen vorab anlegen, damit sie nach einem OutOfMemoryError nicht neu entstehen muessen
@@ -164,7 +140,7 @@ public final class PdfDatei {
         try {
             PdfVorpruefung.Befund befund = PdfVorpruefung.pruefen(bytes, frist);
             PdfLeser.Inhalt inhalt = PdfLeser.lesen(bytes, befund, frist, bremse);
-            return ergebnis(inhalt);
+            return PdfEinordnung.einordnen(inhalt);
         } catch (DateiAbgelehnt e) {
             throw e;
         } catch (Frist.Abgelaufen e) {

@@ -31,10 +31,7 @@ public record Dateibericht(Dateiformat format, Optional<Zeichensatz> zeichensatz
 
     /**
      * Die Zahlen einer PDF-Datei (datei-import-pdf AK-7, D-20): nur Zahlen und ein Wahrheitswert, nie Inhalt, Namen
-     * oder Pfade. Bis T-5 fuellt der Text-Durchgang nur {@code seiten}, {@code zeichen}, {@code aufgeloesteZeichen},
-     * {@code entfernteZeichen}, {@code unlesbareZeichen} und {@code zeilenMitTrennstrich}; die uebrigen Zahlen
-     * (Seiten ohne Inhalt, Bilder, Links, Kommentare, Felder, Anhaenge, Ebenen, JavaScript, Lesezeichen) bleiben bis
-     * dahin 0 beziehungsweise {@code false}.
+     * oder Pfade. Seit T-5 fuellt der Leser alle Zahlen (Zaehlregeln D-20, Einordnung D-19).
      *
      * @param seiten              Zahl der Seiten
      * @param zeichen             Zahl der Zeichen des Textes

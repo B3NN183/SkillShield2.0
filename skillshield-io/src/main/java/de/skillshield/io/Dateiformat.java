@@ -3,12 +3,15 @@ package de.skillshield.io;
 import java.util.Optional;
 
 /**
- * Die sechs Formate der Stufe 1 (datei-import-stufe1 D-1, D-2). Das Format bestimmt allein die Endung (D-17); es wird
- * nie aus dem Inhalt erraten. Nicht dabei sind PDF und Bilder (Grenze G-14, Stufe 2 und 3) und die alten
- * Binaerformate und makrofaehigen Endungen (D-7).
+ * Die sieben Formate: die sechs der Stufe 1 (datei-import-stufe1 D-1, D-2) und seit datei-import-pdf T-5 {@code PDF}
+ * (D-22). Das Format bestimmt allein die Endung (D-17); es wird nie aus dem Inhalt erraten. Nicht dabei sind Bilder
+ * (Grenze G-14, Stufe 3) und die alten Binaerformate und makrofaehigen Endungen (D-7). Eine PDF-Datei wird gelesen,
+ * aber als Textdatei ausgegeben ({@link #ausgabe()}).
  */
 public enum Dateiformat {
-    TXT("txt", true), MD("md", true), LOG("log", true), CSV("csv", true), DOCX("docx", false), XLSX("xlsx", false);
+    TXT("txt", true), MD("md", true), LOG("log", true), CSV("csv", true), DOCX("docx", false), XLSX("xlsx", false),
+    /** PDF-Dokument (datei-import-pdf): kein Text- und kein Office-Format, Ausgabe als {@code .txt}. */
+    PDF("pdf", false);
 
     private final String endung;
     private final boolean text;
@@ -26,6 +29,16 @@ public enum Dateiformat {
     /** {@code true} fuer die Textformate ({@code txt}, {@code md}, {@code log}, {@code csv}). */
     public boolean istText() {
         return text;
+    }
+
+    /** {@code true} fuer die Office-Formate ({@code docx}, {@code xlsx}): Einheiten mit Trennstellen, Restsuche. */
+    public boolean istOffice() {
+        return this == DOCX || this == XLSX;
+    }
+
+    /** Das Format der Ausgabedatei (D-22): bei {@code PDF} {@link #TXT}, sonst das Format selbst. */
+    public Dateiformat ausgabe() {
+        return this == PDF ? TXT : this;
     }
 
     /**

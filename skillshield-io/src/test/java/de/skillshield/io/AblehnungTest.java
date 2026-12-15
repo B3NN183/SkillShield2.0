@@ -87,7 +87,7 @@ class AblehnungTest {
     @Test
     void jederGrundDerTextformateWirdAnEinerEchtenDateiAusgeloest() throws Exception {
         Set<Ablehnung> ausgeloest = EnumSet.noneOf(Ablehnung.class);
-        ausgeloest.add(grund(() -> Dateiquelle.aus(pfad("a.pdf"))));                                         // M-1
+        ausgeloest.add(grund(() -> Dateiquelle.aus(pfad("a.png"))));                                         // M-1
         ausgeloest.add(grund(() -> Dateien.laden(Dateiquelle.aus(pfad("fehlt.txt")))));                      // M-2
         Files.write(wurzel.resolve("leer.txt"), new byte[0]);
         ausgeloest.add(grund(() -> Dateien.laden(Dateiquelle.aus(pfad("leer.txt")))));                       // M-3
