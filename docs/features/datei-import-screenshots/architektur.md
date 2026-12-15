@@ -1128,3 +1128,256 @@ Zweifel mehr ablehnen und schützen; bei Zielkonflikt fehlalarmärmer, kleiner, 
 - Nicht geprüft von der qa: Rot-Proben am Siegel nicht wiederholt; Siegel nicht in getrennten JVMs neu gebildet;
   „keine Programmangabe, kein Zeitstempel, keine Auflösungsangabe“ nur über Wächter und Selbstprüfung gestützt.
 - Commit `ce65d1a`, Tag `bild-t3-pruefstand`.
+
+**Nach T-2 (15.12.2026).** Grundlage: `messung-t2.txt` (Abschnitte 0 bis 10) und die Testhilfen `TessCApi` und
+`TesseractProbe` (io-Testbaum `bild/`). Es gilt dieselbe Entscheidungsregel wie oben. N-13 bis N-24 gehen dem Text
+davor vor, wo beide sich widersprechen.
+
+- **N-13 T-2 abgenommen (Kap. 14 T-2).** Commit `e9b2369`, Tag `bild-t2-bibliotheken`, 3 Engineer-Durchläufe.
+  D3: reviewer PASS, security PASS (höchste Schwere niedrig). qa PASS mit vollem Lauf: core 8339 (mit dem einen
+  erlaubten Fehlschlag), io 2081, vault 360, ui 1317, app 371, IT 89. Kein Tesseract-Test wurde übersprungen.
+  Abweichungen A-T2-1 bis A-T2-6 laut `messung-t2.txt` Abschnitt 10. Die Folgen stehen in N-14 bis N-24.
+  **qa-Hinweis, nicht nachgebessert:** `messung-t2.txt` nennt `TesseractWegAMessungTest` mit 4 Tests (zusammen 22).
+  Tatsächlich sind es 5 Tests (zusammen 23). Maßgeblich ist der Lauf.
+- **N-14 Weg B ist festgelegt (D-23, Kap. 12, 13, 18 A-3; `messung-t2.txt` 3).**
+  1. **Ergebnis:** Weg A braucht `lept4j` (samt jnaerator-Laufzeit), `slf4j-api`, `commons-io` und `jboss-vfs`. Alle
+     sind nach N-1 ausgeschlossen, Weg A ist also nicht nutzbar. Weg B braucht nur JNA. Die Einzelfrage nach N-1 Nr. 1
+     entfällt, Weg C (Java 25) wird nicht gebraucht.
+  2. **D-23:** Es gilt nur Weg B. Der Absatz „Drei Wege“ ist erledigt. `TesseractAnbindung.java` enthält eine eigene,
+     paketinterne JNA-Deklaration der C-Funktionen, **nur** der Funktionen, die T-8 aufruft (N-15). Keine Funktion wird
+     auf Vorrat deklariert; `TessCApi` bleibt Testcode und wird nicht ins Produkt kopiert. Die Obergrenze von 400 Zeilen
+     gilt einschließlich der Deklaration.
+  3. **Kap. 12.1:** `jna` 5.19.1, Lizenz „Apache-2.0 OR LGPL-2.1-or-later“, gewählt ist Apache-2.0. Es ist die einzige
+     neue Laufzeitbibliothek, in `skillshield-io` mit Scope `compile`. `tess4j` 5.22.0 kommt **nicht** ins Produkt;
+     bis zu F-20 steht es nur im Test-Scope von io (A-T2-1). Die übrigen acht Pakete aus der POM von Tess4J sind im
+     Parent ausgeschlossen (V-1 belegt).
+  4. **Positivlisten (Enforcer) in ui und app:** genau `net.java.dev.jna:jna` (A-T2-2). N-3 Nr. 1 („`tess4j` und `jna`“)
+     ist damit ersetzt.
+  5. **D-31, Lizenzen:** In der JAR liegen JNA-`LICENSE` und `AL2.0`, byte-gleich (`JarLizenzenIT`); `LGPL2.1` bleibt
+     weg. Für Tess4J gibt es keine Lizenzkopie (A-T2-3; sein JAR enthält auch keine). Der Shade-Filter
+     `com/sun/jna/*/*jnidispatch*` hält alle nativen Dateien aus der JAR (`TexterkennungJarIT`). **T-14:** Anleitung und
+     README nennen JNA mit Apache-2.0 und den Ort der Lizenztexte in der JAR. Der Auslieferungsordner bekommt keine
+     Lizenzdatei für JNA; Ausnahme: F-19 Weg (b), dann gilt N-19.
+  6. **Kap. 9, Wächter:**
+     - `BildBibliothekWaechterTest` (T-8): `com.sun.jna` steht in Hauptquellen nur in `bild/TesseractAnbindung.java`.
+       `net.sourceforge.tess4j` und `net.sourceforge.lept4j` stehen in **keiner** Hauptquelle.
+     - Testquellen mit diesen Namen stehen in einer benannten Liste. T-8 ermittelt die Liste per Suche; es sind die
+       T-2-Hilfen, darunter `TessCApi`, `TesseractProbe` und `TesseractVorabMessungTest`, dazu `WegAProbe` und
+       `TesseractWegAMessungTest` nur, solange F-20 nicht entschieden ist.
+     - `TesseractWaechterTest`: Die Verbote bleiben (auch `new Tesseract`, `LoadLibs`, `doOCR`). Die Pflichten aus
+       N-15 kommen hinzu.
+  7. **Kap. 18 A-3** heißt jetzt: kein Tess4J im Produkt, zusätzlich JNA (F-10).
+- **N-15 Pflichten für T-8 aus den Messungen (D-23, Kap. 9; `messung-t2.txt` 4 bis 6, 9; A-T2-6).**
+  1. **Vier feste JNA-Eigenschaften** als Konstanten in der Halteklasse, gesetzt **bevor** die erste JNA-Klasse lädt:
+     `jna.boot.library.path` = Ort von `jnidispatch.dll` (nach F-19), `jna.nosys=true`, `jna.noclasspath=true`,
+     `jna.nounpack=true`. Gemessen: Ohne sie entpackt JNA in den Temp-Ordner; mit ihnen bleibt Temp leer, und eine
+     Vorgabe von außen wird überschrieben. Fehlt die Datei, wirft JNA `UnsatisfiedLinkError`, im Produkt → M-24.
+  2. **Laden:** `libtesseract-5.dll` mit absolutem Pfad. Windows findet die abhängigen DLLs in deren Ordner (V-4);
+     ein Vorladen ist nicht nötig.
+  3. **Reihenfolge je Bild:**
+     1. `TessBaseAPICreate`
+     2. `TessBaseAPISetVariable("debug_file", "NUL")`, **vor** dem Initialisieren
+     3. `TessBaseAPIInit4` mit dem Modellordner als `datapath` und genau `deu+eng`
+     4. Abgleich der geladenen Sprachen (Nr. 4)
+     5. Seitenaufteilung (aus T-5)
+     6. `TessBaseAPISetImage` (1 Byte je Pixel, Zeilenlänge = Breite)
+     7. **danach** `TessBaseAPISetSourceResolution(AUFLOESUNG_DPI)`. Andersherum wirkt es nicht und schreibt auf den
+        Fehlerstrom (V-6).
+     8. Monitor mit `TessMonitorSetDeadlineMSecs` (Rest der Frist, mindestens 1 ms)
+     9. `TessBaseAPIRecognize`
+     10. `TessBaseAPIGetUTF8Text` und `TessBaseAPIGetTsvText(h, 0)`
+  4. **Fehlendes Modell meldet 0:** Init mit nur `eng` und `deu+eng` liefert 0 und lädt nur `eng`. Pflicht sind darum
+     **beide** Prüfungen:
+     - die Dateiprüfung vorab (D-23 Nr. 2, M-25);
+     - der Abgleich von `TessBaseAPIGetLoadedLanguagesAsVector` mit genau der Menge {`deu`, `eng`}. Bei einer
+       Abweichung kommt M-25 mit der fehlenden Sprache in `zahl`; es wird nie mit einer Sprache weitergemacht (D-7).
+
+     Der Abgleich ist bibliotheksfreie Logik und kommt darum nach D-19 nicht in `TesseractAnbindung`. Er steht als
+     statische Methode in einer neuen kleinen paketinternen Klasse `bild/SprachPruefung`. `SprachPruefungTest` prüft
+     {deu, eng}, {eng, deu}, {eng}, {deu}, leer, {deu, eng, osd} und doppelte Einträge. Init ≠ 0 (gemessen: leerer
+     Ordner, Text statt Modell, 0 Byte, abgeschnittenes Modell; jeweils −1 ohne Ausnahme) → Einzelversuche nach D-23
+     Nr. 4 → M-25.
+  5. **Rückgabe ≠ 0 bei `Recognize` → M-21.** Text und TSV werden dann **nicht abgerufen**. Gemessen: Bei
+     abgelaufener Frist liefert Tesseract −1 und trotzdem einen Teiltext; der Teiltext darf nie benutzt werden. Die
+     äußere Frist des Fadens (D-24) bleibt zusätzlich bestehen.
+  6. **TSV-Funktion** heißt `TessBaseAPIGetTsvText` (`GetTSVText` gibt es in 5.4 nicht). Die Ausgabe hat **keine
+     Kopfzeile**; die erste Zeile ist die Seite (Stufe 1). Wortzeilen haben Stufe 5 und 12 Spalten: Spalte 11 ist die
+     Sicherheit, Spalte 12 der Text, Spalte 5 die Zeile. `TsvLeser` erwartet keine Kopfzeile. Eine Zeile mit anderem
+     Aufbau ergibt M-27.
+  7. **Freigabe im `finally`:** `TessDeleteText` für beide Texte, `TessDeleteTextArray` für die Sprachliste,
+     `TessMonitorDelete`, `TessBaseAPIEnd`, `TessBaseAPIDelete`. Der native Bildpuffer wird vor der Freigabe mit
+     Nullen überschrieben (er enthält Grauwerte, also möglichen Klartext).
+  8. **`TesseractWaechterTest`, Pflichten zusätzlich:**
+     - die vier Eigenschaften als Konstanten (sonst bleibt `System.setProperty` verboten);
+     - `debug_file`;
+     - `TessBaseAPIGetTsvText`;
+     - der Aufruf von `SprachPruefung`;
+     - die Abfolge `SetImage` vor `SetSourceResolution` in der Quelle.
+  9. **Tests:**
+     - [L]: Ort fehlt, `jnidispatch.dll` fehlt → M-24, ohne Spur im Temp-Ordner.
+     - [T]: Ordner nur mit `eng` → M-25 (`deu`); Frist 50 ms an einem großen Prüfbild → M-21, kein Text im Ergebnis;
+       Grundaufruf ohne Zeile auf dem Fehlerstrom.
+     - Bis F-19 entschieden ist, laden [T]-Tests `jnidispatch.dll` aus der Kopie unter `target` (N-19 Nr. 4).
+- **N-16 Manipuliertes Sprachmodell: Befund, Verhältnis zu G-113 (S-1, AK-59, F-6; `messung-t2.txt` 9).**
+  1. **Befund:** In je einer Kopie von `deu` und `eng` wurden 4 096 Byte mit `0xFF` überschrieben. Beide beendeten die
+     JVM mit `0xC0000374` (Heap-Korruption), ohne Java-Ausnahme und ohne Spur. Abgeschnittene Modelle führen dagegen
+     nur zu Init −1.
+  2. **Verhältnis zu G-113:** G-113 nimmt an, dass ein Absturz des nativen Teils das Programm beendet, und bleibt
+     angenommen. G-113 deckt aber **nicht** den Fall, dass ein Benutzerkonto oder ein Programm unter diesem Konto ein
+     Modell oder eine DLL des festen Ortes verändern kann. Das ist ein Angriffsweg in den Prozess (Heap-Korruption ist
+     die Vorstufe einer Ausnutzung; ob hier eine möglich ist, wurde nicht untersucht). Gegenmittel sind die Dateirechte
+     (nur Administratoren und SYSTEM dürfen schreiben) und F-18. F-6 (Prüfsumme vor dem Laden) bleibt „nein“: Dafür
+     müsste das Programm den Inhalt lesen (AK-53), und jede neue Tesseract-Version bräuchte eine neue Programmversion.
+  3. **Prüf-PC:** `deu.traineddata` ist für das Benutzerkonto schreibbar (Vollzugriff über ERSTELLER-BESITZER, weil
+     die Datei vom Nutzer selbst abgelegt wurde). Die übrigen gemessenen Dateien und die Ordner sind es nicht. Die
+     übrigen DLLs wurden nicht einzeln geprüft. Die Rechte hat T-2 nicht geändert. **Die Rechte müssen spätestens vor
+     T-13 korrigiert sein.** Wird F-18 mit „ja“ entschieden, schon vor den [T]-Läufen von T-8, sonst lehnt das Produkt
+     dort zu Recht mit M-25 ab. Die Korrektur entscheidet und veranlasst der Nutzer.
+- **N-17 F-18: Rechteprüfung im Produkt (Vorschlag der security; Entscheidung des Nutzers vor T-8).**
+  1. **Vorschlag:** In der Verfügbarkeitsprüfung (D-23, Kap. 8.2 Schritt 6) wird nur über Dateiattribute geprüft, nie
+     über den Inhalt (AK-53), und zwar **vor** jedem Laden nativer Dateien:
+     - Ist der feste Ort, `libtesseract-5.dll` oder `jnidispatch.dll` (an ihrem Ort nach F-19) für den angemeldeten
+       Benutzer schreibbar → **M-24**.
+     - Ist `tessdata`, `deu.traineddata` oder `eng.traineddata` schreibbar → **M-25** mit der Sprache in `zahl`
+       (bei `tessdata` 3).
+
+     Mittel: `Files.isWritable`. `LeseStellenTest` und `TesseractWaechterTest` bekommen dafür eine eng benannte
+     Ausnahme (nur dieser Aufruf, nur in `TesseractAnbindung`). Kein Schalter, keine Einstellung, kein Umgehungsweg
+     (A-9).
+  2. **Grenze:** Die 25 abhängigen DLLs (`libleptonica-6.dll` usw.) prüft das Produkt nicht einzeln; das ist eine
+     feste Namensliste, die sich mit jeder Tesseract-Version ändert. Sie deckt die IT-Anleitung ab (N-21). Dafür gibt
+     es eine neue bekannte Grenze, Nummer in T-14 (Vorschlag G-120).
+  3. **Fehlalarm-Risiko:**
+     - Auf Rechnern ohne Rechtepflege lehnt das Produkt jedes Bild mit M-24 oder M-25 ab. Text-, Office- und PDF-Dateien
+       sind nicht betroffen.
+     - Bei Konten, die immer schreiben dürfen (Programm mit erhöhten Rechten gestartet, Benutzerkontensteuerung
+       abgeschaltet, Konto mit Vollzugriff auf den Ordner), lehnt es ebenfalls ab, obwohl die IT alles richtig
+       eingerichtet hat.
+     - Ob `Files.isWritable` unter Windows bei einem normalen, nicht erhöhten Administratorenkonto „nicht schreibbar“
+       meldet, ist nicht gemessen (T-8 misst es).
+  4. **Empfehlung: ja**, als Teil von T-8. Begründung: Ein schreibbares Modell ist ein belegter Weg zur Heap-Korruption
+     im Programm, und die Prüfung kostet nur Attributabfragen. Eine Fehlablehnung ist sichtbar und von der IT behebbar;
+     ein manipuliertes Modell ist es nicht. Die Meldung nennt keinen Pfad.
+  5. **Auftrag an T-6, in jedem Fall:** Die Texte von M-24 und M-25 werden ursachenneutral geschrieben (sinngemäß
+     „nicht vollständig oder nicht geschützt eingerichtet; bitte an die IT wenden“). Dann ändert F-18 keinen Text.
+  6. **Tests bei „ja“ (T-8, [L]):**
+     - Im `@TempDir` über den paketinternen Konstruktor: schreibbare Programmbibliothek → M-24, schreibbares Modell
+       → M-25 mit der richtigen `zahl`, schreibgeschützt → weiter zur nächsten Prüfung.
+     - Rechte werden über `DosFileAttributeView` bzw. `AclFileAttributeView` gesetzt. Ob das ohne Administratorrechte
+       geht, misst T-8; sonst sind diese Fälle „nicht geprüft“ und gehen an die Hauptsitzung.
+     - Dazu eine [T]-Prüfung am festen Ort, nachdem die Rechte korrigiert sind (N-16 Nr. 3).
+  7. **Bei „nein“:** Der Schutz liegt allein bei den Rechten (IT-Anleitung, N-21), und die Grenze aus Nr. 2 umfasst
+     dann alle Dateien des Ortes.
+- **N-18 Wegfall der offenen Fragen zu Tess4J (Kap. 13, 17).** Die Passung von Tess4J 5.22.0 zu Tesseract 5.4.0 und zu
+  Java 21 (N-2 Nr. 5, N-12 Nr. 3) **entfällt**, weil Tess4J nicht ins Produkt kommt. Gemessen ist die Passung von
+  JNA 5.19.1 zu Tesseract v5.4.0.20240606 und Temurin 21.0.13.
+  - V-2 ist am Bytecode belegt, aber nicht im Lauf gemessen; ohne Belang für Weg B.
+  - V-3, V-4, V-5 (Namensabweichung, N-15 Nr. 6), V-6 und V-7 sind bestätigt.
+  - V-10: Keine Klasse aus `net.sourceforge.*` wurde geladen.
+  - V-13: Lizenzen belegt (N-14).
+  - V-9: Es gibt keine `libcurl`-DLL und keine `jnidispatch.dll`. 26 DLLs des Ortes werden geladen, kein neues
+    Netzwerkmodul.
+- **N-19 F-19: Ort von `jnidispatch.dll` (Halt nach N-3 Nr. 4; Entscheidung des Nutzers vor T-8).** Die Datei fehlt am
+  festen Ort. Benötigt wird `com/sun/jna/win32-x86-64/jnidispatch.dll` aus `jna-5.19.1.jar`, 273 408 Byte, SHA-256
+  `5a7ff949f6d93d86491eb5b26b1cfc60051168a60622650224b89995ac420023`.
+  1. **Weg (a): Die IT legt die Datei an den festen Ort** `C:\Program Files\Tesseract-OCR\`, im selben Schritt wie die
+     Installation von Tesseract und die Rechteprüfung. Folgen:
+     - `PaketInhaltIT` bleibt bei zehn Dateien.
+     - T-8: `jna.boot.library.path` ist die vorhandene Ortskonstante.
+     - T-12: `BildLadeortIT` [T] braucht die Datei am festen Ort.
+     - T-14: Die IT-Anleitung nennt Herkunft, Größe, SHA-256 und einen Kopier- und Prüfbefehl.
+
+     Ein Handgriff je Rechner bleibt. Er fällt aber in den Installationsschritt, den es nach F-4 ohnehin gibt. Bei einer
+     neuen JNA-Version muss die IT die Datei tauschen.
+  2. **Weg (b): Auslieferung neben der JAR als elfte Datei.** Folgen:
+     - `PaketInhaltIT`: Positivliste 10 → 11 (`jnidispatch.dll`), Stolperdraht `assertEquals(10, …)` → 11, Prüfung der
+       SHA-256 der Datei im Paket.
+     - Bauplan: ein Schritt, der die Datei aus dem JNA-JAR ins Paket kopiert. Das ist nur Konfiguration vorhandener
+       Plugins; ob es ohne neues Plugin geht, ist nicht geprüft. Sonst Halt.
+     - T-8: Der Ort wird zur Laufzeit aus dem Ort der eigenen JAR abgeleitet. Das ist eine neue, eng benannte
+       Ausnahme im Wächter („kein Teil des Ortes aus Umgebung, Eigenschaft oder Datei“ gilt weiter).
+     - Pflicht ist dann die Rechteprüfung des Auslieferungsordners und der Datei (wie N-17, → M-24). **Ohne F-18 ist
+       Weg (b) nicht zulässig:** Liegt der Ordner zum Beispiel auf dem Desktop oder im Profil, kann der Benutzer die
+       native Datei austauschen.
+     - T-12: Ladeort-Test mit einer Falle im Arbeitsordner; Start aus einem schreibbaren Ordner → M-24.
+     - T-14: Anleitung „Auslieferungsordner nur lesbar ablegen“, Lizenzhinweis für die DLL (JNA, Apache-2.0).
+  3. **Empfehlung: Weg (a).** Er ist kleiner, braucht keine neue Ausnahme im Wächter und keinen Bauschritt, und die
+     Datei liegt im selben, ohnehin geschützten Ordner wie Tesseract. Weg (b) spart der IT einen Handgriff, verlagert
+     den Schutz aber auf einen Ordner, den das Programm nicht kontrolliert, und macht F-18 zur Pflicht.
+  4. **Bis zur Entscheidung (T-4 bis T-7)** laden Tests die byte-gleiche Kopie unter `target` bzw. im `@TempDir` wie in
+     T-2. Nach `C:\Program Files` wird nichts geschrieben.
+- **N-20 F-20: Tess4J aus dem Test-Scope entfernen (Entscheidung zusammen mit F-18 und F-19).** Empfehlung: **ja, in
+  T-8.** Entfernt werden:
+  - das Dependency `tess4j` im io-POM;
+  - der Eintrag und die acht Ausschlüsse im Parent;
+  - `TesseractWegAMessungTest` (5 Tests) und `WegAProbe`.
+
+  Begründung: kleiner und einfacher. Es bleibt keine ungenutzte zweite Kopie von Tesseract (`libtesseract555.dll`,
+  Modelle) im Testklassenpfad, und der Wächter in N-14 Nr. 6 braucht keine Ausnahme für `net.sourceforge`. Das
+  Ergebnis „Weg A nicht nutzbar“ bleibt in `messung-t2.txt` belegt. `TexterkennungKlassenpfadTest` und
+  `TexterkennungJarIT` bleiben unverändert. **Abweichung von Kap. 11** („Kein Test entfällt“): Es entfällt nur die
+  Messung eines verworfenen Weges, kein Schutz- oder Bestandstest. Im Bericht von T-8 einzeln nennen. Bei „nein“
+  bleibt A-T2-1 bestehen.
+- **N-21 Aufträge an T-12 und T-14 (Kap. 14, 17; `messung-t2.txt` 2, 8).**
+  1. **T-12:**
+     - eine **echte OpenSSL-Falle**: `openssl.cnf` im Fallenordner, die ein Provider- oder Engine-Modul aus dem
+       Fallenordner laden will, angesteuert über `OPENSSL_CONF`, `OPENSSL_MODULES`, `OPENSSL_ENGINES`. Gefordert: kein
+       Modul aus dem Fallenordner geladen, keine Spur. Schlägt die Falle an: Halt und Meldung an die Hauptsitzung.
+     - **alle Fallen aus T-2 mit dem Produkt** wiederholen, statt mit `TesseractProbe`: Umgebung, Eigenschaften,
+       Arbeitsordner.
+  2. **T-12 und T-14, Windows-Absturzberichte (WER):** `-XX:ErrorFile=NUL` und `-XX:-CreateCoredumpOnCrash` stehen
+     schon in `SkillShield.cmd`. Ein Bericht von Windows nach Heap-Korruption läuft daran vorbei und kann
+     Speicherinhalt, also Klartext, enthalten. T-12 sucht nach einem erzwungenen Absturz (Modell aus N-16) auch
+     außerhalb von Heim, Temp und Fallenordner, zum Beispiel unter `ProgramData`. Findet T-12 nichts, steht dort „nicht
+     gefunden“, nicht „ausgeschlossen“. T-14 schreibt eine IT-Vorgabe: WER-Berichte für `javaw.exe` abschalten oder
+     bewusst zulassen.
+  3. **T-14, IT-Anleitung:** Rechte des festen Ortes (Ordner, alle DLLs, `tessdata`, Modelle, `jnidispatch.dll`
+     dürfen für Benutzerkonten nicht schreibbar sein; Prüfbefehl mit `icacls`), SHA-256 der Dateien aus
+     `messung-t2.txt`, Schritt zu F-19, Hinweis zu G-113.
+  4. **F-17 bleibt zur Hälfte bestätigt.** Auf Java-Ebene gemessen: keine Namensauflösung, keine Proxy-Auswahl, kein
+     Kindprozess, kein neues Netzwerkmodul. `libtesseract-5.dll` nennt `ws2_32`. Nicht geprüft sind Importtabellen
+     und Netzverkehr; das bleibt bei der security (AK-56 [Prüfer]).
+- **N-22 Aufträge an T-4 und T-5 wegen Weg B (Kap. 10, 14).**
+  1. **T-4:** Der Task ruft Tesseract nicht auf, und Kap. 10 und 14 nennen dort keine Tess4J-Klasse. **Keine Änderung
+     am Inhalt.** Auftrag: Die neuen Testquellen importieren weder `com.sun.jna` noch `net.sourceforge`. Die Liste der
+     Testquellen mit `javax.imageio` folgt N-10 Nr. 2.
+  2. **T-5:** `bild/OcrMessHilfe` ruft Tesseract **nur** über `TessCApi` und `TesseractProbe` auf (Weg B), nie über
+     Tess4J-Klassen. Pflichten:
+     - die vier Eigenschaften über `TesseractProbe.jnaEinstellen` mit der Kopie unter `target`;
+     - Aufrufreihenfolge und `debug_file` wie N-15 Nr. 3;
+     - Init ≠ 0 und `Recognize` ≠ 0 gelten als Fehlschlag der Messung, ohne Teiltext;
+     - Abgleich der geladenen Sprachen mit {deu, eng} vor jeder Messung.
+
+     Werden für die Einstellungen (Wörterbücher, Engine-Art) weitere C-Funktionen oder Init-Variablen gebraucht,
+     erweitert T-5 nur `TessCApi` (Testcode). Welche Einstellungen nur beim Initialisieren wirken, misst T-5. Der
+     native Speicher bei 25 MP (V-12, Erkennungs-Teil) wird über die Prozessebene gemessen, nicht über den Heap.
+- **N-23 Nicht geprüft nach T-2 (Kap. 17; `messung-t2.txt` 8).**
+  - dependency-check (nicht ausgeführt). Sicherheitslücken von JNA 5.19.1, Tesseract 5.4.0, Leptonica 1.84.1 und den
+    DLLs des Ortes (AK-52: „nicht geprüft“, nicht „unbedenklich“).
+  - Prüfsummen unabhängig von Maven Central (offline nicht vergleichbar).
+  - Importtabellen und Netzverkehr der DLLs; Dateizugriffe nativer Teile.
+  - Rechte der übrigen DLLs einzeln; Mitgliedschaft des Kontos bei den Administratoren; andere Rechner.
+  - WER außerhalb der gemessenen Ordner.
+  - Ob OpenSSL über Umgebungsvariablen etwas nachlädt (nur leere Variablen gesetzt).
+  - Viele Bilder, parallele Läufe, Mehrkern-Einfluss (V-8), Speicher von Tesseract (T-5).
+
+  **Entfallen:** Passung Tess4J ↔ Tesseract ↔ Java 21 (N-18).
+- **N-24 Entscheidungen des Nutzers vor T-8 (Kap. 20, Ergänzung).** F-18 Rechteprüfung (Empfehlung ja), F-19 Ort von
+  `jnidispatch.dll` (Empfehlung Weg (a)), F-20 Tess4J entfernen (Empfehlung ja), dazu die Korrektur der Rechte von
+  `deu.traineddata` auf dem Prüf-PC (N-16 Nr. 3). Die Hauptsitzung legt sie spätestens beim Zwischenhalt nach T-5 vor.
+  T-4 bis T-7 hängen nicht davon ab.
+- **N-25 Vermutungen statt Messung in N-13 bis N-24.**
+  1. N-17 Nr. 3: `Files.isWritable` wertet unter Windows die wirksamen Rechte aus und meldet bei einem nicht erhöhten
+     Administratorenkonto „nicht schreibbar“ (Messung in T-8).
+  2. N-17 Nr. 6: Rechte im `@TempDir` lassen sich ohne Administratorrechte auf „nicht schreibbar“ setzen.
+  3. N-15 Nr. 7: Der native Bildpuffer von JNA lässt sich vor der Freigabe überschreiben und ausdrücklich freigeben
+     (gemessen ist nur, dass Tesseract das Bild kopiert).
+  4. N-15 Nr. 5: `Recognize` ≠ 0 kommt nur bei Frist oder Abbruch vor; gemessen ist nur die Frist, andere Ursachen
+     sind ohne Messung M-21 zugeordnet.
+  5. N-15 Nr. 6: Eine TSV-Zeile mit anderem Aufbau ist ein echter Fehler (M-27); gemessen sind nur Stufe, Spaltenzahl
+     und die Spalten 5, 11 und 12.
+  6. N-16 Nr. 2: ob die Heap-Korruption ausnutzbar ist (nicht untersucht).
+  7. N-19 Nr. 2: ob Weg (b) ohne neues Build-Plugin geht; ob Auslieferungsordner in der Praxis schreibbar liegen.
+  8. N-20: „Entfernbar ohne Folgen“ stammt aus A-T2-1; ein Lauf ohne Tess4J fand nicht statt.
+  9. N-22 Nr. 2: dass manche Einstellungen nur beim Initialisieren wirken (Messung in T-5).
+  10. N-21 Nr. 4: `ws2_32` in `libtesseract-5.dll` dient dem Lesen von Adressen; belegt ist nur die Zeichenfolge.
