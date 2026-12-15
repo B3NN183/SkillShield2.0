@@ -2,15 +2,16 @@
 
 Status: vom Nutzer am 14.12.2026 freigegeben. Nachträge vom 14.12.2026 nach T-1 und T-2 (Kap. 21, N-1 bis N-16), nach
 der security-Prüfung von T-3 (N-17 bis N-22), nach der security-Prüfung von T-4 Teil a (N-23 bis N-30), nach den
-Prüfungen von T-4b (N-31 bis N-39) und nach den Prüfungen von T-5 (N-40 bis N-50); sie gehen dem Text davor vor, wo
-beide sich widersprechen, und die betroffenen Stellen sind mit „(N-n)“ nachgezogen. Die Entscheidung zur
-Schriftressource (N-29) hat der Nutzer am 14.12.2026 mit Weg (a) getroffen (Kap. 20). T-5 ist umgesetzt; reviewer und
-security haben im 3. Durchlauf **FAIL** gemeldet; der Nutzer hat am 14.12.2026 entschieden „So abnehmen, als Grenze“
-(G-94, N-42); qa ist offen. Grundlage: `anforderung.md` (AK-1 bis AK-70, D-1 bis D-13, M-19 bis M-22, G-52 bis G-70,
-OF-1 bis OF-8, S-1 bis S-6), `messung-t1.txt`. Bezugsstand der Freigabe: Commit `ae148c1`. Die Entscheidungen hier
-zählen ab D-14 weiter, neue Grenzen ab G-71. **(V-n)** = Vermutung über die Bibliothek oder den Bestand; T-1 hat sie
-gemessen (Ergebnis in `messung-t1.txt`, Folgen in Kap. 21). Einzige neue Bibliothek: Apache PDFBox mit ihren
-zwingenden Abhängigkeiten (Freigabe des Nutzers vom 11.12.2026, Version am 14.12.2026). Kein neues Build-Plugin.
+Prüfungen von T-4b (N-31 bis N-39), nach den Prüfungen von T-5 (N-40 bis N-50) und vom 15.12.2026 nach T-6 (N-51 bis
+N-55); sie gehen dem Text davor vor, wo beide sich widersprechen, und die betroffenen Stellen sind mit „(N-n)“
+nachgezogen. Die Entscheidung zur Schriftressource (N-29) hat der Nutzer am 14.12.2026 mit Weg (a) getroffen (Kap. 20).
+T-5 ist umgesetzt; reviewer und security haben im 3. Durchlauf **FAIL** gemeldet; der Nutzer hat am 14.12.2026
+entschieden „So abnehmen, als Grenze“ (G-94, N-42). T-6 ist abgenommen (Commit `88de67c`, N-51). Grundlage:
+`anforderung.md` (AK-1 bis AK-70, D-1 bis D-13, M-19 bis M-22, G-52 bis G-70, OF-1 bis OF-8, S-1 bis S-6),
+`messung-t1.txt`. Bezugsstand der Freigabe: Commit `ae148c1`. Die Entscheidungen hier zählen ab D-14 weiter, neue
+Grenzen ab G-71. **(V-n)** = Vermutung über die Bibliothek oder den Bestand; T-1 hat sie gemessen (Ergebnis in
+`messung-t1.txt`, Folgen in Kap. 21). Einzige neue Bibliothek: Apache PDFBox mit ihren zwingenden Abhängigkeiten
+(Freigabe des Nutzers vom 11.12.2026, Version am 14.12.2026). Kein neues Build-Plugin.
 
 ## 1. Lösungsansatz
 
@@ -222,8 +223,9 @@ Datei zurückübersetzen: .txt wie Stufe 1; .pdf -> M-22
   **M-4** („Die PDF-Datei ist zu groß (höchstens 10 MiB). Längere Dokumente bitte vorher teilen.“), **M-7** (Stufe-1-Text
   plus Weg „neu erzeugen: Als PDF speichern oder Drucken als PDF“), **M-10** („zu viele Seiten oder zu große Inhalte
   (höchstens 200 Seiten …)“) und **M-16** (Stufe-1-Text plus „Bei PDF-Dateien wird als Textdatei (.txt) gespeichert.“).
-  `Texte.teilartText(FORMULARE_XFA)` = „Formulare (XFA)“ (N-14). Wortlaut im Einzelnen: engineer, Stichworte:
-  Anforderung „Meldungen“.
+  `Texte.teilartText(FORMULARE_XFA)` = „Formulare (XFA)“ (N-14). Das Quellformat eines Auftrags liefert die
+  paketinterne Methode `DateiAuftrag.quellformat()` (N-51). Wortlaut im Einzelnen: engineer, Stichworte: Anforderung
+  „Meldungen“.
 - **D-22: Ausgabe und Rückübersetzung.** `Dateiformat.ausgabe()` (PDF → TXT, sonst das Format selbst) bestimmt
   Endung des Ziels, Vorschlag (`pseudonymisiert.txt`) und Filter des Speichern-Dialogs. `Dateien.pseudonymisiert` gibt
   für PDF genau Bereich 3 in UTF-8 ohne Kennung aus (`Textdatei.kodieren(…, UTF8)`). Eine `.pdf` als Quelle der
@@ -321,7 +323,7 @@ Prüfdatei; jede Marke wird vorher an ihrer Stelle in den Bytes bzw. im entpackt
   Ersatztext ist dann Seitentext und wird geprüft (G-84). Gegenprobe: Lecktest mit 58 Stellen (Kap. 10).
 - **S-4:** Keine Aktion, kein JavaScript, keine Schrift- oder Stromdatei wird geöffnet (D-16, D-23, M-13 für externe
   Ströme); Nachweis ohne Netz und ohne Prozess in der zweiten JVM über `NetzHaken` (`InetAddressResolverProvider`), einen
-  zählenden `ProxySelector` (nur Testcode) und die Zahl der Kindprozesse (V-14 bestätigt).
+  zählenden `ProxySelector` (nur Testcode) und die Zahl der Kindprozesse (V-14 bestätigt; Lücken der Probe: N-52).
 - **S-5:** Kein Reparaturmodus; die Vorprüfung lässt nur Objekte zu, auf die die Querverweise der aktuellen Fassung
   zeigen (D-15.8); verwaiste Objekte älterer Fassungen sind für PDFBox nicht erreichbar. Gemessen (V-1): Die Reparatur
   hätte bei zerstörtem Ende die **alte** Fassung gelesen. Lecktest-Stelle „ältere Fassung“.
@@ -411,7 +413,8 @@ final class PdfOperanden { }   // N-41: MAX_OPERANDEN = 10 000, Verschachtelung 
   „Formulare (XFA)“; `HINWEIS_DATEIEN` um die Aussagen aus AK-54 ergänzt; `DATEI_WIRD_GELESEN` („Datei wird gelesen …“,
   nur bei PDF, AK-56); `pdfNichtUebernommenFrage(Dateibericht.Pdf)` (AK-28).
 - `logik/Rueckfrage`: `PDF_NICHT_UEBERNOMMEN`. `logik/Dialoge`: `default boolean bestaetigtMitText(Rueckfrage f, String
-  text)` (Vorgabe: `bestaetigt(f)`, bestehende Attrappen bleiben).
+  text)` (Vorgabe: `bestaetigt(f)`, bestehende Attrappen bleiben; nimmt freien Text, offener Punkt N-52).
+- `logik/DateiAuftrag`: paketinterne Methode `quellformat()` (N-51).
 - `logik/Sitzung`: Status „wird gelesen“ bei PDF; M-22 vor dem Rückübersetzungsauftrag; Rückfrage D-11 nach
   `OHNE_ERSETZUNG_SPEICHERN` und vor dem Ziel-Dialog; `ausgabe()` für Vorschlag, Dialog und Zielprüfung; Meldungen mit
   Quellformat (D-21). `logik/Dateibedienung`: `officeModus()` über `istOffice()`.
@@ -557,8 +560,8 @@ andere `Throwable` (auch `StackOverflowError`) M-7.
 - **Unverändert:** `QuelltextWaechterTest` (ui, app), `ArchitekturRegelnTest`, `LogikArchitekturTest`,
   `DateiauswahlWaechterTest`, `KernQuellenSiegelTest`, Siegeltests, `PomPluginlisteTest`.
 - **`SpurenfreiheitIT`/`DateiProbe` (app):** neue Fälle mit echten Prüf-PDFs (nicht eingebettete Schriften, Fehlerfälle,
-  Abbruch); zusätzlich Netz- und Prozesshaken in der zweiten JVM (`NetzHaken`, nur Testcode). `ZweiteJvm` bleibt
-  unverändert.
+  Abbruch); zusätzlich Netz- und Prozesshaken in der zweiten JVM (`NetzHaken`, nur Testcode; Lücken der Probe sind
+  offen, N-52). `ZweiteJvm` bleibt unverändert.
 
 ## 10. Prüfstand und Testkonzept
 
@@ -610,7 +613,7 @@ bauen ihre Dateien mit `PdfBaukasten` in der eigenen Testklasse und ändern den 
 Kein Test entfällt, keiner wird schwächer; die alte Absicht bleibt erhalten.
 
 1. `AblehnungTest` (io, T-4a/T-5): Namensliste 18 → 22, `Teilart` 7 → 8; Zeile 85 löst M-1 mit `a.png` statt `a.pdf` aus.
-   Zwei Altzeilen über 120 Zeichen (22/23) bricht T-7 um (N-50).
+   Zwei Altzeilen über 120 Zeichen (22/23) bricht T-7 um, sofern sie es noch sind (N-50, N-55).
 2. `DateiformatTest` (io, T-5): `a.pdf` aus `ABGELEHNT` in die angenommenen Endungen; Wertliste um `PDF`; die
    Pfad-Beispiele mit `.pdf` (Zeilen 92/93) behalten ihre Erwartung oder bekommen eine andere abgelehnte Endung.
 3. `DateienTextTest` (io, T-5) Zeile 573: `x.pdf` → `x.png` (M-1 bleibt Prüfziel). Zeile 142 ff. (`%PDF-` in Textendung
@@ -636,6 +639,8 @@ Kein Test entfällt, keiner wird schwächer; die alte Absicht bleibt erhalten.
     ist. T-7 hebt die Begrenzung auf und entfernt den Stolperdraht. `DateiGrenzenVollstaendigTest` lässt im Paket `pdf`
     bis T-7 nur Grenztests bis G-87 zu; die Grenztests für G-88 bis G-98 und der volle Abgleich mit Anforderung,
     Architektur, Anleitung und README folgen in T-7 (N-38, N-50).
+14. `DateibedienungTest.derVorschlagNenntNurEndungUndAllgemeinenNamen` (ui, T-6): um den PDF-Vorschlag mit Endung `.txt`
+    ergänzt (AK-40); außerhalb der ursprünglichen Liste, vom reviewer als berechtigt bewertet (N-51).
 
 **Regel für unerwartete Fälle:** Schlägt ein anderer Bestandstest an, prüft der engineer, ob die Ursache allein ein
 **hinzugefügtes** Element ist (neuer Aufzählungswert, neue Endung, neuer Text, neue Abhängigkeit in der JAR) und jede
@@ -683,7 +688,7 @@ freigegeben; SHA-256 der JARs in `messung-t1.txt`.
 | V-11 | headless | bestätigt | – |
 | V-12 | `isEncrypted()` | bestätigt; PDFBox entschlüsselt selbst; Zertifikat → `NoClassDefFoundError` (T-2) | N-9 |
 | V-13 | Abhängigkeiten | bestätigt (vier) | – |
-| V-14 | Netz-/Prozesshaken | bestätigt | – |
+| V-14 | Netz-/Prozesshaken | bestätigt (mit Lücken der Probe, N-52) | – |
 | V-15 | Lizenzeinträge | Konflikt vorhanden, D-25 wirkt | – |
 | V-16 | AcroForm ohne Fixups | bestätigt, COS-Weg | – |
 | V-17 | Faktor, 60 s | Faktor ≤ 3,3, < 2 s | – |
@@ -769,7 +774,7 @@ der Umfang ist derselbe.
   Bytes und keine Bibliotheksobjekte; `bekannteGrenze…`-Tests G-83, G-85 (G-89 bis G-91: T-7, N-38).
 - **AK:** 5 (io), 8–17, 32 (Zeichen), 33 (Formular), 34 (Teil), 49, 50, 52 (io), 59.
 
-### T-5: io – Ablehnungen, nicht übernommene Inhalte, Fassade frei (umgesetzt in T-5; 3 Durchläufe; reviewer und security im 3. Durchlauf FAIL; Nutzer am 14.12.2026: „So abnehmen, als Grenze“ (G-94); qa offen)
+### T-5: io – Ablehnungen, nicht übernommene Inhalte, Fassade frei (umgesetzt in T-5; 3 Durchläufe; reviewer und security im 3. Durchlauf FAIL; Nutzer am 14.12.2026: „So abnehmen, als Grenze“ (G-94))
 
 - **Zuerst (N-37, erledigt N-46):** bibliotheksfreie Teile aus `PdfLeser` ausgelagert in `PdfGlyphen`, `PdfBudget`,
   `PdfZahlen`, `PdfEinordnung`, `PdfOperanden`; `PdfLeser.java` 1 188 Zeilen, Wächter-Obergrenze 1 200.
@@ -790,40 +795,38 @@ der Umfang ist derselbe.
 - **AK:** 1 (io), 2, 3, 7 (io-Zahlen), 18–27, 29 (io), 30, 31, 32 (Datei), 33, 34, 36, 37 (io), 38 (io), 39 (io),
   43 (io), 51 (io), 60 (io).
 
-### T-6: ui und app – Dateimodus, Speichern als `.txt`, Rückübersetzung, Spuren
+### T-6: ui und app – Dateimodus, Speichern als `.txt`, Rückübersetzung, Spuren (abgenommen, Commit `88de67c`, Tag `pdf-t6-oberflaeche`; N-51)
 
-- **Zwischenstand schließen (N-49):** Nach T-5 ist eine `.pdf` über einen eingetippten Pfad ladbar, aber ohne Rückfrage
-  trotz `rueckfrageNoetig`, ohne PDF-Zahlen im Bericht, und der Speichervorschlag endet auf `.pdf` (wird mit M-16
-  abgelehnt, also nie eine falsche Ausgabe). T-6 liefert Rückfrage (AK-28), Bericht (AK-7), `ausgabe()` im Vorschlag
-  (AK-40) und die Dateiauswahl mit `.pdf` (AK-53). Muss T-6 `PdfLeser.java` ändern, wird vorher ausgelagert, damit die
-  Obergrenze von 1 200 Zeilen hält.
-- **Dateien:** ui `Texte`, `Rueckfrage`, `Dialoge`, `Sitzung`, `Dateibedienung`, `swing/DateiAuswahl`,
-  `swing/SwingDialoge`; app `DateiProbe`, `SpurenfreiheitIT` (PDF mit nicht eingebetteten Schriften, Fehler, Abbruch;
-  `NetzHaken` und Prozesszahl); Tests `SitzungPdfTest` (AK-4 bis AK-6, AK-16 Markieren, AK-28, AK-40 bis AK-44, AK-55),
-  `DateiMeldungenTest` (vollständige Matrix M-1 bis M-22 mit PDF-Fassungen, Marken in Name/Ordner/Metadaten/Schrift/
-  Text), `DateiAblaufTest` (HauptPanel ohne Bildschirm), `DateiTastaturTest` (unverändert grün, AK-57),
-  `PdfRoundtripTest` (AK-42 über Sitzung: Referenz-Ticket und 100 Zufalls-PDFs, byte-gleich); Bestandstests Kap. 11
-  Nr. 7, 9, 10.
-- **Abnahme:** wie freigegeben; dazu: der Zwischenstand aus N-49 ist geschlossen (Test: PDF laden → Bericht mit
-  PDF-Zahlen, Rückfrage bei Inhalt, Vorschlag `pseudonymisiert.txt`).
+- **Zwischenstand aus N-49 geschlossen:** Rückfrage (AK-28), Bericht (AK-7), `ausgabe()` im Vorschlag (AK-40),
+  Dateiauswahl mit `.pdf` (AK-53). `PdfLeser.java` nicht angefasst. `PdfOperanden.java:19` umgebrochen (N-42 (c) erledigt).
+- **Dateien:** ui `Texte`, `Rueckfrage`, `Dialoge`, `Sitzung`, `Dateibedienung`, `DateiAuftrag` (`quellformat()`,
+  N-51), `swing/DateiAuswahl`, `swing/SwingDialoge`; app `DateiProbe`, `SpurenfreiheitIT`; Tests `SitzungPdfTest`,
+  `DateiMeldungenTest`, `DateiAblaufTest`, `DateiTastaturTest`, `PdfRoundtripTest`, `DateibedienungTest` (N-51);
+  Bestandstests Kap. 11 Nr. 7, 9, 10, 14.
+- **Abnahme (erreicht):** 2 Engineer-Durchläufe; reviewer D1 FAIL (fehlende Tests AK-5/6/44 mit PDF), D2 PASS; security
+  PASS (höchste Schwere niedrig, Hinweise N-52); qa PASS (voller Lauf: core 8339 mit dem erlaubten Fehlschlag, io 2006,
+  vault 360, ui 1252, app 358, IT 76).
 - **AK:** 1 (ui), 3, 4, 5, 6, 7, 16, 28, 30 (zweite JVM), 37, 38–44, 48, 51, 52, 53 ([U], Logik), 54, 55,
   56 ([U], Logik), 57.
 
 ### T-7: Gesamtprüfung und Dokumente
 
 - **Dateien:** io `PdfLecktestGesamtTest` (58 Stellen, mit Bericht-, Status-, Dialog- und Meldungstexten über die
-  Sitzung), `ReferenzTicketPdfTest` (AK-61 bis AK-63), `PdfLaufzeitTest` (AK-64), `PdfFehlalarmTest` über die Sitzung
-  (AK-60), Vergleich der Siegel aus T-1 (AK-58), voller Lauf AK-49; `docs/betrieb/dateien-anleitung.md` (Abschnitt PDF;
-  PDF als siebtes Format; Grenzen G-52 bis G-98; Meldungen M-19 bis M-22; Mindest-Heap 1 GiB; G-94 in einfachen Worten:
-  „PDF-Dateien aus unbekannter Quelle können das Programm zum Absturz bringen; dann neu starten“),
-  `docs/betrieb/erste-schritte.md`, `README.md` (Mindest-Heap), `anforderung.md` (Nachtrag G-71 bis G-98), Nachträge
-  dieser Datei; Tests `ErsteSchritteTest`, `DokumenteWiderspruchsfreiTest`, `DateiAnleitungTest` (Begrenzung auf M-1
-  bis M-18 und Stolperdraht aufgehoben, Stolperdraht `values().length == 7` erfüllt; N-30, N-50),
-  `DateiGrenzenVollstaendigTest` (G-52 bis G-98, voller Abgleich, Grenztests G-88 bis G-98, N-38, N-50), ein Test, dass
-  der Startweg (`SkillShield.cmd`) kein `-Xmx` unter 1 GiB setzt (N-32), Javadoc-Prüfung; Altzeilen 22/23 in
-  `AblehnungTest` umbrochen; Prüfschleifen-Vermerke („T-5, Durchlauf 3“) in `PdfOperanden` und `PdfOperandenTest` durch
-  die Plan-Nummern (N-41, N-42, G-93, G-94) ersetzt; Bestandstests Kap. 11 Nr. 1, 11, 13.
-- **Abnahme:** wie freigegeben; dazu Mindest-Heap und G-94 in Anleitung genannt, Startweg geprüft.
+  Sitzung; dazu Pflicht nach N-52: M-2 und M-17 mit PDF-Quelle über die Sitzung ausgelöst, die übrigen Gründe der
+  Matrix als für PDF nicht erreichbar benannt), `ReferenzTicketPdfTest` (AK-61 bis AK-63), `PdfLaufzeitTest` (AK-64),
+  `PdfFehlalarmTest` über die Sitzung (AK-60), Vergleich der Siegel aus T-1 (AK-58), voller Lauf AK-49;
+  `docs/betrieb/dateien-anleitung.md` (Abschnitt PDF; PDF als siebtes Format; Grenzen G-52 bis G-98; Meldungen M-19 bis
+  M-22; Mindest-Heap 1 GiB; G-94 in einfachen Worten: „PDF-Dateien aus unbekannter Quelle können das Programm zum
+  Absturz bringen; dann neu starten“), `docs/betrieb/erste-schritte.md`, `README.md` (Mindest-Heap), `anforderung.md`
+  (Nachtrag G-71 bis G-98), Nachträge dieser Datei; Tests `ErsteSchritteTest`, `DokumenteWiderspruchsfreiTest`,
+  `DateiAnleitungTest` (Begrenzung auf M-1 bis M-18 und Stolperdraht aufgehoben, Stolperdraht `values().length == 7`
+  erfüllt; N-30, N-50), `DateiGrenzenVollstaendigTest` (G-52 bis G-98, voller Abgleich, Grenztests G-88 bis G-98; keine
+  neue Grenze aus T-6, N-52), ein Test, dass der Startweg (`SkillShield.cmd`) kein `-Xmx` unter 1 GiB setzt (N-32),
+  Javadoc-Prüfung; Altzeilen 22/23 in `AblehnungTest` umbrechen, sofern noch über 120 Zeichen; Prüfschleifen-Vermerke
+  („T-5, Durchlauf 3“) in `PdfOperanden` und `PdfOperandenTest` durch die Plan-Nummern (N-41, N-42, G-93, G-94)
+  ersetzen; Bestandstests Kap. 11 Nr. 1, 11, 13.
+- **Abnahme:** wie freigegeben; dazu Mindest-Heap und G-94 in Anleitung genannt, Startweg geprüft, M-2/M-17 mit
+  PDF-Quelle belegt.
 - **AK:** 29, 42, 45 (Bericht), 46, 47 (Bericht), 49, 58, 60, 61, 62, 63, 64, 66, 67, 68, 69, 70.
 
 ## 15. Zuordnung AK → Task
@@ -930,12 +933,13 @@ der Umfang ist derselbe.
 - **G-98 (N-44)** Ein Formularfeld, das zweimal im Feldbaum vorkommt, und ein `/Annots` einer Seite, das kein Feld und
   nicht `null` ist, lehnen die Datei ab (M-7).
 
-Die Grenzfälle aus AK-12 (außerhalb des Rands, ausgeschaltete Ebene, gedrehte Seite) werden gelesen (V-6); sie sind
-keine Grenze (N-16).
+Aus T-6 entsteht keine neue Grenze; die Hinweise der security zu T-6 sind offene Punkte (N-52). Die Grenzfälle aus
+AK-12 (außerhalb des Rands, ausgeschaltete Ebene, gedrehte Seite) werden gelesen (V-6); sie sind keine Grenze (N-16).
 
 ## 17. Nicht geprüft (ohne Bildschirm, ohne PDF-Betrachter, ohne echte PDFs)
 
-- AK-53 und AK-56 (Darstellung, Neuzeichnen), die Darstellung von AK-54 (Breite wird ohne Bildschirm gemessen).
+- AK-53 und AK-56 (Sichtprüfung am echten Fenster: Darstellung, Neuzeichnen), die Darstellung von AK-54 (Breite wird ohne
+  Bildschirm gemessen); auch nach T-6 nicht geprüft (N-54).
 - AK-65 [Betrachter]: Stichprobe von 5 Prüf-PDFs in einem echten PDF-Betrachter.
 - Verhalten an echten PDFs (Ticketsystem, Wiki, Word, LibreOffice, Browser-Druck, Scanner): Leserichtung, Zeilenumbrüche
   in Werten, Reparaturbedarf, Schriften ohne Zuordnung, Anteil gescannter Seiten, Häufigkeit der neuen Ablehnungen
@@ -944,7 +948,7 @@ keine Grenze (N-16).
   geschlossenen Markierungen (Probelauf, Frage 1 und 2 der Anforderung).
 - Fehlalarm-Bericht T-5 (N-48): 284 gültige synthetische Dateien, 0 abgelehnt; keine regelgenaue Messung je
   Strenge-Regel; echte PDFs nicht gemessen.
-- AK-46, soweit eine Prüfung gegen eine aktuelle Schwachstellen-Datenbank Netzzugriff braucht.
+- AK-46, soweit eine Prüfung gegen eine aktuelle Schwachstellen-Datenbank Netzzugriff braucht (auch nach T-6, N-54).
 - Laufzeit auf dem Zielrechner, symbolische Links (wie Stufe 1), „Zuletzt verwendet“ unter Windows (G-4).
 - Das in T-1 einmal beobachtete Hängen des Standardauszugs bei sich gegenseitig aufrufenden Formularen ist nicht als
   Test belassen (es ist nicht abbrechbar); belegt wird nur, dass die eigene Prüfung abbricht (N-4).
@@ -953,6 +957,9 @@ keine Grenze (N-16).
   Test belegt.
 - **Offen (N-42, G-94):** Die Umgehung der Operanden-Zählung ist am Bytecode belegt, nicht gemessen; die abweichende
   Endregel für Klammer-Zeichenfolgen (b) ist nicht durch einen Test belegt.
+- **Offen (N-52):** Die Netz- und Prozessprobe in `DateiProbe` erfasst `SocketChannel`, `DatagramSocket` und
+  `java.net.http.HttpClient` zu IP-Adressen nicht und Kindprozesse nur als Endstand (Zusatzsicherung; die Sperre sind
+  die Quelltext-Wächter).
 
 ## 18. Abweichungen
 
@@ -1015,6 +1022,7 @@ Von der Anforderung (beim Freigabe-Stopp sichtbar):
   Teilen des Programms auslösen (G-90); nicht durch einen Test belegt (Kap. 17).
 - **R-11** Eine gezielt gebaute, kleine PDF kann über die umgehbare Operanden-Zählung das Programm in einen
   Speicherfehler treiben (G-94); vom Nutzer angenommen. Empfohlene spätere Behebung: N-42.
+- **R-12** `Sitzung.java` hat rund 1 590 Zeilen (N-53); weitere Änderungen dort werden schwer prüfbar.
 
 ## 20. Offene Punkte für die Freigabe
 
@@ -1023,15 +1031,16 @@ Entscheidung des Nutzers vom 14.12.2026 zu N-29 (**Weg (a)**: eng benannte Ausna
 der Ersatzschrift aus der pdfbox-JAR) und mit der Entscheidung des Nutzers vom 14.12.2026, T-5 trotz FAIL von reviewer
 und security im 3. Durchlauf „so abzunehmen, als Grenze“ (G-94, N-42). Offen bleiben AK-46 (Schwachstellenprüfung mit
 Netz), der empfohlene Probelauf mit echten PDFs, die fehlenden Tests aus Kap. 17 (kleiner Heap, `q`-Haken,
-Gesamtdeckel) und die empfohlene spätere Behebung von G-94 (N-42; ein eigenes Feature oder ein Nachtrag nach Auftrag
-des Nutzers).
+Gesamtdeckel), die empfohlene spätere Behebung von G-94 (N-42 (a) und (b); ein eigenes Feature oder ein Nachtrag nach
+Auftrag des Nutzers), die niedrigen Hinweise der security zu T-6 (N-52, ohne Auftrag außer dem Pflichtpunkt für T-7)
+und die optionalen Anmerkungen des reviewers zu T-6 (N-53, ohne Auftrag).
 
 ## 21. Nachträge nach T-1 und T-2 (14.12.2026)
 
 Grundlage: `messung-t1.txt`, Prüfstand `BoesePdfs` (121 Dateien mit Sollwert, Stufe, Frist) und `PdfLeckStellen`
 (58 Stellen); ab N-17 die security-Prüfung von T-3, ab N-23 die von T-4 Teil a, ab N-31 die Prüfungen von T-4b, ab
-N-40 die Prüfungen von T-5. Entscheidungsregel des Nutzers: im Zweifel mehr ablehnen und schützen; bei Zielkonflikt
-fehlalarmärmer, kleiner, einfacher.
+N-40 die Prüfungen von T-5, ab N-51 die von T-6. Entscheidungsregel des Nutzers: im Zweifel mehr ablehnen und schützen;
+bei Zielkonflikt fehlalarmärmer, kleiner, einfacher.
 
 - **N-1 Bedeutung der Stufe im Prüfstand (Kap. 10, 14; T-3, T-4a, T-4b, T-5).** Je Datei gilt genau ein Sollwert;
   „geladen“ ist für eine böse Datei nie zulässig. Die Stufe ist die **späteste** Stufe, die mit genau diesem Sollwert
@@ -1265,7 +1274,7 @@ fehlalarmärmer, kleiner, einfacher.
 - **N-39 G-87 und N-21 nachgetragen.** „Objektnummer ab `/Size`“ und „`/Index`-Bereich über `/Size`“ (N-27) standen in
   G-72, aber nicht in der Liste von G-87/N-21; beide sind dort jetzt aufgeführt.
 
-### Nachträge nach den Prüfungen von T-5 (14.12.2026; umgesetzt in T-5, 3 Durchläufe; reviewer und security im 3. Durchlauf FAIL; Nutzer: „So abnehmen, als Grenze“; qa offen)
+### Nachträge nach den Prüfungen von T-5 (14.12.2026; umgesetzt in T-5, 3 Durchläufe; reviewer und security im 3. Durchlauf FAIL; Nutzer: „So abnehmen, als Grenze“)
 
 - **N-40 `q`-Tiefe und offene markierte Inhalte (D-16, Kap. 8.1–8.3, 16; umgesetzt in T-5).** `MAX_Q_TIEFE = 1 000`
   offene Grafikzustände, über Seite und verschachtelte Formulare hinweg gezählt, in beiden Durchgängen; Überschreitung
@@ -1285,11 +1294,11 @@ fehlalarmärmer, kleiner, einfacher.
   Speicherfehler kann aber andere Programmteile treffen, auch bei 1 GiB Heap. (b) reviewer, nicht am Bibliothekscode
   belegt: Das Ende einer Klammer-Zeichenfolge wird in der Zählung möglicherweise anders bestimmt als in der Bibliothek
   (`PdfLexer.endetBeiPdfbox` wird dort nicht verwendet); kein Test. (c) formal: `PdfOperanden.java:19` ist länger als
-  120 Zeichen. **Entscheidung des Nutzers am 14.12.2026: „So abnehmen, als Grenze“** (G-94). Kein Datenleck: nur
-  Speicher und Verfügbarkeit. **Empfohlene spätere Behebung:** innerhalb von `[ ]` und `<< >>` setzt kein Wort die
-  Zählung zurück; eine gemeinsame Endregel für Klammer-Zeichenfolgen mit `PdfLexer` (`endetBeiPdfbox`); Tests mit
-  `[RRRR…]`, `[[]x…]`, `<< /a x … >>` und unausgeglichenen Klammern; Zeile 19 umbrechen. T-7 nennt G-94 in der Anleitung
-  in einfachen Worten („PDF-Dateien aus unbekannter Quelle können das Programm zum Absturz bringen; dann neu starten“).
+  120 Zeichen (**erledigt in T-6**, N-55). **Entscheidung des Nutzers am 14.12.2026: „So abnehmen, als Grenze“** (G-94).
+  Kein Datenleck: nur Speicher und Verfügbarkeit. **Empfohlene spätere Behebung:** innerhalb von `[ ]` und `<< >>` setzt
+  kein Wort die Zählung zurück; eine gemeinsame Endregel für Klammer-Zeichenfolgen mit `PdfLexer` (`endetBeiPdfbox`);
+  Tests mit `[RRRR…]`, `[[]x…]`, `<< /a x … >>` und unausgeglichenen Klammern. T-7 nennt G-94 in der Anleitung in
+  einfachen Worten („PDF-Dateien aus unbekannter Quelle können das Programm zum Absturz bringen; dann neu starten“).
 - **N-43 Bildflächen je Seite aufsummiert (D-11, D-19, Kap. 16 G-76, 18 A-16; umgesetzt in T-5).** Die Flächen aller
   Bildaufrufe einer Seite werden aufsummiert und auf die Seitenfläche gedeckelt; „Seite mit großem Bild“, wenn die Summe
   mindestens die halbe Seitenfläche erreicht. Weicht von der bisherigen Fassung von D-19/G-76 („ein einzelner
@@ -1312,16 +1321,50 @@ fehlalarmärmer, kleiner, einfacher.
 - **N-48 Fehlalarm-Bericht und offene Belege aus T-5 (Kap. 17).** 284 gültige synthetische Dateien, 0 abgelehnt; keine
   regelgenaue Messung je Strenge-Regel; echte PDFs nicht gemessen. Nicht einzeln durch einen Test belegt: der `q`-Haken
   im Text-Durchgang und der Gesamtdeckel der Operanden-Zählung; kein Test mit zweiter JVM und kleinem Heap.
-- **N-49 Auftrag an T-6: Zwischenstand schließen (Kap. 14 T-6).** Nach T-5 ist eine `.pdf` über einen eingetippten
-  Pfad ladbar, ohne Rückfrage trotz `rueckfrageNoetig`, ohne PDF-Zahlen im Bericht, und der Speichervorschlag endet auf
-  `.pdf` (wird mit M-16 abgelehnt). T-6 liefert Rückfrage, Bericht, `ausgabe()` im Vorschlag und die Dateiauswahl. Muss
-  T-6 `PdfLeser.java` anfassen: erst auslagern (Obergrenze 1 200).
-- **N-50 Aufträge an T-7 (Kap. 11, 14 T-7).** Grenztests und `DateiGrenzenVollstaendigTest` bis G-98; Anleitung nennt
-  PDF als siebtes Format (der Stolperdraht `values().length == 7` in `DateiAnleitungTest` wartet darauf), den
-  Mindest-Heap (N-32) und G-94 in einfachen Worten; zwei Altzeilen über 120 Zeichen in `AblehnungTest` (22/23)
-  umbrechen; Prüfschleifen-Vermerke („T-5, Durchlauf 3“) in `PdfOperanden` und `PdfOperandenTest` durch die
+- **N-49 Auftrag an T-6: Zwischenstand schließen (Kap. 14 T-6).** Nach T-5 war eine `.pdf` über einen eingetippten
+  Pfad ladbar, ohne Rückfrage trotz `rueckfrageNoetig`, ohne PDF-Zahlen im Bericht, und der Speichervorschlag endete auf
+  `.pdf` (mit M-16 abgelehnt). T-6 liefert Rückfrage, Bericht, `ausgabe()` im Vorschlag und die Dateiauswahl.
+  **Geschlossen in T-6 (N-51).**
+- **N-50 Aufträge an T-7 (Kap. 11, 14 T-7; nachgeprüft in N-55).** Grenztests und `DateiGrenzenVollstaendigTest` bis
+  G-98; Anleitung nennt PDF als siebtes Format (der Stolperdraht `values().length == 7` in `DateiAnleitungTest` wartet
+  darauf), den Mindest-Heap (N-32) und G-94 in einfachen Worten; zwei Altzeilen über 120 Zeichen in `AblehnungTest`
+  (22/23) umbrechen; Prüfschleifen-Vermerke („T-5, Durchlauf 3“) in `PdfOperanden` und `PdfOperandenTest` durch die
   Plan-Nummern (N-41, N-42, G-93, G-94) ersetzen.
 
-Entscheidungen des Nutzers sind für N-40, N-41 und N-43 bis N-50 nicht nötig: keine neue Bibliothek, kein neues Plugin,
-keine Änderung am freigegebenen Umfang. N-42 beruht auf der Entscheidung des Nutzers vom 14.12.2026 („So abnehmen, als
-Grenze“); die FAIL-Meldungen von reviewer und security zu T-5 bleiben FAIL und sind hier nicht umgedeutet.
+### Nachträge nach T-6 (15.12.2026; T-6 abgenommen, Commit `88de67c`, Tag `pdf-t6-oberflaeche`)
+
+- **N-51 T-6 abgenommen, Abweichungen (D-21, Kap. 6.3, 11 Nr. 14, 14 T-6).** 2 Engineer-Durchläufe; reviewer D1 FAIL
+  (fehlende Tests AK-5, AK-6, AK-44 mit PDF), D2 PASS; security PASS (höchste Schwere niedrig); qa PASS (voller Lauf:
+  core 8339 mit dem einen erlaubten Fehlschlag, io 2006, vault 360, ui 1252, app 358, IT 76). Zwischenstand N-49
+  geschlossen. Vom reviewer als berechtigt bewertete Abweichungen: neue paketinterne Methode `DateiAuftrag.quellformat()`
+  (liefert das Quellformat für die PDF-Fassungen der Meldungen, D-21); Anpassung von
+  `DateibedienungTest.derVorschlagNenntNurEndungUndAllgemeinenNamen` um den PDF-Vorschlag mit `.txt` (AK-40), außerhalb
+  der Liste in Kap. 11 (dort jetzt Nr. 14).
+- **N-52 Hinweise der security zu T-6 (niedrig; Entscheidung: keine neue Grenze, keine G-Nummer).** Begründung: Alle
+  drei betreffen Testabdeckung oder eine Schnittstellen-Feinheit ohne Wirkung für den Anwender; eine bekannte Grenze
+  braucht ein für den Anwender sichtbares Verhalten und einen `bekannteGrenze…`-Test. `DateiGrenzenVollstaendigTest`
+  bleibt darum bei G-52 bis G-98; T-7 muss dafür nichts tun.
+  1. `DateiProbe` (app-Test, Zeilen 136–137, 143–181): Die Netz- und Prozessprobe erfasst `SocketChannel`,
+     `DatagramSocket` und `java.net.http.HttpClient` zu IP-Adressen nicht, Kindprozesse nur als Endstand. **Offener
+     Punkt, kein Auftrag** (Zusatzsicherung; die Sperre sind die Quelltext-Wächter). Kap. 17.
+  2. `DateiMeldungenTest` (Zeilen 428–493): Die PDF-Matrix löst M-2, M-6, M-9, M-11, M-12, M-14, M-15, M-17, M-18 nicht
+     über die Sitzung aus (die Texte sind als feste Texte für alle Gründe belegt). **Pflicht für T-7**, aber nur, was mit
+     einer PDF-Quelle erreichbar ist: `PdfLecktestGesamtTest` löst M-2 (Quelle nicht lesbar) und M-17 (Schreibfehler beim
+     Speichern) mit PDF-Quelle über die Sitzung aus und prüft den Text ohne Marke; M-6, M-9, M-11, M-12, M-14, M-15 sind
+     für PDF nicht erreichbar (Text- bzw. Office-Gründe) und M-18 nur bei der Rückübersetzung einer `.txt` – der Test
+     benennt sie als nicht anwendbar.
+  3. `Dialoge.bestaetigtMitText(Rueckfrage, String)` / `SwingDialoge` (Zeilen 428–433): nimmt freien Text; es gibt genau
+     einen Aufrufer mit festem Text und Zahlen. **Offener Punkt, kein Auftrag an T-7** (T-7 ändert keinen Produktcode der
+     Oberfläche; eine spätere Einschränkung auf `PDF_NICHT_UEBERNOMMEN` ist möglich).
+- **N-53 Optionale Anmerkungen des reviewers zu T-6 (offen, kein Auftrag).** `Sitzung.java` hat rund 1 590 Zeilen
+  (R-12), ihr Klassen-Javadoc nennt noch „Stand T-5“; `Sitzung.java:1251` ruft mit `null` auf; Kleinigkeiten in
+  `PdfRoundtripTest`.
+- **N-54 Nicht geprüft nach T-6 (Kap. 17).** Sichtprüfung am echten Fenster (AK-53, AK-56); AK-46 (Schwachstellenprüfung
+  mit Netz).
+- **N-55 Prüfung des T-7-Auftrags N-50 (Kap. 11, 14 T-7).** Erledigt in T-6: der Umbruch von `PdfOperanden.java:19`
+  (N-42 (c); `ZeilenlaengeTest` wieder grün). Unverändert gültig: alle übrigen Punkte aus N-50; die Altzeilen 22/23 in
+  `AblehnungTest` nur, sofern sie noch über 120 Zeichen lang sind. Neu: der Pflichtpunkt aus N-52 Nr. 2. Der vollständige
+  T-7-Umfang steht in Kap. 14.
+
+Entscheidungen des Nutzers sind für N-51 bis N-55 nicht nötig: keine neue Bibliothek, kein neues Plugin, keine Änderung
+am freigegebenen Umfang, keine neue Grenze.
