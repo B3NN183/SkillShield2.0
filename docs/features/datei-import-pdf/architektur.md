@@ -1368,3 +1368,42 @@ bei Zielkonflikt fehlalarmärmer, kleiner, einfacher.
 
 Entscheidungen des Nutzers sind für N-51 bis N-55 nicht nötig: keine neue Bibliothek, kein neues Plugin, keine Änderung
 am freigegebenen Umfang, keine neue Grenze.
+
+### Nachträge nach T-7 (15.12.2026; T-7 abgenommen, Commit `1eb3e97`, Tag `pdf-t7-abschluss`)
+
+- **N-56 T-7 abgenommen, Messungen, Abweichungen (Kap. 10, 14 T-7).** 2 Engineer-Durchläufe; D1: reviewer FAIL
+  (`PdfLecktestGesamtTest.java:39` über 120 Zeichen; `README.md:209` ungemessene Tatsachenbehauptung zum
+  Standard-Heap), security PASS; D2: reviewer PASS, security PASS (höchste Schwere niedrig), qa PASS. Voller Lauf der qa
+  (`mvn -B -o clean verify`, 1:21 h): core 8339 (1 erlaubter Fehlschlag `LaufzeitUnterLastTest`, einzeln grün;
+  2 übersprungen), io 2047 (15 übersprungen), vault 360, ui 1315 (6 übersprungen), app 368, IT 76 (17 übersprungen);
+  übersprungene Tests nicht gestiegen; pom-Diff leer, `PdfLeser.java` und `LeseStellenTest` unverändert, alle
+  Siegeltests grün.
+  1. Messungen: Fehlalarm über die Sitzung (`PdfFehlalarmSitzungTest`): 32 Dateien, 136 Seiten, 231 835 Zeichen,
+     0 Funde, 0 abgelehnt. Laufzeit (`PdfLaufzeitTest`, 200 Seiten, 990 185 Zeichen): Lesen 590 ms (Median aus 3),
+     Scan 296 ms, Faktor 1,99 bei Obergrenze 10. Referenz-Ticket mit Umbruch bei 60 Zeichen: verloren TELEFON 1 (G-55),
+     sonst gleich.
+  2. Abweichungen vom Plan, von den Prüfern gebilligt: `PdfLecktestGesamtTest` und `PdfFehlalarmSitzungTest` liegen im
+     ui-Testbaum (nicht io), weil sie über die Sitzung laufen; dafür gibt es die Test-Brücke
+     `skillshield-ui/src/test/java/de/skillshield/io/pdf/PruefstandZugang.java` (ui-Testbaum, Paketname von io), die nur
+     Records aus `PdfLeckStellen`/`PdfFehlalarmKorpus` weiterreicht. `PdfBibliothekWaechterTest` verschärft (jetzt
+     6 Tests): außerhalb von skillshield-io darf nur `PruefstandZugang.java` die Paketangabe `de.skillshield.io.pdf`
+     tragen und keine Produktklasse nennen. Zusätzliche Grenztests: `PdfBekannteGrenzenTextTest` (G-52 bis G-70 ohne
+     G-55, 19 Tests), `PdfBekannteGrenzenSicherheitTest` (G-71 bis G-76, G-88 bis G-98, 18 Tests); `PdfDokumenteTest`
+     (6 Tests, u. a. Startweg ohne `-Xmx` unter 1 GiB).
+  3. Produktcode: nur Javadoc in `PdfOperanden.java` und `PdfZahlen.java` (Plan-Nummern statt Prüfschleifen-Vermerken,
+     „G-72“).
+  4. N-52 Nr. 2 (M-2/M-17 über die Sitzung) ist mit `PdfLecktestGesamtTest` erledigt. G-94 bleibt die vom Nutzer am
+     14.12.2026 angenommene Grenze.
+- **N-57 Offen und nicht geprüft nach T-7 (Kap. 17, 20; keine G-Nummer).**
+  1. AK-63 von der qa als „teilweise erfüllt“ eingestuft: Die Umbruchfassung des Referenz-Tickets hat 0 Zeilen mit
+     Bindestrich am Ende, die Vorgabe „auch nach einem Bindestrich umbrechen“ ist an diesem Ticket nicht belegt; der
+     Umbruch trifft nur 1 von 9 Fundtypen. Lücke der eingefrorenen Prüfdaten, keine Abschwächung; die
+     Bindestrich-Mechanik ist anderweitig belegt (AK-15).
+  2. security (niedrig): Der Text-Wächter in `PdfBibliothekWaechterTest` erkennt verschleierte Paketangaben nicht.
+  3. N-52 Nr. 1 und Nr. 3 bleiben offen.
+  4. Optionale Anmerkungen des reviewers (u. a. unsichtbare Zeichen in `PdfBekannteGrenzenTextTest`, Größe von
+     `Sitzung.java`, R-12).
+  5. `PdfLaufzeitTest`: Restrisiko unter Last (im vollen Lauf grün).
+  6. Nicht geprüft: AK-46 (dependency-check nicht ausgeführt), AK-53 und AK-56 (Sichtprüfung am Fenster), AK-65
+     Betrachter-Teil, echte PDFs, Lauf mit kleinem Heap/zweiter JVM. Die qa hat AK-1 bis AK-44 und weitere nur über den
+     grünen Gesamtlauf und die früheren Abnahmen belegt, nicht einzeln einem Test zugeordnet.
