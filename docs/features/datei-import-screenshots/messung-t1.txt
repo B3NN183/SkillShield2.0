@@ -1,0 +1,99 @@
+Messung T-1: datei-import-screenshots (Stand einfrieren, nur Tests, keine Abhängigkeit)
+=======================================================================================
+
+Gemessen am 15.12.2026 auf dem Entwicklungsrechner (Windows 11, Temurin 21.0.13, ohne Bildschirm, ohne Netz: alle
+Maven-Läufe mit -o, gezielt mit -Dtest). Bezugsstand des Produkts: Commit c25be5c (Arbeitsbaum sauber). T-1 ändert
+keine pom.xml und keinen Produktcode (nichts unter src/main); es entstehen nur zwei Testklassen und diese Datei.
+Die Rohwerte der Siegel schreiben die Tests nach target/datei-messung/ des jeweiligen Moduls:
+
+  skillshield-ui/target/datei-messung/   meldungen-siegel-pdf-ist.txt
+  skillshield-io/target/datei-messung/   pdf-ausgabe-siegel-ist.txt, pdf-ausgabe-siegel-soll-vorlage.txt
+
+
+1. Neue Siegel (AK-68, AK-84, AK-60)
+------------------------------------
+
+MeldungenSiegelPdfTest (ui, de.skillshield.ui.logik): SHA-256 über den Text von Texte.ablehnung für keine und alle
+acht Teilarten und die Zahlen 0, 1, 2 (je Meldung 27 Texte; M-19 bis M-22 zusätzlich mit der Quelle PDF, also 54).
+Schlüssel: M-19, M-20, M-21, M-22 und PDF-M-4, PDF-M-7, PDF-M-10, PDF-M-16 (Texte.ablehnung(…, Dateiformat.PDF)).
+Zwei Platzhalter, die einzigen erlaubten Änderungen: in M-19 der Satz zwischen "(gescannt oder nur Bild)." und
+"Es wurde nichts geladen." (<WEGSATZ>), in M-22 die Quellenangabe am Satzanfang "Eine PDF-Datei" bzw. später
+"Eine PDF-Datei oder ein Bild" (<QUELLE>). Ein zweiter Test belegt, dass beide Platzhalter im heutigen Text gefunden
+werden (sonst würde das Siegel den ganzen Text unmaskiert eingefrieren).
+
+PdfAusgabeSiegelTest (io, de.skillshield.io.pdf): Ausgabe und Rückfassung der PDF-Prüfdateien über die Fassade (laden,
+scannen mit allen Funden, pseudonymisiert ausgeben, Ausgabe laden, zurückübersetzen), je Datei SHA-256 beider Bytes
+und Zahl der Funde. Gruppen: zufall-PDF (100 Dateien, 193 Funde), ticket-ohneProfil und ticket-beispielprofil (je
+Fließtext, Tabelle, Umbruch; 11/11/10 bzw. 21/21/19 Funde). Zwei Berechnungen hintereinander ergeben dasselbe.
+
+Prüfung "DateiAusgabeSiegelTest deckt alle sieben Formate": NEIN. Der Test deckt nur die sechs Formate der Stufe 1
+(Zufallsdateien.PruefFormat = TXT, MD, LOG, CSV, DOCX, XLSX); PDF kommt dort nicht vor, und PdfPruefstandSiegelTest
+friert nur die Eingabe-Bytes ein, keine Ausgabe. Die Lücke ist mit PdfAusgabeSiegelTest geschlossen (eigene Klasse
+statt Ergänzung im eingefrorenen DateiAusgabeSiegelTest, siehe Abweichung A-T1-1).
+
+
+2. Stand der vorhandenen Siegel am Bezugsstand
+----------------------------------------------
+
+Alle grün, unverändert (Läufe siehe 3.): KernQuellenSiegelTest, ProfilStandSiegelTest (core); DateiStandSiegelTest,
+DateiPruefstandSiegelTest, DateiAusgabeSiegelTest, PdfPruefstandSiegelTest (io); MeldungenSiegelTest,
+BegriffeStandSiegelTest, TresorStandSiegelTest, TresorZustandSiegelTest, PositivKorporaStandSiegelTest (ui).
+Nicht eingefroren und nicht geändert: ReferenzTicketStand (app, Stand der Funde des Referenz-Tickets) wurde nicht
+gesondert ausgeführt (siehe "Nicht geprüft").
+
+
+3. Läufe (T-1)
+--------------
+
+Kein voller Lauf (dauert 85 Minuten, macht die qa); gezielte Läufe, offline, je einer zur Zeit:
+
+a) mvn -B -o -pl skillshield-ui -am test '-Dtest=*Siegel*Test', BUILD SUCCESS, 0 Fehlschläge, 0 übersprungen:
+   core 24 (KernQuellenSiegelTest 11, ProfilStandSiegelTest 13); io 8 (DateiAusgabeSiegelTest 2,
+   DateiPruefstandSiegelTest 1, DateiStandSiegelTest 2, PdfAusgabeSiegelTest 2 NEU, PdfPruefstandSiegelTest 1);
+   ui 34 (PositivKorporaStandSiegelTest 1, BegriffeStandSiegelTest 8, MeldungenSiegelPdfTest 2 NEU,
+   MeldungenSiegelTest 2, TresorStandSiegelTest 14, TresorZustandSiegelTest 7). vault: kein Treffer.
+b) Rot-Proben (danach vollständig zurückgenommen, git status zeigt nur die drei neuen Dateien):
+   - MeldungenSiegelPdfTest: Text von M-20 um ein "!" geändert: ROT, abweichend genau [M-20]. Wegsatz von M-19
+     durch einen anderen Satz ersetzt: GRÜN (Platzhalter wirkt). Beides in Texte.java, zurückgenommen.
+   - PdfAusgabeSiegelTest: ZufallsPdfs.STARTZAHL um 1 erhöht: ROT, abweichend genau [zufall-PDF]; zurückgenommen.
+c) Schlusslauf nach den Rücknahmen (mit -pl skillshield-ui -am): PdfAusgabeSiegelTest 2, PdfPruefstandSiegelTest 1,
+   PdfSchriftMapperWaechterTest 10, PdfTestdatenTest 3 (io, 16 gesamt); TestdatenSynthetischTest 51 (core);
+   MeldungenSiegelPdfTest 2, MeldungenSiegelTest 2, TestdatenWaechterTest 3, DateiMeldungenTest 22 (ui, 29 gesamt);
+   BUILD SUCCESS, 0 Fehlschläge, 0 übersprungen.
+
+
+4. Liste Kap. 11 bestätigt per Suche (Stand c25be5c)
+---------------------------------------------------
+
+1  AblehnungTest:91 (a.png, M-1)                                         vorhanden
+2  DateiformatTest:19 (ABGELEHNT mit a.png, a.jpg), :103-105 (.png)      vorhanden
+3  DateienTextTest:573 (x.png)                                           vorhanden
+4  DateiBekannteGrenzenTest:188 (a.png, a.jpg, a.jpeg, a.tif)            vorhanden
+5  SitzungDateiTest:145-146, DateiMeldungenTest:207-208 und 430,
+   DateiAblaufTest:225                                                   vorhanden
+6  MeldungenSiegelTest (ohneNeueEndung, nur ", .pdf")                    vorhanden
+7  DateiMeldungenTest:151 ("Texterkennung" im Text von M-19)             vorhanden
+11 SpurenfreiheitIT:259-260, DateiProbe:38, 49, 80 (.png)                vorhanden
+12 HINWEIS_DATEIEN (DateiAblaufTest:437, :446); ERLAUBTE_ENDUNGEN im
+   MeldungenSiegelTest                                                   vorhanden
+13 DateiAnleitungTest:308 (Dateiformat.values().length == 7) und :350
+   (Ablehnung.values().length == 22); DokumenteWiderspruchsfreiTest,
+   ErsteSchritteTest (Screenshots), PdfDokumenteTest,
+   DateiGrenzenVollstaendigTest                                          vorhanden
+8, 9, 10 (Wächter, Positivlisten, JarLizenzenIT)                         Dateien vorhanden (DateiWaechterTest,
+                                                                         DateiauswahlWaechterTest, LogikArchitekturTest,
+                                                                         JarLizenzenIT), Änderungen erst ab T-2 bzw. T-6
+Zusätzlich DateiformatTest:32 (values().length == 7), AblehnungTest:60 (Teilart.values().length == 8) und
+DateiMeldungenTest:73 (Ablehnung.values().length == 22): Stolperdrähte, die bei neuen Aufzählungswerten anschlagen
+(Plan Kap. 11 nennt sie nicht einzeln; sie ändern sich in T-6 bzw. T-10 mit den neuen Werten und sind dort zu
+begründen).
+
+
+5. Abweichungen und offene Punkte
+---------------------------------
+
+A-T1-1  PDF-Ausgabesiegel als eigene Klasse PdfAusgabeSiegelTest (io, Paket pdf) statt als Gruppe in
+        DateiAusgabeSiegelTest: Der Test der Stufe 1 ist eingefroren (Javadoc), und die PDF-Hilfen (ZufallsPdfs,
+        ReferenzTicketPdf, PdfFassadeHilfe) sind paketintern im Paket pdf. Inhalt und Zweck wie im Plan.
+A-T1-2  messung-t1.txt liegt unter docs/features/datei-import-screenshots/ (wie bei Stufe 1 und PDF).
+Nicht geprüft: voller Lauf (qa), ReferenzTicketStandTest und die app-Tests, Siegel im Modul vault (keine).
