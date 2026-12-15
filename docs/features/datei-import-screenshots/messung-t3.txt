@@ -1,0 +1,250 @@
+Messung T-3: datei-import-screenshots (Prüfstand aus Bytes bauen und einfrieren, kein Produktcode)
+==================================================================================================
+
+Gemessen am 15.12.2026 auf dem Entwicklungsrechner (Windows 11, Temurin 21.0.13, 64 GB Arbeitsspeicher, ohne
+Bildschirm, ohne Netz: alle Maven-Läufe mit -o, gezielt mit -Dtest). Bezugsstand des Produkts: Commit f112bb7. T-3
+ändert keine pom.xml, keinen Produktcode (nichts unter src/main), nimmt keine Bibliothek, kein Tesseract, kein Tess4J
+und kein JNA in Anspruch. Es entstehen nur Testklassen im io-Testbaum de/skillshield/io/bild/ und diese Datei. Die
+Rohwerte der Tests stehen unter skillshield-io/target/datei-messung/ (bild-t3-jdk-leser.txt,
+bild-t3-selbstpruefung-jdk-leser.txt, bild-t3-dekodierer-jdk-leser.txt, bild-pruefstand-siegel-ist.txt,
+bild-pruefstand-siegel-soll-vorlage.txt).
+
+
+1. Dateien (alle io-Testbaum, Paket de.skillshield.io.bild)
+-----------------------------------------------------------
+
+BildBaukasten            PNG (Blöcke mit CRC-32, zlib mit Deflater) und JPEG (Abschnitte, Entropiedaten eines
+                         einfarbigen Bildes mit den Standard-Huffman-Tabellen aus T.81 Anhang K, Baseline grau und
+                         YCbCr, progressiv mit Gleichanteil- und Wechselanteil-Durchgängen) sowie EXIF (TIFF mit
+                         IFD0, EXIF, GPS, Vorschaubild), IPTC, XMP, ICC (Graustufenprofil), APP14, JFIF aus Bytes,
+                         ohne javax.imageio. Jede beschädigte Datei entsteht aus einer gültigen durch einen Eingriff.
+BildRohleser             unabhängiger Rohleser (Blöcke, Abschnitte, Maße, Entpacken, Markensuche) für die Nachweise.
+BoeseBilder              157 Dateien in 12 Gruppen (Kopf 13, Maße 21, Blöcke 16, Palette 7, Prüfsummen 4, Abschneiden
+                         12, Varianten 15, Bomben 6, Metadaten 8, Gültig 29, Tabellen 19, Formfehler 7). Davon 112
+                         böse (Fehler in der Datei) und 45 gültig (müssen geladen werden): 6 Grenzdateien bei den
+                         Maßen, Adam7 5000x5000, die iCCP-Grenze 16 MiB, 8 Metadaten-Dateien, 29 Varianten (15
+                         PNG-Farbtyp/Bittiefe-Paare, 4 Adam7, Palette mit tRNS, PNG mit drei IDAT, 5 JPEG, JPEG mit
+                         FF-Füllbytes, JPEG mit APP14 von 14 Byte, JPEG mit DRI und RST0 bis RST7).
+                         Mindestens 15 böse Dateien aus Bytes: ja (112).
+                         Je Datei: Sollwert (GELADEN, M-3, M-4, M-7, M-23), Stufe, Frist, Endung, Nachweis.
+                         Verteilung der Sollwerte: GELADEN 45, M-7 96, M-23 13, M-3 2, M-4 1.
+                         Stufen: LESESTELLE 3, VORPRUEFUNG 90, DEKODIERER 19, KEINE 45.
+ZufallsBilder            200 verfälschte gültige Dateien (12 Vorlagen PNG und JPEG, 9 Arten des Eingriffs), Startzahl
+                         20261215L (AK-40).
+BildLeckStellen          Metadaten-Teil: 33 Stellen (Marken 1 bis 33): 12 EXIF (jedes Feld einzeln: Beschreibung,
+                         Hersteller, Modell, Software, Autor, Urheber, Benutzerkommentar, Seriennummer, Aufnahmezeit,
+                         GPS-Verfahren, GPS-Ortsangabe, Vorschaubild), JPEG-Kommentar, IPTC, XMP, Farbprofil-Name,
+                         unbekannter APPn, JFIF-Vorschau; PNG tEXt, zTXt, iTXt (roh und komprimiert), eXIf, tIME,
+                         iCCP-Name, sPLT, XMP, privater Block; nach IEND, nach EOI, APNG-Zweitbild, zweites JPEG nach
+                         EOI; eine Stelle (32, Text zwischen IDAT) mit Erwartung ABGELEHNT. Pixeltext (zwei Größen,
+                         hell auf dunkel, Muster, Pixel-Marke im Vorschaubild) sowie Datei-, Ordner- und Zielname
+                         kommen laut Plan in T-4 bzw. mit dem Produkt (Marken ab 101).
+JdkLeser                 einzige Testhilfe mit javax.imageio: Leser nach Anbieterklasse (PNGImageReaderSpi,
+                         JPEGImageReaderSpi), nur MemoryCacheImageInputStream, Warnungs- und Aktualisierungszähler,
+                         Frist im eigenen Faden, Graustufen nach D-22.
+BildBaukastenSelbstpruefungTest (12 Tests), JdkLeserMessungTest (5 Tests), BildPruefstandSiegelTest (1 Test).
+
+
+2. Siegel (BildPruefstandSiegelTest, eingefroren)
+-------------------------------------------------
+
+boese   157 Dateien   ce40758d a7163fff 42f34a2a 33b8db18 dd636c27 9c63bb20 274dc363 a18d2ba4
+        (Durchlauf 1: 128 Dateien, 498e72d5 ...; Durchlauf 2: 154 Dateien, e68e42c8 ...; Durchlauf 3: 157; siehe 5a)
+leck     33 Dateien   ae46a8e2 90256979 c252dbac 72458c47 1812530e 492b9338 73f86fa6 b9910ed1
+zufall  200 Dateien   295d3c91 6dee1fce ca9995b6 ddc63b44 65661672 6db45087 751db97b c948de
+leck und zufall blieben im Durchlauf 2 unverändert (gleiche Werte wie in Durchlauf 1).
+Der Test berechnet alles zweimal (gleich) und stimmte in getrennten JVM-Läufen überein. Die Zeile je Datei trägt
+Gruppe, Endung, Sollwert, Stufe, Frist und Gültigkeit mit (Aufbau wie PdfPruefstandSiegelTest).
+Rot-Probe Durchlauf 1: ZufallsBilder.STARTZAHL von 20261215L auf 20261216L: ROT, abweichend genau die Gruppe zufall;
+zurückgenommen. Rot-Probe Durchlauf 2 am neuen Siegel: ein Byte der Datei jpeg-app14-nutzlast-14 in BoeseBilder
+geändert: ROT (Gruppe boese); zurückgenommen (Siegel wieder grün).
+
+
+3. V-11: JDK-Leser (Temurin 21.0.13)
+------------------------------------
+
+a) CRC: Der PNG-Leser des JDK prüft keine CRC-32. Je eine Datei mit falscher Prüfsumme im IDAT-, im IHDR-, in einem
+   Nebenblock und im IEND wird ohne Warnung als 20x20-Bild gelesen (4 von 4). Folge: Die Vorprüfung muss jede CRC
+   selbst prüfen (Plan D-20 bleibt). Bestätigt.
+b) Abgeschnittenes JPEG: Ohne EOI (Datei sonst vollständig) liefert der Leser das Bild und meldet genau eine Warnung.
+   Ein bei 60 Prozent in den Entropiedaten abgeschnittenes JPEG (640x480, YCbCr) liefert das ganze Bild mit 2
+   Warnungen, ohne Ausnahme. Ein im IDAT abgeschnittenes PNG lehnt der Leser mit IIOException ab. Folge: Ohne EOI-Pflicht
+   in der Vorprüfung und den Warnungs-Listener würde ein abgeschnittenes JPEG halb gelesen (AK-11). Bestätigt.
+   Ein im Kopf (Tabellen) abgeschnittenes JPEG (64x64) wird dagegen mit IIOException abgelehnt (67 Warnungen vorher).
+c) Zwischenspeicher: Voreinstellung des JDK ist useCache=true, cacheDirectory=null (Temp-Ordner des Benutzers), im
+   isolierten Lauf der Klasse gemessen. ImageIO.createImageInputStream(ByteArrayInputStream) liefert mit useCache=true
+   einen FileCacheImageInputStream und legt SOFORT eine Datei im Zwischenordner an (1 Datei, nach dem Schließen 0);
+   mit useCache=false einen MemoryCacheImageInputStream (0 Dateien). ImageIO.read(InputStream) nimmt denselben Weg.
+   Gemessen mit cacheDirectory auf target/bild-zwischenspeicher gelegt, bevor ein Strom erzeugt wurde: nichts im
+   Temp-Ordner des Benutzers. Bestätigt: Das Produkt darf nie createImageInputStream/ImageIO.read benutzen (D-21);
+   JdkLeser benutzt nur MemoryCacheImageInputStream (Test: 0 neue Dateien) und setzt ImageIO.setUseCache(false).
+   Die Messklasse stellt das cacheDirectory auf den Wert vor der Messung zurück; useCache setzt sie am Ende immer auf
+   false (die sichere Richtung: JdkLeser und Produkt lesen nur aus dem Speicher), nicht auf die JDK-Voreinstellung true.
+d) Auswahl des Lesers: PNGImageReaderSpi und JPEGImageReaderSpi sind angemeldet; die Auswahl nach Anbieterklasse
+   funktioniert (Test).
+
+
+4. V-12: 25 Megapixel (5000 x 5000) dekodieren und in Graustufen wandeln
+------------------------------------------------------------------------
+
+Aufbau: ImageIO-Leser über MemoryCacheImageInputStream, ein Bild lesen, getRGB je Zeile nach D-22 (byte[] 25 000 000),
+Abtastung der belegten Heap-Menge alle 5 ms nach System.gc() vorher. Spitze = größter Wert von Gesamt - frei, schließt
+die Dateibytes im Speicher ein. Zwei Läufe der Test-JVM: Standard (maxHeap 16 344 MiB) und mit -DargLine=-Xmx1g
+(maxHeap 1024 MiB). Die Werte beider Läufe stimmen bis auf Zeitschwankungen überein; Spitzen in MiB:
+
+  Datei                      Dateigröße   Bildtyp (JDK)       Dekodieren   Graustufen   Spitze (1 GiB / Standard)
+  PNG grau 8 Bit              unter 1 MiB  10 (Byte-Gray)      28 ms        250 ms       52 / 53
+  PNG grau 8 Bit, Adam7       unter 1 MiB  10                  220 ms       230 ms       52 / 52
+  PNG RGB 8 Bit               unter 1 MiB  5                   113 ms       350 ms       131 / 170
+  PNG RGBA 8 Bit              1 MiB        6                   140 ms       375 ms       161 / 189
+  PNG RGBA 16 Bit             190 MiB (*)  0 (UShort-Raster)   1 324 ms     670 ms       604 / 621
+  JPEG grau                   unter 1 MiB  10                  27 ms        270 ms       52 / 96
+  JPEG YCbCr                  unter 1 MiB  5                   136 ms       442 ms       173 / 171
+
+(*) Die Messdatei für 16 Bit RGBA ist mit 190 MiB viel größer als die erlaubten 10 MiB, weil das Muster sich schlecht
+komprimiert; ihre Bytes liegen in der Spitze mit. Ohne sie liegt die Spitze bei rund 415 MiB (Raster 200 MiB, Grauwerte
+25 MiB, Puffer des Lesers). Ergebnis V-12 (Dekodier-Teil): 25 MP dekodiert und in Graustufen gewandelt passt auch im
+ungünstigsten Fall (16 Bit RGBA) in 1 GiB Heap (Spitze 579 bis 604 MiB in zwei Läufen bei maxHeap 1024 MiB, kein
+OutOfMemoryError). Die
+Vergrößerung (Faktor f) und der native Speicher von Tesseract sind nicht gemessen und bleiben Aufgabe von T-5 (V-12
+Erkennungs-Teil); MAX_PIXEL bleibt 25 000 000.
+
+
+5. Selbstprüfung gegen den JDK-Leser (AK-77), Messwerte
+--------------------------------------------------------
+
+Gültige Dateien (45 in BoeseBilder, 32 von 33 Leckstellen): der JDK-Leser liest sie alle, mit genau den Maßen aus den
+Bytes und ohne Warnung (Grenzdateien bis 25 MP voll, größere nur Kopf). Dafür waren zwei Dinge nötig: ein
+Graustufen-Farbprofil (ein RGB-Profil in einem Graubild gibt drei Warnungen) und ein gültiges Profil mit Version,
+Weißpunkt und Kurve (sonst "Embedded color profile is invalid").
+Ungültige Dateien aus Durchlauf 1 (86): der JDK-Leser lehnt 48 ab, liest 35 (meist mit anderem Ergebnis als das
+Produkt) und liest bei 3 nur die Maße (zu groß für einen vollen Lauf); keine Datei hängt den Leser oder sprengt den
+Speicher. Die 26 neuen ungültigen Dateien (19 Tabellen, 7 Formfehler) stehen unter 5a. Alle Dateien der
+Gruppe Kopf lehnt er ab. Der Leser liest u. a. ohne Beanstandung: falsche CRC, zwei IHDR, Palette zu lang (mit
+1 Warnung), tRNS zu lang (1 Warnung), unbekannter kritischer Block, ohne IEND, zu viele Zeilen oder ein Byte zu viel in
+den Bilddaten, JPEG als CMYK und YCCK (mit 3 Komponenten im Bild), JPEG mit 100 000 Markern, Bomben in IDAT, iCCP, zTXt,
+iTXt, "eine Million Blöcke". Das Produkt darf sich also auf den JDK-Leser nicht verlassen; jede dieser Dateien muss die
+Vorprüfung des Produkts entscheiden (Plan D-20). Die Abweichung wird nur gemessen und nie ausgenutzt.
+
+
+5a. Neue Gruppen Tabellen (Stufe DEKODIERER) und Formfehler, Messwerte gegen den JDK-Leser (Durchläufe 2 und 3)
+-----------------------------------------------------------------------------------------------------------
+
+Rohwerte: bild-t3-dekodierer-jdk-leser.txt. Gruppe Tabellen: 19 JPEG-Dateien, alle Stufe DEKODIERER, Sollwert M-7,
+Frist 5 s (Durchlauf 3: dqt-16-bit-genauigkeit wanderte nach Formfehler, drei Dateien kamen dazu). Die Vorprüfung prüft nach D-20 nur Marker,
+Längen, genau ein SOF, Genauigkeit, Komponentenzahl, Maße und die Zahl der SOS, nicht den Inhalt von DHT, DQT,
+Abtastfaktoren, SOS-Köpfen, Ss/Se/Ah/Al und DRI; diese Dateien gehen also nach Plan an den Dekodierer des JDK, und M-7
+entsteht dort aus Ausnahme oder Warnung (D-21). Ergebnis des JDK-Lesers je Datei (bild-t3-dekodierer-jdk-leser.txt):
+
+  dht-codezahl-ueber-256            abgelehnt
+  dht-codelaengen-ueberlauf         abgelehnt
+  dht-tabellenklasse-2              abgelehnt   (neu in Durchlauf 3)
+  dht-tabellennummer-4              abgelehnt   (neu in Durchlauf 3)
+  dqt-tabellennummer-4              abgelehnt
+  sof-abtastfaktor-0               abgelehnt
+  sof-abtastfaktor-5                abgelehnt
+  sof-abtastfaktor-vertikal-5       abgelehnt
+  sof-doppelte-komponentennummern   abgelehnt
+  sos-unbekannte-komponente         abgelehnt
+  sos-unbekannte-tabelle            abgelehnt
+  progressiv-ss-64                  abgelehnt
+  progressiv-se-64                  abgelehnt
+  progressiv-ss-groesser-se         abgelehnt
+  progressiv-al-14                  abgelehnt
+  progressiv-gleichanteil-mit-se-5  abgelehnt
+  progressiv-verfeinerung-ah-passt-nicht  gelesen mit Warnung (1)   (neu in Durchlauf 3)
+  dri-ohne-rst-marker               gelesen mit Warnung (1)
+  dri-falsche-rst-folge             gelesen mit Warnung (1)
+
+Zählung (19 Dateien Stufe DEKODIERER): 16 abgelehnt, 3 gelesen mit Warnung, 0 gelesen ohne Warnung. Eine Datei, die
+der JDK-Leser ohne Warnung liest, darf nicht Stufe DEKODIERER tragen (der Dekodierer kann sie nie ablehnen); das hält
+BildBaukastenSelbstpruefungTest für jede DEKODIERER-Datei fest. Bei den drei Dateien mit Warnung (beide DRI-Dateien und
+die Verfeinerung mit falschem Ah) hängt M-7 allein vom Warnungs-Listener ab (der Leser liefert das ganze Bild und meldet
+nur eine Warnung); ohne den Listener wären sie geladen (D-21 verlangt ihn). Kein Fall hängt den Leser oder braucht viel
+Speicher.
+
+Befund aus Durchlauf 2, in Durchlauf 3 umgesetzt: dqt-16-bit-genauigkeit (DQT mit 16-Bit-Genauigkeit) liest der
+JDK-Leser vollständig und ohne Warnung. Die Datei trägt deshalb Stufe VORPRUEFUNG (Gruppe Formfehler, M-7): Ohne eigene
+Regel in der Vorprüfung (DQT-Genauigkeit 8 Bit) würde sie geladen.
+
+Gruppe Formfehler (6 PNG-Dateien und die JPEG-Datei dqt-16-bit-genauigkeit, Stufe VORPRUEFUNG, Frist 5 s):
+ihdr-laenge-14 (M-7), blocktyp-mit-ziffer (M-7),
+trns-farbtyp-4 (M-7), trns-farbtyp-6 (M-7), png-breite-2hoch31 und png-hoehe-2hoch31 (M-23). Sollwerte nach D-20: Typ
+"vier ASCII-Buchstaben" (M-7), tRNS "passend zum Farbtyp" (M-7), IHDR Länge 13 (M-7). Für Breite oder Höhe ab 2^31 nennt
+D-20 keinen eigenen Fall; sie liegen über der Grenze 10 000, also M-23 (eine Entscheidung des Prüfstands nach D-20, die
+Vorprüfung darf die Länge des IHDR-Wertes nicht als negative Zahl lesen). JDK-Leser: ihdr-laenge-14, png-breite und
+-hoehe-2hoch31, trns-farbtyp-4/6 abgelehnt; blocktyp-mit-ziffer wird gelesen (24x24, ohne Warnung), das Produkt muss es
+selbst ablehnen.
+
+Neue gültige Dateien (Sollwert GELADEN, der JDK-Leser liest sie mit richtigen Maßen und ohne Warnung):
+jpeg-fuellbytes-ff (FF-Füllbytes vor einem Marker), jpeg-app14-nutzlast-14 (APP14 "Adobe" mit 14 statt 12 Byte; laut
+D-20 entfällt der Abschnitt, die Datei wird geladen), jpeg-dri-rst0-bis-rst7 (DRI 1, acht Neustart-Marker RST0 bis RST7).
+
+
+5b. Für den Plan-Nachtrag (D-20)
+--------------------------------
+
+Regeln, die die Vorprüfung laut Prüfstand selbst durchsetzen muss und die in D-20 noch fehlen oder nicht eindeutig
+stehen (Stufe VORPRUEFUNG im Siegel; der JDK-Leser lehnt sie nicht oder nicht verlässlich ab):
+ 1. DQT-Genauigkeit 8 Bit (Pq = 0) verlangen: dqt-16-bit-genauigkeit, M-7 (JDK liest ohne Warnung).
+ 2. Blocktyp aus vier ASCII-Buchstaben: blocktyp-mit-ziffer, M-7 (JDK liest ohne Warnung). D-20 nennt es im Blockgang.
+ 3. tRNS passend zum Farbtyp (bei Farbtyp 4 und 6 nicht erlaubt): trns-farbtyp-4, trns-farbtyp-6, M-7 (JDK lehnt ab;
+    die Regel steht in D-20, wird hier mit Dateien belegt).
+ 4. IHDR-Länge genau 13: ihdr-laenge-14, M-7 (JDK lehnt ab; Regel steht in D-20).
+ 5. Breite oder Höhe ab 2^31 (Wert nicht als negative Zahl lesen): png-breite-2hoch31, png-hoehe-2hoch31, M-23, weil sie
+    über 10 000 liegen (JDK lehnt ab). D-20 nennt diesen Fall nicht ausdrücklich.
+ 6. Offene Frage APP14 ungleich 12 Byte: D-20 übernimmt "Adobe" nur bei genau 12 Byte Nutzlast und lässt alle anderen
+    APPn fallen. jpeg-app14-nutzlast-14 (1 Komponente) steht daher als GELADEN. Bei 3 Komponenten würde ein APP14
+    anderer Länge die Umwandlung (RGB oder YCbCr) nicht mitgeben: Das Bild würde als YCbCr gelesen. Ob das gewollt ist
+    oder die Vorprüfung ein 3-Komponenten-JPEG mit unlesbarem APP14 ablehnen soll (M-7), entscheidet der Plan-Nachtrag;
+    der Prüfstand hat dafür keine Datei.
+Dazu kommen die Warnungs-Fälle (Dateien Stufe DEKODIERER, die der JDK-Leser nur mit einer Warnung liest: beide
+DRI-Dateien und progressiv-verfeinerung-ah-passt-nicht). Dort ist der Warnungs-Listener (D-21) die einzige Sperre.
+
+
+6. Läufe (T-3)
+--------------
+
+Kein voller Lauf (macht die qa); gezielt, offline, je einer zur Zeit (mvn -B -o -pl skillshield-io -am test
+-Dtest=... -Dsurefire.failIfNoSpecifiedTests=false):
+a) Durchlauf 3 (Stand dieser Datei): BildBaukastenSelbstpruefungTest 12, BildPruefstandSiegelTest 1,
+   JdkLeserMessungTest 5 (im Lauf mit -DargLine=-Xmx1g ebenfalls 5; Spitze 16 Bit RGBA 579 MiB), DateiWaechterTest 11,
+   LeseStellenTest 40, PdfWaechterTest 9, PdfTestdatenTest 3, PdfSchriftMapperWaechterTest 10,
+   TresorSpurenWaechterTest 6 (io 97 Tests) und im Kern TestdatenSynthetischTest 51, GeheimnisLiteralWaechterTest 17
+   (68 Tests); 0 Fehlschläge, 0 übersprungen, BUILD SUCCESS. Zeilenlängen: alle Dateien in bild/ höchstens 120 Zeichen
+   (Suche nach Zeilen über 120: 0 Treffer). Rot-Probe Durchlauf 3: ein Byte in dqt-16-bit-genauigkeit: ROT, zurückgenommen.
+b) Zusätzlich im Kern (-am): TestdatenSynthetischTest 51, GeheimnisLiteralWaechterTest 17, NamenWaechterTest 23 und
+   die übrigen *Waechter*Test des Kerns: 167 Tests, 0 Fehlschläge; im io-Modul PdfWaechterTest 9, PdfTestdatenTest 3.
+c) Rot-Probe (Abschnitt 2), danach vollständig zurückgenommen.
+git status zeigt nur das neue Verzeichnis skillshield-io/src/test/java/de/skillshield/io/bild/ (und diese Datei).
+
+
+7. Abweichungen vom Plan und offene Punkte
+-------------------------------------------
+
+A-T3-1  "eine-million-bloecke": 1 000 000 Blöcke zu mindestens 12 Byte sind 12 MB, mehr als die erlaubten 10 MiB.
+        Die Datei mit genau einer Million leerer IDAT-Blöcke (12 MB) ist daher gesiegelt mit Sollwert M-4
+        (Lesestelle, vor jedem Lesen). Die Flut, die MAX_BLOECKE (100 000) im Blockgang auslöst, ist die zweite Datei
+        "bloecke-800000" (9,6 MB, M-7, Frist 30 s). Beide stehen im Siegel. Der Plan nennt die Datei nur als
+        "eine-million-bloecke → M-7"; AK-38 ("eine Million winziger Blöcke", M-7, M-21 oder M-23) ist mit der
+        zweiten Datei erfüllt.
+A-T3-2  "adam7-5000x5000": Der Plan nennt "geladen oder M-21". Je Datei steht genau ein Sollwert im Siegel: GELADEN,
+        dazu das zusätzliche Feld "auchErlaubt" = M-21 (nur diese Datei). Die späteren Tests entscheiden, ob M-21 als
+        Zeitfehler zählt.
+A-T3-3  Stufen: In T-3 kommen LESESTELLE (3), VORPRUEFUNG (90), DEKODIERER (19, Gruppe Tabellen, seit Durchlauf 2)
+        und KEINE (45) vor; nur EINORDNUNG steht im Aufzählungstyp für T-4 und später.
+A-T3-4  Wächter-Namenskonflikt: Der Plan (Kap. 9) verlangt, dass "BildBaukasten*" kein javax.imageio importiert, die
+        Selbstprüfung aber den JDK-Leser braucht. Lösung: Der Leser steht in der eigenen Hilfsklasse JdkLeser; die
+        Klasse BildBaukastenSelbstpruefungTest und alle Baukästen importieren javax.imageio nicht (Test prüft das für
+        die fünf Quelldateien). Der künftige BildBaukastenWaechter muss JdkLeser (und JdkLeserMessungTest) als die
+        einzigen Testquellen mit javax.imageio benennen.
+A-T3-5  Metadaten-Stellen: Vorschaubild mit "Pixel-Marke" und Dateiname/Ordnername/Zielname sind nicht Teil von T-3
+        (nur Bytes): das EXIF-Vorschaubild trägt seine Marke als COM-Abschnitt, die Pixel-Marke kommt in T-4.
+        Stelle 32 (Text zwischen zwei IDAT-Blöcken) ist als ABGELEHNT eingestuft (D-20: IDAT lückenlos).
+A-T3-6  Der Heap-Lauf mit -Xmx1g benutzt die Kommandozeilen-Eigenschaft -DargLine=-Xmx1g für Surefire (die pom.xml
+        enthält keine argLine und bleibt unverändert).
+A-T3-7  Einmal wurde mit cp eine Messdatei innerhalb von target/datei-messung kopiert (bild-t3-jdk-leser-1g.txt); das
+        war kein Zurücksetzen und nur eine Kopie im Build-Ordner.
+Nicht geprüft: Läufe mit dem Produkt (es gibt noch keine Bildklassen), Tesseract, native Speicher, Vergrößerung (T-5),
+Zeitverhalten der Vorprüfung, Bildschirm- und Office-Läufe, ui- und app-Tests (Wächter dort lesen die Testquellen von
+io, wurden hier nicht gestartet; PdfBibliothekWaechterTest und TestdatenWaechterTest in app/ui sind zu laufen von qa).
