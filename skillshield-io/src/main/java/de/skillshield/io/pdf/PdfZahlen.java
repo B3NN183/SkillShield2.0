@@ -15,7 +15,7 @@ import java.util.function.ToIntFunction;
 /**
  * Die Zaehler der Datei fuer den Bericht (datei-import-pdf D-20, N-37; AK-7, AK-27): Links, Kommentare, Formularfelder,
  * ausgefuellte Felder, Anhaenge, Ebenen und Lesezeichen, dazu die Knoten der eigenen Durchlaeufe, die zusammen
- * {@code MAX_OBJEKTE} (100 000) nicht ueberschreiten duerfen (M-10). Ohne Bibliothek; {@code PdfLeser} fuellt die
+ * {@code MAX_OBJEKTE} (100 000) nicht ueberschreiten duerfen (M-10, G-72). Ohne Bibliothek; {@code PdfLeser} fuellt die
  * Zaehler aus den COS-Schluesseln. {@code toString} nennt nur Zahlen.
  */
 final class PdfZahlen {

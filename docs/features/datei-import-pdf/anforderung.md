@@ -536,6 +536,51 @@ Nummern setzen die von Stufe 1 fort (G-1 bis G-51).
   aussehen (zum Beispiel ein anderes Bindestrich- oder Anführungszeichen) und Text mit eigener Zeichenzuordnung in der Schrift,
   können vom Aussehen abweichen.
 
+### Nachtrag vom 15.12.2026 (T-7): G-71 bis G-98
+
+Während der Umsetzung (T-2 bis T-5) kamen die folgenden Grenzen dazu; sie stehen mit allen Einzelheiten in
+`architektur.md`, Kap. 16 (Begründungen: Kap. 21, N-2 bis N-47). Je Grenze gibt es einen Test `bekannteGrenze…`
+(`DateiGrenzenVollstaendigTest` ordnet sie zu). Der Richtung nach gilt überall: im Zweifel ablehnen, mit dem Weg
+„Datei neu erzeugen“.
+
+- **G-71 Nur `FlateDecode` für Inhalte.** Andere Kompressionsarten außerhalb von Bildern und Anhängen lehnen die Datei ab (M-7).
+- **G-72 Strenger Aufbau.** Bytes vor dem Kopf oder nach dem Ende, unbekannte Wörter zwischen Objekten, Tiefe über 100,
+  über 100.000 Objekte, falsche Querverweise und Längen, Formulare tiefer als 20 lehnen ab (M-7, M-10).
+- **G-73 Externe Stromdaten.** Ein Strom mit Daten in einer externen Datei lehnt die Datei ab (M-13).
+- **G-74 Text mit PDF-Kopf.** Beginnt der gelesene Text mit `%PDF-`, lässt sich die Textdatei nicht wieder laden (M-6).
+- **G-75 Hängende Bibliothek.** Nach 60 Sekunden (plus 2 s) M-21; der Faden läuft weiter, weitere PDFs werden bis dahin
+  mit M-21 abgelehnt.
+- **G-76 Bildflächen.** Die Flächen aller Bilder einer Seite werden aufsummiert; ab der halben Seite gilt sie als Seite
+  mit großem Bild (ersetzt die Fassung „ein einzelner Bildaufruf“, N-43).
+- **G-77 Private Zeichen.** Zeichen aus dem privaten Bereich von Unicode gelten als unlesbar, werden entfernt und gezählt.
+- **G-78 Leere Zeilen** am Anfang und Ende einer Seite entfallen; Seiten ohne Text erscheinen nicht im Text.
+- **G-79 Sehr große Seiten.** Seiten über 14.400 Einheiten (200 Zoll) lehnen ab (M-10).
+- **G-80 Falsche Seitenzahl.** Stimmt `/Count` nicht oder ist keine Ganzzahl, wird abgelehnt (M-7).
+- **G-81 Selbstverweis.** Ein Objekt, das auf sich selbst verweist, lehnt ab, auch an nie gelesener Stelle (M-7).
+- **G-82 Kreise.** Ein Kreis über Type3-Schriften und Muster lehnt ab, auch wenn er nie gezeichnet würde (M-7).
+- **G-83 Formularaufrufe.** Mehr als 10.000 Formularaufrufe in einem Durchgang lehnen ab (M-10).
+- **G-84 Ersatztext.** Trägt Text einen `/ActualText`, steht der Ersatztext in der Datei und wird geprüft; der sichtbare Text fehlt.
+- **G-85 Umgeformte Zeichen.** Die Bibliothek formt Präsentationsformen und Richtungszeichen selbst um.
+- **G-86 Als Bild beschrifteter Inhalt.** Ein als Bild oder Anhang beschrifteter Strom, der anders benutzt wird, lehnt ab
+  (M-7), auch eine ältere Fassung mit ersetztem Bild.
+- **G-87 Strenge Schreibweisen.** Namen mit `#`, lange Zahlen, falsche Querverweis-Einträge u. a. lehnen ab (M-7).
+- **G-88 Strenger Seitenbaum.** Wörterbuch, `/Kids`, Seitenbox und `/Parent` müssen stimmen (M-7); über 200 Seiten gewinnt M-10.
+- **G-89 Strenge Ressourcen.** Knoten ohne `/Type /Pages`, `/Resources` kein Wörterbuch, `/ToUnicode` kein Strom, Type3 mit
+  eigenen Ressourcen lehnen ab (M-7).
+- **G-90 Glyphengrenze und Mindest-Heap.** Mehr als 2.000.000 Glyphen lehnen ab (M-5); das Programm setzt mindestens 1 GiB
+  Arbeitsspeicher für Java voraus.
+- **G-91 Type0 ohne ToUnicode** gilt als unlesbar (M-20 über 10 % einer Seite).
+- **G-92 Offene Zustände.** Mehr als 1.000 offene Grafikzustände oder markierte Inhalte lehnen ab (M-10).
+- **G-93 Operandenfolgen.** Mehr als 10.000 Token zwischen zwei Operatoren lehnen ab (M-10), Verschachtelung über 100 (M-7).
+- **G-94 Die Operanden-Zählung ist umgehbar** (vom Nutzer am 14.12.2026 als Grenze angenommen). Eine gezielt gebaute,
+  kleine PDF kann beim Lesen viel Arbeitsspeicher belegen und das Programm zum Absturz bringen; dann neu starten. Kein
+  Datenleck, nur Verfügbarkeit.
+- **G-95 Bilder in Mustern,** Type3-Glyphen und Anmerkungs-Erscheinungen zählen nicht als Bild.
+- **G-96 Ein lesbares Zeichen auf einer Bildseite** verhindert M-19; dann bleibt nur die Rückfrage über die Bildfläche.
+- **G-97 Die 10-%-Schwelle** unlesbarer Zeichen ist mit lesbaren Füllzeichen verdünnbar (kein Leck).
+- **G-98 Feldbaum und Anmerkungen.** Ein Feld, das zweimal im Feldbaum steht, und ein `/Annots`, das kein Feld und nicht
+  `null` ist, lehnen ab (M-7).
+
 ## Abgrenzung
 
 Nicht Teil dieses Features:

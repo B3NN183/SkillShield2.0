@@ -30,6 +30,13 @@ import org.junit.jupiter.api.Test;
 class DateiGrenzenVollstaendigTest {
 
     private static final int ANZAHL = 51;
+    /** Erweitert durch datei-import-pdf T-7: die Grenzen dieses Features gehen von G-52 bis G-98. */
+    private static final int PDF_ANFANG = ANZAHL + 1;
+    private static final int PDF_ENDE = 98;
+    private static final Path PDF_ANFORDERUNG = Path.of("..", "docs", "features", "datei-import-pdf",
+            "anforderung.md");
+    private static final Path PDF_ARCHITEKTUR = Path.of("..", "docs", "features", "datei-import-pdf",
+            "architektur.md");
     private static final Path WURZEL = Path.of("..");
     private static final Path ANFORDERUNG = WURZEL.resolve(Path.of("docs", "features", "datei-import-stufe1",
             "anforderung.md"));
@@ -243,8 +250,12 @@ class DateiGrenzenVollstaendigTest {
         String anleitung = lesen(ANLEITUNG);
         String grenzen = abschnitt(anleitung, "## Bekannte Grenzen");
         assertFalse(grenzen.isEmpty(), "der Abschnitt Bekannte Grenzen steht in der Anleitung");
-        assertEquals(bereich(1, ANZAHL), nummern(grenzen), "G-1 bis G-" + ANZAHL + ", je einmal, in Reihenfolge");
-        assertEquals(bereich(1, ANZAHL), nummern(anleitung), "keine Grenze ausserhalb des Abschnitts");
+        // Erweitert durch datei-import-pdf T-7 (Plan Kap. 11 Nr. 11): die Anleitung nennt jetzt G-1 bis G-98; die
+        // Erwartung G-1 bis G-51 je einmal in Reihenfolge bleibt als Anfang der Liste erhalten.
+        assertEquals(bereich(1, ANZAHL), nummern(grenzen).subList(0, ANZAHL),
+                "G-1 bis G-" + ANZAHL + ", je einmal, in Reihenfolge");
+        assertEquals(bereich(1, PDF_ENDE), nummern(grenzen), "G-1 bis G-98, je einmal, in Reihenfolge");
+        assertEquals(bereich(1, PDF_ENDE), nummern(anleitung), "keine Grenze ausserhalb des Abschnitts");
     }
 
     @Test
@@ -285,8 +296,68 @@ class DateiGrenzenVollstaendigTest {
         assertTrue(gefunden.size() >= 30, "es wurden Grenztests gefunden: " + gefunden);
         assertTrue(gefunden.last() <= ANZAHL, "die hoechste Nummer eines Tests: G-" + gefunden.last());
         assertTrue(GRENZEN.keySet().containsAll(gefunden), "jede Nummer eines Tests steht in der Liste");
-        assertTrue(pdf.isEmpty() || pdf.first() >= ANZAHL + 1 && pdf.last() <= 87,
-                "Grenztests im Paket pdf nur fuer G-52 bis G-87: " + pdf);
+        // Umgestellt durch datei-import-pdf T-7 (Plan Kap. 11 Nr. 13): die Grenztests im Paket pdf decken G-52 bis G-98
+        // vollstaendig ab, keine Nummer fehlt und keine liegt ausserhalb.
+        assertEquals(bereich(PDF_ANFANG, PDF_ENDE), new ArrayList<>(pdf),
+                "Grenztests im Paket pdf fuer G-52 bis G-98: " + pdf);
+    }
+
+    // ------------------------------------------------------------------ datei-import-pdf T-7: G-52 bis G-98
+
+    /** Die Testdatei (unter skillshield-io, Paket pdf) der Grenze {@code n} des Features datei-import-pdf. */
+    private static String pdfDatei(int n) {
+        if (n == 55 || n >= 77 && n <= 87) {
+            return "io/pdf/PdfBekannteGrenzenTest.java";
+        }
+        return n <= 70 ? "io/pdf/PdfBekannteGrenzenTextTest.java" : "io/pdf/PdfBekannteGrenzenSicherheitTest.java";
+    }
+
+    /** Der Name der ersten Testmethode {@code bekannteGrenzeG<n>_...} im Quelltext oder {@code null}. */
+    static String grenzTest(String quelltext, int n) {
+        Matcher m = Pattern.compile("void\\s+(bekannteGrenzeG" + n + "_\\w*)\\s*\\(").matcher(quelltext);
+        return m.find() ? m.group(1) : null;
+    }
+
+    @Test
+    void jedeGrenzeG52BisG98HatEinenVorhandenenTestBekannteGrenze() throws IOException {
+        List<String> fehlt = new ArrayList<>();
+        for (int n = PDF_ANFANG; n <= PDF_ENDE; n++) {
+            Eintrag e = new Eintrag("io", pdfDatei(n), "");
+            String quelltext = lesen(testdatei(e));
+            String name = grenzTest(quelltext, n);
+            if (name == null || !hatTest(quelltext, name)) {
+                fehlt.add("G-" + n);
+            }
+        }
+        assertEquals(List.of(), fehlt, "Grenzen ohne vorhandenen Test bekannteGrenze (AK-69)");
+    }
+
+    @Test
+    void dieNummernDerPdfGrenzenSindDieDerDokumente() throws IOException {
+        String anforderung = lesen(PDF_ANFORDERUNG);
+        assertEquals(bereich(PDF_ANFANG, PDF_ENDE), new ArrayList<>(new TreeSet<>(nummern(anforderung))),
+                "Anforderung: G-52 bis G-98 (G-71 bis G-98 im Nachtrag)");
+        assertEquals(bereich(PDF_ANFANG, PDF_ENDE), nummern(anforderung), "Anforderung: je einmal, in Reihenfolge");
+        String kap16 = abschnitt(lesen(PDF_ARCHITEKTUR), "## 16. ");
+        assertFalse(kap16.isEmpty(), "Kap. 16 steht in der Architektur");
+        assertEquals(bereich(71, PDF_ENDE), new ArrayList<>(new TreeSet<>(nummern(kap16))),
+                "Architektur Kap. 16: G-71 bis G-98");
+        String readme = lesen(README).replaceAll("\\s+", " ");
+        assertTrue(readme.contains("G-52 bis G-98"), "README nennt G-52 bis G-98");
+        assertTrue(readme.contains("DateiGrenzenVollstaendigTest"), "README nennt den Test");
+        String anleitung = lesen(ANLEITUNG);
+        assertTrue(anleitung.contains("G-52 bis G-98"), "die Anleitung leitet die PDF-Grenzen ein");
+    }
+
+    @Test
+    void gegenprobe_dieGrenzTestSucheSchlaegtAn() {
+        String quelle = "    @Test\n    void bekannteGrenzeG5_x() {\n    }\n    @Test\n"
+                + "    void bekannteGrenzeG52_y() {\n    }\n";
+        assertEquals("bekannteGrenzeG52_y", grenzTest(quelle, 52));
+        assertEquals("bekannteGrenzeG5_x", grenzTest(quelle, 5));
+        assertEquals(null, grenzTest(quelle, 53), "fehlende Grenze");
+        assertEquals(null, grenzTest(quelle, 2), "G-2 ist nicht G-52");
+        assertEquals(PDF_ENDE - PDF_ANFANG + 1, 47);
     }
 
     // ------------------------------------------------------------------ Gegenproben

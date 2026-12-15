@@ -38,6 +38,33 @@ class PdfBibliothekWaechterTest {
     private static final Pattern NUR_FASSADE = Pattern.compile(
             "de\\s*\\.\\s*skillshield\\s*\\.\\s*io\\s*\\.\\s*pdf\\s*\\.\\s*(?!PdfDatei\\b)");
 
+    /** Die Paketangabe des Produktpakets (Zeilenanfang, auch mit Leerraum zwischen den Teilen). */
+    private static final Pattern PAKETANGABE = Pattern.compile(
+            "(?m)^\\s*package\\s+de\\s*\\.\\s*skillshield\\s*\\.\\s*io\\s*\\.\\s*pdf\\s*;");
+
+    /** Die einzige Datei ausserhalb von skillshield-io mit dieser Paketangabe (Lesezugang zum Pruefstand). */
+    static final String BRUECKE = "skillshield-ui/de/skillshield/io/pdf/PruefstandZugang.java";
+
+    private static final Path PDF_MAIN = Path.of("..", "skillshield-io", "src", "main", "java", "de", "skillshield",
+            "io", "pdf");
+
+    /** Die einfachen Namen aller Produktklassen des Pakets, aus den Dateien unter src/main/java gelesen. */
+    static Pattern produktklassen() {
+        List<String> namen = new ArrayList<>();
+        try (Stream<Path> s = Files.list(PDF_MAIN)) {
+            for (Path p : s.toList()) {
+                String n = p.getFileName().toString();
+                if (n.endsWith(".java") && !n.equals("package-info.java")) {
+                    namen.add(Pattern.quote(n.substring(0, n.length() - 5)));
+                }
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        assertTrue(namen.size() >= 12, "Produktklassen des Pakets: " + namen.size());
+        return Pattern.compile("\\b(?:" + String.join("|", namen) + ")\\b");
+    }
+
     /** Die einzige Hauptquelle mit Bibliotheksnamen. */
     static final String HAUPTQUELLE = "skillshield-io/de/skillshield/io/pdf/PdfLeser.java";
 
@@ -79,6 +106,17 @@ class PdfBibliothekWaechterTest {
         }
         if (!io && !haupt && PRODUKT.matcher(text).find()) {
             v.add(pfad + ": benutzt eine Produktklasse des Pakets de.skillshield.io.pdf (nur Hilfen des Test-JAR)");
+        }
+        // Verschaerft durch datei-import-pdf T-7 (security, niedrig): Ausserhalb von skillshield-io darf nur die eine
+        // Bruecke des Pruefstands die Paketangabe tragen, und sie nennt keine Produktklasse des Pakets (Namensabgleich
+        // mit den Dateien unter skillshield-io/src/main/java/de/skillshield/io/pdf). Sonst koennte eine Testklasse im
+        // Paket ohne Import auf paketinterne Produktklassen zugreifen.
+        if (!io && PAKETANGABE.matcher(text).find()) {
+            if (!pfad.equals(BRUECKE)) {
+                v.add(pfad + ": traegt die Paketangabe de.skillshield.io.pdf ausserhalb von skillshield-io");
+            } else if (produktklassen().matcher(text).find()) {
+                v.add(pfad + ": die Bruecke nennt eine Produktklasse des Pakets");
+            }
         }
         if (io && haupt && !imPaket && NUR_FASSADE.matcher(text).find()) {
             v.add(pfad + ": greift auf mehr als die Fassade PdfDatei zu");
@@ -156,6 +194,25 @@ class PdfBibliothekWaechterTest {
                 "die Hauptquelle ist als Testquelle nicht benannt");
         assertFalse(verstoesse("skillshield-io/de/skillshield/io/pdf/PdfMessEngines.java", true,
                 "org.apache.pdfbox.Loader x;").isEmpty(), "eine Testquelle ist als Hauptquelle nicht benannt");
+    }
+
+    @Test
+    void selbsttest_dieBrueckeIstDieEinzigeDateiAusserhalbVonIoMitDerPaketangabe() {
+        String paket = "package de.skillshield.io." + "pdf;\n";
+        assertTrue(verstoesse(BRUECKE, false, paket + "public final class PruefstandZugang { }").isEmpty());
+        assertFalse(verstoesse("skillshield-ui/de/skillshield/io/pdf/Andere.java", false,
+                paket + "class Andere { }").isEmpty(), "eine andere Datei mit der Paketangabe");
+        assertFalse(verstoesse("skillshield-app/de/skillshield/io/pdf/PruefstandZugang.java", false,
+                paket + "class PruefstandZugang { }").isEmpty(), "gleicher Dateiname in anderem Modul");
+        assertFalse(verstoesse("skillshield-ui/de/skillshield/ui/X.java", false,
+                "package de . skillshield . io . pdf ;\nclass X { }").isEmpty(), "Leerraum in der Paketangabe");
+        assertFalse(verstoesse(BRUECKE, false, paket + "class B { Object o = PdfLeser.class; }").isEmpty(),
+                "die Bruecke nennt eine Produktklasse");
+        assertFalse(verstoesse(BRUECKE, false, paket + "class B { Frist f; }").isEmpty(), "auch Frist");
+        assertTrue(verstoesse(BRUECKE, false, paket + "class B { PdfLeckStellen s; PdfFehlalarmKorpus k; }")
+                .isEmpty(), "Klassen des Pruefstands sind keine Produktklassen");
+        assertTrue(verstoesse("skillshield-io/de/skillshield/io/pdf/PdfNeu.java", false, paket + "class P { }")
+                .isEmpty(), "in skillshield-io ist die Paketangabe der Normalfall");
     }
 
     @Test

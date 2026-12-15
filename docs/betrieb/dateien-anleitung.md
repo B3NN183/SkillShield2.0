@@ -1,6 +1,6 @@
 # Dateien bearbeiten: Anleitung für Anwenderinnen und Anwender
 
-Mit SkillShield können Sie nicht nur einen eingefügten Text, sondern auch eine ganze Datei prüfen und ersetzen lassen. Die Datei wird pseudonymisiert im selben Format gespeichert. Danach geben Sie sie an eine KI (künstliche Intelligenz). Die Antwort können Sie als Datei zurückübersetzen. Alle Beispiele sind erfunden.
+Mit SkillShield können Sie nicht nur einen eingefügten Text, sondern auch eine ganze Datei prüfen und ersetzen lassen. Die Datei wird pseudonymisiert im selben Format gespeichert. Nur bei PDF-Dateien ist das Ergebnis eine Textdatei. Danach geben Sie sie an eine KI (künstliche Intelligenz). Die Antwort können Sie als Datei zurückübersetzen. Alle Beispiele sind erfunden.
 
 Diese Anleitung ergänzt die Datei `Erste-Schritte.txt`. Dort stehen die Grundlagen: Erkennung, Scan, Prüfliste. Hier steht, was bei Dateien anders ist.
 
@@ -45,12 +45,45 @@ Das Programm liest diese Endungen, in jeder Schreibweise (groß oder klein):
 - `.txt`, `.md`, `.log` und `.csv`: Textdateien. Eine CSV-Datei ist eine Tabelle als Text.
 - `.docx`: Word-Dokumente.
 - `.xlsx`: Excel-Tabellen.
+- `.pdf`: PDF-Dokumente. Das Programm liest nur den Text und speichert eine Textdatei. Mehr steht im Abschnitt über PDF-Dateien.
 
-Alles andere lehnt das Programm ab, zum Beispiel `.pdf`, Bilder, `.doc`, `.xls`, `.docm` und `.xlsm`. PDF-Dateien und Screenshots folgen später. Eine alte Word- oder Excel-Datei speichern Sie vorher als `.docx` oder `.xlsx`.
+Alles andere lehnt das Programm ab, zum Beispiel Bilder, `.doc`, `.xls`, `.docm` und `.xlsm`. Screenshots folgen später. Eine alte Word- oder Excel-Datei speichern Sie vorher als `.docx` oder `.xlsx`.
 
-Grenzen für die Größe: Eine Textdatei darf höchstens 4 MiB groß sein (ungefähr 4 Megabyte). Eine Word- oder Excel-Datei darf höchstens 10 MiB groß sein. Der Text einer Datei darf höchstens 1.000.000 Zeichen haben. Das Programm schneidet nie etwas ab.
+Grenzen für die Größe: Eine Textdatei darf höchstens 4 MiB groß sein (ungefähr 4 Megabyte). Eine Word-, Excel- oder PDF-Datei darf höchstens 10 MiB groß sein. Eine PDF-Datei darf außerdem höchstens 200 Seiten haben. Der Text einer Datei darf höchstens 1.000.000 Zeichen haben. Das Programm schneidet nie etwas ab.
 
 Bei Textdateien liest das Programm die Zeichensätze UTF-8 (mit und ohne Kennung am Dateianfang) und Windows-1252. Es speichert im selben Zeichensatz und mit denselben Zeilenenden. Den Zeichensatz können Sie nicht wählen.
+
+## PDF-Dateien
+
+PDF-Dateien gehen als siebtes Format. Das Programm liest nur den **Text** der Seiten. **Die Ausgabe ist immer eine Textdatei, nie eine PDF.** Layout, Schriften, Bilder und Tabellenform gehen dabei verloren.
+
+Der Ablauf hat dieselben fünf Schritte wie oben. Nach dem Laden meldet die Statuszeile zum Beispiel `Datei geladen: PDF-Dokument, 12 Seiten`. Beim Speichern schlägt das Programm den Namen „pseudonymisiert“ mit der Endung `.txt` vor. Jede andere Endung lehnt es ab. Auch die Zurückübersetzung liefert eine Textdatei.
+
+**Was gelesen wird.** Gelesen wird der Text jeder Seite, in der Reihenfolge der Seiten. Das Programm prüft ihn mit denselben Regeln wie jeden anderen Text. Es liest auch Text, den Sie auf der Seite nicht sehen, zum Beispiel weißen oder sehr kleinen Text. Es löst Ligaturen auf (zwei Buchstaben in einem Zeichen). Geschützte Leerzeichen werden zu normalen Leerzeichen. Weiche Trennstriche entfallen.
+
+**Was nicht übernommen wird.** Das Programm übernimmt nicht: Kommentare und Anmerkungen, Formularfelder und ihre Werte, Anhänge, Links, Lesezeichen, Seitenbezeichnungen, Angaben wie Autor und Titel, JavaScript, Namen von Ebenen und Schriften, Signaturen und Text in Bildern. Der Bericht nennt die Zahlen. Das Programm führt nichts aus, öffnet keinen Anhang und folgt keinem Link.
+
+Gibt es Kommentare, ausgefüllte Formularfelder, Anhänge oder Seiten mit seitenfüllendem Bild, fragt das Programm vor dem Speichern: „Aus dieser PDF-Datei wird nur der Seitentext übernommen. Nicht übernommen:“ und nennt danach die Zahlen. Die Vorgabe ist „Abbrechen“. Bei Links, Lesezeichen, Angaben zur Datei, Ebenen und JavaScript fragt es nicht.
+
+**Was abgelehnt wird.** Die Meldungen mit dem Weg stehen im Abschnitt über abgelehnte Dateien. Für PDF-Dateien gibt es einige eigene Texte:
+
+- „Die PDF-Datei ist zu groß (höchstens 10 MiB). Längere Dokumente bitte vorher teilen.“ Teilen Sie das Dokument vor dem Laden.
+- „Die PDF-Datei hat zu viele Seiten oder zu große Inhalte (höchstens 200 Seiten).“ Teilen Sie das Dokument in kleinere Teile.
+- „Das ist kein gültiges Dokument: Der Aufbau oder die Endung passt nicht, oder die Datei ist defekt. Bitte die PDF-Datei neu erzeugen (als PDF speichern oder als PDF drucken).“ Erzeugen Sie die Datei am Ursprung neu.
+
+Eine Datei mit Kennwortschutz lehnt das Programm ab. Entfernen Sie den Schutz und speichern Sie die Datei neu. Gescannte Seiten lehnt es ebenfalls ab. Die Texterkennung folgt später.
+
+**Zeilenumbrüche.** Ein Wert, der im PDF über ein Zeilenende reicht, wird nicht erkannt. Das gilt für Pfade, E-Mail-Adressen und Servernamen. Markieren Sie einen solchen Wert von Hand. Der Bericht nennt die Zahl der Zeilen mit Bindestrich am Ende.
+
+**Text in Bildern** wird nicht geprüft und nicht ausgegeben. Der Bericht nennt die Zahl der Bilder. Prüfen Sie Bilder selbst.
+
+**Das Original.** Eine PDF-Datei kann ältere Fassungen enthalten, zum Beispiel gelöschten Text. Das Programm liest nur die aktuelle Fassung. Das Original bleibt unverändert. Geben Sie es nicht weiter. Geben Sie nur die Textdatei weiter, und lesen Sie sie vorher.
+
+**Arbeitsspeicher.** Das Programm braucht für PDF-Dateien mindestens 1 GiB Arbeitsspeicher für Java (ungefähr ein Gigabyte). Die Startdatei `SkillShield.cmd` setzt keine Grenze darunter. Ohne Angabe wählt Java in der Regel ein Viertel des Arbeitsspeichers Ihres Rechners. Auf einem Rechner mit weniger als 4 GiB kann das zu wenig sein. Ändern Sie die Startdatei nicht.
+
+**PDF-Dateien aus unbekannter Quelle können das Programm zum Absturz bringen.** Starten Sie es dann neu. Es gelangt dabei kein Inhalt nach außen. Öffnen Sie nur PDF-Dateien, denen Sie vertrauen. Die Einzelheiten stehen bei G-94.
+
+**Was nicht geprüft ist.** Das Verhalten wurde nur mit erfundenen PDF-Dateien getestet. Echte PDF-Dateien aus Ticketsystem, Wiki oder Word wurden noch nicht gemessen. Dort kann das Ergebnis abweichen, etwa bei der Reihenfolge der Spalten. Prüfen Sie darum jede Textdatei vor dem Weitergeben selbst.
 
 ## Was abgelehnt wird und was Sie dann tun
 
@@ -80,6 +113,11 @@ Was das Programm nicht prüfen kann, lehnt es meist ab. Die Ausnahmen stehen im 
 - „Dieses Ziel ist nicht zulässig“: Wählen Sie beim Speichern einen anderen Namen oder Ordner. Die Endung muss die der Quelle sein. Das Ziel darf nicht die Quelle sein.
 - „Die Datei wurde nicht gespeichert (Schreibfehler).“ Prüfen Sie Platz und Rechte im Zielordner und speichern Sie erneut.
 - „Ein Zeichen ist im Zielformat nicht darstellbar. Es wurde nichts gespeichert.“ Das betrifft nur das Zurückübersetzen. Ein Originalwert passt nicht in die Datei.
+- „Die Datei enthält nicht geprüften Inhalt: Formulare (XFA). Bitte entfernen und erneut laden.“ Das gilt nur für PDF-Dateien. Erzeugen Sie die PDF-Datei ohne diese Formulare neu, zum Beispiel mit der Funktion Drucken als PDF.
+- „3 Seiten ohne Text (gescannt oder nur Bild).“ Die Zahl nennt die betroffenen Seiten. Das Programm kann Bilder noch nicht lesen. Die Texterkennung folgt später. Erzeugen Sie die Datei, wenn möglich, noch einmal als PDF mit Text.
+- „Bei 3 Seiten ist der Text nicht lesbar (Schrift ohne Zuordnung).“ Das Programm kann die Schrift nicht in Text umsetzen. Erzeugen Sie die PDF-Datei neu, zum Beispiel mit der Funktion Drucken als PDF.
+- „Die Bearbeitung der Datei ist zu aufwendig (Zeit oder Speicher überschritten).“ Die Datei ist zu groß oder zu verwickelt. Erzeugen Sie sie neu oder teilen Sie sie. Lehnt das Programm danach jede PDF-Datei so ab, starten Sie es neu.
+- „Eine PDF-Datei kann nicht zurückübersetzt werden.“ Wählen Sie beim Zurückübersetzen die Textdatei (.txt), die das Programm gespeichert hat.
 
 ## Was das Programm entfernt und was es nicht prüft
 
@@ -163,7 +201,7 @@ Das Programm ist kein Rundumschutz. Diese Grenzen sind Absicht oder unvermeidlic
 
 **G-13 Dateisystemangaben.** Die neue Datei trägt den Zeitpunkt des Speicherns. Mehr Angaben der Quelldatei prüft und übernimmt das Programm nicht.
 
-**G-14 Kein PDF, keine Bilder.** Beides folgt später.
+**G-14 Keine Bilder.** Bilddateien und Screenshots folgen später. PDF-Dateien gehen seit der PDF-Stufe (siehe die Grenzen ab G-52).
 
 **G-15 Kein Abbruch beim Laden.** Das Laden lässt sich nicht abbrechen. Die Größengrenzen halten die Dauer klein.
 
@@ -238,6 +276,102 @@ Das Programm ist kein Rundumschutz. Diese Grenzen sind Absicht oder unvermeidlic
 **G-50 Die Liste der erlaubten Bestandteile gilt nur zwei Ebenen tief.** Das gilt auch nur für eine Ebene mit Alternativen. Tiefer gilt nur die Liste der verbotenen Bestandteile.
 
 **G-51 Kennwort-Prüfwerte, Dokumentvariablen und Namen geschützter Bereiche.** Sie bleiben als durchsuchter übriger Text stehen. Das Programm ersetzt und entfernt sie nicht. Entfernen Sie den Schutz, die Dokumentvariablen und die Namen geschützter Bereiche vorher selbst.
+
+Die folgenden Grenzen G-52 bis G-98 betreffen PDF-Dateien.
+
+**G-52 Nur Text, nie wieder PDF.** Layout, Schriften, Bilder und Tabellenform gehen verloren. Auch die Rückübersetzung liefert eine Textdatei.
+
+**G-53 Keine Texterkennung für Bilder.** Gescannte Seiten und Seiten nur aus Bildern werden abgelehnt. Eine Seite mit einem kurzen Text, zum Beispiel nur einer Seitenzahl über einem Scan, gilt als Seite mit Text. Ihr Bildinhalt fehlt dann in der Ausgabe.
+
+**G-54 Text in Bildern wird weder geprüft noch ausgegeben.** Das gilt für Bildschirmfotos, Logos und Schaubilder. Der Bericht nennt die Zahl der Bilder.
+
+**G-55 Zeilenumbruch und Silbentrennung.** Ein Wert, der über ein Zeilenende reicht, wird nicht erkannt. Das Programm löst keine Trennung auf. Markieren Sie den Wert von Hand.
+
+**G-56 Leserichtung.** Bei mehreren Spalten, mehrzeiligen Tabellenzellen, gedrehtem Text und gedrehten Seiten kann die Reihenfolge abweichen. Ein Stichwort kann dann von seinem Wert getrennt sein. Zugesagt sind nur die Reihenfolge der Seiten und die Zeilen von Seiten mit einer Spalte.
+
+**G-57 Vieles wird nicht übernommen.** Das sind Formularwerte, Kommentare, Anmerkungen, Link-Ziele, Anhänge, Angaben zur Datei, Lesezeichen, Seitenbezeichnungen, Ersatztexte für Bilder und Namen von Ebenen und Schriften. Das Programm nennt sie im Bericht und fragt vor dem Speichern, wenn Inhalt dabei ist.
+
+**G-58 Ältere Fassungen.** Gelesen wird nur die aktuelle Fassung. Das Original enthält ältere Fassungen weiter, zum Beispiel gelöschten Text. Geben Sie es nicht weiter.
+
+**G-59 Strenges Lesen.** Beschädigte Dateien und Dateien, die nur durch eine Reparatur lesbar wären, lehnt das Programm ab. Erzeugen Sie die Datei am Ursprung neu.
+
+**G-60 Text als Zeichnung.** Text, der als Kurven oder Bild gezeichnet ist, wird nicht als Text gelesen. Eine Seite nur daraus wird abgelehnt. Steht er auf einer Seite mit anderem Text, fehlt er in der Ausgabe.
+
+**G-61 Schriften ohne Zuordnung.** Bis zu 10 Prozent unlesbarer Zeichen je Seite werden entfernt und gezählt. Der Text ist dann lückenhaft. Ein Wert mit solchen Zeichen wird nicht erkannt.
+
+**G-62 Gesperrter Satz.** Text mit Abstand zwischen den Buchstaben kann als einzelne Zeichen mit Leerzeichen erscheinen. Werte darin werden nicht erkannt.
+
+**G-63 Keine Abbruchtaste.** Das Lesen lässt sich nicht abbrechen. Nach höchstens 60 Sekunden meldet das Programm, dass die Bearbeitung zu aufwendig ist.
+
+**G-64 Die Bereinigung verändert den Text.** Aufgelöste Ligaturen, geschützte Leerzeichen und entfernte Zeichen stellt auch die Rückübersetzung nicht wieder her.
+
+**G-65 Die Schwelle seitenfüllend ist eine Festlegung.** Ein Bild gilt ab der Hälfte der Seite als seitenfüllend. Ein Scan darunter mit kurzem Text löst die Rückfrage nicht aus.
+
+**G-66 Eine leere Seite gilt im Zweifel als nicht leer.** Eine Seite mit einem unsichtbaren Rahmen oder einer unsichtbaren Linie ohne Text wird abgelehnt. Das ist sicher, kann aber ein unnötiger Alarm sein.
+
+**G-67 Signaturen.** Sie werden weder geprüft noch ausgegeben. Die Textdatei ist nicht signiert.
+
+**G-68 Sammlungen in einer PDF-Datei.** Gelesen wird nur das Deckblatt. Die Anhänge werden nicht geöffnet. Das Programm fragt vor dem Speichern.
+
+**G-69 Größen.** PDF-Dateien über 10 MiB oder mit mehr als 200 Seiten werden abgelehnt. Teilen Sie längere Handbücher vorher.
+
+**G-70 Schreibweisen im Text.** Die Erkennung nutzt den gelesenen Text, nicht das Aussehen. Zeichen, die nur ähnlich aussehen, zum Beispiel ein anderer Bindestrich, werden nicht angeglichen.
+
+**G-71 Nur eine Packart.** Inhalte, die nicht in der üblichen Weise gepackt sind (nur die Packart Flate wird gelesen), lehnt das Programm ab. Erzeugen Sie die Datei neu.
+
+**G-72 Strenger Aufbau.** Zeichen vor dem Dateikopf, Daten nach dem Dateiende, unbekannte Stücke zwischen den Teilen, zu tiefe Verschachtelung, zu viele Teile und falsche Verzeichnisse oder Längenangaben lehnen die Datei ab. Das gilt auch, wenn ein nachsichtiger Leser sie lesen würde.
+
+**G-73 Daten in einer anderen Datei.** Ein Teil, dessen Daten in einer externen Datei liegen, lehnt die Datei ab. Die Meldung nennt externe Verweise.
+
+**G-74 Text mit PDF-Kopf.** Beginnt der gelesene Text mit den Zeichen %PDF-, lässt sich die gespeicherte Textdatei nicht wieder laden.
+
+**G-75 Das Lesen hängt.** Hängt das Lesen ausnahmsweise, meldet das Programm nach 60 Sekunden, dass die Bearbeitung zu aufwendig ist. Die Arbeit läuft im Hintergrund weiter, bis Sie das Programm beenden. Weitere PDF-Dateien lehnt es bis dahin ab.
+
+**G-76 Bildflächen.** Die Flächen aller Bilder einer Seite werden zusammengezählt. Ab der Hälfte der Seite gilt sie als Seite mit großem Bild. Das gibt eher zu viele als zu wenige Rückfragen.
+
+**G-77 Zeichen aus einem Sonderbereich.** Zeichen aus einem Bereich der Zeichentabelle, der für private Zwecke frei bleibt, gelten als unlesbar. Das sind oft Aufzählungszeichen von Symbolschriften. Sie werden entfernt und gezählt.
+
+**G-78 Leere Zeilen am Anfang und Ende einer Seite entfallen.** Seiten ohne Text erscheinen nicht im Text.
+
+**G-79 Sehr große Seiten.** Seiten, die breiter oder höher sind als 200 Zoll, lehnt das Programm ab, auch wenn sie lesbar wären.
+
+**G-80 Falsche Seitenzahl im Kopf des Seitenbaums.** Stimmt die angegebene Seitenzahl nicht mit den Seiten überein, wird die Datei abgelehnt.
+
+**G-81 Verweis auf sich selbst.** Ein Teil, der auf sich selbst verweist, lehnt die Datei ab, auch an einer Stelle, die nie gelesen würde.
+
+**G-82 Kreise bei Schriften und Mustern.** Ein Kreis über solche Teile lehnt die Datei ab, auch wenn er nie gezeichnet würde.
+
+**G-83 Zu viele Formularaufrufe.** Mehr als 10.000 Aufrufe wiederverwendeter Seitenteile in einem Durchgang lehnen die Datei ab.
+
+**G-84 Ersatztext im Inhalt.** Trägt Text einen Ersatztext, steht dieser in der Ausgabe statt des sichtbaren Textes. Das Programm prüft den Ersatztext. Der sichtbare Text fehlt in der Ausgabe.
+
+**G-85 Umgeformte Zeichen.** Das Programm formt manche Zeichenformen und Richtungszeichen selbst um, zum Beispiel arabische und hebräische Darstellungsformen. Der Text kann dann vom Original abweichen.
+
+**G-86 Als Bild beschrifteter Inhalt.** Ein Teil, der als Bild oder Anhang beschriftet ist, aber als Seiteninhalt, Schrift oder Muster benutzt wird, lehnt die Datei ab. Das trifft auch Dateien mit nachträglich ersetztem Bild. Das wurde an drei Beispieldateien gemessen, alle drei wurden abgelehnt.
+
+**G-87 Strenge Schreibweisen.** Ungewöhnliche Schreibweisen von Namen, Zahlen, Verzeichniseinträgen und Zeichenfolgen lehnen die Datei ab, auch wenn ein nachsichtiger Leser sie lesen würde.
+
+**G-88 Strenger Seitenbaum.** Jeder Knoten und jede Seite muss ordentlich beschrieben sein und auf ihren Besitzer verweisen. Sonst lehnt das Programm die Datei ab. Hat die Datei mehr als 200 Seiten, gilt die Meldung zu vieler Seiten.
+
+**G-89 Strenge Hilfsangaben.** Leere oder fehlende Angaben zu Hilfsmitteln einer Seite oder eines Knotens lehnen die Datei ab. Seltene gültige Dateien können so abgelehnt werden.
+
+**G-90 Mehr als 2.000.000 Zeichenformen lehnen die Datei ab.** Das Programm setzt mindestens 1 GiB Arbeitsspeicher für Java voraus. Mit weniger kann eine solche Datei einen Speicherfehler auslösen, der auch andere Teile des Programms trifft. Starten Sie es dann neu.
+
+**G-91 Schriften ohne Zuordnungstabelle.** Eine Schrift ohne Tabelle, die ihre Zeichencodes in Text umsetzt, gilt als unlesbar. Ihr Text wird entfernt und gezählt. Das kann gültige Dateien mit ostasiatischen Schriften treffen.
+
+**G-92 Offene Zustände.** Mehr als 1.000 nicht geschlossene Grafikzustände oder Markierungen lehnen die Datei ab. Das kann vielseitige Dateien mit nicht geschlossenen Markierungen treffen.
+
+**G-93 Lange Folgen.** Mehr als 10.000 Angaben zwischen zwei Befehlen im Seiteninhalt lehnen die Datei ab. Das kann gültige Dateien mit sehr langen Listen treffen.
+
+**G-94 PDF-Dateien aus unbekannter Quelle können das Programm zum Absturz bringen.** Eine gezielt gebaute Datei von wenigen Kilobyte kann beim Lesen sehr viel Arbeitsspeicher belegen. Das Programm lehnt sie ab, ein Speicherfehler kann aber andere Teile treffen, auch bei 1 GiB. Starten Sie es dann neu. Es gelangt kein Inhalt nach außen. Es geht nur um die Verfügbarkeit. Öffnen Sie nur PDF-Dateien, denen Sie vertrauen.
+
+**G-95 Bilder in besonderen Stellen.** Bilder in Mustern, in Schriftzeichen und in Anmerkungen zählen nicht als Bild.
+
+**G-96 Ein lesbares Zeichen auf einer Bildseite.** Schon ein einziges lesbares Zeichen, zum Beispiel eine Seitenzahl über einem Scan, verhindert die Meldung zu Seiten ohne Text. Dann bleibt nur die Rückfrage über die Bildfläche.
+
+**G-97 Die Schwelle von 10 Prozent unlesbarer Zeichen ist umgehbar.** Mit lesbaren Füllzeichen lässt sie sich unterschreiten. Unlesbare Zeichen werden trotzdem nie ausgegeben.
+
+**G-98 Formularfelder und Anmerkungen.** Ein Feld, das zweimal im Feldbaum steht, und eine Anmerkungsliste einer Seite, die keine Liste ist, lehnen die Datei ab.
 
 ## Fragen
 

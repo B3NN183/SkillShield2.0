@@ -27,8 +27,8 @@ Agentensteuerung: [CLAUDE.md](CLAUDE.md)). Diese Datei beschreibt, was zum Bauen
   an einer zweiten Stelle ohne Kontext, ein Geheimnis in einer Option vor dem Anmeldenamen bei `sqlplus` ohne
   Anführung und mit höchstens zwei Optionen (zum Beispiel `sqlplus --pwd=… scott/…`, offene Lücke B-8; die Zeile vor
   dem Weitergeben selbst prüfen), Benutzerkennungen in Verbindungen, Konten, Rollen, Gruppen und
-  Datenbankobjekte ohne Profil, PDF und Screenshots (nur eingefügter Text; Word, Excel und Textdateien gehen seit dem
-  13.12.2026, siehe den Absatz „Dateien“ weiter unten). Die Liste für Anwender
+  Datenbankobjekte ohne Profil, Screenshots und Text in Bildern (Word, Excel und Textdateien gehen seit dem
+  13.12.2026, PDF-Dateien als reiner Text seit dem 15.12.2026, siehe den Absatz „Dateien“ weiter unten). Die Liste für Anwender
   steht in `docs/betrieb/erste-schritte.md` (Abschnitt „Was das Programm nicht für Sie erledigt“), die für
   Administratoren in `docs/betrieb/profil-anleitung.md`. Die Grenzen bei Oracle-Aufrufen (`sqlplus` und ähnliche)
   stehen nur in der Profil-Anleitung, Punkt „Oracle-Aufrufe“; auch diese Liste nennt nur die bekannten Grenzen und muss
@@ -170,8 +170,8 @@ das lässt sich in der Oberfläche nicht abfangen, deshalb ist Linux nicht unter
 Das Programm liest eine vom Anwender gewählte Datei, prüft sie mit denselben Erkennern wie eingefügten Text, speichert sie
 pseudonymisiert im selben Format und übersetzt eine Datei mit der Zuordnung der laufenden Sitzung zurück. **Formate:**
 `.txt`, `.md`, `.log`, `.csv` (UTF-8 mit und ohne Kennung, Windows-1252), `.docx` und `.xlsx` (nur mit JDK-Bordmitteln für
-ZIP und XML, ohne Apache POI; Abweichung von Plan Kap. 4). Abgelehnt werden unter anderem PDF, Bilder, `.doc`, `.xls` und
-alle makrofähigen Endungen. Für Word und Excel gilt eine Positivliste: Alles, was nicht geprüft werden kann (Bilder,
+ZIP und XML, ohne Apache POI; Abweichung von Plan Kap. 4) und `.pdf` (siehe den Absatz „PDF-Dateien“ unten). Abgelehnt
+werden unter anderem Bilder, `.doc`, `.xls` und alle makrofähigen Endungen. Für Word und Excel gilt eine Positivliste: Alles, was nicht geprüft werden kann (Bilder,
 Kommentare, Änderungsverfolgung, Diagramme und Objekte, Formeln, externe Verweise, unbekannte Teile), lehnt die Datei ab;
 Eigenschaften (Autor, Titel, Firma) werden entfernt; der übrige Text der Datei wird mit demselben Scanner durchsucht, ein
 Fund dort sperrt das Speichern. Ein Fund über zwei Absätze oder Zellen ist nicht ersetzbar.
@@ -184,14 +184,45 @@ stehen nie in Meldungen.
 **Bekannte Grenzen** (G-1 bis G-51; je ein Test `bekannteGrenze…` oder ein benannter gleichwertiger Test, Zuordnung in
 `DateiGrenzenVollstaendigTest`): Zahlen und Datumswerte in Excel-Zellen werden nicht geprüft; Dateinamen werden nicht
 geprüft (Windows kann sie in „Zuletzt verwendet“ merken); die Zuordnung gilt nur, solange das Programm läuft; jede Excel-
-Formel lehnt die Datei ab; höchstens 1.000.000 Zeichen, 4 MiB (Text) beziehungsweise 10 MiB (Office); keine PDF-Dateien,
-keine Bilder, kein Ziehen und Ablegen; Netzlaufwerke bedient das Betriebssystem. Die vollständige Liste mit dem Weg zu jeder
+Formel lehnt die Datei ab; höchstens 1.000.000 Zeichen, 4 MiB (Text) beziehungsweise 10 MiB (Office); keine Bilder,
+kein Ziehen und Ablegen; Netzlaufwerke bedient das Betriebssystem. Die vollständige Liste mit dem Weg zu jeder
 Ablehnung steht in `docs/betrieb/dateien-anleitung.md` (im Paket `Anleitung-Dateien.txt`) und in
 `docs/features/datei-import-stufe1/anforderung.md` und `architektur.md`.
 
 **Nicht geprüft** (nur mit Bildschirm beziehungsweise mit Word und Excel möglich): das Öffnen der gespeicherten Dateien in
 Word und Excel ohne Reparaturmeldung (AK-58), die Bedienung am Bildschirm einschließlich des Auswahldialogs und echte,
 mit Office erzeugte Dateien.
+
+### PDF-Dateien (Stand 15.12.2026, Feature `datei-import-pdf`)
+
+PDF ist das siebte Format. Das Programm liest **nur den Seitentext** und speichert eine **Textdatei (`.txt`)**, nie eine
+PDF; Layout, Bilder und Tabellenform gehen verloren. Kommentare, Formularwerte, Anhänge, Links, Lesezeichen und Metadaten
+werden gezählt (Bericht, Rückfrage vor dem Speichern) und nicht übernommen; gescannte Seiten und Text in Bildern werden
+nicht geprüft. Die Rückübersetzung läuft über die gespeicherte Textdatei. Gelesen wird in zwei Stufen: erst eine eigene
+strenge Vorprüfung ohne Bibliothek (alles, was sie anders läse als die Bibliothek, wird abgelehnt), dann die Bibliothek
+**Apache PDFBox 3.0.5** (nur in der Klasse `PdfLeser`, nur mit Bytes, nie mit einem Pfad). PDFBox ist die einzige
+Fremdbibliothek der Dateien; mit ihr kommen `fontbox` und `pdfbox-io` (alle Apache-2.0) und `commons-logging` 1.3.5
+(Apache-2.0). Die Lizenztexte liegen in der startbaren JAR; Version und Lizenzen stehen in
+`docs/features/datei-import-pdf/architektur.md`, Kap. 12.
+
+**Mindest-Heap:** Das Programm setzt **mindestens 1 GiB Arbeitsspeicher für Java (Heap)** voraus. `SkillShield.cmd`
+setzt kein `-Xmx` unter 1 GiB (ein Test prüft das); ohne Angabe wählt Java die Größe selbst, in der Regel ein Viertel
+des Arbeitsspeichers des Rechners (nicht im Projekt gemessen). Mit weniger als 1 GiB kann eine Glyphenflut einen
+Speicherfehler auslösen, der auch andere Teile des Programms trifft (G-90; Messung von security, nicht durch einen
+Test belegt). Bei G-94 gilt das auch mit 1 GiB. In beiden Fällen muss das Programm neu gestartet werden. Ein Datenleck
+entsteht dadurch nicht.
+
+**Bekannte Grenzen G-52 bis G-98** (je ein Test `bekannteGrenze…`, Zuordnung in `DateiGrenzenVollstaendigTest`; Beschreibung
+in `docs/features/datei-import-pdf/anforderung.md` und `architektur.md`, Kap. 16, und in `docs/betrieb/dateien-anleitung.md`).
+Wichtig: Werte über ein Zeilenende werden nicht erkannt (G-55); die Leserichtung mehrspaltiger Seiten kann abweichen
+(G-56); strenge Ablehnungen können gültige Dateien treffen (G-71 bis G-73, G-79 bis G-82, G-86 bis G-93, G-98);
+**die Zählung der Operanden ist umgehbar (G-94): eine gezielt gebaute PDF aus unbekannter Quelle kann das Programm zum
+Absturz bringen; dann neu starten.** Öffnen Sie nur PDF-Dateien, denen Sie vertrauen.
+
+**Nicht geprüft:** echte PDF-Dateien (Ticketsystem, Wiki, Word, Drucker; alle Tests nutzen erfundene Dateien), die
+Stichprobe in einem echten PDF-Betrachter (AK-65), die Sichtprüfung am Fenster (AK-53, AK-56), die
+Schwachstellenprüfung von PDFBox gegen eine aktuelle Datenbank (AK-46, braucht Netzzugriff) und ein Lauf mit zweiter JVM
+und kleinem Heap.
 
 ### Anleitung für Anwender
 

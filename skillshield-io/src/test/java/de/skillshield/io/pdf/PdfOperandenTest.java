@@ -15,7 +15,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 
 /**
- * Die Zaehlung der Operanden vor dem Parsen (datei-import-pdf T-5, Durchlauf 3; Grundsatz N-18, {@link PdfOperanden},
+ * Die Zaehlung der Operanden vor dem Parsen (datei-import-pdf T-5; N-41, N-42; G-93, G-94; Grundsatz N-18,
+ * {@link PdfOperanden},
  * {@code MAX_OPERANDEN} = 10 000, M-10): Die Bibliothek sammelt jedes Token bis zum naechsten Operator ohne Grenze; ein
  * Strom aus {@code []}, {@code ()}, {@code <<>>} oder Zahlen ohne Operator liesse den Speicher voll laufen. Die Tests
  * laufen ueber {@link PdfDatei} (Seiteninhalt, Formular, Zeichenprozedur, Folgen von Stroemen) und ueber die Klasse

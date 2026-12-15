@@ -347,8 +347,11 @@ class ErsteSchritteTest {
             6, List.of("Konten, Rollen, Gruppen, Datenbankobjekte und Servernamen", "Profil", "gemerkten Begriffen",
                     "User Id="),
             // Umgestellt durch datei-import-stufe1 T-8 (Plan Kap. 9 Nr. 6, AK-82): Word, Excel und Textdateien gehen
-            // jetzt; PDF und Screenshots bleiben nicht unterstuetzt, die neue Anleitung wird genannt
-            7, List.of("PDF", "Screenshots", "Anleitung-Dateien.txt"),
+            // jetzt; die neue Anleitung wird genannt. Umgestellt durch datei-import-pdf T-7 (Plan Kap. 11 Nr. 11,
+            // AK-67): PDF geht jetzt, nur als Text ("nur Text", siehe Anleitung); Screenshots bleiben nicht
+            // unterstuetzt. Jede alte Stichwort-Erwartung bleibt (PDF, Screenshots, Anleitung-Dateien.txt), dazu
+            // "nur Text".
+            7, List.of("PDF", "Screenshots", "Anleitung-Dateien.txt", "nur Text", "werden nicht bearbeitet"),
             8, List.of("Win+V", "sperrt nicht von selbst"),
             9, List.of("Nur Windows"));
 
@@ -359,6 +362,8 @@ class ErsteSchritteTest {
         for (int i = 1; i <= 9; i++) {
             assertEquals(List.of(), fehlende(punkte.get(i), GRENZEN.get(i)), "Stichworte von Grenze " + i);
         }
+        // datei-import-pdf T-7 (AK-67): Punkt 7 hat nicht mehr Woerter als vor dem Feature (13 mit der Nummer)
+        assertTrue(woerter(punkte.get(7)) <= 13, "Woerter von Punkt 7: " + woerter(punkte.get(7)));
     }
 
     // ------------------------------------------------------------------ AK-43: Pruefliste

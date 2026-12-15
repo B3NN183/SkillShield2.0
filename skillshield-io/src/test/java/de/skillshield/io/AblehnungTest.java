@@ -19,8 +19,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * Die Meldungsgruende M-1 bis M-22 (datei-import-stufe1 T-2; AK-68 im io-Teil, D-13, D-27; seit datei-import-pdf T-4 mit
- * M-19 bis M-22): genau zweiundzwanzig Werte, die 18 der Stufe 1 zuerst, in der Reihenfolge des Plans; die Ausnahme traegt nur Wert, Teilart und Zahl, nie Text. Jeder Grund, den die Textformate
+ * Die Meldungsgruende M-1 bis M-22 (datei-import-stufe1 T-2; AK-68 im io-Teil, D-13, D-27; seit datei-import-pdf T-4
+ * mit M-19 bis M-22): genau zweiundzwanzig Werte, die 18 der Stufe 1 zuerst, in der Reihenfolge des Plans; die
+ * Ausnahme traegt nur Wert, Teilart und Zahl, nie Text. Jeder Grund, den die Textformate
  * ausloesen koennen (M-1 bis M-6, M-16 bis M-18), wird hier an einer echten Datei ausgeloest; M-7 bis M-15 folgen mit
  * den Office-Formaten (T-4 bis T-6).
  */

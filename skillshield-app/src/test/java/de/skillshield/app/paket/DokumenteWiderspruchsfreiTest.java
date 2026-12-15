@@ -56,7 +56,9 @@ class DokumenteWiderspruchsfreiTest {
         // nicht mehr stimmen, kommen hinzu; die bisherigen vier bleiben
         for (String alt : List.of("legt keine Dateien an", "Passwoerter und Tokens, Servernamen ohne Pfad",
                 "genau diese acht Dateien", "als neunte Datei hinzu", "genau eine Schreibstelle",
-                "genau diese neun Dateien", "Dateien und Screenshots")) {
+                "genau diese neun Dateien", "Dateien und Screenshots",
+                // Erweitert durch datei-import-pdf T-7 (Plan Kap. 11 Nr. 11): PDF geht jetzt (nur Text)
+                "PDF und Screenshots")) {
             if (readme.replaceAll("\\s+", " ").contains(alt)) {
                 treffer.add(alt);
             }
@@ -80,7 +82,10 @@ class DokumenteWiderspruchsfreiTest {
         assertEquals(List.of(), ErsteSchritteTest.fehlende(erkannt, List.of("IPv6", "Passwoerter", "Profildatei",
                 "eigenen Begriffen", "Servernamen")), "erkannt");
         assertEquals(List.of(), ErsteSchritteTest.fehlende(nicht, List.of("Personennamen", "Telefon-",
-                "Postanschriften", "Geburtsdaten", "ICD-10-Codes", "PDF und Screenshots")), "nicht erkannt");
+                "Postanschriften", "Geburtsdaten", "ICD-10-Codes",
+                // Umgestellt durch datei-import-pdf T-7: "PDF und Screenshots" ist jetzt eine alte Aussage; es
+                // bleiben die Screenshots (PDF geht als reiner Text)
+                "Screenshots")), "nicht erkannt");
         assertFalse(erkannt.contains("Personennamen"), "Personennamen stehen nicht unter dem Erkannten");
     }
 
@@ -276,7 +281,9 @@ class DokumenteWiderspruchsfreiTest {
         assertEquals(List.of(), alteAussagen("Das Programm hat zwei Schreibstellen."));
         assertEquals(List.of("genau diese neun Dateien"), alteAussagen("Er enthaelt genau diese neun\nDateien."));
         assertEquals(List.of("Dateien und Screenshots"), alteAussagen("Nicht: Dateien und Screenshots."));
-        assertEquals(List.of(), alteAussagen("Nicht: PDF und Screenshots."));
+        assertEquals(List.of("PDF und Screenshots"), alteAussagen("Nicht: PDF und Screenshots."),
+                "seit datei-import-pdf T-7 eine alte Aussage");
+        assertEquals(List.of(), alteAussagen("Nicht: Screenshots; PDF nur als Text."));
         String text = "# T\n## 11. Vorher\nx\n## 12. Bekannte Grenzen\n- a\n- b\n## 13. Danach\ny\n";
         assertEquals("\n## 12. Bekannte Grenzen\n- a\n- b", ab(text, "## 12. Bekannte Grenzen", "## "));
         assertEquals("", ab(text, "## 14. Gibt es nicht", "## "));

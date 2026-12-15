@@ -8,16 +8,16 @@ import java.util.IdentityHashMap;
 import java.util.Set;
 
 /**
- * Die Zaehlung der Operanden eines Inhaltsstroms ohne Bibliothek (datei-import-pdf T-5, Durchlauf 3; Grundsatz N-18,
- * N-37): {@code PDFStreamEngine} sammelt jedes Token mit {@code arguments.add}, bis der naechste Operator kommt, und
- * kennt keine Grenze; ein Strom aus {@code []}, {@code ()} oder Zahlen kostet 2 Byte Eingabe und ein Vielfaches im
- * Speicher. Darum zaehlt diese Klasse, bevor die Bibliothek einen Strom parst: hoechstens {@link #MAX_OPERANDEN} Token
- * zwischen zwei Operatoren, sonst M-10. Gezaehlt wird eher zu viel als zu wenig: jedes Token einschliesslich jeder
- * oeffnenden und schliessenden Klammer ({@code [ ] << >>}), Namen, Zeichenfolgen und Zahlen, verschachtelt ebenso;
- * damit ist auch jedes einzelne Feld und Woerterbuch auf weniger als {@code MAX_OPERANDEN} Eintraege begrenzt. Eine
- * Verschachtelung ueber {@code PdfVorpruefung.MAX_TIEFE} (100) ist M-7, wie im Lexer der Vorpruefung (die Bibliothek
- * wuerde dort mit einem Stapelueberlauf scheitern). Operanden am Ende der Folge ohne Operator zaehlen mit. Mehrere
- * Stroeme einer Seite laufen als eine Folge, wie bei der Bibliothek.
+ * Die Zaehlung der Operanden eines Inhaltsstroms ohne Bibliothek (datei-import-pdf T-5; D-16, N-41, N-42; Grenzen
+ * G-93 und G-94; Grundsatz N-18, N-37): {@code PDFStreamEngine} sammelt jedes Token mit {@code arguments.add}, bis der
+ * naechste Operator kommt, und kennt keine Grenze; ein Strom aus {@code []}, {@code ()} oder Zahlen kostet 2 Byte
+ * Eingabe und ein Vielfaches im Speicher. Darum zaehlt diese Klasse, bevor die Bibliothek einen Strom parst:
+ * hoechstens {@link #MAX_OPERANDEN} Token zwischen zwei Operatoren, sonst M-10. Gezaehlt wird eher zu viel als zu
+ * wenig: jedes Token einschliesslich jeder oeffnenden und schliessenden Klammer ({@code [ ] << >>}), Namen,
+ * Zeichenfolgen und Zahlen, verschachtelt ebenso; damit ist auch jedes einzelne Feld und Woerterbuch auf weniger als
+ * {@code MAX_OPERANDEN} Eintraege begrenzt. Eine Verschachtelung ueber {@code PdfVorpruefung.MAX_TIEFE} (100) ist M-7,
+ * wie im Lexer der Vorpruefung (die Bibliothek wuerde dort mit einem Stapelueberlauf scheitern). Operanden am Ende der
+ * Folge ohne Operator zaehlen mit. Mehrere Stroeme einer Seite laufen als eine Folge, wie bei der Bibliothek.
  *
  * <p>Inline-Bilder: das Woerterbuch zwischen {@code BI} und {@code ID} zaehlt wie jedes andere; die Rohdaten zwischen
  * {@code ID} und {@code EI} sind keine Token und werden uebersprungen. {@code EI} gilt dort, wo Leerraum davor und
