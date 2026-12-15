@@ -946,3 +946,185 @@ berichte sie nur.
 - **F-17 Zusatz-DLLs im Tesseract-Installer:** Der Installer bringt vermutlich auch eine Netzwerkbibliothek mit, die das
   Programm nie benutzt, die aber mitgeladen wird. Empfehlung: annehmen, wenn security bestätigt, dass nur Bildpunkte
   übergeben werden; sonst einen Tesseract-Build ohne diese Bibliothek suchen (mehr Aufwand für die IT).
+
+
+
+## 21. Nachträge nach der Freigabe, T-1 und T-3 (15.12.2026)
+
+Grundlage: Freigabe durch den Nutzer am 15.12.2026, `messung-t1.txt`, `messung-t3.txt` (Prüfstand `BoeseBilder`,
+`ZufallsBilder`, `BildLeckStellen`, Abschnitte 5a, 5b und 7) und die Prüfung der Voraussetzungen für T-2 durch die
+Hauptsitzung. Die Nachträge gehen dem Text davor vor, wo sich beide widersprechen. Entscheidungsregel des Nutzers: im
+Zweifel mehr ablehnen und schützen; bei Zielkonflikt fehlalarmärmer, kleiner, einfacher.
+
+- **N-1 Freigabe (Kap. 12, 18, 20).** Der Nutzer hat am 15.12.2026 freigegeben:
+  1. **JNA** als einzige Zusatzbibliothek neben Tess4J (F-10). Alle anderen Zusatzpakete von Tess4J werden
+     ausgeschlossen (F-2, F-3). Geht es ohne eines davon nicht: Halt und Einzelfrage an den Nutzer.
+  2. **Tesseract 5** wird lokal installiert und **nicht** mit dem Programm ausgeliefert (F-4, F-5).
+  3. **G-113** („Absturz der Texterkennung beendet das Programm“) ist als Grenze angenommen (F-16; R-3 bleibt).
+  4. **Zwei Zwischenhalte** (F-14): nach T-2 nur bei Bedarf (Halte-Regel D-23 oder Einzelfrage), nach T-5 immer.
+  5. Alle übrigen Fragen F-1 bis F-17 und B-1 bis B-4 sind wie in Kap. 20 empfohlen entschieden.
+- **N-2 Stand der Voraussetzungen für T-2 (von der Hauptsitzung am 15.12.2026 geprüft; Kap. 12, 14 T-2).**
+  1. Tesseract v5.4.0.20240606 (leptonica 1.84.1) liegt in `C:\Program Files\Tesseract-OCR\`. Darin enthält `tessdata`
+     die Dateien `eng.traineddata` (ca. 4,1 MB, aus dem Installer), `deu.traineddata` (ca. 15,4 MB, Fassung „Standard“
+     aus dem Tesseract-Projekt, vom Nutzer abgelegt) und `osd.traineddata`.
+  2. Die Dateiliste des Ortes enthält unter anderem `libtesseract-5.dll`, `libleptonica-6.dll`, `libarchive-13.dll` und
+     `libcrypto-3-x64.dll`. Eine `libcurl`-DLL steht nicht in der Liste. V-9 ist damit nicht abgeschlossen: T-2 belegt
+     die vollständige Liste (nur Namen) in `messung-t2.txt`. Ob eine DLL des Ortes eine Netzwerkbibliothek nachlädt,
+     ist nicht geprüft (F-17 bleibt bei security).
+  3. Bibliotheken: Die Hauptsitzung hat mit Zustimmung des Nutzers einmalig mit Netz `net.sourceforge.tess4j:tess4j`
+     5.22.0 und `net.java.dev.jna:jna` 5.19.1 (die Version, die Tess4J 5.22.0 verlangt) samt POMs ins lokale
+     Maven-Repository geholt, ohne transitive Pakete. Damit weicht F-12 ab: Geholt hat die Hauptsitzung, nicht der
+     Nutzer selbst; die Zustimmung des Nutzers lag vor. Die SHA-1 beider JARs stimmen mit den von Maven Central
+     mitgelieferten `.sha1`-Dateien überein. Das ist ein Abgleich mit derselben Quelle, kein unabhängiger Beleg.
+     SHA-256 (T-2 übernimmt sie in `messung-t2.txt` und vergleicht sie neu):
+     - jna 5.19.1: `4fb141dd8ef6b0585ffceea4bc49602fbc6312fa977e2c488794ea3e6aafecae`
+     - tess4j 5.22.0: `d0052f316d7f9f1b7fa64fdc660279f6a5c94634160c7f5c7c8d13d696d01c33`
+  4. Die POM von Tess4J 5.22.0 nennt unter anderem `pdfbox` 3.0.8, `pdfbox-tools`, `jbig2-imageio`,
+     `jai-imageio-core`, `commons-io`, `lept4j` 1.25.0, `jboss-vfs` und `slf4j-api`. Nach N-1 werden alle
+     ausgeschlossen. Die Tabelle in Kap. 12.1 (V-1) ist damit teilweise belegt; T-2 belegt sie vollständig mit
+     `dependency:tree` offline.
+  5. **Nicht belegt** und in T-2 zu messen: ob Tess4J 5.22.0 zu Tesseract 5.4.0 und zu Java 21 passt; die Lizenzen
+     beider JARs (V-13); ob `jnidispatch.dll` am festen Ort liegt (F-11).
+- **N-3 Aufträge an T-2 aus N-1 und N-2 (D-23, Kap. 12, 14 T-2).**
+  1. Ausschlüsse im Bauplan für jedes Paket aus N-2 Nr. 4 und für jedes weitere, das `dependency:tree` nennt. Die
+     Positivlisten bekommen genau `tess4j` und `jna`. PDFBox bleibt in 3.0.5; eine zweite Fassung (3.0.8 aus Tess4J)
+     darf nicht im Klassenpfad sein (Klassenpfad-Test, AK-51).
+  2. **Wegwahl unter den Ausschlüssen:** Wenn Weg A ein ausgeschlossenes Paket braucht (zum Beispiel weil die
+     Schnittstellen-Klassen von Tess4J ohne `lept4j` oder `slf4j-api` nicht laden), gilt Weg A als nicht nutzbar, und es
+     geht nach D-23 mit Weg B weiter. Weg B braucht nur JNA. Die Einzelfrage nach N-1 Nr. 1 kommt erst, wenn auch Weg B
+     ohne ein ausgeschlossenes Paket nicht geht. In dem Fall fragt die Hauptsitzung, nicht der engineer.
+  3. Fehlt ein Teil im lokalen Repository, etwa eine Eltern-POM, die Maven offline braucht: Halt (Kap. 12.3). Kein
+     engineer lädt etwas herunter.
+  4. Fehlt `jnidispatch.dll` am festen Ort und braucht der gewählte Weg sie: Halt. Den Ort beschreibt nur der Nutzer bzw.
+     die IT (Administratorrechte), mit der Datei aus dem freigegebenen JNA-JAR; die Prüfsumme steht in `messung-t2.txt`.
+  5. Passung der Versionen messen (Grundaufruf in `TesseractVorabMessungTest` [T] unter Java 21). Lizenzen aus den
+     Lizenzdateien in den JARs belegen; bei JNA wird die Apache-2.0-Wahl festgehalten (F-10). Passt die Version nicht
+     oder ist eine Lizenz anders als in Kap. 12.1: Halt und Einzelfrage.
+- **N-4 T-1 abgenommen, Abweichung, zusätzliche Stolperdrähte (Kap. 10, 11, 14 T-1).** Commit `f112bb7`,
+  1 Engineer-Durchlauf, reviewer, security und qa PASS.
+  1. **Abweichung:** Das PDF-Ausgabesiegel ist die eigene Klasse `PdfAusgabeSiegelTest` (io, Paket `pdf`) und keine
+     Gruppe in `DateiAusgabeSiegelTest`. Grund: Der Test der Stufe 1 ist eingefroren, und die PDF-Hilfen sind
+     paketintern (A-T1-1). Wo Kap. 10 und T-13 „Siegel aus T-1“ sagen, ist diese Klasse mitgemeint.
+  2. **Kap. 11, Ergänzung:** Diese Aufzählungs-Stolperdrähte sind in Kap. 11 nicht einzeln genannt:
+     - `DateiformatTest:32` (`values().length == 7`): ändert sich in T-10 auf 9.
+     - `DateiMeldungenTest:73` (`Ablehnung.values().length == 22`): ändert sich in T-6 auf 27.
+     - `DateiAnleitungTest:350` (`Ablehnung`, 22): steht in `messung-t1.txt`; Zwischenstand nach Kap. 11 Nr. 13 bis
+       T-14.
+     - `AblehnungTest:60` (`Teilart.values().length == 8`): Der Plan fügt keinen Wert zu `Teilart` hinzu, der Draht
+       bleibt also unverändert. Schlägt er an, gilt die Regel für unerwartete Fälle.
+
+     Jede Änderung wird im Bericht des Tasks einzeln begründet.
+- **N-5 Stand von T-3 (Kap. 10, 14 T-3).** T-3 wurde mit Erlaubnis des Nutzers **vor** T-2 bearbeitet. T-3 ändert keine
+  `pom.xml` und keinen Produktcode und hängt nicht von T-2 ab.
+  1. **Verlauf (3 Engineer-Durchläufe):**
+     - D1: reviewer FAIL; security FAIL (Schwere mittel) wegen der fehlenden Angriffsklasse „JPEG-Tabellen“.
+     - D2: reviewer FAIL, security PASS.
+     - D3: reviewer PASS, security PASS.
+  2. **qa:** siehe den Eintrag der Hauptsitzung am Ende dieses Kapitels.
+  3. **Prüfstand:**
+     - 157 Dateien in 12 Gruppen: 112 böse, 45 gültig.
+     - Sollwerte: GELADEN 45, M-7 96, M-23 13, M-3 2, M-4 1.
+     - Stufen: LESESTELLE 3, VORPRUEFUNG 90, DEKODIERER 19, KEINE 45.
+     - 33 Leckstellen (Metadaten-Teil), 200 Zufallsbilder mit der Startzahl `20261215L`.
+
+     Die Mindestzahlen aus Kap. 10 (≥ 40 böse Dateien; ≥ 30 Leckstellen zusammen mit T-4) sind erreicht.
+- **N-6 Verbindliche Ergänzung von D-20 für T-6 (Kap. 8.2, 8.3, 16 G-115; `messung-t3.txt` 3a, 5a, 5b).** Für die
+  folgenden Fälle liest der JDK-Leser ohne Warnung, oder der eingefrorene Prüfstand verlangt die Ablehnung in der
+  Vorprüfung. Die Vorprüfung muss sie darum selbst durchsetzen:
+  1. **DQT-Genauigkeit nur 8 Bit:** An jedem Tabellenanfang eines DQT-Abschnitts (Byte 0, 65, 130, …) müssen die oberen
+     vier Bit (Pq) 0 sein, sonst M-7 (`dqt-16-bit-genauigkeit`). Die unteren vier Bit (Tq) prüft die Vorprüfung
+     **nicht**: `dqt-tabellennummer-4` (Pq 0, Tq 4) trägt die Stufe DEKODIERER und muss die Vorprüfung bestehen.
+  2. **PNG-Blocktyp nur aus vier ASCII-Buchstaben** (`A`–`Z`, `a`–`z`), auch bei Nebenblöcken, die verworfen werden,
+     sonst M-7 (`blocktyp-mit-ziffer`, Typ `tE1t`; der JDK-Leser liest die Datei ohne Warnung).
+  3. **`tRNS` nur bei passendem Farbtyp:** bei Farbtyp 4 und 6 nie, sonst M-7 (`trns-farbtyp-4`, `trns-farbtyp-6`).
+     Die übrigen `tRNS`-Regeln aus D-20 bleiben.
+  4. **`IHDR`-Länge genau 13**, sonst M-7 (`ihdr-laenge-14`).
+  5. **Breite oder Höhe ≥ 2^31 → M-23**, nicht M-7. Die Vorprüfung liest die Maße als vorzeichenlose 32-Bit-Zahl, nie
+     als negative Zahl (`png-breite-2hoch31`, `png-hoehe-2hoch31`). Breite oder Höhe 0 bleibt M-7.
+  6. **PNG-CRC-32 jedes Blocks selbst prüfen** (D-20 bleibt). Gemessen: Der JDK-Leser prüft keine CRC (4 von 4 Dateien
+     mit falscher Prüfsumme gelesen, V-11 bestätigt).
+  7. **`EOI` ist bei JPEG Pflicht** (D-20 bleibt). Gemessen: Ohne `EOI`, und auch nach Abschneiden bei 60 Prozent der
+     Entropiedaten, liefert der JDK-Leser das ganze Bild und meldet nur Warnungen.
+  8. **Keine weiteren Inhaltsprüfungen in der Vorprüfung:** DHT, DQT außer Pq, Abtastfaktoren, SOS-Köpfe,
+     Ss/Se/Ah/Al und DRI prüft die Vorprüfung nicht. Die 19 Dateien der Stufe DEKODIERER müssen die Vorprüfung
+     bestehen (Test von T-6, Kap. 14).
+
+  Die Prüfreihenfolge in Kap. 8.2 bleibt. Wo sich ein Sollwert nur durch die Reihenfolge ergibt, entscheidet der
+  eingefrorene Prüfstand. Ein Widerspruch zu ihm ändert das Produkt, nie den Prüfstand.
+- **N-7 Verbindliche Ergänzung von D-21 und Kap. 9 für T-7.**
+  1. **Jede Warnung des Lesers → M-7** (D-21 bleibt). Bei `dri-ohne-rst-marker`, `dri-falsche-rst-folge` und
+     `progressiv-verfeinerung-ah-passt-nicht` ist der Warnungs-Listener die einzige Sperre: Der Leser liefert dort das
+     ganze Bild mit genau einer Warnung. `BildDekodiererTest` prüft diese drei Dateien einzeln.
+  2. **`ImageIO.setUseCache(false)`** wird vor dem ersten Strom gesetzt, zusätzlich zur Regel „nur
+     `MemoryCacheImageInputStream`“. Gemessen: In der Voreinstellung des JDK (`useCache = true`, Temp-Ordner) legt
+     `createImageInputStream` sofort eine Datei im Temp-Ordner an. Die Einstellung gilt für den ganzen Prozess und nur
+     in die sichere Richtung (nur Speicher).
+  3. **Kap. 9, `BildDekodiererWaechterTest`, geändert mit Begründung:** Statt „`setUseCache` verboten“ gilt:
+     - In `BildDekodierer.java` steht genau einmal `ImageIO.setUseCache(false)`.
+     - `setUseCache(true)`, `setCacheDirectory`, `FileCacheImageInputStream`, `createImageInputStream` und
+       `ImageIO.read` bleiben verboten.
+- **N-8 Entscheidung: `APP14` mit Nutzlast ungleich 12 Byte (D-20; `messung-t3.txt` 5b Nr. 6; T-6).**
+  1. Nennt der `SOF` **3 Komponenten** und hat die Datei einen `APP14`-Abschnitt, dessen Nutzlast mit `Adobe` beginnt
+     und nicht genau 12 Byte lang ist: **M-7**.
+  2. Bei **1 Komponente** entfällt jedes `APP14` wie bisher. Das deckt das eingefrorene `jpeg-app14-nutzlast-14`
+     (Graubild, GELADEN).
+  3. Ein `APP14` ohne die Kennung `Adobe` entfällt wie jedes andere `APPn`.
+  4. Weil die Komponentenzahl erst mit dem `SOF` bekannt ist, entscheidet die Vorprüfung nach dem Abschnittsgang.
+  5. Der Prüfstand hat dafür keine Datei und bleibt unverändert. `JpegPruefungTest` baut eigene Dateien in der
+     Testklasse: 3 Komponenten mit 14 Byte → M-7, mit 12 Byte → geladen, 1 Komponente mit 14 Byte → geladen.
+
+  Begründung: Lässt man den Abschnitt fallen, kann ein RGB-Bild anders gelesen werden als die Originaldatei (Grundsatz
+  D-20: anders gelesen → abgelehnt). Die Adobe-Form hat genau 12 Byte. Fehlalarme sind darum nach Vermutung des
+  architect selten; gemessen wird das in T-13 und im Probelauf B-2.
+- **N-9 Sollwert-Korrekturen (Kap. 8.3, AK-38).**
+  1. Kap. 8.3, Zeile „Viele kleine Blöcke / Abschnitte“, neu:
+     - `eine-million-bloecke` (12 MB) ist größer als 10 MiB → **M-4 (Stufe LESESTELLE)**, abgelehnt vor jedem Lesen.
+     - Die Blockzahl-Grenze `MAX_BLOECKE` prüft **`bloecke-800000`** (9,6 MB) → M-7 ≤ 30 s.
+     - `jpeg-100000-marker` bleibt unverändert.
+
+     AK-38 ist mit `bloecke-800000` erfüllt (A-T3-1).
+  2. `adam7-5000x5000`: Sollwert **GELADEN**, das Feld `auchErlaubt` = M-21 (nur bei dieser Datei, A-T3-2). Die Tests ab
+     T-7 und T-9 werten M-21 hier nicht als Fehler. Ein Speicherfehler (`OutOfMemoryError`) bleibt ein Fehler.
+- **N-10 Weitere Abweichungen aus T-3 (Kap. 9, 10).**
+  1. Die Stufe EINORDNUNG kommt erst ab T-4 vor (A-T3-3).
+  2. **Kap. 9, Ergänzung zu `BildDekodiererWaechterTest`:** Die einzigen Testquellen mit `javax.imageio` sind
+     `JdkLeser` und `JdkLeserMessungTest`, dazu ab T-4 `PruefbildMaler` (JDK-Schreiber, D-29). `BildBaukasten*`,
+     `BildBaukastenSelbstpruefungTest` und die Dateien der bösen Bilder importieren es nicht (A-T3-4).
+  3. **Leckstellen:** Stelle 32 (Text zwischen zwei `IDAT`) hat den Sollwert ABGELEHNT (D-20: `IDAT` lückenlos). Die
+     Pixel-Marke im Vorschaubild, der Pixeltext sowie Datei-, Ordner- und Zielname kommen mit T-4 bzw. dem Produkt
+     (Marken ab 101) (A-T3-5).
+  4. Der Lauf mit 1 GiB Heap übergibt `-DargLine=-Xmx1g` auf der Kommandozeile; die `pom.xml` bleibt ohne `argLine`
+     (A-T3-6).
+  5. Einmal wurde eine Messdatei mit `cp` innerhalb von `target/datei-messung` kopiert (A-T3-7). Ohne Folge.
+- **N-11 Messwerte (V-11, V-12, F-13).** V-11 ist bestätigt (N-6 Nr. 6 und 7, N-7 Nr. 2).
+
+  V-12, Dekodier-Teil: 25 MP dekodieren und in Graustufen wandeln passt in 1 GiB Heap.
+  - Bei 16 Bit RGBA liegt die Spitze bei 579–604 MiB (die Messdatei mit 190 MiB liegt dabei selbst im Speicher).
+  - Sonst liegt die Spitze bei höchstens 173 MiB.
+  - Es gab keinen `OutOfMemoryError`.
+
+  `MAX_PIXEL` bleibt 25 000 000; F-13 ist bisher nicht ausgelöst. **Nicht gemessen:** der native Speicher von Tesseract
+  und die Vergrößerung um den Faktor `f`. Beides misst T-5 (V-12, Erkennungs-Teil); erst danach ist F-13 entschieden.
+- **N-12 Nicht geprüft nach T-1 und T-3 (Kap. 17).**
+  1. dependency-check (nicht ausgeführt).
+  2. Lizenzen von Tess4J, JNA und den DLLs des festen Ortes.
+  3. Passung von Tess4J 5.22.0 zu Tesseract 5.4.0 und Java 21.
+
+  Alle drei gehören zu T-2 (AK-51, AK-52) bzw. zu Kap. 17. Dazu kommen aus `messung-t3.txt`: Läufe mit dem Produkt und
+  Zeitverhalten der Vorprüfung.
+
+### Eintrag der Hauptsitzung: Ergebnis der qa zu T-3 (15.12.2026)
+
+- **qa: PASS**, keine Mängel. Voller sauberer Lauf, BUILD SUCCESS, 1:20 h.
+- Testzahlen: core 8339 (1 Fehlschlag, 2 übersprungen), io 2067 (15 übersprungen; +18 gegenüber T-1), vault 360,
+  ui 1317 (6), app 368, IT 76 (17). Der eine Fehlschlag ist der erlaubte `LaufzeitUnterLastTest`; einzeln
+  nachgelaufen 2 Tests grün.
+- Wächter in ui und app mit den neuen Testquellen grün (`PdfBibliothekWaechterTest` 6, `TestdatenWaechterTest` 3 + 3,
+  `ZeilenlaengeTest` 6, `QuelltextWaechterTest` 72); core `TestdatenSynthetischTest` 51 grün.
+- `JdkLeserMessungTest` im vollen Lauf 10,15 s; Spitzen-Heap höchstens 625 MiB (png-rgba-16, 25 MP).
+- AK-76 (Teil Bytes), AK-77, AK-78 erfüllt. Der Importtest zu AK-78 steht in `BildBaukastenSelbstpruefungTest`
+  (Liste `VERBOTEN`); die qa hatte ihn nicht zugeordnet, die Hauptsitzung hat die Stelle nachgelesen.
+- Nach dem Lauf: `bild-zwischenspeicher` leer, kein `.pdfbox.cache`, kein Produktcode und keine pom geändert.
+- Nicht geprüft von der qa: Rot-Proben am Siegel nicht wiederholt; Siegel nicht in getrennten JVMs neu gebildet;
+  „keine Programmangabe, kein Zeitstempel, keine Auflösungsangabe“ nur über Wächter und Selbstprüfung gestützt.
+- Commit `ce65d1a`, Tag `bild-t3-pruefstand`.
