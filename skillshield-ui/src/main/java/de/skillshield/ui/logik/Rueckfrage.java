@@ -26,6 +26,14 @@ public enum Rueckfrage {
     CSV_AUFBAU("Ein Wert enthält ein Trennzeichen, ein Anführungszeichen oder einen Zeilenumbruch. "
             + "Bitte danach den Spaltenaufbau der CSV-Datei prüfen. Fortfahren?"),
     /**
+     * Vor dem Speichern einer PDF-Datei, wenn nicht Uebernommenes da ist (datei-import-pdf AK-28, D-11): Kommentare und
+     * Anmerkungen, ausgefuellte Formularfelder, Anhaenge oder Seiten mit seitenfuellendem Bild. Gestellt wird sie mit
+     * {@link Dialoge#bestaetigtMitText(Rueckfrage, String)} und dem Text aus
+     * {@link Texte#pdfNichtUebernommenFrage}; dieser Text hier ist der Vorgabetext ohne Zahlen.
+     */
+    PDF_NICHT_UEBERNOMMEN("Aus dieser PDF-Datei wird nur der Seitentext übernommen. Nicht übernommen sind Kommentare, "
+            + "ausgefüllte Formularfelder, Anhänge und Seiten mit seitenfüllendem Bild. Fortfahren?"),
+    /**
      * Nur mit {@link Dialoge#erneutVersuchen(Rueckfrage)} zu stellen: "Erneut versuchen" (Standard) und
      * "Trotzdem beenden" statt "Ja" und "Abbrechen" (V-2).
      */

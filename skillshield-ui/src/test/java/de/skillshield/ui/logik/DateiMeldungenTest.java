@@ -2,11 +2,14 @@ package de.skillshield.ui.logik;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.skillshield.io.Ablehnung;
 import de.skillshield.io.DateiAbgelehnt;
+import de.skillshield.io.Dateiformat;
 import de.skillshield.io.Teilart;
+import de.skillshield.io.pdf.PdfBaukasten;
 import de.skillshield.ui.logik.Attrappen.TestZwischenablage;
 import de.skillshield.ui.logik.DateiAttrappen.DateiDialoge;
 import java.io.IOException;
@@ -93,7 +96,8 @@ class DateiMeldungenTest {
     @Test
     void m1NenntDieErlaubtenEndungenUndM4DieGrenzenInMib() {
         String m1 = Texte.ablehnung(new DateiAbgelehnt(Ablehnung.FORMAT));
-        for (String endung : List.of(".txt", ".md", ".log", ".csv", ".docx", ".xlsx")) {
+        // Erweitert durch datei-import-pdf T-6 (Kap. 11 Nr. 7): M-1 nennt auch .pdf
+        for (String endung : List.of(".txt", ".md", ".log", ".csv", ".docx", ".xlsx", ".pdf")) {
             assertTrue(m1.contains(endung), endung);
         }
         String m4 = Texte.ablehnung(new DateiAbgelehnt(Ablehnung.ZU_GROSS));
@@ -380,11 +384,12 @@ class DateiMeldungenTest {
         belege.put(Ablehnung.NICHT_GESPEICHERT, List.of("DateiMeldungenTest#m16UndM17UeberDasSpeichern"));
         belege.put(Ablehnung.NICHT_DARSTELLBAR, List.of("SitzungDateiTest#"
                 + "nichtDarstellbarerOriginalwertErgibtM18UndNichtsWirdGeschrieben"));
-        // Erweitert durch datei-import-pdf T-4: Text und Stichwort von M-19 bis M-22; die Ausloesung ueber die Sitzung
-        // folgt mit der Fassade (T-5, T-6)
+        // Erweitert durch datei-import-pdf T-4: Text und Stichwort von M-19 bis M-22; T-6: die Ausloesung ueber die
+        // Sitzung (M-21 ueber den Rueckruf eines Ladeauftrags, M-22 ueber die Rueckuebersetzung)
         for (Ablehnung a : List.of(Ablehnung.SEITEN_OHNE_TEXT, Ablehnung.TEXT_UNLESBAR, Ablehnung.ZU_AUFWENDIG,
                 Ablehnung.PDF_NICHT_ZURUECK)) {
-            belege.put(a, List.of("DateiMeldungenTest#m19BisM22NennenIhreStichworteUndDieZahlDerSeiten"));
+            belege.put(a, List.of("DateiMeldungenTest#m19BisM22NennenIhreStichworteUndDieZahlDerSeiten",
+                    "DateiMeldungenTest#pdfMeldungenUeberDieSitzungMitMarkenInNameOrdnerMetadatenSchriftUndText"));
         }
         assertEquals(Ablehnung.values().length, belege.size(), "jede Meldung hat einen Beleg");
         for (Map.Entry<Ablehnung, List<String>> e : belege.entrySet()) {
@@ -396,5 +401,186 @@ class DateiMeldungenTest {
                         e.getKey() + ": " + beleg);
             }
         }
+    }
+
+    // ------------------------------------------------------------------ Erweitert durch datei-import-pdf T-6
+    // Die Matrix M-1 bis M-22 mit PDF-Fassungen (AK-37, AK-51, D-21): Marken in Dateiname, Ordnername, Metadaten,
+    // Schriftname und Text; jede Meldung ist der feste Text zum Aufzaehlungswert und Quellformat.
+
+    private static final String PDF_MARKE = MARKE + "-pdf";
+
+    /** Eine kleine Pruefdatei mit Marken in Metadaten, Schriftname und Text. */
+    private static PdfBaukasten mitMarken() {
+        PdfBaukasten k = PdfBaukasten.neu()
+                .info("/Title (" + PDF_MARKE + ") /Author (" + MAIL + ") /Producer (Pruefstand)");
+        k.schrift(PDF_MARKE);
+        k.seite().zeile(50, 800, 12, "Text " + PDF_MARKE + " " + MAIL);
+        return k;
+    }
+
+    private void pruefeMeldung(String meldung, Ablehnung grund, String fall) {
+        assertTrue(meldung.contains(STICHWORT.get(grund)), fall + ": " + meldung);
+        assertFalse(meldung.contains(MARKE) || meldung.contains(MAIL) || meldung.contains(PDF_MARKE), fall);
+        assertFalse(meldung.contains("org.apache") || meldung.contains("Exception") || meldung.contains(" obj"), fall);
+    }
+
+    @Test
+    void pdfMeldungenUeberDieSitzungMitMarkenInNameOrdnerMetadatenSchriftUndText() throws IOException {
+        // M-1: Endung nicht unterstuetzt, mit Marke im Namen (die Endungsliste nennt .pdf)
+        assertTrue(ueberDieSitzung("datei-" + PDF_MARKE + ".png", mitMarken().bytes()).contains(".pdf"));
+
+        // M-3: eine Seite ohne jeden Inhalt
+        PdfBaukasten leer = PdfBaukasten.neu().info("/Title (" + PDF_MARKE + ")");
+        leer.seite();
+        String m3 = ueberDieSitzung("datei-" + PDF_MARKE + ".pdf", leer.bytes());
+        assertEquals(Texte.ablehnung(new DateiAbgelehnt(Ablehnung.KEIN_TEXT), Dateiformat.PDF), m3);
+        pruefeMeldung(m3, Ablehnung.KEIN_TEXT, "M-3");
+
+        // M-4: ueber 10 MiB, PDF-Fassung mit Weg
+        byte[] gross = new byte[10 * 1024 * 1024 + 1];
+        byte[] kopf = ("%PDF-1.4\n% " + PDF_MARKE + "\n").getBytes(StandardCharsets.ISO_8859_1);
+        System.arraycopy(kopf, 0, gross, 0, kopf.length);
+        String m4 = ueberDieSitzung("datei-" + PDF_MARKE + ".pdf", gross);
+        assertEquals("Die PDF-Datei ist zu groß (höchstens 10 MiB). Längere Dokumente bitte vorher teilen.", m4);
+
+        // M-5: mehr als 1.000.000 Zeichen (200 Seiten mit je 55 Zeilen zu 100 Zeichen)
+        PdfBaukasten lang = PdfBaukasten.neu().flate(true);
+        String zeile = "a".repeat(100);
+        for (int s = 0; s < 200; s++) {
+            PdfBaukasten.Seite seite = lang.seite();
+            for (int z = 0; z < 55; z++) {
+                seite.zeile(10, 800 - 14 * z, 8, zeile);
+            }
+        }
+        String m5 = ueberDieSitzung("datei-" + PDF_MARKE + ".pdf", lang.bytes());
+        assertTrue(m5.contains("zu lang") && m5.contains("1.000.000"), m5);
+
+        // M-7: kein gueltiges PDF, mit PDF-Weg
+        String m7 = ueberDieSitzung("datei-" + PDF_MARKE + ".pdf",
+                ("%PDF-1.4\nkaputt " + PDF_MARKE + " " + MAIL).getBytes(StandardCharsets.ISO_8859_1));
+        assertTrue(m7.contains("gültig") && m7.contains("als PDF speichern oder als PDF drucken"), m7);
+        pruefeMeldung(m7, Ablehnung.UNGUELTIG, "M-7");
+
+        // M-8: verschluesselt
+        PdfBaukasten verschluesselt = mitMarken().trailerZusatz(
+                "/Encrypt << /Filter /Standard /V 1 /R 2 /O (aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa) "
+                + "/U (bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb) /P -4 >>");
+        String m8 = ueberDieSitzung("datei-" + PDF_MARKE + ".pdf", verschluesselt.bytes());
+        pruefeMeldung(m8, Ablehnung.GESCHUETZT, "M-8");
+
+        // M-10: mehr als 200 Seiten, PDF-Fassung
+        PdfBaukasten viele = PdfBaukasten.neu();
+        for (int s = 0; s < 201; s++) {
+            viele.seite().zeile(50, 800, 12, "Seite " + s);
+        }
+        String m10 = ueberDieSitzung("datei-" + PDF_MARKE + ".pdf", viele.bytes());
+        assertEquals("Die PDF-Datei hat zu viele Seiten oder zu große Inhalte (höchstens 200 Seiten).", m10);
+
+        // M-13: dynamisches Formular (XFA)
+        PdfBaukasten xfa = mitMarken().xfa("<xdp>" + PDF_MARKE + "</xdp>");
+        String m13 = ueberDieSitzung("datei-" + PDF_MARKE + ".pdf", xfa.bytes());
+        assertTrue(m13.contains("Formulare (XFA)") && m13.contains("nicht geprüft"), m13);
+        pruefeMeldung(m13, Ablehnung.NICHT_GEPRUEFT, "M-13");
+
+        // M-19: eine Seite nur mit seitenfuellendem Bild (gescannt)
+        PdfBaukasten bildSeite = PdfBaukasten.neu().info("/Title (" + PDF_MARKE + ")");
+        int bild = bildSeite.bild(8, 8, new byte[64], false, "");
+        bildSeite.seite().xobjekt("Im1", bild).zeichne("Im1", 595, 842, 0, 0);
+        String m19 = ueberDieSitzung("datei-" + PDF_MARKE + ".pdf", bildSeite.bytes());
+        assertEquals(Texte.ablehnung(new DateiAbgelehnt(Ablehnung.SEITEN_OHNE_TEXT, 1)), m19);
+        assertTrue(m19.startsWith("1 Seite ohne Text") && m19.contains("gescannt"), m19);
+
+        // M-20: Schrift ohne Zuordnung (Text nicht lesbar)
+        PdfBaukasten unlesbar = mitMarken().ohneToUnicode(true);
+        unlesbar.seite(1).zeileCodes(50, 700, 12, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21);
+        String m20 = ueberDieSitzung("datei-" + PDF_MARKE + ".pdf", unlesbar.bytes());
+        assertTrue(m20.contains("nicht lesbar"), m20);
+        pruefeMeldung(m20, Ablehnung.TEXT_UNLESBAR, "M-20");
+    }
+
+    @Test
+    void m21UndM22UeberDieSitzung_m21ueberDenRueckrufDesLadeauftrags_m22ueberDieRueckuebersetzung()
+            throws IOException {
+        DateiDialoge dialoge = new DateiDialoge();
+        Sitzung sitzung = Sitzung.standard(new TestZwischenablage(), dialoge);
+        Path pdf = Files.write(ordner.resolve("q-" + PDF_MARKE + ".pdf"), mitMarken().bytes());
+        dialoge.oeffnenPfade.add(pdf.toString());
+        // M-21 entsteht in io erst durch Zeit oder Speicher; die Sitzung nimmt die Ablehnung wie jede andere an
+        DateiAuftrag auftrag = sitzung.dateiOeffnenAnfordern("").orElseThrow();
+        assertEquals(Texte.DATEI_WIRD_GELESEN, sitzung.statusleiste().meldung());
+        sitzung.dateiAbgelehnt(auftrag, new DateiAbgelehnt(Ablehnung.ZU_AUFWENDIG));
+        String m21 = sitzung.statusleiste().meldung();
+        assertTrue(m21.contains("zu aufwendig") && m21.contains("nichts geladen"), m21);
+        assertEquals(List.of(m21), dialoge.fehler);
+        assertTrue(sitzung.geladeneDatei().isEmpty());
+        assertTrue(sitzung.bedienzustand().istAktiv(Funktion.DATEI_OEFFNEN), "die Funktion ist wieder frei");
+
+        // M-22: nach einem Speichern wird eine .pdf als Quelle der Rueckuebersetzung abgelehnt
+        Path quelle = Files.writeString(ordner.resolve("q.txt"), "Mail " + MAIL);
+        dialoge.oeffnenPfade.add(quelle.toString());
+        DateiAttrappen.ausfuehren(sitzung, sitzung.dateiOeffnenAnfordern(""));
+        Attrappen.scannen(sitzung, "x");
+        dialoge.speichernPfade.add(ordner.resolve("a.txt").toString());
+        DateiAttrappen.ausfuehren(sitzung, sitzung.dateiSpeichernAnfordern());
+        dialoge.oeffnenPfade.add(pdf.toString());
+        assertTrue(sitzung.dateiZurueckuebersetzenAnfordern().isEmpty());
+        String m22 = sitzung.statusleiste().meldung();
+        assertEquals(Texte.ablehnung(new DateiAbgelehnt(Ablehnung.PDF_NICHT_ZURUECK)), m22);
+        assertTrue(m22.contains("Textdatei") && m22.contains("zurück"), m22);
+        assertFalse(m22.contains(PDF_MARKE) || m22.contains(ordner.toString()));
+    }
+
+    @Test
+    void m16UeberDasSpeichernEinerPdfQuelleHatDenWegZurTextdateiOhneNameUndPfad() throws IOException {
+        DateiDialoge dialoge = new DateiDialoge();
+        Sitzung sitzung = Sitzung.standard(new TestZwischenablage(), dialoge);
+        Path ordnerMitMarke = Files.createDirectories(ordner.resolve("ordner-" + PDF_MARKE));
+        Path quelle = Files.write(ordnerMitMarke.resolve("q-" + PDF_MARKE + ".pdf"), mitMarken().bytes());
+        dialoge.oeffnenPfade.add(quelle.toString());
+        DateiAttrappen.ausfuehren(sitzung, sitzung.dateiOeffnenAnfordern(""));
+        Attrappen.scannen(sitzung, "x");
+
+        for (String ziel : List.of("aus-" + PDF_MARKE + ".pdf", "aus-" + PDF_MARKE + ".exe")) {
+            dialoge.speichernPfade.add(ordnerMitMarke.resolve(ziel).toString());
+            DateiAttrappen.ausfuehren(sitzung, sitzung.dateiSpeichernAnfordern());
+            String m16 = sitzung.statusleiste().meldung();
+            assertEquals(Texte.ablehnung(new DateiAbgelehnt(Ablehnung.ZIEL), Dateiformat.PDF), m16);
+            assertTrue(m16.contains("Ziel") && m16.contains(".txt"), m16);
+            assertFalse(m16.contains(PDF_MARKE) || m16.contains(ordner.toString()) || m16.contains(MAIL), m16);
+            assertFalse(Files.exists(ordnerMitMarke.resolve(ziel)));
+        }
+    }
+
+    @Test
+    void diePdfFassungenGibtEsNurFuerM4M7M10UndM16_alleAnderenTexteUndAlleAnderenQuellenBleibenWortgleich() {
+        java.util.Set<Ablehnung> eigene = java.util.EnumSet.of(Ablehnung.ZU_GROSS, Ablehnung.UNGUELTIG,
+                Ablehnung.ARCHIVGRENZEN, Ablehnung.ZIEL);
+        for (Ablehnung grund : Ablehnung.values()) {
+            for (Teilart teilart : Teilart.values()) {
+                DateiAbgelehnt a = new DateiAbgelehnt(grund, teilart, 3);
+                String alt = Texte.ablehnung(a);
+                assertEquals(alt, Texte.ablehnung(a, null), grund + ": ohne Quellformat");
+                for (Dateiformat quelle : Dateiformat.values()) {
+                    if (quelle != Dateiformat.PDF) {
+                        assertEquals(alt, Texte.ablehnung(a, quelle), grund + ": Stufe-1-Text bei " + quelle);
+                    }
+                }
+                String pdf = Texte.ablehnung(a, Dateiformat.PDF);
+                if (eigene.contains(grund)) {
+                    assertNotEquals(alt, pdf, grund + ": eigene PDF-Fassung");
+                    assertTrue(pdf.contains("PDF") || grund == Ablehnung.UNGUELTIG || grund == Ablehnung.ZIEL, pdf);
+                } else {
+                    assertEquals(alt, pdf, grund + ": gleicher Text");
+                }
+                assertFalse(pdf.isBlank());
+                assertTrue(pdf.endsWith(".") || pdf.endsWith(")"), pdf);
+            }
+        }
+        DateiAbgelehnt unguelt = new DateiAbgelehnt(Ablehnung.UNGUELTIG);
+        assertTrue(Texte.ablehnung(unguelt, Dateiformat.PDF).startsWith(Texte.ablehnung(unguelt)),
+                "M-7: Stufe-1-Text plus Weg");
+        DateiAbgelehnt ziel = new DateiAbgelehnt(Ablehnung.ZIEL);
+        assertTrue(Texte.ablehnung(ziel, Dateiformat.PDF).startsWith(Texte.ablehnung(ziel)),
+                "M-16: Stufe-1-Text plus Weg");
     }
 }

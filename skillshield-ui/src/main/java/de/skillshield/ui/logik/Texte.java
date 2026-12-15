@@ -8,6 +8,7 @@ import de.skillshield.io.Dateibericht;
 import de.skillshield.io.Dateiformat;
 import de.skillshield.io.Teilart;
 import de.skillshield.io.Zeichensatz;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -454,9 +455,12 @@ public final class Texte {
     public static final String HINWEIS_DATEIEN = "Dateien werden nur als Text geprüft. Bilder, Kommentare, Änderungen "
             + "und Formeln führen zur Ablehnung. Eigenschaften wie der Autor werden entfernt. Zahlen in "
             + "Excel-Zellen und Dateinamen werden nicht geprüft. Die Zuordnung gilt nur, solange das Programm "
-            + "geöffnet ist.";
+            + "geöffnet ist. PDF-Dateien werden nur als Text gelesen und als Textdatei gespeichert; gescannte Seiten "
+            + "und Text in Bildern werden nicht geprüft.";
     /** Statusmeldung, während eine Datei geladen und geprüft wird (AK-10). */
     public static final String DATEI_WIRD_GEPRUEFT = "Datei wird geprüft …";
+    /** Statusmeldung, während eine PDF-Datei gelesen wird (datei-import-pdf AK-56); nur bei PDF. */
+    public static final String DATEI_WIRD_GELESEN = "Datei wird gelesen …";
     /** Statusmeldung, während eine Datei gespeichert wird (AK-10). */
     public static final String DATEI_WIRD_GESPEICHERT = "Datei wird gespeichert …";
     /** Sperrgrund, solange eine Dateiarbeit im Hintergrund läuft. */
@@ -505,6 +509,18 @@ public final class Texte {
         return "Datei geladen: " + formatName(format) + ", " + einheiten + (einheiten == 1 ? " Einheit" : " Einheiten");
     }
 
+    /**
+     * Statusmeldung nach dem Laden mit dem Bericht (AK-76, datei-import-pdf AK-55): bei PDF die Zahl der Seiten
+     * ("Datei geladen: PDF-Dokument, 12 Seiten"), sonst wie {@link #dateiGeladen(Dateiformat, int)}.
+     */
+    public static String dateiGeladen(Dateibericht bericht, int einheiten) {
+        if (bericht.pdf().isEmpty()) {
+            return dateiGeladen(bericht.format(), einheiten);
+        }
+        int seiten = bericht.pdf().get().seiten();
+        return "Datei geladen: " + formatName(bericht.format()) + ", " + seitenZahl(seiten);
+    }
+
     /** Statusmeldung nach dem Speichern (AK-59): ohne Name und Pfad. */
     public static String dateiGespeichert(int stellen) {
         return "Datei gespeichert (" + stellen + (stellen == 1 ? " Stelle" : " Stellen") + " ersetzt). "
@@ -535,9 +551,12 @@ public final class Texte {
      */
     public static String dateibericht(Dateibericht bericht) {
         StringBuilder text = new StringBuilder("Format: ").append(formatName(bericht.format())).append('.');
+        if (bericht.pdf().isPresent()) { // datei-import-pdf T-6 (AK-7): die Zahlen der PDF-Datei statt der Einheiten
+            return pdfBericht(text, bericht.pdf().get());
+        }
         bericht.zeichensatz().ifPresent(z -> text.append(" Zeichensatz: ").append(zeichensatzName(z)).append('.'));
         text.append(" Einheiten: ").append(bericht.einheiten()).append('.');
-        if (bericht.format().istOffice()) { // datei-import-pdf T-5: nicht bei PDF (der PDF-Bericht folgt in T-6)
+        if (bericht.format().istOffice()) {
             text.append(" Eigenschaften, die beim Speichern entfernt werden: ").append(bericht.eigenschaften())
                     .append('.');
         }
@@ -550,6 +569,59 @@ public final class Texte {
                     .append(" Zahlen-, Datums-, Wahrheits- und Fehlerzellen werden nicht geprüft.");
         }
         return text.toString();
+    }
+
+    /** Der feste Satz am Ende des PDF-Berichts (datei-import-pdf AK-7). */
+    public static final String PDF_BERICHT_SATZ = "Metadaten, Lesezeichen und Link-Ziele werden nicht übernommen; "
+            + "Text in Bildern wird nicht geprüft.";
+
+    /**
+     * Der Bericht einer PDF-Datei (datei-import-pdf AK-7, D-20): nur feste Wörter und Zahlen, nie Inhalt, Name, Pfad
+     * oder Metadaten.
+     */
+    private static String pdfBericht(StringBuilder text, Dateibericht.Pdf p) {
+        return text.append(" Seiten: ").append(p.seiten())
+                .append(". Zeichen: ").append(p.zeichen())
+                .append(". Seiten ohne Inhalt: ").append(p.leereSeiten())
+                .append(". Seiten mit seitenfüllendem Bild: ").append(p.seitenMitGrossemBild())
+                .append(". Bilder: ").append(p.bilder())
+                .append(". Links: ").append(p.links())
+                .append(". Kommentare und Anmerkungen: ").append(p.kommentare())
+                .append(". Formularfelder: ").append(p.formularfelder())
+                .append(" (davon ausgefüllt: ").append(p.ausgefuellteFelder())
+                .append("). Anhänge: ").append(p.anhaenge())
+                .append(". Ebenen: ").append(p.ebenen())
+                .append(". JavaScript vorhanden: ").append(p.javaScript() ? "ja" : "nein")
+                .append(". Lesezeichen: ").append(p.lesezeichen())
+                .append(". Aufgelöste Zeichen: ").append(p.aufgeloesteZeichen())
+                .append(". Entfernte Zeichen: ").append(p.entfernteZeichen())
+                .append(". Nicht lesbare Zeichen: ").append(p.unlesbareZeichen())
+                .append(". Zeilen mit Bindestrich am Ende: ").append(p.zeilenMitTrennstrich())
+                .append(". ").append(PDF_BERICHT_SATZ).toString();
+    }
+
+    /**
+     * Der Fragetext der Rückfrage {@link Rueckfrage#PDF_NICHT_UEBERNOMMEN} (datei-import-pdf AK-28, D-11): nennt nur
+     * die Zahlen, die größer als 0 sind, und endet mit "Fortfahren?".
+     */
+    public static String pdfNichtUebernommenFrage(Dateibericht.Pdf p) {
+        List<String> teile = new ArrayList<>();
+        if (p.kommentare() > 0) {
+            teile.add(p.kommentare() + (p.kommentare() == 1 ? " Kommentar oder Anmerkung"
+                    : " Kommentare oder Anmerkungen"));
+        }
+        if (p.ausgefuellteFelder() > 0) {
+            teile.add(p.ausgefuellteFelder() + (p.ausgefuellteFelder() == 1 ? " ausgefülltes Formularfeld"
+                    : " ausgefüllte Formularfelder"));
+        }
+        if (p.anhaenge() > 0) {
+            teile.add(p.anhaenge() + (p.anhaenge() == 1 ? " Anhang" : " Anhänge"));
+        }
+        if (p.seitenMitGrossemBild() > 0) {
+            teile.add(seitenZahl(p.seitenMitGrossemBild()) + " mit seitenfüllendem Bild");
+        }
+        return "Aus dieser PDF-Datei wird nur der Seitentext übernommen. Nicht übernommen: "
+                + String.join(", ", teile) + ". Fortfahren?";
     }
 
     /** Zusatz in der Typspalte der Fundtabelle bei einem Fund, der nicht ersetzt werden kann (AK-38). */
@@ -582,7 +654,7 @@ public final class Texte {
     }
 
     /** Erlaubte Endungen für M-1, wie im Auswahldialog. */
-    public static final String ERLAUBTE_ENDUNGEN = ".txt, .md, .log, .csv, .docx, .xlsx";
+    public static final String ERLAUBTE_ENDUNGEN = ".txt, .md, .log, .csv, .docx, .xlsx, .pdf";
 
     /**
      * Der feste Text zu einer Ablehnung (D-13, D-27, AK-68): nur aus dem Aufzählungswert, der Teilart und der Zahl,
@@ -590,6 +662,25 @@ public final class Texte {
      */
     public static String ablehnung(DateiAbgelehnt abgelehnt) {
         return ablehnung(abgelehnt.grund(), abgelehnt.teilart().orElse(null), abgelehnt.zahl());
+    }
+
+    /**
+     * Wie {@link #ablehnung(DateiAbgelehnt)}, mit dem Format der Quelle (datei-import-pdf D-21): Für die Quelle PDF
+     * gibt es eigene Fassungen von M-4, M-7, M-10 und M-16; für jede andere Quelle (auch {@code null}) und jeden
+     * anderen Grund ist der Text der von {@link #ablehnung(DateiAbgelehnt)}, die Stufe-1-Texte bleiben wortgleich.
+     */
+    public static String ablehnung(DateiAbgelehnt abgelehnt, Dateiformat quelle) {
+        if (quelle != Dateiformat.PDF) {
+            return ablehnung(abgelehnt);
+        }
+        return switch (abgelehnt.grund()) {
+            case ZU_GROSS -> "Die PDF-Datei ist zu groß (höchstens 10 MiB). Längere Dokumente bitte vorher teilen.";
+            case UNGUELTIG -> ablehnung(abgelehnt) + " Bitte die PDF-Datei neu erzeugen (als PDF speichern oder als "
+                    + "PDF drucken).";
+            case ARCHIVGRENZEN -> "Die PDF-Datei hat zu viele Seiten oder zu große Inhalte (höchstens 200 Seiten).";
+            case ZIEL -> ablehnung(abgelehnt) + " Bei PDF-Dateien wird als Textdatei (.txt) gespeichert.";
+            default -> ablehnung(abgelehnt);
+        };
     }
 
     /** Wie {@link #ablehnung(DateiAbgelehnt)}, aus den Teilen. */

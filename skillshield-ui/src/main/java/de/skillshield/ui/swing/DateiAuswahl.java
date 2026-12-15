@@ -14,7 +14,8 @@ import javax.swing.plaf.basic.BasicFileChooserUI;
  * Die einzige Klasse der Oberfläche mit einem {@code JFileChooser} (datei-import-stufe1 D-29, AK-8, OF-2): Sie gibt
  * nur den absoluten Pfad als Text heraus (nie ein Datei-Objekt), ohne abschließenden Schrägstrich (sonst M-16). Der
  * Dialog ist schreibgeschützt ({@code FileChooser.readOnly}: kein "Neuer Ordner", kein Umbenennen), deutsch und
- * filtert auf die sechs Endungen beziehungsweise beim Speichern auf die Endung der Quelle. Den Vorschlagsnamen setzt
+ * filtert auf die sieben Endungen (seit datei-import-pdf T-6 mit {@code pdf}) beziehungsweise beim Speichern auf die
+ * Endung der Ausgabe ({@code .txt} bei einer PDF-Quelle, {@link Dateiformat#ausgabe()}). Den Vorschlagsnamen setzt
  * {@code BasicFileChooserUI.setFileName} über einen Text. Der native Dialog des Betriebssystems wird nicht benutzt,
  * weil er Einträge in "Zuletzt verwendet" anlegt (V-5).
  *
@@ -25,7 +26,7 @@ import javax.swing.plaf.basic.BasicFileChooserUI;
  */
 final class DateiAuswahl {
 
-    private static final String[] ENDUNGEN = {"txt", "md", "log", "csv", "docx", "xlsx"};
+    private static final String[] ENDUNGEN = {"txt", "md", "log", "csv", "docx", "xlsx", "pdf"};
 
     private DateiAuswahl() {
     }

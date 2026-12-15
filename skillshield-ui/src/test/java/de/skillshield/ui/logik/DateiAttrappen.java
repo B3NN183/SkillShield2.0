@@ -53,6 +53,18 @@ final class DateiAttrappen {
             return bestaetigt(frage);
         }
 
+        /** Die festen Fragetexte der Rückfragen mit Text (datei-import-pdf T-6, AK-28). */
+        final List<String> fragetexte = new ArrayList<>();
+
+        @Override
+        public boolean bestaetigtMitText(Rueckfrage frage, String text) {
+            fragetexte.add(text);
+            return bestaetigt(frage);
+        }
+
+        /** Die Formate, mit denen der Speichern-Dialog aufgerufen wurde (datei-import-pdf T-6, AK-53). */
+        final List<Dateiformat> speichernFormate = new ArrayList<>();
+
         @Override
         public boolean erneutVersuchen(Rueckfrage frage) {
             return false;
@@ -69,6 +81,7 @@ final class DateiAttrappen {
         public Optional<String> dateiZumSpeichern(String vorschlag, Dateiformat format) {
             speichernAufrufe++;
             vorschlaege.add(vorschlag);
+            speichernFormate.add(format);
             beiSpeichernDialog.run();
             return Optional.ofNullable(speichernPfade.poll());
         }

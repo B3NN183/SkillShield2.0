@@ -35,10 +35,20 @@ import javax.swing.SwingUtilities;
  * (Code 3 oder 4), nie eine Marke.
  *
  * <p>Argumente: Quellordner (mit den Quelldateien {@code *.txt}, {@code *.md}, {@code *.log}, {@code *.csv} und einer
- * Datei {@code *.pdf}), Zielordner, die Marke im Inhalt. Erweitert durch datei-import-stufe1 T-7: Der Quellordner darf
- * auch {@code *.docx} und {@code *.xlsx} enthalten; eine Datei mit dem Vorsatz {@link #VORSATZ_GESPERRT} trägt die
- * Marke an nicht ersetzbarer Stelle und wird nicht gespeichert (M-14), die übrigen Office-Dateien werden gespeichert
- * und zurückübersetzt (gleiche Einheitentexte).
+ * Datei {@code *.png} als abgelehntem Format), Zielordner, die Marke im Inhalt. Erweitert durch datei-import-stufe1
+ * T-7: Der Quellordner darf auch {@code *.docx} und {@code *.xlsx} enthalten; eine Datei mit dem Vorsatz
+ * {@link #VORSATZ_GESPERRT} trägt die Marke an nicht ersetzbarer Stelle und wird nicht gespeichert (M-14), die
+ * übrigen Office-Dateien werden gespeichert und zurückübersetzt (gleiche Einheitentexte).
+ *
+ * <p>Erweitert durch datei-import-pdf T-6 (Kap. 11 Nr. 9, AK-30, AK-48): Der Quellordner darf auch gültige
+ * {@code *.pdf}-Dateien enthalten (auch mit nicht eingebetteten Schriften, Kommentaren und Marken in den
+ * Metadaten): Sie durchlaufen Laden, Scan, Abbruch, Fehlerziele (auch ein {@code .pdf}-Ziel), Speichern als
+ * {@code .txt} ({@link #zielName}), Ersetzen-Abbruch, Rückfrage-Abbruch (bei nicht Übernommenem), die Ablehnung als
+ * Quelle der Rückübersetzung (M-22) und die Rückübersetzung der {@code .txt}, die den Text der PDF-Datei byte-gleich
+ * ergibt. Dateien mit dem Vorsatz {@link #VORSATZ_DEFEKT} sind defekte PDF-Dateien und werden abgelehnt (M-7), wie
+ * die {@code *.png}. Mit dem vierten Argument {@code netz} prüft die Probe zusätzlich, dass der Namenshaken
+ * {@link NetzHaken} registriert ist, die Selbsttests ihn auslösen, und dass der ganze Ablauf keine Namensauflösung,
+ * keine Verbindung (Proxy-Auswahl) und keinen neuen Kindprozess auslöst.
  */
 public final class DateiProbe {
 
@@ -48,8 +58,26 @@ public final class DateiProbe {
     public static final String VORSATZ_RUECK = "rueck-";
     /** Vorsatz der Quelldateien, die wegen eines Fundes an nicht ersetzbarer Stelle nicht gespeichert werden. */
     public static final String VORSATZ_GESPERRT = "g-";
+    /** Vorsatz der defekten PDF-Quelldateien: Sie werden mit M-7 abgelehnt. */
+    public static final String VORSATZ_DEFEKT = "defekt-";
 
     private DateiProbe() {
+    }
+
+    /**
+     * Der Name der Zieldatei zu einer Quelle: der Vorsatz und der Name der Quelle; bei einer PDF-Quelle mit der
+     * Endung {@code .txt} statt {@code .pdf} (die Ausgabe einer PDF-Datei ist eine Textdatei).
+     */
+    public static String zielName(String vorsatz, String quellName) {
+        if (quellName.endsWith(".pdf")) {
+            return vorsatz + quellName.substring(0, quellName.length() - ".pdf".length()) + ".txt";
+        }
+        return vorsatz + quellName;
+    }
+
+    /** {@code true}, wenn die Quelle mit einer Ablehnung endet (abgelehntes Format oder defekte PDF-Datei). */
+    static boolean abgelehnt(String name) {
+        return name.endsWith(".png") || name.startsWith(VORSATZ_DEFEKT);
     }
 
     /** Dialoge mit festen Antworten und Warteschlangen für die Pfade; zeigt nie etwas an. */
@@ -95,13 +123,61 @@ public final class DateiProbe {
         Path ziele = Path.of(args[1]);
         String marke = args[2];
         String[] schritt = {"start"};
+        boolean netz = args.length > 3 && args[3].equals("netz");
+        int[] netzStand = netz ? netzVorbereiten(schritt) : new int[3];
         try {
             SwingUtilities.invokeAndWait(() -> ablauf(quellen, ziele, marke, schritt));
         } catch (Throwable e) {
             System.err.println("PROBE-FEHLER im Schritt " + schritt[0] + ": " + e.getClass().getName());
             System.exit(3);
         }
+        if (netz) {
+            pruefe(NetzHaken.AUFLOESUNGEN.get() == netzStand[0], "netz-keine-aufloesung", schritt);
+            pruefe(PROXY_AUSWAHLEN.get() == netzStand[1], "netz-keine-verbindung", schritt);
+            pruefe(ProcessHandle.current().children().count() == netzStand[2], "keine-kindprozesse", schritt);
+        }
         System.exit(0);
+    }
+
+    /** Zählt jede Proxy-Auswahl, die ein Verbindungsversuch über {@code java.net} auslösen würde. */
+    private static final AtomicInteger PROXY_AUSWAHLEN = new AtomicInteger();
+
+    /**
+     * Bereitet die Netzprüfung vor (V-14): Der Haken muss über die Dienstdatei registriert sein, sonst würde der
+     * Selbsttest eine echte Namensanfrage stellen; ein absichtlicher Versuch muss gezählt werden. Liefert den Stand
+     * der Zähler und der Kindprozesse nach dem Selbsttest.
+     */
+    private static int[] netzVorbereiten(String[] schritt) {
+        schritt[0] = "netz-haken-registriert";
+        boolean haken = java.util.ServiceLoader.load(java.net.spi.InetAddressResolverProvider.class,
+                ClassLoader.getSystemClassLoader()).stream().anyMatch(p -> p.type() == NetzHaken.class);
+        pruefe(haken, "netz-haken-registriert", schritt);
+        java.net.ProxySelector.setDefault(new java.net.ProxySelector() {
+            @Override
+            public List<java.net.Proxy> select(java.net.URI uri) {
+                PROXY_AUSWAHLEN.incrementAndGet();
+                return List.of(java.net.Proxy.NO_PROXY);
+            }
+
+            @Override
+            public void connectFailed(java.net.URI uri, java.net.SocketAddress sa, IOException ioe) {
+            }
+        });
+        schritt[0] = "netz-selbsttest";
+        try {
+            java.net.InetAddress.getByName("probe.example.invalid");
+        } catch (java.net.UnknownHostException e) {
+            // erwartet: der Haken verweigert die Auflösung
+        }
+        try {
+            java.net.URI.create("http://probe.example.invalid/").toURL().openConnection().connect();
+        } catch (IOException e) {
+            // erwartet
+        }
+        pruefe(NetzHaken.AUFLOESUNGEN.get() >= 1, "netz-selbsttest-aufloesung", schritt);
+        pruefe(PROXY_AUSWAHLEN.get() >= 1, "netz-selbsttest-verbindung", schritt);
+        return new int[] {NetzHaken.AUFLOESUNGEN.get(), PROXY_AUSWAHLEN.get(),
+            (int) ProcessHandle.current().children().count()};
     }
 
     private static void ausfuehren(Sitzung sitzung, Optional<DateiAuftrag> auftrag) throws DateiAbgelehnt {
@@ -142,22 +218,25 @@ public final class DateiProbe {
         Sitzung sitzung = bausatz.sitzung();
         List<Path> dateien;
         try (Stream<Path> s = Files.list(quellen)) {
-            dateien = s.filter(p -> !p.getFileName().toString().endsWith(".pdf")).sorted().toList();
+            dateien = s.filter(p -> !abgelehnt(p.getFileName().toString())).sorted().toList();
         }
-        Path pdf;
+        List<Path> abgelehnte;
         try (Stream<Path> s = Files.list(quellen)) {
-            pdf = s.filter(p -> p.getFileName().toString().endsWith(".pdf")).findFirst().orElseThrow();
+            abgelehnte = s.filter(p -> abgelehnt(p.getFileName().toString())).sorted().toList();
         }
-        pruefe(dateien.size() >= 4, "quellen", schritt);
+        pruefe(dateien.size() >= 4 && !abgelehnte.isEmpty(), "quellen", schritt);
 
         for (Path quelle : dateien) {
             String name = quelle.getFileName().toString();
             byte[] original = Files.readAllBytes(quelle);
+            boolean pdf = name.endsWith(".pdf");
 
             schritt[0] = "laden " + name.substring(name.lastIndexOf('.'));
             dialoge.oeffnen.add(quelle.toString());
             ausfuehren(sitzung, sitzung.dateiOeffnenAnfordern(""));
             pruefe(sitzung.geladeneDatei().isPresent(), "geladen", schritt);
+            byte[] sollText = pdf ? sitzung.geladeneDatei().orElseThrow().text()
+                    .getBytes(java.nio.charset.StandardCharsets.UTF_8) : original;
 
             schritt[0] = "scan";
             ScanAuftrag scan = sitzung.scanAnfordern("").orElseThrow();
@@ -166,10 +245,23 @@ public final class DateiProbe {
 
             schritt[0] = "abbruch";
             ausfuehren(sitzung, sitzung.dateiSpeichernAnfordern());
-            pruefe(Files.notExists(ziele.resolve(VORSATZ_AUSGABE + name)), "abbruch-ohne-datei", schritt);
+            pruefe(Files.notExists(ziele.resolve(zielName(VORSATZ_AUSGABE, name))), "abbruch-ohne-datei", schritt);
+
+            // Erweitert durch datei-import-pdf T-6 (AK-28): Abbrechen bei der Rückfrage zu nicht Übernommenem schreibt
+            // nichts; der Zieldialog kommt erst danach, der angebotene Pfad bleibt ungenutzt
+            if (pdf && sitzung.geladeneDatei().orElseThrow().bericht().pdf().orElseThrow().rueckfrageNoetig()) {
+                schritt[0] = "rueckfrage-abbruch";
+                dialoge.nein.add(Rueckfrage.PDF_NICHT_UEBERNOMMEN);
+                dialoge.speichern.add(ziele.resolve(zielName(VORSATZ_AUSGABE, name)).toString());
+                ausfuehren(sitzung, sitzung.dateiSpeichernAnfordern());
+                pruefe(Files.notExists(ziele.resolve(zielName(VORSATZ_AUSGABE, name))), "rueckfrage-ohne-datei",
+                        schritt);
+                pruefe(dialoge.nein.isEmpty(), "rueckfrage-gestellt", schritt);
+                dialoge.speichern.clear();
+            }
 
             schritt[0] = "fehler-ziele";
-            for (String ungueltig : List.of("x.exe", "fehlt-" + marke + "/y." + endung(name))) {
+            for (String ungueltig : List.of("x.exe", "fehlt-" + marke + "/y." + endung(zielName("", name)))) {
                 dialoge.speichern.add(ziele.resolve(ungueltig).toString());
                 ausfuehren(sitzung, sitzung.dateiSpeichernAnfordern());
             }
@@ -178,7 +270,7 @@ public final class DateiProbe {
             pruefe(Arrays.equals(original, Files.readAllBytes(quelle)), "quelle-unveraendert", schritt);
 
             schritt[0] = "speichern";
-            Path ausgabe = ziele.resolve(VORSATZ_AUSGABE + name);
+            Path ausgabe = ziele.resolve(zielName(VORSATZ_AUSGABE, name));
             dialoge.speichern.add(ausgabe.toString());
             ausfuehren(sitzung, sitzung.dateiSpeichernAnfordern());
             // Erweitert durch datei-import-stufe1 T-7: Office-Dateien mit der Marke an nicht ersetzbarer Stelle
@@ -206,7 +298,7 @@ public final class DateiProbe {
             pruefe(Arrays.equals(bytes, Files.readAllBytes(ausgabe)), "ziel-unveraendert", schritt);
 
             schritt[0] = "rueckuebersetzen";
-            Path rueck = ziele.resolve(VORSATZ_RUECK + name);
+            Path rueck = ziele.resolve(zielName(VORSATZ_RUECK, name));
             dialoge.oeffnen.add(ausgabe.toString());
             dialoge.speichern.add(rueck.toString());
             ausfuehren(sitzung, sitzung.dateiZurueckuebersetzenAnfordern());
@@ -216,13 +308,27 @@ public final class DateiProbe {
                         .equals(Dateien.laden(Dateiquelle.aus(rueck.toString())).text()), "roundtrip-office",
                         schritt);
             } else {
-                pruefe(Arrays.equals(original, Files.readAllBytes(rueck)), "roundtrip", schritt);
+                // bei PDF: byte-gleich zum Text der Datei (AK-42), sonst zum Original
+                pruefe(Arrays.equals(sollText, Files.readAllBytes(rueck)), "roundtrip", schritt);
+            }
+            if (pdf) {
+                // Erweitert durch datei-import-pdf T-6 (AK-43): eine PDF-Datei ist keine Quelle der Rückübersetzung
+                schritt[0] = "pdf-nicht-zurueck";
+                int fehlerVorher = dialoge.fehler.size();
+                dialoge.oeffnen.add(quelle.toString());
+                pruefe(sitzung.dateiZurueckuebersetzenAnfordern().isEmpty(), "pdf-ohne-auftrag", schritt);
+                pruefe(dialoge.fehler.size() == fehlerVorher + 1, "m22-gemeldet", schritt);
             }
         }
 
-        schritt[0] = "abgelehntes-format";
-        dialoge.oeffnen.add(pdf.toString());
-        ausfuehren(sitzung, sitzung.dateiOeffnenAnfordern(""));
+        // Abgelehnte Quellen (abgelehntes Format, defekte PDF-Datei): ein fester Fehlertext, nichts wird geladen
+        for (Path abgelehnteQuelle : abgelehnte) {
+            schritt[0] = "abgelehnt " + endung(abgelehnteQuelle.getFileName().toString());
+            int fehlerVorher = dialoge.fehler.size();
+            dialoge.oeffnen.add(abgelehnteQuelle.toString());
+            ausfuehren(sitzung, sitzung.dateiOeffnenAnfordern(""));
+            pruefe(dialoge.fehler.size() == fehlerVorher + 1, "abgelehnt-gemeldet", schritt);
+        }
 
         schritt[0] = "zuruecksetzen";
         pruefe(sitzung.zuruecksetzenAnfordern(), "zuruecksetzen", schritt);

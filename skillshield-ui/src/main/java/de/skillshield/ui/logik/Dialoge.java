@@ -116,6 +116,15 @@ public interface Dialoge {
         return bestaetigt(frage);
     }
 
+    /**
+     * Wie {@link #bestaetigt(Rueckfrage)}, mit einem festen Fragetext der Oberflaechen-Logik statt des Textes der
+     * Rueckfrage ({@link Rueckfrage#PDF_NICHT_UEBERNOMMEN}, datei-import-pdf AK-28): "Ja" und "Abbrechen", Vorgabe
+     * "Abbrechen". Der Text enthaelt nur feste Woerter und Zahlen. Vorgabe: die Rueckfrage ohne eigenen Text.
+     */
+    default boolean bestaetigtMitText(Rueckfrage frage, String text) {
+        return bestaetigt(frage);
+    }
+
     /** Zeigt einen Fehlertext (fester Text mit Klassenname der Ausnahme, nie deren Meldung) mit "OK". */
     void fehler(String text);
 }

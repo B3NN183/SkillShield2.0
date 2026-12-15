@@ -146,9 +146,12 @@ public final class Dateibedienung {
         return zahl;
     }
 
-    /** Der allgemeine Vorschlagsname mit der Endung der Quelle (D-10, AK-51): nichts vom Namen der Quelle. */
+    /**
+     * Der allgemeine Vorschlagsname mit der Endung der Ausgabe (D-10, AK-51; bei PDF {@code .txt}, datei-import-pdf
+     * AK-40, {@link Dateiformat#ausgabe()}): nichts vom Namen der Quelle.
+     */
     static String vorschlag(Dateiformat format, String name) {
-        return name + "." + format.endung();
+        return name + "." + format.ausgabe().endung();
     }
 
     /** Nur Zustand, nie Namen, Pfade oder Text. */

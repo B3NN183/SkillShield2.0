@@ -420,6 +420,18 @@ public final class SwingDialoge implements Dialoge {
                 Texte.TITEL_RUECKFRAGE, JOptionPane.QUESTION_MESSAGE, optionen(frage), standardOption(frage)));
     }
 
+    /**
+     * Die Rückfrage mit festem Text (PDF, AK-28): "Ja" und "Abbrechen", Vorgabe "Abbrechen"; Esc und Schließen sind
+     * "Abbrechen".
+     */
+    @Override
+    public boolean bestaetigtMitText(Rueckfrage frage, String text) {
+        Objects.requireNonNull(frage, "frage");
+        Objects.requireNonNull(text, "text");
+        return bestaetigtNach(anzeige.zeige(eltern.get(), umbrechen(text, UMBRUCH), Texte.TITEL_RUECKFRAGE,
+                JOptionPane.QUESTION_MESSAGE, optionen(frage), standardOption(frage)));
+    }
+
     /** Zeigt den Fehlertext mit "OK"; von einem anderen Thread aus wird der Dialog auf dem Ereignis-Thread gezeigt. */
     @Override
     public void fehler(String text) {

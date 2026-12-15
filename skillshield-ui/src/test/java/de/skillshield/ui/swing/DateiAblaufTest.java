@@ -436,7 +436,10 @@ class DateiAblaufTest {
             Hinweistext hinweis = (Hinweistext) a.panel.komponente("hinweisDateien");
             assertEquals(Texte.HINWEIS_DATEIEN, hinweis.getText());
             for (String stichwort : List.of("nur als Text", "Bilder", "Kommentare", "Änderungen", "Formeln",
-                    "Eigenschaften", "Autor", "Zahlen", "Dateinamen", "Zuordnung", "geöffnet")) {
+                    "Eigenschaften", "Autor", "Zahlen", "Dateinamen", "Zuordnung", "geöffnet",
+                    // Erweitert durch datei-import-pdf T-6 (AK-54, Kap. 11 Nr. 10)
+                    "PDF-Dateien", "nur als Text gelesen", "als Textdatei gespeichert", "gescannte Seiten",
+                    "Text in Bildern")) {
                 assertTrue(hinweis.getText().contains(stichwort), stichwort);
             }
             assertFalse(hinweis.isFocusable());
@@ -456,6 +459,73 @@ class DateiAblaufTest {
             assertTrue(hinweis.getWidth() > 0 && hinweis.getWidth() <= HauptPanel.MINDESTGROESSE.width);
             Container bereich1 = (Container) a.panel.komponente("bereich1");
             assertTrue(hinweis.getY() + hinweis.getHeight() <= bereich1.getHeight(), "bleibt im Bereich 1");
+        });
+    }
+
+    // ------------------------------------------------------------------ PDF (datei-import-pdf T-6; AK-7, AK-28, AK-55)
+
+    /** Eine einseitige Prüf-PDF mit einer Adresse und einem Kommentar (löst die Rückfrage aus). */
+    private static byte[] pdfMitKommentar() {
+        de.skillshield.io.pdf.PdfBaukasten k = de.skillshield.io.pdf.PdfBaukasten.neu();
+        de.skillshield.io.pdf.PdfBaukasten.Seite s = k.seite().zeile(50, 800, 12, "Mail " + MAIL)
+                .zeile(50, 784, 12, "Dienst neu gestartet");
+        k.kommentar(s, "Hinweis", "Autor");
+        return k.bytes();
+    }
+
+    @Test
+    void eineAngenommenePdfZeigtBerichtMitZahlenStatusUndTextImSchreibgeschuetztenFeld() throws IOException {
+        Aufbau a = new Aufbau();
+        Path quelle = Files.write(ordner.resolve("ticket-" + NAMENSMARKE + ".pdf"), pdfMitKommentar());
+
+        a.oeffnen(quelle);
+
+        edt(() -> {
+            assertEquals("Mail " + MAIL + "\nDienst neu gestartet", a.panel.eingabeBereich().eingabe().getText());
+            assertFalse(a.panel.eingabeBereich().eingabe().isEditable());
+            assertEquals("Datei geladen: PDF-Dokument, 1 Seite", a.statusmeldung());
+            String bericht = a.panel.eingabeBereich().dateibericht().getText();
+            assertTrue(a.panel.eingabeBereich().dateibericht().isVisible());
+            assertTrue(bericht.startsWith("Format: PDF-Dokument. Seiten: 1. "), bericht);
+            assertTrue(bericht.contains("Kommentare und Anmerkungen: 1."), bericht);
+            assertFalse(bericht.contains(NAMENSMARKE) || bericht.contains("Autor") || bericht.contains(MAIL));
+        });
+    }
+
+    @Test
+    void derPdfBerichtBleibtBisZumVerwerfenSichtbarUndDasSpeichernFragtUndSchreibtEineTxt() throws IOException {
+        Aufbau a = new Aufbau();
+        a.oeffnen(Files.write(ordner.resolve("ticket.pdf"), pdfMitKommentar()));
+        a.scannen();
+        Path ziel = ordner.resolve("aus.txt");
+
+        a.speichern(ziel);
+
+        assertEquals(List.of(Rueckfrage.PDF_NICHT_UEBERNOMMEN), a.dialoge.fragen);
+        assertEquals(a.sitzung.textFuerKi(), Files.readString(ziel, StandardCharsets.UTF_8));
+        edt(() -> {
+            assertTrue(a.statusmeldung().startsWith("Datei gespeichert (1 Stelle ersetzt)"), a.statusmeldung());
+            assertTrue(a.panel.eingabeBereich().dateibericht().isVisible(), "der Bericht bleibt sichtbar");
+            a.panel.zuruecksetzen();
+            assertFalse(a.panel.eingabeBereich().dateibericht().isVisible(), "verworfen: kein Bericht mehr");
+        });
+    }
+
+    @Test
+    void derPdfBerichtIstBeiDerMindestbreiteNichtAbgeschnittenUndDieDateifunktionenBleibenBedienbar()
+            throws IOException {
+        Aufbau a = new Aufbau();
+        a.oeffnen(Files.write(ordner.resolve("ticket.pdf"), pdfMitKommentar()));
+        edt(() -> {
+            a.panel.setSize(HauptPanel.MINDESTGROESSE);
+            layoutRekursiv(a.panel);
+            Hinweistext bericht = a.panel.eingabeBereich().dateibericht();
+            assertTrue(bericht.getHeight() >= bericht.getPreferredSize().height,
+                    "Höhe " + bericht.getHeight() + " gegen " + bericht.getPreferredSize().height);
+            assertTrue(bericht.getWidth() > 0 && bericht.getWidth() <= HauptPanel.MINDESTGROESSE.width);
+            Container bereich1 = (Container) a.panel.komponente("bereich1");
+            assertTrue(bericht.getY() + bericht.getHeight() <= bereich1.getHeight(), "bleibt im Bereich 1");
+            assertTrue(a.panel.eingabeBereich().eingabe().getHeight() > 0, "das Eingabefeld hat noch Platz");
         });
     }
 

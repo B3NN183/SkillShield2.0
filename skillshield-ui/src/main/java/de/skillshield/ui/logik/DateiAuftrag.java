@@ -175,6 +175,18 @@ public final class DateiAuftrag {
         return quelle;
     }
 
+    /**
+     * Das Format der Quelle für den Text einer Ablehnung (datei-import-pdf D-21): bei Laden und Zurückübersetzen das
+     * der Quelldatei, beim Speichern das der geladenen Datei, beim Schreiben einer zurückübersetzten Datei keines
+     * ({@code null}).
+     */
+    Dateiformat quellformat() {
+        if (quelle != null) {
+            return quelle.format();
+        }
+        return datei != null ? datei.format() : null;
+    }
+
     /** Nur Art und Zahlen, nie Text, Namen oder Pfade. */
     @Override
     public String toString() {

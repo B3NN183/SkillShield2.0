@@ -74,7 +74,7 @@ class DateiAuswahlTest {
     }
 
     @Test
-    void oeffnenIstDeutschMitEinemFilterAufDieSechsEndungenOhneAlleDateien() {
+    void oeffnenIstDeutschMitEinemFilterAufDieSiebenEndungenOhneAlleDateien() {
         JFileChooser dialog = bauen(false, null, null);
 
         assertEquals(Locale.GERMANY, dialog.getLocale());
@@ -84,7 +84,9 @@ class DateiAuswahlTest {
         assertFalse(dialog.isMultiSelectionEnabled(), "eine Datei zur Zeit");
         assertFalse(dialog.isAcceptAllFileFilterUsed(), "kein Filter 'Alle Dateien'");
         FileNameExtensionFilter filter = (FileNameExtensionFilter) dialog.getFileFilter();
-        assertEquals(List.of("txt", "md", "log", "csv", "docx", "xlsx"), List.of(filter.getExtensions()));
+        // Erweitert durch datei-import-pdf T-6 (AK-53, Kap. 11 Nr. 10): die sechs Endungen der Stufe 1 bleiben,
+        // pdf kommt dazu
+        assertEquals(List.of("txt", "md", "log", "csv", "docx", "xlsx", "pdf"), List.of(filter.getExtensions()));
         assertEquals(Texte.FILTER_UNTERSTUETZT, filter.getDescription());
     }
 
@@ -102,6 +104,18 @@ class DateiAuswahlTest {
             assertTrue(dialog.getUI() instanceof BasicFileChooserUI, "Standard- oder FlatLaf-Oberfläche");
             assertEquals(vorschlag, ((BasicFileChooserUI) dialog.getUI()).getFileName());
         }
+    }
+
+    // datei-import-pdf T-6 (AK-53): bei einer PDF-Quelle bekommt der Dialog das Ausgabeformat .txt
+    @Test
+    void speichernBeiEinerPdfQuelleBietetNurTxtMitDemVorschlagPseudonymisiertTxt() {
+        JFileChooser dialog = bauen(true, "pseudonymisiert." + Dateiformat.PDF.ausgabe().endung(),
+                Dateiformat.PDF.ausgabe());
+
+        FileNameExtensionFilter filter = (FileNameExtensionFilter) dialog.getFileFilter();
+        assertEquals(List.of("txt"), List.of(filter.getExtensions()));
+        assertEquals(Texte.formatName(Dateiformat.TXT) + " (.txt)", filter.getDescription());
+        assertEquals("pseudonymisiert.txt", ((BasicFileChooserUI) dialog.getUI()).getFileName());
     }
 
     @Test
@@ -180,6 +194,34 @@ class DateiAuswahlTest {
         assertTrue(texte.get(0).replace('\n', ' ').startsWith("3 Werte enthalten"), texte.get(0));
         assertTrue(texte.get(1).replace('\n', ' ').startsWith("1 Wert enthält"), texte.get(1));
         assertEquals(Texte.ABBRECHEN, standards.get(0));
+    }
+
+    @Test
+    void dieRueckfrageMitTextZeigtDenFestenTextMitJaUndAbbrechenUndHatDieVorgabeAbbrechen() {
+        List<String> texte = new java.util.ArrayList<>();
+        List<Object> standards = new java.util.ArrayList<>();
+        List<Object[]> optionen = new java.util.ArrayList<>();
+        int[] antwort = {0};
+        SwingDialoge dialoge = new SwingDialoge(() -> null, (e, t, ti, m, o, s) -> {
+            texte.add(t);
+            standards.add(s);
+            optionen.add(o);
+            return antwort[0];
+        });
+        String frage = "Aus dieser PDF-Datei wird nur der Seitentext übernommen. Nicht übernommen: 1 Anhang. "
+                + "Fortfahren?";
+
+        assertTrue(dialoge.bestaetigtMitText(de.skillshield.ui.logik.Rueckfrage.PDF_NICHT_UEBERNOMMEN, frage));
+        antwort[0] = 1;
+        assertFalse(dialoge.bestaetigtMitText(de.skillshield.ui.logik.Rueckfrage.PDF_NICHT_UEBERNOMMEN, frage),
+                "Abbrechen");
+        antwort[0] = -1;
+        assertFalse(dialoge.bestaetigtMitText(de.skillshield.ui.logik.Rueckfrage.PDF_NICHT_UEBERNOMMEN, frage),
+                "Esc und Schließen");
+
+        assertEquals(frage, texte.get(0).replace('\n', ' '));
+        assertEquals(Texte.ABBRECHEN, standards.get(0), "Vorgabe Abbrechen");
+        assertEquals(List.of(Texte.JA, Texte.ABBRECHEN), List.of(optionen.get(0)));
     }
 
     @Test

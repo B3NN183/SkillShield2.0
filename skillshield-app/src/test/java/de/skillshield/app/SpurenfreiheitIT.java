@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.skillshield.io.TresorAblage;
+import de.skillshield.io.pdf.PdfBaukasten;
 import de.skillshield.vault.TresorTestdaten;
 import java.io.File;
 import java.io.IOException;
@@ -254,7 +255,9 @@ class SpurenfreiheitIT {
                 .getBytes(w1252));
         quellen.put("d-" + NAMENS_MARKE + ".csv", ("name;wert\nQuarz;" + DATEI_MARKE + "\n")
                 .getBytes(java.nio.charset.StandardCharsets.UTF_8));
-        quellen.put("e-" + NAMENS_MARKE + ".pdf", "%PDF-1.4".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        // datei-import-pdf T-6 (Kap. 11 Nr. 9): die bisherige "PDF"-Quelle (nur der Kopf %PDF-1.4) ist jetzt der Fall
+        // "abgelehntes Format" und heisst .png; die PDF-Faelle folgen unten
+        quellen.put("e-" + NAMENS_MARKE + ".png", "%PDF-1.4".getBytes(java.nio.charset.StandardCharsets.UTF_8));
         // Erweitert durch datei-import-stufe1 T-7 (AK-56, AK-69): Office-Dateien mit der Marke in Zelle, Hyperlink-Ziel
         // und Pfadangabe (absPath, werden ersetzt), in Kopfzeile und Hyperlink einer .docx (werden ersetzt) und in
         // Blattname, definiertem Namen und Kopfzeile der Druckansicht (Rest: Speichern gesperrt, M-14)
@@ -264,7 +267,29 @@ class SpurenfreiheitIT {
                 DATEI_MARKE, "n." + DATEI_MARKE, "k." + DATEI_MARKE, "Kontakt " + DATEI_MARKE));
         quellen.put("h-" + NAMENS_MARKE + ".docx", Minidokument.docxMitKopfzeileUndLink("Kontakt " + DATEI_MARKE,
                 "Seite " + DATEI_MARKE, "mailto:" + DATEI_MARKE));
+        // Erweitert durch datei-import-pdf T-6 (AK-30, AK-48, Kap. 11 Nr. 9): PDF-Dateien mit nicht eingebetteter
+        // Schrift (sonst legt die Bibliothek einen Schriftenspeicher an), mit Kommentar (Rückfrage, Abbruch) und eine
+        // defekte (Fehler); die Marken stehen in Text, Metadaten, Schriftname, Datei- und Ordnernamen
+        byte[] pdfMitSchrift = pdfMitNichtEingebetteterSchrift(false);
+        quellen.put("p-" + NAMENS_MARKE + ".pdf", pdfMitSchrift);
+        quellen.put("k-" + NAMENS_MARKE + ".pdf", pdfMitNichtEingebetteterSchrift(true));
+        quellen.put(DateiProbe.VORSATZ_DEFEKT + NAMENS_MARKE + ".pdf",
+                java.util.Arrays.copyOf(pdfMitSchrift, pdfMitSchrift.length - 40));
         return quellen;
+    }
+
+    /** Eine zweiseitige Prüf-PDF; die Schrift ist nicht eingebettet und kein Standardname, mit Marken. */
+    private static byte[] pdfMitNichtEingebetteterSchrift(boolean mitKommentar) {
+        PdfBaukasten k = PdfBaukasten.neu().flate(true).info("/Title (" + DATEI_MARKE + ") /Author (" + NAMENS_MARKE
+                + ") /Producer (Pruefstand)");
+        String schrift = k.schrift("Arial-" + NAMENS_MARKE);
+        PdfBaukasten.Seite eins = k.seite().zeile(50, 800, 12, "Kontakt " + DATEI_MARKE);
+        eins.roh(PdfBaukasten.bt(schrift, 12, 50, 780, PdfBaukasten.lit("Server 192.0.2.7 antwortet nicht")));
+        k.seite().zeile(50, 800, 12, "Weiter mit Mail " + DATEI_MARKE + " am Mittag");
+        if (mitKommentar) {
+            k.kommentar(eins, "Hinweis " + DATEI_MARKE, "Autor " + NAMENS_MARKE);
+        }
+        return k.bytes();
     }
 
     /** Legt die Quelldateien an und gibt ihren Stand (Name zu Bytes) zurueck. */
@@ -280,9 +305,10 @@ class SpurenfreiheitIT {
     private static List<String> erwarteteZiele(Map<String, byte[]> quellen) {
         List<String> namen = new ArrayList<>();
         for (String name : quellen.keySet()) {
-            if (!name.endsWith(".pdf") && !name.startsWith(DateiProbe.VORSATZ_GESPERRT)) {
-                namen.add(DateiProbe.VORSATZ_AUSGABE + name);
-                namen.add(DateiProbe.VORSATZ_RUECK + name);
+            if (!DateiProbe.abgelehnt(name) && !name.startsWith(DateiProbe.VORSATZ_GESPERRT)) {
+                // Erweitert durch datei-import-pdf T-6: bei einer PDF-Quelle sind beide Ziele Textdateien
+                namen.add(DateiProbe.zielName(DateiProbe.VORSATZ_AUSGABE, name));
+                namen.add(DateiProbe.zielName(DateiProbe.VORSATZ_RUECK, name));
             }
         }
         namen.sort(String::compareTo);
@@ -322,12 +348,24 @@ class SpurenfreiheitIT {
         assertEquals(erwarteteZiele(quellen), leer(zielordner),
                 "im Zielordner entstehen nur die Zieldateien, keine Zwischendatei");
         for (String name : quellen.keySet()) {
-            if (name.endsWith(".pdf") || name.startsWith(DateiProbe.VORSATZ_GESPERRT)) {
+            if (DateiProbe.abgelehnt(name) || name.startsWith(DateiProbe.VORSATZ_GESPERRT)) {
                 continue;
             }
-            byte[] ausgabe = Files.readAllBytes(zielordner.resolve(DateiProbe.VORSATZ_AUSGABE + name));
+            byte[] ausgabe = Files.readAllBytes(zielordner.resolve(DateiProbe.zielName(DateiProbe.VORSATZ_AUSGABE,
+                    name)));
             assertFalse(new String(ausgabe, java.nio.charset.StandardCharsets.ISO_8859_1).contains(DATEI_MARKE),
                     "die Ausgabe enthält die Marke nicht");
+            if (name.endsWith(".pdf")) {
+                // Erweitert durch datei-import-pdf T-6 (AK-38, AK-42): die Ausgabe ist UTF-8 ohne Kennung, die
+                // Rückfassung ist byte-gleich zum Text der PDF-Datei
+                byte[] rueck = Files.readAllBytes(zielordner.resolve(DateiProbe.zielName(DateiProbe.VORSATZ_RUECK,
+                        name)));
+                assertTrue(java.util.Arrays.equals(texteDerDatei(quellordner.resolve(name))
+                        .getBytes(java.nio.charset.StandardCharsets.UTF_8), rueck), "Roundtrip der PDF-Datei");
+                assertFalse(ausgabe.length >= 3 && ausgabe[0] == (byte) 0xEF && ausgabe[1] == (byte) 0xBB,
+                        "UTF-8 ohne Kennung");
+                continue;
+            }
             if (name.endsWith(".docx") || name.endsWith(".xlsx")) {
                 // Erweitert durch datei-import-stufe1 T-7: Office wird neu gepackt; die Teile der Ausgabe tragen die
                 // Marke nicht (UTF-8 und UTF-16), die Einheitentexte der Rueckfassung sind die des Originals
@@ -342,6 +380,33 @@ class SpurenfreiheitIT {
                     Files.readAllBytes(zielordner.resolve(DateiProbe.VORSATZ_RUECK + name))),
                     "Roundtrip byte-gleich");
         }
+    }
+
+    /**
+     * Erweitert durch datei-import-pdf T-6 (AK-30): Die zweite JVM läuft mit dem Namenshaken ({@link NetzHaken}, über
+     * eine Dienstdatei in einem eigenen Ordner registriert, V-14) und prüft selbst, dass der ganze Ablauf mit
+     * PDF-Dateien keine Namensauflösung, keine Verbindung und keinen neuen Kindprozess auslöst (Code 4 sonst); der
+     * Haken wird vorher mit einem absichtlichen Versuch geprüft.
+     */
+    @Test
+    void dateiprobeMitPdfDateienHatKeineNamensaufloesungKeineVerbindungUndKeinenKindprozess(@TempDir Path wurzel)
+            throws Exception {
+        ZweiteJvm jvm = new ZweiteJvm(Files.createDirectory(wurzel.resolve("jvm")));
+        Path quellordner = Files.createDirectory(wurzel.resolve("quellen-" + NAMENS_MARKE));
+        Path zielordner = Files.createDirectory(wurzel.resolve("ziele-" + NAMENS_MARKE));
+        Map<String, byte[]> quellen = quellenAnlegen(quellordner);
+        Path spi = Files.createDirectories(wurzel.resolve("spi").resolve("META-INF").resolve("services"));
+        Files.writeString(spi.resolve("java.net.spi.InetAddressResolverProvider"), "de.skillshield.app.NetzHaken\n",
+                java.nio.charset.StandardCharsets.UTF_8);
+        String testklassen = System.getProperty("skillshield.testclasses");
+        assertTrue(testklassen != null && Files.isDirectory(Path.of(testklassen)), "Testklassen fehlen");
+        String klassenpfad = jar() + File.pathSeparator + testklassen + File.pathSeparator + wurzel.resolve("spi");
+
+        ZweiteJvm.Ergebnis ergebnis = jvm.starte(List.of("-cp", klassenpfad, "de.skillshield.app.DateiProbe",
+                quellordner.toString(), zielordner.toString(), DATEI_MARKE, "netz"));
+
+        pruefeDateiLauf(ergebnis, quellordner, zielordner, quellen);
+        assertEquals(List.of(), jvm.spuren(), "nichts in Arbeits-, Temp- und Heimordner der zweiten JVM");
     }
 
     @Test

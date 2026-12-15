@@ -13,7 +13,9 @@ import de.skillshield.core.recognizer.Recognizer;
 import de.skillshield.core.recognizer.TextScanner;
 import de.skillshield.core.reidentify.ReidentificationResult;
 import de.skillshield.core.reidentify.Reidentifier;
+import de.skillshield.io.Ablehnung;
 import de.skillshield.io.DateiAbgelehnt;
+import de.skillshield.io.Dateibericht;
 import de.skillshield.io.Dateiformat;
 import de.skillshield.io.Dateien;
 import de.skillshield.io.Dateiquelle;
@@ -1158,7 +1160,9 @@ public final class Sitzung {
         if (!bedienzustand().istAktiv(Funktion.DATEI_OEFFNEN)) {
             return Optional.empty();
         }
-        return dateiAuftragStarten(DateiAuftrag.laden(quelle), Texte.DATEI_WIRD_GEPRUEFT);
+        // Erweitert durch datei-import-pdf T-6 (AK-56): bei PDF "Datei wird gelesen"
+        return dateiAuftragStarten(DateiAuftrag.laden(quelle),
+                quelle.format() == Dateiformat.PDF ? Texte.DATEI_WIRD_GELESEN : Texte.DATEI_WIRD_GEPRUEFT);
     }
 
     /**
@@ -1168,8 +1172,10 @@ public final class Sitzung {
      * ungültig macht (Text geändert, neue Datei, Zurücksetzen, Beenden), ist die Funktion gesperrt, bis wieder ein
      * gültiger Scan vorliegt. Die Reihenfolge der Rückfragen: ohne angewählten Fund
      * {@link Rueckfrage#OHNE_ERSETZUNG_SPEICHERN}, bei CSV mit Trennzeichen in Funden {@link Rueckfrage#CSV_AUFBAU},
-     * dann der Dialog für das Ziel, die Prüfung des Ziels gegen alle Quellen der Sitzung (D-26) und bei einem
-     * bestehenden Ziel {@link Rueckfrage#ZIEL_ERSETZEN}. Geschrieben wird im Hintergrund.
+     * bei einer PDF-Datei mit nicht Übernommenem {@link Rueckfrage#PDF_NICHT_UEBERNOMMEN} (pdf AK-28), dann der
+     * Dialog für das Ziel (bei PDF mit dem Format {@code .txt}, {@link Dateiformat#ausgabe()}), die Prüfung des
+     * Ziels gegen alle Quellen der Sitzung (D-26) und bei einem bestehenden Ziel {@link Rueckfrage#ZIEL_ERSETZEN}.
+     * Geschrieben wird im Hintergrund.
      *
      * @return der Auftrag für den Hintergrund; leer, wenn nichts gespeichert wird
      */
@@ -1187,8 +1193,16 @@ public final class Sitzung {
         if (csv > 0 && !dialoge.bestaetigtMitZahl(Rueckfrage.CSV_AUFBAU, csv)) {
             return Optional.empty();
         }
+        // Erweitert durch datei-import-pdf T-6 (AK-28, D-11): Rückfrage nach den Zahlen, bevor ein Ziel gewählt wird
+        Optional<Dateibericht.Pdf> pdf = geladen.bericht().pdf();
+        if (pdf.isPresent() && pdf.get().rueckfrageNoetig()
+                && !dialoge.bestaetigtMitText(Rueckfrage.PDF_NICHT_UEBERNOMMEN,
+                        Texte.pdfNichtUebernommenFrage(pdf.get()))) {
+            return Optional.empty();
+        }
+        // Erweitert durch datei-import-pdf T-6 (AK-40): Vorschlag und Dialog nennen die Ausgabe (.txt bei PDF)
         Optional<String> pfad = dialoge.dateiZumSpeichern(
-                Dateibedienung.vorschlag(geladen.format(), Texte.VORSCHLAG_NAME), geladen.format());
+                Dateibedienung.vorschlag(geladen.format(), Texte.VORSCHLAG_NAME), geladen.format().ausgabe());
         if (pfad == null || pfad.isEmpty()) {
             return Optional.empty();
         }
@@ -1229,6 +1243,12 @@ public final class Sitzung {
             quelle = Dateiquelle.aus(pfad.get());
         } catch (DateiAbgelehnt e) {
             dateiAbgelehntMelden(e);
+            return Optional.empty();
+        }
+        // Erweitert durch datei-import-pdf T-6 (D-22, AK-43): eine PDF-Datei ist nie Quelle der Rückübersetzung;
+        // M-22, bevor ein Auftrag entsteht, der Zustand bleibt (auch die Quelle der Rückübersetzung)
+        if (quelle.format() == Dateiformat.PDF) {
+            dateiAbgelehntMelden(new DateiAbgelehnt(Ablehnung.PDF_NICHT_ZURUECK), null);
             return Optional.empty();
         }
         if (!bedienzustand().istAktiv(Funktion.DATEI_ZURUECKUEBERSETZEN)) {
@@ -1280,7 +1300,7 @@ public final class Sitzung {
         }
         laufenderDateiAuftrag = null;
         auftrag.verwerfen();
-        dateiAbgelehntMelden(abgelehnt);
+        dateiAbgelehntMelden(abgelehnt, auftrag.quellformat());
     }
 
     /** Meldet einen unerwarteten Fehler eines Dateiauftrags: fester Text mit Klassennamen, nie dessen Meldung. */
@@ -1305,7 +1325,12 @@ public final class Sitzung {
     }
 
     private void dateiAbgelehntMelden(DateiAbgelehnt abgelehnt) {
-        meldung = Texte.ablehnung(abgelehnt);
+        dateiAbgelehntMelden(abgelehnt, null);
+    }
+
+    /** Wie oben, mit dem Format der Quelle für die PDF-Fassungen von M-4, M-7, M-10 und M-16 (D-21). */
+    private void dateiAbgelehntMelden(DateiAbgelehnt abgelehnt, Dateiformat quelle) {
+        meldung = Texte.ablehnung(abgelehnt, quelle);
         informieren();
         dialoge.fehler(meldung);
     }
@@ -1318,7 +1343,7 @@ public final class Sitzung {
         generation++;
         datei.geladen(quelle, geladen);
         dateiStand++;
-        meldung = Texte.dateiGeladen(geladen.format(), geladen.einheitenzahl());
+        meldung = Texte.dateiGeladen(geladen.bericht(), geladen.einheitenzahl());
         informieren();
     }
 
@@ -1392,7 +1417,7 @@ public final class Sitzung {
         try {
             return Dateien.zielPruefen(pfad, format, datei.quellen());
         } catch (DateiAbgelehnt e) {
-            dateiAbgelehntMelden(e);
+            dateiAbgelehntMelden(e, format);
             return null;
         }
     }
