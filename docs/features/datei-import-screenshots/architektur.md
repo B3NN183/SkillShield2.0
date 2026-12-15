@@ -1381,3 +1381,125 @@ davor vor, wo beide sich widersprechen.
   8. N-20: „Entfernbar ohne Folgen“ stammt aus A-T2-1; ein Lauf ohne Tess4J fand nicht statt.
   9. N-22 Nr. 2: dass manche Einstellungen nur beim Initialisieren wirken (Messung in T-5).
   10. N-21 Nr. 4: `ws2_32` in `libtesseract-5.dll` dient dem Lesen von Adressen; belegt ist nur die Zeichenfolge.
+
+**Nachtrag nach T-4 (15.12.2026).** Grundlage: die T-4-Dateien im io-Testbaum `bild/` (`PruefbildMaler`,
+`BildTestwerte`, `BildPositivKorpus`, `BildFehlalarmKorpus`, `BilderOhneText`, `ReferenzTicketBild`, `UmlautBilder`,
+`TabellenBild`, `BildKorpusSaetze`, `BildKorpusSelbstpruefungTest`, `BildKorpusSiegelTest`, ergänzt `BildLeckStellen`),
+der Bericht des engineers, die Prüfungen von reviewer und security und die Abnahme durch qa. Es gilt dieselbe
+Entscheidungsregel wie oben. N-26 bis N-34 gehen dem Text davor vor, wo beide sich widersprechen.
+
+- **N-26 T-4 abgenommen (Kap. 10, 14 T-4).** Commit `629c716`, Tag `bild-t4-pruefbilder`, 2 Engineer-Durchläufe.
+  D1: reviewer FAIL, security PASS (niedrig). D2: reviewer PASS, security PASS (niedrig), qa PASS.
+  1. **Voller Lauf der qa:** `mvn -B -o clean verify`, 1:22 h, BUILD SUCCESS. Testzahlen, in Klammern übersprungen:
+     - core 8339 (2): ein erlaubter Fehlschlag `LaufzeitUnterLastTest`, einzeln 2 grün;
+     - io 2095 (15), vault 360, ui 1317 (6), app 371, IT 89 (17).
+  2. **Mengen (alle Vorgaben aus Kap. 10 erreicht):**
+     - Positivkorpus: 44 Bilder mit 200 Marken in vier Fassungen (sauber, dunkel, klein, JPEG 75), je 44 Dateien.
+       Je Typ 13 bis 27 Marken: BSNR 13, DBDIENST 13, EMAIL 14, HOST 27, IK 13, IP 14, KVNR 13, LANR 13, NAME 13,
+       PASSWORT 13, PFAD 14, TELEFON 13, TOKEN 13, URL 14.
+     - Fehlalarmkorpus: 48 Bilder, 768 Zeilen, 4 361 Wörter, 34 220 Zeichen, 0 Funde.
+     - 20 Bilder ohne Text; Referenz-Ticket in den Fassungen A, B, C; 3 Umlaut-Bilder (deutsch, englisch, beide
+       zusammen); 1 Tabellenbild; 13 Korpus-Sätze.
+     - Pixel-Leckstellen 101 bis 110; mit den 33 Stellen aus T-3 sind es 43 Leckstellen (AK-61 verlangt mindestens 30).
+  3. **Nicht geprüft** steht in N-34.
+- **N-27 Abweichungen A-T4-1 bis A-T4-6 und ihre Bewertung (Kap. 9, 10, 11, D-29).**
+  1. **A-T4-1: eigenes Siegel `BildKorpusSiegelTest`**, statt das Siegel aus T-3 zu erweitern. Das T-3-Siegel
+     (`BildPruefstandSiegelTest`, 33 `leck:`-Zeilen) bleibt unverändert. **Angenommen.** So bleibt das eingefrorene
+     Siegel aus T-3 unberührt. Folge: Kap. 11 („werden nie geändert“) gilt auch für `BildKorpusSiegelTest`. Schlägt es
+     an, ändert sich das Produkt, nie der Prüfstand; lösen lässt es sich nur mit ausdrücklicher Freigabe des Nutzers.
+  2. **A-T4-2: zusätzliche Hilfsklasse `BildTestwerte`** mit allen erfundenen Werten an einer Stelle. KV-Nummern
+     werden zur Laufzeit nach den Bildungsregeln des Kerns zusammengesetzt. Rufnummern gibt es nur in den Formen
+     `030 23125-NNN` und `0123 456 NNN`. **Angenommen.** Das hält den Testdaten-Wächter ein (keine Ziffernkette ab neun
+     Stellen im Quelltext) und bündelt die Beispielpasswörter. Folge: Spätere Tasks nehmen ihre Bildwerte aus
+     `BildTestwerte` und erfinden keine eigenen Wertquellen.
+  3. **A-T4-3: KV-Kontextwort über Zeilenumbruch.** Im Positivkorpus steht nach jeder Marke eine Zeile ohne Ziffer,
+     weil die KV-Erkenner ihr Kontextwort über einen Zeilenumbruch hinweg lesen. **Angenommen** für den Prüfstand:
+     Der Soll-Text soll den Kern prüfen, nicht diese Lage. Der Befund dazu steht in N-28.
+  4. **A-T4-4: Die Bereinigung der Störfassungen gibt es nur als Umkehrung im Test** (`bereinigeProbe`), nicht als
+     Produktlogik. **Angenommen**, so verlangt es D-25 (Bereinigung erst mit dem Produkt). Folge für T-9: Der Test zu
+     AK-20 bereinigt jede Störfassung mit der Produktklasse `BildBereinigung` und vergleicht mit dem ursprünglichen
+     Satz. `bereinigeProbe` bleibt Testcode und wird nicht ins Produkt übernommen.
+  5. **A-T4-5: keine `messung-t4.txt`.** Der Bericht steht in
+     `skillshield-io/target/datei-messung/bild-t4-pruefbilder-bericht.txt`. **Angenommen.** T-4 hatte keinen
+     Messauftrag, und die Mengen stehen in N-26. Folge: Der Bericht unter `target` ist nicht versioniert und
+     verschwindet mit `clean`; maßgeblich sind N-26 und das Siegel. T-5 schreibt wie geplant `messung-t5.txt`.
+  6. **A-T4-6: Die Bytes der gezeichneten Bilder sind nicht gesiegelt**, weil die Schriftdarstellung von JDK und
+     Betriebssystem abhängt. Gesiegelt sind Soll-Texte, Parameter und Marken. **Angenommen**, entspricht D-29.
+     Folge für T-5 und T-13: Jeder Messbericht nennt Betriebssystem, JDK und den Schriftabdruck
+     (`PruefbildMaler.schriftabdruck()`). Die Werte gelten nur für diesen Prüf-PC (R-9).
+- **N-28 Befund: KV-Kontextwort am Zeilenende (A-T4-3; AK-69, AK-71; Messung der security).**
+  1. **Befund:** Steht ein KV-Kontextwort (`IK:`, `LANR:`, `KVNR:`, `BSNR:`) am Ende einer Zeile, erkennt der Kern
+     eine kurze Telefon- oder IP-Angabe in der Folgezeile als KV-Fund statt als TELEFON oder IP. Gemessen sind 38
+     Abweichungen im Typ. Ersetzt wird der Wert trotzdem; außer dem Zeichen `+` bleibt kein Klartext stehen. In
+     derselben Lage werden eine Change-Nummer der Form `CHG0012345` und ein Datum zu **Fehlalarmen**.
+  2. **Einordnung:** Das ist Bestandsverhalten des Kerns und laut `KvUmbruchTest` gewollt; T-4 hat es nicht
+     verursacht. Bei Bildern zählt es mehr: Die Texterkennung trennt Kontextwort und Wert häufiger auf zwei Zeilen als
+     eine Textdatei (Tabellen, schmale Spalten, Umbruch im Fenster).
+  3. **Entscheidung:** In diesem Feature gibt es **keine Änderung am Kern**. Projektvorgabe: Die KV-Erkenner ruhen und
+     werden vorerst nicht weiterentwickelt; Fehlalarme sind fast so schädlich wie Lücken. Erst wird gemessen (T-5),
+     dann bewertet (T-13). Über eine Kernänderung entscheidet der Nutzer, als eigener Auftrag.
+  4. **Übergabe an T-5 und T-13:** N-31 Nr. 3 und N-32 Nr. 3.
+- **N-29 Bauart des Fehlalarmkorpus (Kap. 10; AK-69, AK-70).** Die Zeilen entstehen aus Vorlagen mit festem
+  Zufallsstart und werden beim Bauen mit dem Scanner geprüft; eine Zeile mit Fund wird aussortiert und gezählt.
+  Abgesichert ist das doppelt: `BildKorpusSelbstpruefungTest.java:77` verlangt `verworfen == 0` je Bild, und das
+  Siegel friert die Soll-Texte ein. Folge: Ändert sich ein Erkenner so, dass eine Zeile einen Fund ergibt, schlägt der
+  Test an. Der Korpus tauscht dann nicht still Sätze aus, und kein neuer Fehlalarm wird versteckt. Die Liste „muss
+  stehen bleiben“ (`MUSS_STEHEN_BLEIBEN`, AK-69/AK-70) steht vollständig und ohne Fund im Korpustext.
+- **N-30 Offene Hinweise aus den Prüfungen von T-4 (niedrig; kein Auftrag).**
+  1. **security:** In `BildKorpusSelbstpruefungTest.java:110-117`, `:385` und `:390` würde `assertEquals` auf Listen
+     aus `typUndWert` bei einem Fehlschlag Fundwerte in die Testausgabe schreiben. Das sind nur erfundene Werte.
+     Nicht nachgebessert. **Entscheidung:** offener Punkt, kein eigener Auftrag. Ändert ein späterer Task diese Datei
+     ohnehin, gibt die Meldung dort nur Typen und Anzahlen aus. Neue Tests ab T-5 geben bei Fehlschlag keine Fundwerte
+     aus, auch keine erfundenen.
+  2. **reviewer (optional):** `assertNotEquals`, vollqualifizierte Namen, Art-Nummern ohne Namen. Offen, kein Auftrag.
+- **N-31 Aufträge an T-5 aus T-4 (Kap. 10, 14 T-5; D-17; N-22 Nr. 2).**
+  1. **Was die Gütemessung aus T-4 benutzt:**
+     - den Positivkorpus in allen **vier Fassungen** (sauber, dunkel, klein, JPEG 75). Das Wiederfinden wird je Fassung
+       und je Typ ausgewiesen, gemessen an den **Marken** (Typ, Zeile, Text), mit Ursache bei jedem Fehlen;
+     - den Fehlalarmkorpus: Fehlalarme je 1 000 Wörter, mit Ursache; dazu getrennt, welche Begriffe der Liste „muss
+       stehen bleiben“ nach der Erkennung noch wörtlich im Text stehen (AK-70);
+     - Bilder ohne Text (AK-26), Referenz-Ticket A, B, C mit Lückenliste (AK-73), Umlaut-Bilder (Zeichenfehlerrate,
+       AK-17, AK-72) und das Tabellenbild (mindestens 90 Prozent der Zeilen mit Beschriftung und Wert in einer
+       Textzeile, AK-18).
+  2. **Weiter gültig aus N-22 Nr. 2:**
+     - `bild/OcrMessHilfe` ruft Tesseract nur über `TessCApi` und `TesseractProbe` auf, nie über Tess4J.
+     - `jnidispatch.dll` wird als byte-gleiche Kopie unter `target` geladen; nach `C:\Program Files` wird nichts
+       geschrieben.
+     - Aufrufreihenfolge, `debug_file`, Abgleich der Sprachen und kein Teiltext, wie N-15.
+  3. **Lage „KV-Kontextwort am Zeilenende“ (N-28) mitmessen:** In jedem erkannten Text zählt T-5, wie oft eine Zeile
+     mit `IK:`, `LANR:`, `KVNR:` oder `BSNR:` endet und die Folgezeile einen Fund ergibt. Ausgewiesen wird getrennt
+     nach Korpus und Fassung:
+     - im Positivkorpus als „gefunden, anderer Typ“; das zählt nicht als Lücke, steht aber in einer eigenen Zeile;
+     - im Fehlalarmkorpus und beim Referenz-Ticket als Fehlalarm mit der Ursache „KV-Kontext über Zeilenumbruch“.
+
+     Dazu wird gezählt, wie oft die Texterkennung Kontextwort und Wert überhaupt auf zwei Zeilen trennt. T-5 ändert
+     keinen Erkenner.
+  4. **Bericht:** Betriebssystem, JDK, Schriftabdruck (N-27 Nr. 6); Messwerte nur als Zahlen, kein erkannter Text,
+     keine Fundwerte (N-30 Nr. 1).
+  5. **Zwischenhalt nach T-5 (immer):** Die Hauptsitzung legt dem Nutzer vor:
+     - die geänderten Vorgaben (D-17);
+     - F-18, F-19, F-20 (N-24);
+     - die Rechte an `deu.traineddata` auf dem Prüf-PC (N-16 Nr. 3);
+     - die Zahlen zur Lage aus Nr. 3, nur zur Kenntnis. Eine Kernänderung wäre ein eigener Auftrag (N-28 Nr. 3).
+- **N-32 Folgen für spätere Tasks (Kap. 11, 14).**
+  1. **T-9:** Der Test zu AK-20 arbeitet mit `BildBereinigung` und den Störfassungen aus `BildKorpusSaetze` (N-27
+     Nr. 4).
+  2. **Kap. 11:** `BildKorpusSiegelTest` kommt zu den Tests, die nie geändert werden (N-27 Nr. 1).
+  3. **T-13:** `BildFehlalarmTest`, `BildGueteTest` und `ReferenzTicketBildTest` weisen die Lage aus N-28 mit
+     derselben Zählung wie T-5 getrennt aus. Die Gesamtbewertung nennt sie als eigene Ursache, ohne Kernänderung.
+     Neue Tests geben keine Fundwerte aus (N-30 Nr. 1).
+  4. **Sonst keine Änderung** an den Aufträgen von T-6, T-7, T-8, T-10, T-11, T-12 und T-14 durch T-4.
+- **N-33 Vermutungen statt Messung in N-26 bis N-32.**
+  1. N-28 Nr. 2: dass die Texterkennung Kontextwort und Wert häufiger auf zwei Zeilen trennt als Textdateien. Das ist
+     nicht gemessen; T-5 misst es (N-31 Nr. 3).
+  2. N-27 Nr. 6: dass gezeichnete Bilder auf einem anderen Rechner anders aussehen und die Messwerte darum nur für
+     den Prüf-PC gelten (R-9; nicht auf einem zweiten Rechner nachgemessen).
+  3. N-29: dass jede Erkenneränderung, die einen Fehlalarm im Korpus erzeugen würde, über `verworfen == 0` auffällt.
+     Das gilt für die Zeilen der Vorlagen; Fehlalarme, die erst durch Fehler der Texterkennung entstehen, deckt es
+     nicht ab (die misst T-5).
+- **N-34 Nicht geprüft nach T-4 (Kap. 17).**
+  - alles mit echter Texterkennung (Güte, Fehlalarme nach der Erkennung, Referenz-Ticket, Bilder ohne Text): T-5, T-13;
+  - eine Sichtprüfung der gezeichneten Bilder durch einen Menschen;
+  - dependency-check (nicht ausgeführt);
+  - gezeichnete Bilder auf einem anderen Rechner oder mit anderen Schriften;
+  - die übrigen Punkte aus N-23 bleiben offen.
