@@ -1,0 +1,351 @@
+Messung T-2: datei-import-screenshots (Bibliotheken einbinden, Weg festlegen, Spuren und Ladeort messen)
+=====================================================================================================
+
+Gemessen am 15.12.2026 auf dem Entwicklungsrechner (Windows 11, Temurin 21.0.13, ohne Bildschirm, ohne
+Administratorrechte, ohne Netz: alle Maven-Läufe mit -o, kein Download). Bezugsstand: Commit eede05f plus die
+Änderungen von T-2. Die Rohwerte stehen nach dem Lauf in (nur Zahlen und Kennungen, nie ein Satz aus einer Prüfdatei
+außer dem festen synthetischen Probetext):
+
+  skillshield-io/target/datei-messung/   tesseract-vorab.txt, weg-a/ergebnis.txt
+  skillshield-app/target/datei-messung/  texterkennung-spuren-messung.txt
+
+Quellen: TesseractVorabMessungTest, TesseractWegAMessungTest mit WegAProbe (io); TexterkennungSpurenMessungIT mit
+TexterkennungSpurenMessung, TexterkennungJarIT, TexterkennungKlassenpfadTest, JarLizenzenIT (app). Hilfen im
+io-Testbaum (Paket bild): TessCApi (eigene Deklaration der C-Schnittstelle, nur JNA), TesseractProbe, TesseractOrt,
+MessBild, ProzessModule. Kein Produktcode (nichts unter src/main/java).
+
+
+0. ERGEBNIS IN KURZ
+-------------------
+
+  Weg B (nur JNA, eigene Deklaration der C-Funktionen, Tess4J nicht im Produkt) ist nutzbar und erfüllt AK-54 und
+  AK-55 in den gemessenen Fällen. Weg A (Tess4J-Schnittstellen) ist unter den Ausschlüssen NICHT nutzbar (Abschnitt 4).
+
+  OFFENER PUNKT (Halte-Regel N-3 Nr. 4, F-11): Weg B braucht jnidispatch.dll (aus dem JNA-JAR) am festen Ort. Sie liegt
+  dort nicht. Die Messung lief mit einer Kopie in einem Ordner unter target bzw. im @TempDir; nach C:\Program Files
+  wurde nichts geschrieben. Bis die IT die Datei an den festen Ort legt (oder der Nutzer einen anderen Ort bestimmt,
+  zum Beispiel neben der JAR im Auslieferungsordner = elfte Datei; das ist nur zulässig, wenn der Auslieferungsordner
+  für Benutzer nicht schreibbar ist, sonst kann ein Benutzer die native Datei austauschen), kann das Produkt Tesseract
+  nicht laden (M-24). Die Prüfsumme der Datei steht in Abschnitt 6a.
+
+  NEUE BEFUNDE, die nicht im Plan standen (Abschnitt 8): (a) ein manipuliertes Sprachmodell beendet den Prozess (Heap-
+  Korruption, kein Java-Fehler); (b) Tesseract meldet 0, wenn eines von zwei Modellen fehlt; (c) die C-Funktion für TSV
+  heißt GetTsvText und liefert keine Kopfzeile; (d) Tess4J 5.22.0 enthält keine Lizenzdatei.
+
+
+1. Bibliotheken, Versionen, Prüfsummen, Lizenzen (AK-51, AK-52, V-1, V-13)
+--------------------------------------------------------------------------
+
+  net.java.dev.jna:jna:5.19.1             SHA-256 4fb141dd8ef6b0585ffceea4bc49602fbc6312fa977e2c488794ea3e6aafecae
+  net.sourceforge.tess4j:tess4j:5.22.0    SHA-256 d0052f316d7f9f1b7fa64fdc660279f6a5c94634160c7f5c7c8d13d696d01c33
+
+Beide Werte stimmen mit den Angaben der Hauptsitzung (N-2 Nr. 3) überein; neu berechnet aus den JARs im lokalen
+Repository. Der Abgleich mit unabhängig veröffentlichten Werten (Maven Central) ist nicht möglich (offline) und steht
+unter "nicht geprüft".
+
+JNA 5.19.1: Lizenz laut POM und META-INF/LICENSE: "Apache-2.0 OR LGPL-2.1-or-later", frei wählbar. Gewählt wird
+Apache-2.0 (F-10). Im JAR stehen META-INF/LICENSE (797 Bytes), META-INF/AL2.0 (10174 Bytes, Text der Apache-Lizenz) und
+META-INF/LGPL2.1. Ins Paket kommen LICENSE und AL2.0 als byte-gleiche Kopien unter META-INF/lizenzen/jna/ (Quelle
+skillshield-app/src/main/lizenzen/jna/, JarLizenzenIT prüft byte-gleich); LGPL2.1 bleibt weg, weil Apache gewählt ist.
+Kein NOTICE im JAR. JNA ist die einzige neue Laufzeitbibliothek: 125 Klassen, 386194 Bytes unkomprimiert, 183776
+Bytes komprimiert in skillshield.jar (5,66 MB gesamt). Die native Dateien des JNA-JAR (5280319 Bytes unkomprimiert, alle
+Plattformen) kommen NICHT in die JAR (Shade-Filter com/sun/jna/*/*jnidispatch*, TexterkennungJarIT).
+
+Tess4J 5.22.0: Lizenz laut POM "Apache License 2.0" und readme.html im JAR ("released and distributed under the Apache
+License, v2.0"). Das JAR enthält KEINE Lizenzdatei (kein META-INF/LICENSE, kein NOTICE). Tess4J kommt nicht ins
+Produkt (Weg B), daher entfällt eine Lizenzkopie. Wird Tess4J später doch aufgenommen: Der Lizenztext fehlt dann.
+Das JAR enthält außerdem eine eigene Tesseract-DLL (win32-x86-64/libtesseract555.dll, 3437056 Bytes, laut readme.html
+Tesseract 5.5.0), eng.traineddata (4113088), osd.traineddata (10562727) und pdf.ttf; nichts davon wird benutzt.
+
+Abhängigkeiten von Tess4J laut seiner POM (compile): jna 5.19.1, jai-imageio-core 1.4.0, pdfbox 3.0.8, pdfbox-tools
+3.0.8, jbig2-imageio 3.0.5, commons-io 2.22.0, lept4j 1.25.0, jboss-vfs 3.3.2.Final, slf4j-api 2.0.20 (V-1: bestätigt,
+neun Pakete). Ausgeschlossen im Parent-POM (dependencyManagement): alle acht außer JNA. Weitere Pakete, die die
+Zusatzpakete mitbrächten, sind nicht auflösbar (offline) und werden durch die Ausschlüsse nie angefragt.
+Der tatsächliche Baum (mvn -o dependency:tree) enthält in skillshield-io: pdfbox, fontbox, pdfbox-io 3.0.5,
+commons-logging 1.3.5, jna 5.19.1 (compile) und tess4j 5.22.0 (test, ohne jede Unterabhängigkeit). ui und app bekommen
+nur jna (compile, über io); tess4j steht nicht in deren Baum.
+
+Bekannte Sicherheitslücken (AK-52): NICHT geprüft (offline; dependency-check wurde nicht ausgeführt; die Prüfung nativer
+Teile ist mit den vorhandenen Mitteln nicht möglich). Stand "nicht geprüft", nicht "unbedenklich".
+
+
+2. Tesseract am festen Ort (V-9, V-13)
+--------------------------------------
+
+Ort: C:\Program Files\Tesseract-OCR\. TessVersion() liefert "v5.4.0.20240606" (Hauptversion 5, wie im Plan).
+
+  libtesseract-5.dll   101471336 Bytes   SHA-256 279488c41bd341edaa03dcd097faa33604ba330e6254ac97bcaf2229d8d7ac1a
+  libleptonica-6.dll     2721006 Bytes   SHA-256 26861baff4d25446a03ed1f6064d2eae7435eddf51bb36af4e634c0eb4eb3af0
+  tessdata\deu.traineddata  15437534     SHA-256 896b3b4956503ab9daa10285db330881b2d74b70d889b79262cc534b9ec699a4
+  tessdata\eng.traineddata   4113088     SHA-256 7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2
+
+DLLs im Ordner (nur Namen und Bytes; 53 Stück): libarchive-13 769154, libb2-1 34372, libbrotlicommon 143397,
+libbrotlidec 60412, libbz2-1 100964, libcairo-2 1213715, libcrypto-3-x64 5130880, libdatrie-1 34386, libdeflate 91035,
+libexpat-1 188909, libffi-8 33708, libfontconfig-1 350185, libfreetype-6 776690, libfribidi-0 144627, libgcc_s_seh-1
+150707, libgif-7 41367, libgio-2.0-0 1814226, libglib-2.0-0 1456928, libgmodule-2.0-0 26783, libgobject-2.0-0 359001,
+libgraphite2 152538, libharfbuzz-0 1329363, libiconv-2 1118202, libicudt75 30743046, libicuin75 3381215, libicuuc75
+1932464, libintl-8 188681, libjbig-0 62083, libjpeg-8 912746, libleptonica-6 2721006, libLerc 761261, liblz4 147105,
+liblzma-5 184667, libopenjp2-7 462194, libpango-1.0-0 401912, libpangocairo-1.0-0 74540, libpangoft2-1.0-0 102261,
+libpangowin32-1.0-0 114044, libpcre2-8-0 399737, libpixman-1-0 714812, libpng16-16 247380, libsharpyuv-0 57852,
+libstdc++-6 2409896, libtesseract-5 101471336, libthai-0 69739, libtiff-6 576887, libwebp-7 743580, libwebpmux-3 78730,
+libwinpthread-1 60798, libzstd 1179848, zlib1 120814. Dazu tesseract.exe und die übrigen Werkzeuge (*.exe), nie geladen.
+Es gibt KEINE libcurl-DLL und KEINE jnidispatch.dll.
+
+Geladen nach einem vollen Lauf (Prozess mit schmalem PATH, ohne den Tesseract-Ordner): 35 neue Module, davon 26 aus dem
+Tesseract-Ordner (libtesseract-5, libleptonica-6, libarchive-13, libcrypto-3-x64, libb2-1, libbz2-1, libdeflate,
+libexpat-1, libgcc_s_seh-1, libgif-7, libiconv-2, libjbig-0, libjpeg-8, liblerc, liblz4, liblzma-5, libopenjp2-7,
+libpng16-16, libsharpyuv-0, libstdc++-6, libtiff-6, libwebp-7, libwebpmux-3, libwinpthread-1, libzstd, zlib1); die
+übrigen 9 sind JDK- und Windows-DLLs (awt, fontmanager, freetype wegen des gezeichneten Prüfbildes im Test; apphelp,
+bcrypt, crypt32, cryptbase, dwmapi, uxtheme von Windows). Kein neues Netzwerkmodul (ws2_32, mswsock, winhttp, wininet,
+dnsapi, iphlpapi, libcurl): module.netzNeu ist leer.
+
+F-17 (Netzwerk-Namen in den DLLs, Suche nach Zeichenfolgen in den Bytes, KEIN Beleg über die Importtabelle):
+  libtesseract-5.dll: "ws2_32"; libcrypto-3-x64.dll: "ws2_32"; libglib-2.0-0.dll: "ws2_32";
+  libgio-2.0-0.dll: "ws2_32", "winhttp", "iphlpapi", "dnsapi" (libgio wird im Lauf NICHT geladen).
+  libtesseract-5.dll nennt ws2_32 (wahrscheinlich eine eingebaute Netzwerkfunktion für das Lesen von Adressen, die das
+  Produkt nie aufruft: kein Pfad, keine Adresse). ws2_32 war im Prozess schon vor dem Laden da (die JVM lädt es), darum
+  zeigt die Modulliste nichts Neues. Auf Java-Ebene: keine Namensauflösung, keine Proxy-Auswahl, kein neuer Kindprozess
+  (Haken-Selbsttest ok: 1 und 1). Native Verbindungen sieht dieser Haken NICHT; ein Paketmitschnitt oder eine
+  Prüfung der Verbindungen des Prozesses fand nicht statt: "nicht geprüft", Sache der security (AK-56 [Prüfer]).
+
+
+3. Wegwahl nach D-23 und N-3: Weg B
+-----------------------------------
+
+Regel: A, wenn Tess4J-Schnittstellen ohne Lader und ohne Entpacken nutzbar sind; sonst B; erfüllt JNA AK-54 nicht,
+Halt. Gemessen (TesseractWegAMessungTest, zweite JVM mit umgelenktem Temp- und Heim-Ordner; Klassenpfad nur Tess4J
+und JNA):
+
+  - ITessAPI (nur Konstanten und Handle-Typen): 0 Methoden, lädt. Die Funktionen stehen in TessAPI (133 abstrakte
+    Methoden), nicht in ITessAPI.
+  - TessAPI mit eigener Native.load-Bindung: NoClassDefFoundError com/ochafik/lang/jnaerator/runtime/NativeSize (Herkunft
+    nicht belegt, vermutlich im JAR von lept4j; steht in keiner POM-Liste); die Methoden von TessAPI lassen sich nicht einmal lesen, weil ihre
+    Signaturen net.sourceforge.lept4j.Pix und Boxa nennen (javap: nur diese zwei Fremdtypen).
+  - TessAPI initialisieren (TessAPI.INSTANCE ruft LoadLibs.getTessAPIInstance): NoClassDefFoundError
+    org/slf4j/LoggerFactory.
+  - LoadLibs initialisieren: ExceptionInInitializerError (javap: braucht commons-io FileUtils/IOUtils und
+    jboss-vfs VFS; es packt libtesseract555.dll und tessdata aus dem JAR aus).
+  => Weg A braucht lept4j (samt jnaerator-Laufzeit), slf4j-api, commons-io und jboss-vfs: alles ausgeschlossen. Weg A
+     ist nicht nutzbar (N-3 Nr. 2). V-2 (Entpacken durch den Lader) ist am Bytecode belegt, aber NICHT im Lauf
+     gemessen (im Lauf bricht der Lader vor dem Entpacken ab; im umgelenkten Temp-Ordner entstand nichts).
+  Weg B: nur JNA. Es braucht KEIN ausgeschlossenes Paket. Der Halt nach N-1 Nr. 1 (Einzelfrage) entfällt.
+  Weg C (Java 25) wird nicht gebraucht.
+
+Tess4J bleibt nur im Test-Scope von skillshield-io, damit diese Messung wiederholbar ist (TesseractWegAMessungTest);
+es kommt weder in ui oder app noch in die JAR (TexterkennungJarIT, TexterkennungKlassenpfadTest). Soll Tess4J ganz aus
+den POMs, entfallen TesseractWegAMessungTest, WegAProbe, das tess4j-Dependency im io-POM und der Eintrag im Parent.
+
+
+4. JNA ohne Entpacken (V-3, V-4) und Ladeort (V-7, AK-34)
+---------------------------------------------------------
+
+V-3 bestätigt. Ohne Einstellungen packt JNA jnidispatch.dll in den Temp-Ordner aus (Ordner jna--<Zahl>, darin
+jna<Zahl>.dll und jna<Zahl>.dll.x); die Spur bleibt nach Prozessende stehen (3 Einträge). Mit den vier Eigenschaften
+unten bleibt Temp leer, JNA lädt die Datei aus dem eingestellten Ordner (jnidispatch.path zeigt dorthin). Quelltext
+Native.loadNativeDispatchLibrary (JNA 5.19.1, per javap gelesen): jna.boot.library.path (Ordner, zuerst), danach
+Systempfad (nur wenn jna.nosys nicht "true"; Standard ist "true"), danach Klassenpfad mit Entpacken (nur wenn
+jna.noclasspath nicht gesetzt), sonst UnsatisfiedLinkError "Unable to locate JNA native support library".
+jna.nounpack=true verhindert zusätzlich das Aufräumen alter jna*.tmp-Dateien im Temp-Ordner (Lesezugriff).
+
+  FESTE EIGENSCHAFTEN (als Konstanten in der Halteklasse, bevor die erste JNA-Klasse geladen wird; getestet in
+  TesseractProbe.jnaEinstellen):
+    jna.boot.library.path = <fester Ort>   jna.nosys = true   jna.noclasspath = true   jna.nounpack = true
+
+Nur-JAR-Fall: skillshield.jar (ohne native Datei) mit diesen Eigenschaften und leerem Ort: UnsatisfiedLinkError, keine
+Spur (jna-kein-ort). Das Produkt bildet das auf M-24 ab.
+
+V-4 bestätigt. Die Programmbibliothek wird mit absolutem Pfad geladen (Native.load(<Pfad>, Schnittstelle)); Windows sucht
+ihre 25 abhängigen DLLs zuerst in ihrem Ordner: Der volle Lauf in einer JVM mit PATH = nur C:\Windows\System32;C:\Windows
+lädt alle aus C:\Program Files\Tesseract-OCR. Ein vorheriges Laden der Abhängigkeiten ist nicht nötig.
+
+V-7 bestätigt (und AK-34 für den gemessenen Weg). Lauf "ort": Umgebungsvariablen TESSDATA_PREFIX, TESSDATA, PATH,
+JNA_LIBRARY_PATH und Eigenschaften jna.library.path, java.library.path, jna.boot.library.path,
+jna.platform.library.path, jna.tmpdir, jna.prefix zeigen auf einen Ordner mit Fallen (libtesseract-5.dll,
+libleptonica-6.dll, jnidispatch.dll, tessdata\deu.traineddata, eng.traineddata, alles nur der Text "FALLE"). Ergebnis:
+Erkennung ok mit den echten Modellen (deu, eng geladen), jnidispatch.path zeigt auf den festen Ordner (das Produkt
+setzt jna.boot.library.path selbst und überschreibt so eine Vorgabe von außen), kein geladenes Modul aus dem
+Fallenordner. Tesseract bekommt den Modellordner als Argument (TessBaseAPIInit4 mit datapath).
+Nicht gemessen: ein Modell-Ordner OHNE Argument (wird nie so aufgerufen).
+
+
+5. Spuren und Ausgabe (AK-54, AK-55; V-6, V-10)
+-----------------------------------------------
+
+Zweite JVM mit leerem Heim-, Temp- und Arbeitsordner, LOCALAPPDATA/APPDATA/USERPROFILE auf Fallenordner, Standard-
+ausgabe und Standardfehlerausgabe auf Prozessebene in Dateien. Ergebnis für jeden Lauf (volle Läufe mit zwei Bildern,
+Mini-Bilder 1x1/3x3/64x64, Fehlerfälle, Weg-B-Läufe): Heim, Temp, Arbeitsordner, Fallenordner bleiben leer (auch während
+des Laufs: temp.eintraege = 0, heim.eintraege = 0); keine Debug- oder Protokolldatei, keine Bildkopie, keine Kopie
+der Modelle. Auch im Fehlerfall "manipuliert" (Prozessabsturz) keine Spur (-XX:ErrorFile=NUL).
+
+V-6 (Fehlerstrom): Mit der richtigen Aufrufreihenfolge (SetImage, danach SetSourceResolution) schreibt Tesseract bei
+den gemessenen Bildern NICHTS auf den Fehlerstrom (volle Läufe, 1x1, 3x3, 64x64: nur die Marken des Programms).
+Beobachtet wurde, in einem früheren Lauf mit falscher Reihenfolge (SetSourceResolution vor SetImage), je Bild die
+Zeile "Please call SetImage before SetSourceResolution." und bei den Textbildern zusätzlich "Estimating resolution as
+<Zahl>" (inhaltslos, ohne Pfad, ohne erkannten Text). Mit der Einstellung debug_file = NUL (vor dem Initialisieren
+gesetzt) verschwanden sie (Mini-Bilder: 6 Zeilen ohne, 3 Zeilen mit, die 3 sind die Marken des Programms).
+Die Produktumsetzung ruft in der gemessenen Reihenfolge auf UND setzt debug_file; setMsgSeverity(5) von Leptonica
+bewirkte bei den Mini-Bildern keinen Unterschied (nichts zu unterdrücken) und ist nicht nötig. Bleibt eine Zeile in
+T-12/T-13 übrig, steht sie dort im Bericht (AK-55). Fehlertexte von Tesseract stehen nirgends in einer Meldung.
+
+V-10: Tess4J-Klassen werden im Produkt nicht benutzt; keine Klasse von net.sourceforge.* wurde in den zweiten JVMs
+geladen (-Xlog:class+load). JNA selbst schrieb nichts auf den Fehlerstrom (Läufe ohne und mit Einstellungen).
+
+Prozess/Netz (AK-56, Java-Ebene): netz.aufloesungen = 0, netz.proxyAuswahl = 0, netz.neueKindprozesse = 0 im vollen Lauf;
+Kindprozesse am Anfang und Ende gleich. Zu den nativen Verbindungen siehe Abschnitt 2 (nicht geprüft).
+
+
+6. Weitere Messwerte der C-Schnittstelle (V-5) und Grundaufruf
+--------------------------------------------------------------
+
+Grundaufruf (TesseractProbe, ein im Test gezeichnetes Bild 1016x208, Schrift SansSerif 40): Text "Der Server meldet ein
+Zertifikat Konto beispiel_nutzer wurde gesperrt" erkannt (genau der Probetext), mittlere Sicherheit 91, 253 ms
+einschließlich Laden der Modelle. Sprachen deu+eng werden geladen (geladene Sprachen laut Tesseract: [deu, eng]).
+
+V-5 bestätigt mit einer Namensabweichung. Gebunden und im Lauf aufgelöst: TessVersion, TessBaseAPICreate, Delete, Init3,
+Init4, SetVariable, SetPageSegMode, SetSourceResolution, SetImage (Rohdaten, Tesseract kopiert), Recognize,
+GetUTF8Text, GetTsvText, GetLoadedLanguagesAsVector, MeanTextConf, DeleteText, DeleteTextArray, Clear, End,
+MonitorCreate, MonitorDelete, MonitorSetDeadlineMSecs, MonitorGetProgress (22 Funktionen, alle vorhanden).
+  - Der Name ist TessBaseAPIGetTsvText (kleines "sv"); GetTSVText gibt es in 5.4 nicht (UnsatisfiedLinkError).
+  - Die TSV-Ausgabe der C-Funktion hat KEINE Kopfzeile; die erste Zeile ist die Seite (Stufe 1). Wortzeilen: Stufe 5,
+    12 Spalten, Spalte 11 = Sicherheit, Spalte 5 = Zeilennummer, Spalte 12 = Text.
+  - Frist: Bild 1348x2036 mit 45 Zeilen: ohne Frist 2279 ms, vollständig (Text 3244 Zeichen). Mit
+    TessMonitorSetDeadlineMSecs(50): Recognize liefert -1 nach 389 ms, mit TEILTEXT (2433 Zeichen). Das Produkt muss
+    ein Ergebnis mit Rückgabe ungleich 0 verwerfen (M-21), nie den Teiltext benutzen. Ein nativer Abbruch ist damit
+    möglich (G-116: außen zusätzlich die Frist des Fadens).
+
+Gemessen, aber NICHT vorhergesehen:
+  - Fehlendes Modell: Tessdata mit nur eng.traineddata und Sprachen "deu+eng": TessBaseAPIInit4 liefert 0 (!), geladen
+    ist nur eng, der Text wird erkannt. Tesseract macht mit der anderen Sprache weiter (D-7 verlangt: nie mit einer
+    Sprache weiter). Die Prüfreihenfolge in D-23 (Nr. 2: die Dateien vorher prüfen) ist also zwingend, und danach ist
+    die Liste TessBaseAPIGetLoadedLanguagesAsVector ein zweiter Schutz (muss genau deu und eng enthalten).
+  - Leerer Ordner, Modelle mit 2000 Bytes Text, Modelle mit 0 Bytes, auf 1000000 Bytes abgeschnittene Modelle: Init
+    liefert -1, keine Ausnahme, kein Absturz, keine Spur. Der Aufrufer erkennt es an der Rückgabe.
+  - SetImage mit 1x1, 3x3 und 64x64 weißen Pixeln: Erkennen liefert 0 und leeren Text, kein Absturz.
+
+
+6a. jnidispatch.dll (F-11)
+-------------------------
+
+Die Datei, die die IT an den festen Ort legen müsste: Herkunft com/sun/jna/win32-x86-64/jnidispatch.dll aus
+jna-5.19.1.jar (SHA-256 des JAR siehe Abschnitt 1, bekannt und mit der Angabe der Hauptsitzung gleich), 273408 Bytes,
+SHA-256 5a7ff949f6d93d86491eb5b26b1cfc60051168a60622650224b89995ac420023. Die Messungen benutzten eine byte-gleiche
+Kopie aus diesem JAR in einem Ordner unter target bzw. im @TempDir. Der Ort muss für Benutzer nicht schreibbar sein
+(siehe Abschnitt 9).
+
+
+7. Klassenpfad und Paket (AK-51)
+--------------------------------
+
+TexterkennungKlassenpfadTest (Klassenpfad von app): kein Jar mit Namen tess4j, lept4j, slf4j, logback, jai-imageio,
+commons-io, jboss-vfs, jbig2, pdfbox-tools, jna-platform; pdfbox genau einmal in 3.0.5, pdfbox-io einmal, jna genau
+5.19.1; Klassen von Tess4J, lept4j, slf4j, commons-io, jboss-vfs, jai-imageio und jna-platform lassen sich nicht laden.
+TexterkennungJarIT (skillshield.jar): keine Datei .dll/.so/.jnilib/.dylib/.a/.exe oder jnidispatch; keine Einträge von
+net/sourceforge, org/slf4j, org/apache/commons/io, org/jboss, com/github/jaiimageio, com/ochafik, pdfbox-tools,
+jbig2; kein tessdata, keine .traineddata; keine doppelten Einträge. JarLizenzenIT: META-INF/LICENSE der JAR bleibt die
+von FlatLaf; JNA-Lizenztexte byte-gleich. Die JAR enthält von JNA nur Klassen und die Verzeichnisse com/sun/jna/,
+internal/, ptr/ und win32/ (keine Plattformordner).
+
+Neu im Paket (skillshield.jar): com/sun/jna/** (125 Klassen), META-INF/lizenzen/jna/LICENSE (797 Bytes) und
+META-INF/lizenzen/jna/AL2.0 (10174 Bytes). Das Auslieferungspaket (zehn Dateien) ist von T-2 nicht verändert; die
+Positivliste des Pakets ist nicht berührt.
+
+
+8. Nicht geprüft
+----------------
+
+  - Sicherheitslücken von JNA 5.19.1, Tesseract 5.4.0, Leptonica 1.84.1 und den DLLs des Ortes (kein dependency-check,
+    kein Netz). Prüfsummen unabhängig von Maven Central: nicht vergleichbar (offline).
+  - Netzverkehr nativer Teile (ws2_32-Name in libtesseract-5.dll, siehe 2): kein Mitschnitt; Sache der security.
+  - ob eine DLL des Ortes weitere Dateien liest; keine Dateizugriffsüberwachung (nur Lauf mit leeren Ordnern).
+  - Stabilität bei vielen Bildern, parallelen Läufen, Mehrkern-Einfluss (V-8), Qualität (T-5), Speicher von Tesseract
+    (T-5) und das Verhalten bei Schreibschutz von C:\Program Files.
+  - Weg A mit allen Zusatzpaketen (nicht möglich: nicht im lokalen Repository, Ausschluss beschlossen).
+  - Passung von Tess4J 5.22.0 zu Tesseract 5.4.0 und zu Java 21 (N-2 Nr. 5, N-12 Nr. 3): NICHT gemessen. Grund: Weg A
+    ist unter den Ausschlüssen nicht nutzbar (Abschnitt 3) und Tess4J steht nur im Test-Scope; der Grundaufruf lief
+    ausschließlich über die eigene JNA-Deklaration (TessCApi). Gemessen ist damit die Passung von JNA 5.19.1 zu
+    Tesseract 5.4.0 (v5.4.0.20240606) und Java 21, nicht die von Tess4J.
+  - F-17 bleibt "zur Hälfte bestätigt": Java-Ebene gemessen (keine Auflösung, keine Proxy-Auswahl, kein Kindprozess,
+    kein neues Netzwerkmodul); keine Importtabellen gelesen, kein Mitschnitt des Netzverkehrs.
+  - Windows-Absturzberichte (WER): Bei Heap-Korruption (Fall "manipuliert") läuft die Fehlerberichterstattung von
+    Windows an -XX:ErrorFile=NUL vorbei. Auf diesem PC entstand dabei kein Eintrag im Temp-Ordner, im Heim-Ordner oder
+    im Fallenordner der zweiten JVM; ein WER-Eintrag außerhalb dieser Ordner (zum Beispiel unter ProgramData) wurde
+    nicht gesucht. Auf anderen Rechnern ungeprüft. AUFTRAG an T-12 und T-14: Vorgabe für die IT (WER-Berichte
+    abschalten oder bewusst zulassen; ein Absturzbericht kann Speicherinhalt, also Klartext, enthalten).
+  - Fallen im Arbeitsordner (libtesseract-5.dll, libleptonica-6.dll, jnidispatch.dll) sind im Test
+    (TexterkennungSpurenMessungIT, jeder Lauf mit der JAR); sie wurden nicht geladen. OPENSSL_CONF, OPENSSL_MODULES und
+    OPENSSL_ENGINES sind im Lauf "ort" nur als Variablen gesetzt; die Falle hat keinen Inhalt (keine openssl.cnf, kein
+    Modul). Ob libcrypto über diese Variablen etwas nachlädt, ist NICHT gemessen. AUFTRAG an T-12: eine echte Falle
+    (openssl.cnf, die ein Provider- oder Engine-Modul im Fallenordner laden will) und alle Fallen mit dem Produkt
+    statt der Probe wiederholen.
+
+
+9. Befund für security (neu, nicht im Plan)
+-------------------------------------------
+
+Manipuliertes Sprachmodell (S-1, AK-59, F-6): Je eine Kopie von deu.traineddata und eng.traineddata, in der 4096 Bytes ab
+Byte 1000000 mit 0xFF überschrieben waren, beendete die JVM beim Initialisieren oder Erkennen mit dem Windows-Fehlercode
+0xC0000374 (STATUS_HEAP_CORRUPTION; Rückgabecode -1073740940), ohne Java-Ausnahme und ohne Spur. Der Wert wurde auf
+einem Rechner in wenigen Läufen gemessen; der Test prüft deshalb nur "Prozess endet nicht normal" (Code ungleich 0, kein
+Ergebnis), nicht den genauen Code. Abgeschnittene Modelle (1000000 Bytes) führten dagegen nur zu einer Rückgabe -1
+(Test prüft Code 0 und Init -1).
+
+BEFUND: Ein manipuliertes Modell bewirkt Heap-Korruption im Prozess des Programms. Das ist mehr als der angenommene Fall
+G-113 (Absturz beendet das Programm), wenn die Modelldatei für den Benutzer schreibbar ist: Dann kann ein Benutzer oder
+ein Programm unter seinem Konto die Datei verändern, und jeder Start mit einem Bild führt fremd beeinflussten Code-
+Pfad im Prozess aus (Heap-Korruption ist die Vorstufe einer Ausnutzung; ob hier eine möglich ist, wurde nicht
+untersucht).
+
+DATEIRECHTE MESSUNG (icacls, nur lesend, 15.12.2026; Kontoname durch "Benutzerkonto" ersetzt; die Rechte wurden nicht
+geändert). Es zählt die ererbte Liste; (F) Vollzugriff, (RX) Lesen und Ausführen, (I) geerbt:
+  - C:\Program Files\Tesseract-OCR (Ordner): SYSTEM, Administratoren, TrustedInstaller: Vollzugriff; Benutzer: nur
+    Lesen/Ausführen; ERSTELLER-BESITZER: Vollzugriff (nur auf die vom Ersteller selbst angelegten Unterobjekte).
+  - tessdata (Ordner): wie der Ordner.
+  - libtesseract-5.dll, libleptonica-6.dll, libcrypto-3-x64.dll, libarchive-13.dll, eng.traineddata, osd.traineddata:
+    SYSTEM und Administratoren Vollzugriff; Benutzer nur Lesen/Ausführen; keine Schreibrechte für das Benutzerkonto.
+  - deu.traineddata: zusätzlich ein geerbter Eintrag mit VOLLZUGRIFF (F) für das Benutzerkonto (den Eintrag erzeugt
+    ERSTELLER-BESITZER, weil der Nutzer die Datei selbst abgelegt hat). Diese Datei ist also für das Benutzerkonto
+    schreibbar, die anderen nicht.
+  Nicht geprüft: die übrigen DLLs des Ordners einzeln (nur die vier genannten und die Ordner), ob das Benutzerkonto
+  Mitglied der Administratoren ist, andere Rechner.
+  Die Annahme "nur die IT darf schreiben" ist auf diesem PC für deu.traineddata also FALSCH. Entscheidung über eine
+  Änderung der Rechte: beim Nutzer; hier wurde nichts geändert.
+
+AUFTRÄGE an spätere Tasks:
+  - T-14 (IT-Anleitung): Rechteprüfung des festen Ortes (Ordner, alle DLLs, tessdata und die Modelle dürfen für
+    Benutzerkonten nicht schreibbar sein; Prüfbefehl mit icacls), Prüfsummen der Dateien, jnidispatch.dll am Ort.
+  - T-8/T-12: empfohlene Prüfung im Produkt (Dateiattribute, nie Inhalt, AK-53): ist die Programmbibliothek oder ein
+    Modell für den angemeldeten Benutzer schreibbar, bricht die Verfügbarkeitsprüfung ab (M-24 bei Bibliothek, M-25 bei
+    Modell). Das ist ein Vorschlag; die Entscheidung trifft der Nutzer (Fehlalarm-Risiko: auf Rechnern ohne Rechtepflege
+    wäre das Produkt dann nie nutzbar).
+  - T-8 (PFLICHT): Dateiprüfung nach D-23 Nr. 2 UND Abgleich von TessBaseAPIGetLoadedLanguagesAsVector mit genau {deu,
+    eng} (Abschnitt 6: Init meldet 0, wenn ein Modell fehlt); jede Rückgabe ungleich 0 beim Erkennen verwirft auch den
+    Teiltext.
+
+
+10. Abweichungen vom Plan
+-------------------------
+
+  A-T2-1  Tess4J steht im Test-Scope von skillshield-io (Dependency und Parent-Eintrag), obwohl Weg B es nicht braucht.
+          Grund: Die Messung "Weg A nicht nutzbar" soll wiederholbar bleiben (TesseractWegAMessungTest, WegAProbe).
+          Nie in ui, app oder der JAR (TexterkennungJarIT, TexterkennungKlassenpfadTest). Entfernbar ohne Folgen.
+  A-T2-2  Die Positivlisten (Enforcer) in ui und app bekommen nur net.java.dev.jna:jna:${jna.version}, nicht auch
+          tess4j. N-3 Nr. 1 nennt "genau tess4j und jna" und meint Weg A; bei Weg B (Kap. 12.1: "Tess4J nur bei Weg A
+          aufgenommen") bleibt Tess4J draußen. Das Test-Scope-Tess4J in io ist nicht transitiv (kein Eintrag nötig).
+  A-T2-3  Keine Lizenzkopie für Tess4J unter META-INF/lizenzen: Es kommt nicht ins Paket, und sein JAR enthält keine
+          Lizenzdatei (Abschnitt 1).
+  A-T2-4  .gitattributes bleibt unverändert (Plan nennt die Datei): Die vorhandene Regel
+          skillshield-app/src/main/lizenzen/** -text deckt lizenzen/jna bereits.
+  A-T2-5  Die app-ITs lassen sich gezielt nur mit -Dmaven.test.failure.ignore=true starten (-Dtest hebt die Ausschlüsse
+          von default-test auf, die *IT-Klassen laufen dann auch vor package und scheitern ohne JAR; maßgeblich ist der
+          Abschnitt jar-tests). Keine Änderung am app-POM; nur eine Eigenheit des gezielten Laufs.
+  A-T2-6  Auslegung: Ein Erkennen mit Rückgabe ungleich 0 (Frist, Abbruch) verwirft das Ergebnis samt Teiltext (M-21).
+          Das stand bisher nicht im Plan; es ist Pflicht für T-8 (Abschnitt 9).
+
+Testzahlen der [T]-Tests (Plan Kap. 14), gezählt im letzten Lauf von Durchlauf 2; Tesseract lag am festen Ort, deshalb
+wurde keiner übersprungen:
+  TesseractVorabMessungTest (io)          9 bestanden, 0 übersprungen
+  TesseractWegAMessungTest (io)           4 bestanden, 0 übersprungen
+  TexterkennungSpurenMessungIT (app)      9 bestanden, 0 übersprungen
+  zusammen                               22 bestanden, 0 übersprungen
+Ohne Tesseract am festen Ort (oder ohne skillshield.jar beim IT) würden diese Tests über Assumptions übersprungen und
+getrennt als "übersprungen" gezählt, nie als bestanden.

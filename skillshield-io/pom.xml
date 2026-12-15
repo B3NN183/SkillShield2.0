@@ -40,6 +40,19 @@
       <groupId>commons-logging</groupId>
       <artifactId>commons-logging</artifactId>
     </dependency>
+    <!-- datei-import-screenshots T-2 (Freigabe vom 15.12.2026): JNA fuer die Texterkennung (Weg B, D-23); im Quellcode
+         nur durch den Anbindungsteil im Paket de.skillshield.io.bild (ab T-8), bis dahin nur Testcode -->
+    <dependency>
+      <groupId>net.java.dev.jna</groupId>
+      <artifactId>jna</artifactId>
+    </dependency>
+    <!-- Nur fuer die Messung "Weg A nicht nutzbar" (TesseractWegAMessungTest); nie im Produkt, nie in ui oder app,
+         alle Zusatzpakete sind im Parent ausgeschlossen -->
+    <dependency>
+      <groupId>net.sourceforge.tess4j</groupId>
+      <artifactId>tess4j</artifactId>
+      <scope>test</scope>
+    </dependency>
   </dependencies>
 
   <build>

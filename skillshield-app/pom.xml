@@ -167,6 +167,19 @@
                     <exclude>META-INF/DEPENDENCIES</exclude>
                   </excludes>
                 </filter>
+                <!-- datei-import-screenshots T-2 (D-31, N-3): JNA bringt seine native Datei fuer jede Plattform mit und
+                     wuerde sie beim ersten Zugriff in den Temp-Ordner entpacken (V-3). Keine native Datei kommt in die
+                     JAR; jnidispatch.dll liegt am festen Ort ausserhalb des Programms (AK-34, AK-54). Die Lizenzdateien
+                     heissen wie META-INF/LICENSE von FlatLaf und kommen darum nur als Kopien unter META-INF/lizenzen/. -->
+                <filter>
+                  <artifact>net.java.dev.jna:jna</artifact>
+                  <excludes>
+                    <exclude>com/sun/jna/*/*jnidispatch*</exclude>
+                    <exclude>META-INF/LICENSE</exclude>
+                    <exclude>META-INF/AL2.0</exclude>
+                    <exclude>META-INF/LGPL2.1</exclude>
+                  </excludes>
+                </filter>
                 <filter>
                   <artifact>commons-logging:commons-logging</artifact>
                   <excludes>
@@ -214,6 +227,15 @@
                 <transformer implementation="org.apache.maven.plugins.shade.resource.IncludeResourceTransformer">
                   <resource>META-INF/lizenzen/commons-logging/NOTICE.txt</resource>
                   <file>${project.basedir}/src/main/lizenzen/commons-logging/NOTICE.txt</file>
+                </transformer>
+                <!-- Lizenztexte von JNA (Kopien aus dem JAR; gewaehlt ist Apache-2.0, F-10, darum ohne LGPL2.1) -->
+                <transformer implementation="org.apache.maven.plugins.shade.resource.IncludeResourceTransformer">
+                  <resource>META-INF/lizenzen/jna/LICENSE</resource>
+                  <file>${project.basedir}/src/main/lizenzen/jna/LICENSE</file>
+                </transformer>
+                <transformer implementation="org.apache.maven.plugins.shade.resource.IncludeResourceTransformer">
+                  <resource>META-INF/lizenzen/jna/AL2.0</resource>
+                  <file>${project.basedir}/src/main/lizenzen/jna/AL2.0</file>
                 </transformer>
                 <!-- Bewusst ohne ApacheLicense-/ApacheNotice-Transformer: Der Lizenz-Transformer verwirft jede
                      META-INF/LICENSE (die Lizenz von FlatLaf ginge verloren), der Notice-Transformer erzeugt ohne
@@ -273,6 +295,8 @@
                     <include>org.apache.pdfbox:fontbox:${pdfbox.version}</include>
                     <include>org.apache.pdfbox:pdfbox-io:${pdfbox.version}</include>
                     <include>commons-logging:commons-logging:${commons-logging.version}</include>
+                    <!-- datei-import-screenshots T-2 (AK-51): JNA, die einzige Zusatzbibliothek der Texterkennung -->
+                    <include>net.java.dev.jna:jna:${jna.version}</include>
                     <include>org.junit.jupiter:*:*:*:test</include>
                     <include>org.junit.platform:*:*:*:test</include>
                     <include>org.opentest4j:*:*:*:test</include>

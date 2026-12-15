@@ -49,7 +49,11 @@ class JarLizenzenIT {
                     org.apache.commons.logging.LogFactory.class, "META-INF/LICENSE.txt",
                     "commons-logging/LICENSE.txt"),
             new Eintrag("META-INF/lizenzen/commons-logging/NOTICE.txt", org.apache.commons.logging.LogFactory.class,
-                    "META-INF/NOTICE.txt", "commons-logging/NOTICE.txt"));
+                    "META-INF/NOTICE.txt", "commons-logging/NOTICE.txt"),
+            // Erweitert durch datei-import-screenshots T-2 (D-31, AK-51): Lizenztexte von JNA (Apache-2.0, F-10)
+            new Eintrag("META-INF/lizenzen/jna/LICENSE", com.sun.jna.Native.class, "META-INF/LICENSE",
+                    "jna/LICENSE"),
+            new Eintrag("META-INF/lizenzen/jna/AL2.0", com.sun.jna.Native.class, "META-INF/AL2.0", "jna/AL2.0"));
 
     private static Path jarPfad() {
         String wert = System.getProperty("skillshield.jar");
@@ -104,7 +108,10 @@ class JarLizenzenIT {
                 "META-INF/NOTICE", "NOTICE der PDFBox-JARs",
                 "META-INF/DEPENDENCIES", "DEPENDENCIES der PDFBox-JARs",
                 "META-INF/LICENSE.txt", "LICENSE.txt von commons-logging",
-                "META-INF/NOTICE.txt", "NOTICE.txt von commons-logging");
+                "META-INF/NOTICE.txt", "NOTICE.txt von commons-logging",
+                // Erweitert durch datei-import-screenshots T-2: die Lizenzdateien von JNA
+                "META-INF/AL2.0", "AL2.0 von JNA",
+                "META-INF/LGPL2.1", "LGPL2.1 von JNA (gewaehlt ist Apache-2.0, F-10)");
         for (Map.Entry<String, String> v : verboten.entrySet()) {
             assertFalse(eintrag(jarPfad(), v.getKey()) != null, v.getValue() + " darf nicht unter dem Originalnamen "
                     + "stehen (sie wuerden sich mit anderen gleichnamigen Eintraegen mischen)");

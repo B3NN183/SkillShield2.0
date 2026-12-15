@@ -94,6 +94,8 @@
                     <include>org.apache.pdfbox:fontbox:${pdfbox.version}</include>
                     <include>org.apache.pdfbox:pdfbox-io:${pdfbox.version}</include>
                     <include>commons-logging:commons-logging:${commons-logging.version}</include>
+                    <!-- datei-import-screenshots T-2 (AK-51): JNA, die einzige Zusatzbibliothek der Texterkennung -->
+                    <include>net.java.dev.jna:jna:${jna.version}</include>
                     <include>org.junit.jupiter:*:*:*:test</include>
                     <include>org.junit.platform:*:*:*:test</include>
                     <include>org.opentest4j:*:*:*:test</include>
