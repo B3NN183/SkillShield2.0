@@ -1,0 +1,948 @@
+# Architektur: Datei-Import, Stufe 3: Screenshots und Bilder per Texterkennung (`datei-import-screenshots`)
+
+Status: Entwurf vom 15.12.2026, **nicht freigegeben**. Grundlage: `anforderung.md` (AK-1 bis AK-84, D-1 bis D-18,
+M-23 bis M-27, G-71 bis G-86 der Anforderung, F-1 bis F-8, B-1 bis B-4, A-1 bis A-11, S-1 bis S-7), das abgeschlossene
+PDF-Feature (`datei-import-pdf/architektur.md` bis N-55, Commit `1eb3e97`) und der Code im Stand von `1eb3e97`.
+Entscheidungen dieses Plans zählen ab **D-19** weiter. **(V-n)** = Vermutung über Bibliothek, Tesseract oder JDK, die
+ich ohne Netz und ohne Ausführen nicht belegen kann; jede wird in dem genannten Task gemessen, bevor Produktcode davon
+abhängt (Kap. 13). Kein neues Build-Plugin. Neue Bibliotheken nur nach Freigabe (Kap. 12, Kap. 20).
+
+**Nummern.** Ablehnungsgründe: M-23 bis M-27 wie in der Anforderung (PDF endet bei M-22). **Bekannte Grenzen:** Die
+Anforderung nummeriert G-71 bis G-86; diese Nummern sind im PDF-Plan schon vergeben (G-71 bis G-98). Zuordnung für
+Code, Tests, Anleitung und `DateiGrenzenVollstaendigTest`: **Anforderung G-n → Plan G-(n+28)**, also G-71 → G-99,
+G-72 → G-100, …, G-86 → G-114. Neue Grenzen dieses Plans: G-115 bis G-119 (Kap. 16). T-14 trägt die Zuordnung als
+Nachtrag in `anforderung.md` ein.
+
+## 1. Lösungsansatz
+
+Ein Bild geht denselben Weg wie eine PDF-Datei: Bytes aus der vorhandenen Lesestelle, ein eigener Leser davor, der Text
+als **eine Einheit** in die `Sitzung`, Ausgabe genau Bereich 3 als `.txt` (UTF-8 ohne Kennung), Rückübersetzung wie
+bei Textdateien. Der Leser hat vier Stufen, jede in eigener Klasse im neuen Paket `de.skillshield.io.bild`:
+
+1. **Vorprüfung ohne Bibliothek** (`PngPruefung`, `PngEntpacker`, `JpegPruefung`): Kopf, Maße (vor jedem Pixel),
+   Blöcke bzw. Abschnitte, Prüfsummen, Varianten, Zähler beim Entpacken. Sie baut **Kernbytes**: eine Kopie des Bildes
+   nur mit den Teilen, die das Dekodieren braucht (PNG: `IHDR`, `PLTE`, `tRNS`, `IDAT`, `IEND`; JPEG: `SOI`, `DQT`,
+   `DHT`, `DRI`, `SOF`, `SOS` mit Daten, `EOI`, dazu ein festes 12-Byte-`APP14`). Metadaten, Textblöcke, Vorschaubilder,
+   Animationen und Bytes nach dem Bildende erreichen den Dekoder nie.
+2. **Dekodieren mit dem JDK** (`BildDekodierer`, einzige Datei mit `javax.imageio`): ausdrücklich der PNG- bzw.
+   JPEG-Leser des JDK, nur aus dem Arbeitsspeicher, jede Warnung ist M-7, Pixelzähler und Frist an der Dekodierung.
+3. **Graustufen** (`Graustufen`, rein): Alpha auf Weiß, feste Helligkeitsformel, 8 Bit je Pixel, feste Vergrößerung
+   nach Messung (T-5). Die Bildbytes und Pixel werden danach nicht gehalten.
+4. **Texterkennung** über die Schnittstelle `de.skillshield.io.Texterkennung`; die einzige Umsetzung
+   (`TesseractAnbindung`, einzige Datei mit Namen der Bibliothek) lädt Tesseract erst beim ersten Bild aus **einem
+   festen Ort**, übergibt nur Grauwert-Bytes (nie einen Pfad), mit den festen Sprachen `deu+eng`, und liefert Text und
+   je Wort die Sicherheit.
+
+Danach bereinigt `BildBereinigung` den Text nach D-9 (ohne Kürzen), `BildEinordnung` zählt und entscheidet M-5, M-3,
+M-26. `BildDatei` führt alles in einem eigenen Daemon-Faden mit Frist 60 s (Muster `PdfDatei`). Die Oberfläche fragt
+vor **jedem** Speichern einer Datei aus einem Bild nach (D-11). Für Tests ohne Tesseract wird die Texterkennung über
+den Konstruktor der `Sitzung` bzw. ein Argument der Fassade ersetzt (feste, verlangsamte, fehlende, fehlerhafte
+Ausgabe); im Produkt gibt es nur die eine feste Umsetzung.
+
+```
+Oberfläche (ui)                         skillshield-io                                         Datei / Rechner
+Datei öffnen --Pfad--> Dateien.laden(Dateiquelle .png/.jpg/.jpeg, Texterkennung)
+                         -> AnwenderdateiLesestelle.lesen (<= 10 MiB + 1 Byte)      <-- Quelle (nur lesen)
+                         -> bild.BildDatei.lesen(bytes, format, texterkennung)   [Faden, Frist 60 s]
+                              1. PngPruefung/JpegPruefung (+PngEntpacker)  -> Kernbild(Maße, Kernbytes)
+                              2. Verfügbarkeit (fester Ort, Dateien da)     -> M-24 / M-25
+                              3. BildDekodierer (JDK-Leser, Speicher)       -> BufferedImage (nur im Faden)
+                              4. Graustufen (Alpha auf Weiß, Faktor f)      -> byte[] grau
+                              5. Texterkennung.erkennen(grau, b, h, frist)  -> Text + Sicherheit je Wort
+                                   TesseractAnbindung: nativ, nur Bytes        <-- C:\…\Tesseract (fester Ort)
+                              6. BildBereinigung (D-9), BildEinordnung (M-5, M-3, M-26, Bericht)
+                       <- GeladeneDatei (Text, Dateibericht.Bild)  -- Bytes und Grauwerte überschrieben
+Sitzung: Scan, Tabelle, Auswahl, Bereich 3 (unverändert wie bei .txt)
+Datei speichern --> Rückfrage Texterkennung (D-11, immer, zuerst) --> übrige Rückfragen
+                --> Dateien.pseudonymisiert -> UTF-8 (Bereich 3) -> AnwenderdateiSchreibstelle    --> Ziel .txt
+Datei zurückübersetzen: .txt wie Stufe 1; .png/.jpg/.jpeg -> M-22 (vor jedem Auftrag)
+```
+
+## 2. Ist-Stand (gelesen im Stand `1eb3e97`)
+
+- **PDF ist abgeschlossen** (T-7, Commit `1eb3e97`). Damit sind Rückfrage-Muster, Dateibericht mit eingebettetem
+  Record, `Dateiformat.ausgabe()`, M-19 bis M-22, `DateiAuftrag.quellformat()`, `Texte.ablehnung(…, quelle)`,
+  `PdfDatei`-Fadenmuster, Wächter-Muster (`PdfBibliothekWaechterTest`, `PdfWaechterTest`), `SpurenfreiheitIT`,
+  `NetzHaken`, `ZweiteJvm`, `JarLizenzenIT` und das io-Test-JAR vorhanden (A-1 der Anforderung: erledigt).
+- `Dateiformat` hat sieben Werte mit **genau einer** Endung je Wert; `ausDateiname` vergleicht nur diese. JPEG braucht
+  zwei Endungen (`jpg`, `jpeg`).
+- `Ablehnung` M-1 bis M-22, `nummer() = ordinal() + 1`. `DateiAbgelehnt` trägt Grund, Teilart, **eine** Zahl. M-26
+  braucht zwei Zahlen (unsicher, gesamt), M-25 den Namen des Modells.
+- `Dateibericht` hat `Optional<Pdf>`; zwei Konstruktoren. `GeladeneDatei.pdf(text, zahlen)`.
+- `Dateien.laden` wählt die Grenze nach Format und verzweigt; `pseudonymisiert` lässt Text und PDF zu;
+  `zurueckuebersetzt` lehnt PDF mit M-22 ab; `zielPruefen` nutzt `format.ausgabe()`.
+- `PdfBereinigung` (paketintern) schneidet Leerzeilen am Anfang und Leerraum am Ende ab; D-9 verbietet das für Bilder.
+  `Frist` ist paketintern in `pdf`.
+- `Sitzung.dateiSpeichernAnfordern`: Reihenfolge `OHNE_ERSETZUNG_SPEICHERN`, `CSV_AUFBAU`, `PDF_NICHT_UEBERNOMMEN`,
+  Ziel-Dialog, `ZIEL_ERSETZEN`. `dateiZurueckuebersetzenAnfordern` lehnt PDF vor dem Auftrag mit M-22 ab. `Sitzung.java`
+  hat rund 1 590 Zeilen (PDF R-12).
+- `MeldungenSiegelTest` (ui) siegelt M-1 bis M-18; M-1 nur mit Endungsliste als Platzhalter, und die Liste darf sich
+  nur um `.pdf` ändern (`ohneNeueEndung`). M-19 bis M-22 sind **nicht** gesiegelt.
+- `DateiWaechterTest` (io): `java.util.zip` nur in `office` und `pdf/PdfEntpacker.java` (dort nur `Inflater`), kein
+  regulärer Ausdruck in neuen Klassen, feste Liste neuer Klassen. `QuelltextWaechterTest` (ui, app) verbietet u. a.
+  `System.load`, `ProcessBuilder`, `java.net.`, `ImageIO.write`.
+- Parent-POM: `maven.compiler.release` 21, Enforcer verlangt Java `[21,22)`.
+- **Lokales Maven-Repository:** enthält weder Tess4J noch JNA noch Lept4J (geprüft per Dateisuche). Die Bibliotheken
+  müssen also einmal mit Netz geholt werden (Kap. 12.3).
+- Tests, die `.png` oder `.jpg` heute als „abgelehnt“ benutzen: Kap. 11.
+
+## 3. Entscheidungen
+
+- **D-19: Ein Paket, die Bibliothek in genau einer Datei.** Neues Paket `de.skillshield.io.bild`. Namen der
+  Texterkennungs-Bibliothek (Tess4J, JNA, Lept4J bzw. `java.lang.foreign` bei Weg C) stehen im Produkt **nur** in
+  `bild/TesseractAnbindung.java`; `javax.imageio` nur in `bild/BildDekodierer.java`; `java.util.zip.CRC32` nur in
+  `bild/PngPruefung.java`; `java.util.zip.Inflater` nur in `bild/PngEntpacker.java`. Bibliotheksfreie Logik kommt nie
+  in `TesseractAnbindung` (Lehre aus PDF N-37); Obergrenze 400 Zeilen für diese Datei (Wächter).
+- **D-20: Vorprüfung ohne Bibliothek, Kernbytes (A-2, AK-2, AK-8, AK-11, AK-12, AK-14, AK-36, AK-38).**
+  - *PNG:* 8-Byte-Kennung an Byte 0. Blockgang linear: Länge (höchstens 2^31−1 und innerhalb der Datei, sonst M-7),
+    Typ (vier ASCII-Buchstaben), CRC-32 jedes Blocks wird geprüft (M-7). Genau ein `IHDR` als erster Block (Länge 13);
+    Breite/Höhe 0 → M-7; unter 20, über 10 000 oder mehr als 25 000 000 Pixel → **M-23**, bevor irgendetwas entpackt
+    wird. Farbtyp/Bittiefe nur in den zulässigen Paaren der PNG-Norm, Kompression/Filter 0, Zeilenverschränkung 0
+    oder 1 (sonst M-7). `PLTE` höchstens einmal, vor `IDAT`, Länge Vielfaches von 3, höchstens 256 und höchstens
+    2^Bittiefe Einträge, Pflicht bei Farbtyp 3 (M-7). `tRNS` passend zum Farbtyp und höchstens so viele Einträge wie
+    `PLTE` (M-7). `IDAT`-Blöcke lückenlos hintereinander (M-7). Unbekannter **kritischer** Block (erster Buchstabe groß)
+    → M-7; unbekannte Nebenblöcke und alle bekannten Nebenblöcke (`tEXt`, `zTXt`, `iTXt`, `eXIf`, `tIME`, `iCCP`,
+    `sPLT`, `pHYs`, `gAMA`, `cHRM`, `sRGB`, `acTL`, `fcTL`, `fdAT` …) werden **nicht** in die Kernbytes übernommen. `IEND`
+    mit Länge 0 beendet den Gang; was danach kommt, wird nicht gelesen. Höchstens `MAX_BLOECKE = 100 000` Blöcke (M-7).
+    APNG: Das Standardbild sind die `IDAT`-Blöcke; `fdAT` wird verworfen (AK-14).
+  - *PNG-Entpacken mit Zähler (`PngEntpacker`):* Die verbundenen `IDAT`-Daten werden als zlib-Strom (Kopf und Adler-32
+    geprüft, Voreinstellungswörterbuch M-7) entpackt, **ohne** die Ausgabe zu behalten. Die Soll-Länge wird aus Maßen,
+    Farbtyp, Bittiefe und Verschränkung (sieben Adam7-Durchgänge) berechnet; mehr als Soll (Abbruch bei Soll + 1 Byte)
+    oder weniger als Soll → M-7; jedes Filterbyte muss 0 bis 4 sein (M-7). Komprimierte Nebenblöcke (`iCCP`, `zTXt`,
+    komprimiertes `iTXt`) werden ebenso gezählt und verworfen, Grenze `MAX_NEBENBLOCK = 16 777 216` Byte je Block,
+    darüber M-7 (AK-36). Gezählt wird immer die tatsächliche Ausgabe.
+  - *JPEG:* `FF D8 FF` an Byte 0. Abschnittsgang linear: jeder Marker nach `FF` (Füllbytes `FF` erlaubt), Länge innerhalb
+    der Datei (M-7). Genau ein `SOF`, vor dem ersten `SOS`. Zulässig nur `SOF0`, `SOF1`, `SOF2` mit Genauigkeit 8 Bit und
+    1 oder 3 Komponenten; `SOF3`, `SOF5` bis `SOF15` (verlustfrei, hierarchisch, arithmetisch), 12 Bit, 4 Komponenten
+    (CMYK, YCCK) → M-7. Höhe 0 (`DNL`) → M-7. Maße → M-23 wie bei PNG, vor jedem Dekodieren. Entropiedaten nach `SOS`
+    werden bis zum nächsten echten Marker übersprungen (`FF 00` und `RST0`–`RST7` gehören zu den Daten). Höchstens
+    `MAX_SCANS = 64` `SOS` (M-7, Fortschrittsstufen-Flut) und `MAX_ABSCHNITTE = 10 000` Abschnitte (M-7). `EOI` Pflicht
+    (fehlt → M-7, AK-11); danach wird nichts gelesen. Kernbytes: `SOI`, `DQT`, `DHT`, `DRI`, `SOF`, `SOS` mit Daten,
+    `EOI`; aus `APP14` („Adobe“, genau 12 Byte Nutzlast) wird nur das Transformations-Byte in ein festes, selbst gebautes
+    `APP14` übernommen (sonst würden RGB-JPEGs als YCbCr gelesen); alle übrigen `APPn` (EXIF, XMP, IPTC, ICC, JFIF) und
+    `COM` entfallen.
+  - Ergebnis: `Kernbild(Dateiformat format, int breite, int hoehe, byte[] kernbytes)`; `toString` nur Zahlen.
+  - Grundsatz wie PDF N-18: Wo die Vorprüfung ein Bild anders lesen könnte als der JDK-Leser, wird abgelehnt (M-7).
+    Weil der Leser nur die Kernbytes sieht, liest er nichts, was die Vorprüfung nicht gesehen hat.
+- **D-21: Dekodieren mit dem JDK, streng, im Speicher (A-2, AK-11 bis AK-13, AK-36, AK-39).** `BildDekodierer` wählt
+  aus `ImageIO.getImageReadersByFormatName` genau den Leser, dessen Anbieterklasse
+  `com.sun.imageio.plugins.png.PNGImageReaderSpi` bzw. `com.sun.imageio.plugins.jpeg.JPEGImageReaderSpi` heißt
+  (Vergleich des Klassennamens; fehlt er, M-7). Fremde Leser, die ein Paket im Klassenpfad anmeldet, werden so nie
+  benutzt; zusätzlich schließt der Bauplan Bild-Pakete aus (Kap. 12). Eingabe nur
+  `new MemoryCacheImageInputStream(new ByteArrayInputStream(kernbytes))` (nie `ImageIO.read`, nie
+  `createImageInputStream`: diese können Zwischenspeicher-Dateien anlegen, V-11). `ImageReadParam` ohne
+  Quellbereich, Standardbild Index 0, `ignoreMetadata = true`. Ein `IIOReadWarningListener` macht jede Warnung zu M-7;
+  ein `IIOReadUpdateListener` zählt die gemeldeten Pixel je Durchgang (höchstens Breite × Höhe je Durchgang, höchstens
+  `MAX_SCANS` Durchgänge) und prüft die Frist; bei Überschreitung `reader.abort()` → M-7 bzw. M-21. Das Ergebnis muss
+  genau die Maße der Vorprüfung haben (sonst M-7). Jede Ausnahme → M-7, `OutOfMemoryError` → M-21. Die EXIF-Drehung
+  wird nie angewandt (sie erreicht den Leser gar nicht).
+- **D-22: Graustufen und Vergrößerung (A-6, AK-13, D-6).** Je Pixel aus `getRGB` (sRGB, 8 Bit): Helligkeit
+  `(299 R + 587 G + 114 B + 500) / 1000`, mit Alpha a auf Weiß gemischt: `(Y · a + 255 · (255 − a) + 127) / 255`.
+  Ganzzahlig, damit wiederholbar. Danach eine feste Vergrößerung um den Faktor `f` (1, 2 oder 3; Wert aus der Messung in
+  T-5) mit eigener bilinearer Interpolation in Ganzzahlen, nur wenn Breite × Höhe × f² ≤ `MAX_PIXEL`, sonst der größte
+  passende Faktor ≥ 1 (G-118). Ob dunkle Bilder invertiert werden, entscheidet T-5 mit Messung (Regel fest, ohne
+  Eingabe). Die Auflösung an Tesseract ist eine Konstante (`AUFLOESUNG_DPI`, aus T-5), nie aus Metadaten (AK-23).
+  Farbinformation geht verloren (G-117).
+- **D-23: Anbindung der Texterkennung (A-3, A-7, A-9, AK-16, AK-30 bis AK-34, AK-53, AK-56, AK-59).**
+  - **Schnittstelle** `de.skillshield.io.Texterkennung` (öffentlich, im Paket `io`):
+    `Ergebnis erkennen(byte[] grau, int breite, int hoehe, long fristNanos) throws DateiAbgelehnt` mit dem
+    geschachtelten Record `Ergebnis(String text, int[] wortSicherheit, int[] wortZeile)`; `toString` nur Zahlen. Die
+    Umsetzung darf nur M-21, M-24, M-25, M-27 werfen. Einzige Produktumsetzung: `bild/TesseractAnbindung`, erreichbar
+    über `Dateien.standardTexterkennung()`. Tests geben eigene Umsetzungen (Klasse `FesteTexterkennung` im io-Test-JAR:
+    feste Ausgabe, verlangsamt, „fehlt“, „Modell fehlt“, „defekt“). Kein Schalter, keine Einstellung, keine Datei wählt
+    die Umsetzung (A-9).
+  - **Laden bei Bedarf (AK-33):** `Dateien.standardTexterkennung()` liefert ein kleines Objekt ohne Bezug zu
+    Bibliotheksklassen; erst `erkennen` greift auf eine geschachtelte Halteklasse in `TesseractAnbindung` zu, die die
+    Bibliothek lädt. Kein Programmstart, kein anderes Format berührt Bibliotheksklassen (Nachweis T-12 mit
+    `-verbose:class` in der zweiten JVM).
+  - **Fester Ort (D-14, AK-34, F-5, F-11):** Konstanten im Code (Vorschlag: `C:\Program Files\Tesseract-OCR\` für die
+    Programmbibliothek und `…\tessdata\` für `deu.traineddata` und `eng.traineddata`; Entscheidung des Nutzers). Kein
+    `System.getenv`, kein `System.getProperty`, keine Einstellung, kein Teil des Bild- oder Dateinamens fließt in den Ort
+    (Wächter). Tesseract bekommt den Modellordner ausdrücklich als Argument, damit `TESSDATA_PREFIX` nicht wirkt (V-7).
+    Für Tests [L] hat die Klasse einen **paketinternen** Konstruktor mit einem Wurzelordner (nur `@TempDir`/`target`).
+  - **Prüfreihenfolge der Verfügbarkeit:** (1) Ordner und Programmbibliothek vorhanden und normale Datei → sonst M-24;
+    (2) `deu.traineddata` und `eng.traineddata` vorhanden, normale Datei, Größe > 0 (nur Dateiattribute, nie Inhalt;
+    AK-53) → sonst M-25 mit `deu`, `eng` oder beiden; (3) Laden der Programmbibliothek (Fehler jeder Art:
+    `UnsatisfiedLinkError`, `LinkageError`, Ausnahme der Bibliothek) → M-24; (4) Initialisieren mit `deu+eng` → bei
+    Fehler einzeln `deu` und `eng` versuchen, um das Modell zu nennen → M-25; nie mit einer Sprache weiter (D-7). Ein
+    Fehlschlag wird **nicht** gemerkt: Das nächste Bild versucht es erneut, ein Neustart ist nicht nötig (AK-31; falls
+    T-2 zeigt, dass ein fehlgeschlagenes Laden den Prozess belastet, steht der Neustart im Wegsatz von M-24).
+  - **Aufruf:** je Bild eine neue Tesseract-Instanz (wiederholbar, kein Zustand), Initialisierung mit festen
+    Einstellungen (Seitenaufteilung, Wörterbücher, Engine-Art: aus T-5), `SetSourceResolution(AUFLOESUNG_DPI)`,
+    `SetImage` mit den Grauwert-Bytes (1 Byte je Pixel, Zeilenlänge = Breite), Frist an die native Erkennung, soweit die
+    Schnittstelle sie anbietet (V-5), Text über `GetUTF8Text`, je Wort Sicherheit und Zeile über die TSV-Ausgabe
+    (`TsvLeser`, rein, ohne Bibliothek, linear, kein regulärer Ausdruck); alle nativen Puffer werden im `finally`
+    freigegeben, die Instanz beendet. **Nie** aufgerufen: Laden eines Bildes über Pfad oder Adresse (`ProcessPages`,
+    `SetInputName`, `pixRead*`), Ausgabedateien (`SetOutputName`, Renderer), die bequeme Klasse `Tesseract` von Tess4J
+    und deren Lader (`LoadLibs`), die Dateien entpackt (V-2). Diagnose-Ausgabe wird über die Einstellung `debug_file`
+    auf die Null-Ausgabe gelenkt, falls T-2 das als wirksam misst (V-6).
+  - **Drei Wege, Entscheidung nach Messung in T-2 (F-9):** **Weg A** Tess4J + JNA (Tess4J liefert nur die
+    Schnittstellen-Deklarationen, sein Lader wird nicht benutzt). **Weg B** nur JNA mit eigener kleiner Deklaration der
+    rund 15 C-Funktionen von Tesseract (Tess4J ausgeschlossen). **Weg C** ohne Bibliothek über die Java-eigene
+    Schnittstelle für Fremdfunktionen (FFM), die erst ab Java 22 fertig ist; braucht vorher den Wechsel auf Java 25
+    (eigener Schritt, Enforcer `[21,22)`, Startweg, Paket). Regel: A, wenn T-2 belegt, dass Tess4J-Schnittstellen ohne
+    seinen Lader und ohne Entpacken nutzbar sind; sonst B; erfüllt auch JNA AK-54 nicht (es entpackt seine eigene
+    native Datei, V-3, und das lässt sich nicht verhindern), **Halt und Frage an den Nutzer** (C oder Abweichung). Nur
+    `TesseractAnbindung.java`, die Abhängigkeiten im Bauplan und die Wächter-Namenliste hängen vom Weg ab.
+  - **JNA ohne Entpacken (nur Weg A und B, V-3):** Bevor die erste JNA-Klasse geladen wird, setzt die Halteklasse genau
+    die festen JNA-Eigenschaften, die das Entpacken verbieten und die eigene native Datei von JNA aus dem festen Ort
+    laden (Schlüssel und Werte als Konstanten, Wächter; die genauen Schlüssel misst T-2). Dazu muss die IT die native
+    Datei von JNA (`jnidispatch.dll`, aus dem freigegebenen JNA-Paket, Prüfsumme in der IT-Anleitung) in den festen Ort
+    legen (F-11). Das ist eine Abweichung vom PDF-Grundsatz „keine Systemeigenschaft wird gesetzt“ (Kap. 18, A-6).
+- **D-24: Zeit, Faden, hängende Erkennung (A-4, AK-37, G-77).** `BildDatei` wie `PdfDatei`: eigener Daemon-Faden,
+  Warten bis Frist (60 s ab Beginn) plus 2 s, `Frist.Abgelaufen` ungeprüft (eigene paketinterne `Frist` in `bild`, 30
+  Zeilen, gleiche Form wie in `pdf`), im Faden wird jedes `Throwable` gefangen und vorab angelegte Ablehnungen geworfen
+  (PDF S-5). Die Frist wird geprüft: im Block-/Abschnittsgang, beim Entpacken je 64 KiB, im Pixelzähler, je Zeile der
+  Graustufen, vor und nach der nativen Erkennung und, falls möglich, in ihr (V-5). **Abweichung zu PDF G-75:** Es darf
+  **ein** hängender Erkennungsfaden leben, ohne dass das nächste Bild blockiert wird (AK-37: „zweites Bild nach M-21
+  wird verarbeitet“); erst wenn zwei hängen, wird jedes weitere Bild sofort mit M-21 abgelehnt (`MAX_HAENGENDE = 1`,
+  G-116). Das verspätete Ergebnis eines hängenden Fadens wird verworfen (die Fassade wartet nicht mehr; die `Sitzung`
+  ignoriert Rückrufe fremder Aufträge, vorhandenes Verhalten).
+- **D-25: Text, Bereinigung, Zählen, Einordnung (D-9, D-10, AK-19 bis AK-28).**
+  - `BildBereinigung` (rein, zeichenweise, linear): PDF D-4 (1) bis (5), **ohne** Kürzen am Anfang und Ende; U+000C
+    wird als Steuerzeichen entfernt. Zählt aufgelöste und entfernte Zeichen. Eigene Klasse statt Änderung der
+    PDF-Klasse, damit die PDF-Ausgaben byte-gleich bleiben (AK-68); die Regeln sind in Javadoc und Tests gegenseitig
+    verwiesen.
+  - Zeilen mit Bindestrich: Zeilen, die **vor** der Bereinigung auf `-`, U+2010, U+2011 oder U+00AD nach Buchstabe oder
+    Ziffer enden (wie PDF D-20). Zeilen: nicht leere Zeilen des bereinigten Textes. Wörter: Einträge der Wortebene aus
+    der TSV-Ausgabe mit Sicherheit ≥ 0. Unsicher: Sicherheit < `SICHER_AB = 60` (bei Kommazahlen der Wert vor der
+    Rundung; 59,9 ist unsicher). Zeilen mit unsicheren Wörtern: verschiedene Zeilenkennungen (Block, Absatz, Zeile) mit
+    mindestens einem unsicheren Wort.
+  - Reihenfolge der Einordnung: bereinigte Länge über 1 000 000 → M-5; nur Leerraum → M-3; mindestens 10 Wörter und
+    unsicher × 2 > Wörter → M-26 (Zahl unsicher und gesamt in der Ablehnung). Kein Wort wird verändert oder entfernt.
+- **D-26: Meldungen (D-16, AK-60).** `Ablehnung` bekommt am Ende `BILDMASSE` (M-23), `TEXTERKENNUNG_FEHLT` (M-24),
+  `SPRACHMODELL_FEHLT` (M-25), `NICHT_SICHER_LESBAR` (M-26), `TEXTERKENNUNG_FEHLER` (M-27). `DateiAbgelehnt` bekommt
+  ein zweites Zahlfeld `gesamt()` (neuer Konstruktor, alte bleiben; Vorgabe 0). M-25: `zahl` 1 = `deu`, 2 = `eng`, 3 =
+  beide (Javadoc). M-26: `zahl` = unsichere Wörter, `gesamt` = Wörter; `Texte` rechnet den Anteil. Bild-Fassungen über
+  `Texte.ablehnung(DateiAbgelehnt, Dateiformat quelle)`: **M-4** („Die Bilddatei ist zu groß (höchstens 10 MiB)…“),
+  **M-7** (Stufe-1-Text plus Weg „das Bild neu als PNG speichern“), **M-16** (plus „Bei Bildern wird als Textdatei
+  (.txt) gespeichert.“), **M-3** (bei Bildern „im Bild wurde kein Text erkannt“). Geändert für alle: M-1 (Endungsliste
+  um `.png, .jpg, .jpeg`), M-19 (nur Wegsatz: Seite als PNG-Bild speichern und diese Datei öffnen), M-22 („Eine
+  PDF-Datei oder ein Bild kann nicht zurückübersetzt werden …“). Wortlaut im Einzelnen: engineer; Stichworte:
+  Anforderung „Meldungen“. Nie ein Text der Bibliothek, nie ein Pfad.
+- **D-27: Ausgabe und Rückübersetzung (D-1, D-2, AK-42 bis AK-50).** `Dateiformat` bekommt `PNG` (Endung `png`) und
+  `JPEG` (Endungen `jpg` und `jpeg`; `endung()` liefert `jpg`), `istBild()`, `ausgabe()` → `TXT`. `Dateien.pseudonymisiert`
+  gibt für Bilder genau Bereich 3 in UTF-8 ohne Kennung aus (wie PDF). `zurueckuebersetzt` lehnt ein Bild mit M-22 ab
+  (zweite Sicherung); die `Sitzung` lehnt es schon vor dem Auftrag ab. Der Vorschlag ist `pseudonymisiert.txt`.
+- **D-28: Oberfläche (D-11, AK-46, AK-63 bis AK-67).** Neue `Rueckfrage.TEXTERKENNUNG` mit dem festen Text aus D-11,
+  gestellt mit `bestaetigt` (Vorgabe „Abbrechen“, Esc), **als erste** Rückfrage in `dateiSpeichernAnfordern`, wenn die
+  geladene Datei ein Bild ist, unabhängig vom Bericht; nicht abschaltbar. Status beim Laden eines Bildes
+  `Texte.TEXTERKENNUNG_LAEUFT` („Texterkennung läuft …“). Statuszeile nach dem Laden „Datei geladen: Bild (PNG),
+  1920 × 1080 Pixel, 143 Wörter“. Bericht nach AK-7. Dateiauswahl um `png`, `jpg`, `jpeg`. Keine neue Funktion, kein
+  neues Kürzel, keine Vorschau, keine Zwischenablage.
+- **D-29: Prüfbilder (D-18, AK-76 bis AK-78, A-10).** Zwei Baukästen im io-Testbaum:
+  `BildBaukasten` baut PNG (Blöcke mit CRC-32, `Deflater` im Testcode) und JPEG (Abschnitte; Entropiedaten eines
+  einfarbigen Baseline-Bildes mit den Standard-Huffman-Tabellen aus ITU-T T.81 Anhang K) **ohne** `javax.imageio`; alle
+  beschädigten und böswilligen Dateien entstehen daraus durch genau einen Eingriff. `PruefbildMaler` zeichnet bekannten
+  Text mit Java 2D (headless, logische Schriften „Dialog“ und „Monospaced“, Graustufen-Kantenglättung) und schreibt
+  PNG/JPEG mit dem JDK-Schreiber ohne Metadaten außer den Pflichtfeldern. Weil gezeichnete Bilder von Schrift und
+  Betriebssystem abhängen, siegelt der Prüfstand die **Soll-Texte, Parameter und Marken**, nicht die gezeichneten
+  Bytes; die Prüfsumme der gezeichneten Bytes steht nur im Bericht zusammen mit Schrift, Betriebssystem und JDK.
+- **D-30: Tests mit echtem Tesseract [T].** Sie prüfen per `Assumptions` die Verfügbarkeit am festen Ort und zählen
+  sonst als „übersprungen“. Mit der Test-Systemeigenschaft `skillshield.texterkennung.pflicht=true` (nur im Testcode
+  gelesen) wird Fehlen zum Fehlschlag; qa benutzt sie auf dem freigegebenen Prüfrechner, damit nichts still übersprungen
+  wird. [T]-Tests lesen nur den festen Ort, schreiben nur in `@TempDir`/`target`.
+- **D-31: Lizenztexte und native Dateien im Paket.** Lizenz- und NOTICE-Texte der aufgenommenen JARs unter
+  `META-INF/lizenzen/<name>/…` (Muster PDF D-25, `JarLizenzenIT` byte-gleich). Der Shade-Filter des vorhandenen Plugins
+  schließt aus der startbaren JAR alle nativen Dateien und Sprachmodelle aus, die Tess4J oder JNA mitbringen (V-2,
+  V-3; Pfade misst T-2), damit das Programm keine native Datei mitliefert und nichts entpacken kann. Der
+  Auslieferungsordner behält zehn Dateien.
+
+## 4. Antworten auf die Fragen an den architect (A-1 bis A-11)
+
+- **A-1 Stand PDF:** abgeschlossen (`1eb3e97`). Gemeinsam genutzt werden Muster und Fassade, keine PDF-Klasse:
+  Bereinigung und Frist sind eigene paketinterne Klassen in `bild` (D-24, D-25), damit PDF byte-gleich bleibt.
+- **A-2 Dekodieren:** JDK-Leser, ausdrücklich ausgewählt (D-21), nur Kernbytes (D-20); Maße vor dem Dekodieren aus der
+  Vorprüfung, Pixelzähler im Update-Listener, strenges Dekodieren über Prüfsummen und Soll-Länge in der Vorprüfung
+  (der JDK-PNG-Leser prüft CRC vermutlich nicht, V-11) und Warnung = M-7. Fremde Leser: ausgeschlossen im Bauplan
+  **und** nie ausgewählt; ein Test listet die angemeldeten Leser in der zweiten JVM (T-12).
+- **A-3 Absturz des nativen Teils:** Eine Entkopplung ohne Kindprozess gibt es in Java nicht; ein Kindprozess ist durch
+  die Wächter ausgeschlossen. **G-113 (Anforderung G-85) bleibt**, die Anleitung nennt den Weg; AK-40 [T] misst die
+  Häufigkeit an 200 verfälschten Dateien in der zweiten JVM. Die Kernbytes-Regel senkt das Risiko: Tesseract bekommt nur
+  geprüfte Grauwerte, nie ein Dateiformat (Leptonicas Bildleser werden nie aufgerufen). Grenze vom Nutzer anzunehmen
+  (F-16).
+- **A-4 Zeit und Speicher:** D-24. Speicher: Ein 25-MP-Bild mit 16 Bit RGBA belegt im JDK rund 200 MB, als Grauwerte
+  25 MB, bei Faktor f entsprechend mehr; Tesseract belegt nativen Speicher außerhalb des Heaps (V-12). T-3 misst das
+  Dekodieren, T-5 die Erkennung. Voraussetzung bleibt mindestens 1 GiB Heap (PDF G-90). Reicht das nicht, wird nach
+  Messung `MAX_PIXEL` gesenkt, nicht der Heap erhöht (F-13).
+- **A-5 IT-Anleitung:** `docs/betrieb/texterkennung-it-anleitung.md`, nicht in der Auslieferung für Anwender (zehn
+  Dateien bleiben).
+- **A-6 Einstellungen:** Messung in T-5 an den Prüfbildern, je Einstellung AK-18, AK-26, AK-69, AK-71: Seitenaufteilung
+  (automatisch, ein Block, eine Spalte mit verschiedenen Größen, Text verstreut), Vergrößerung (1, 2, 3), Invertieren
+  dunkler Bilder (nie, nach mittlerer Helligkeit, Vorgabe der Engine), Wörterbücher an/aus, Auflösungsangabe. Bei
+  Gleichstand gewinnt die Einstellung **ohne Wörterbuch** (Strukturerhaltung: es „verbessert“ keine Servernamen) und dann
+  die einfachere. Gewählt wird einmal, fest im Code, mit Messwerten im Bericht.
+- **A-7 Spuren und Protokoll:** V-2, V-3, V-6, V-10. T-2 misst in der zweiten JVM mit umgelenktem `user.home`,
+  `java.io.tmpdir`, `TEMP`, `TMP`, `USERPROFILE`, `LOCALAPPDATA`, `APPDATA` (Erweiterung von `ZweiteJvm`, falls nötig;
+  keine Lockerung) und Auffangen der Ströme auf Prozessebene. Abschalten nur über Einstellungen im Code (D-23), nie über
+  Umgebungsvariablen. Ist AK-54 nicht erfüllbar: Halt (D-23 Weg-Regel).
+- **A-8 Wiederholbarkeit:** neue Instanz je Bild, feste Einstellungen, ganzzahlige Graustufen. Ob mehrere Kerne den Text
+  ändern (V-8), misst T-5 (zwei Läufe, zwei JVMs); sonst G-114 mit Zahl.
+- **A-9 Tests ohne Tesseract:** Schnittstelle `Texterkennung` (D-23); „fehlt“ und „nicht ladbar“ über den
+  paketinternen Konstruktor mit Wurzel in `@TempDir` (fehlende Datei, Datei mit Unsinn statt Programmbibliothek, leere
+  Modelldatei). Die echte Installation wird nie verändert.
+- **A-10 Prüfbilder:** D-29.
+- **A-11 Versionsstand:** Kap. 12; nichts davon ist ohne Netz belegbar, alles „zu klären in T-2“.
+
+## 5. Antworten an security (architektonischer Teil, S-1 bis S-7)
+
+- **S-1 Native Angriffsfläche:** Bilddekoder: nur JDK (PNG in Java; JPEG nativ im JDK), nur auf Kernbytes nach strenger
+  Vorprüfung. Tesseract/Leptonica bekommen nur rohe Grauwerte (keine Dateiformate). Sprachmodelle sind ein Eingabeweg in
+  nativen Code: Schutz durch festen Ort mit Schreibrecht nur für die IT; Prüfsumme nur nach F-6. JNA lädt nur über
+  absoluten Pfad; ob Abhängigkeiten der Programmbibliothek aus deren Ordner geladen werden (V-4), misst T-2; sonst lädt
+  die Anbindung die abhängigen Dateien vorher einzeln mit absolutem Pfad in fester Reihenfolge.
+- **S-2 Ladeort:** D-23; Wächter gegen `getenv`/`getProperty` im Paket `bild`; zweite JVM mit gesetzten
+  Umgebungsvariablen und Eigenschaften (T-12, AK-34).
+- **S-3 Spuren und Ausgabe:** D-23, D-31, T-2, T-12. Fehlertexte der Bibliothek erreichen nie eine Meldung (nur
+  Aufzählungswerte). Schreibzugriffe nativer Teile außerhalb der umgelenkten Ordner kann ein Test nicht sehen; security
+  prüft sie mit einem Werkzeug des Betriebssystems, sonst „nicht geprüft“ (Kap. 17).
+- **S-4 „Was ausgegeben wird, wird geprüft“:** Text gelangt nur über `Texterkennung.Ergebnis.text` und
+  `BildBereinigung` in den Text; die Versionskennung von Tesseract wird nirgends ausgegeben (nur im Prüfbericht von T-2).
+  Gegenprobe: Lecktest mit mindestens 30 Stellen (Kap. 10).
+- **S-5 Speicher und Zeit:** D-20, D-21, D-24, Kap. 8.
+- **S-6 Arbeitsspeicher:** Dateibytes und Kernbytes werden nach dem Lesen mit 0 überschrieben, die Grauwerte nach der
+  Erkennung ebenso; das `BufferedImage` lebt nur im Faden; native Puffer werden im `finally` freigegeben. Ausnahme: ein
+  hängender Faden hält seine Grauwerte bis zum Ende (G-116).
+- **S-7 Vertrauen:** Die Rückfrage hängt nur am Format der geladenen Datei, nicht am Bericht; es gibt genau einen
+  Speicherweg (`dateiSpeichernAnfordern`); Test für jeden Pfad dorthin (T-11).
+
+## 6. Module, Pakete, Klassen
+
+`skillshield-core`, `skillshield-vault`: keine Änderung.
+
+### 6.1 `skillshield-io`, Paket `de.skillshield.io` (geändert)
+
+```java
+public enum Dateiformat { TXT, MD, LOG, CSV, DOCX, XLSX, PDF, PNG, JPEG;   // JPEG: Endungen "jpg" und "jpeg"
+    public boolean istBild();                                             // PNG, JPEG
+    public Dateiformat ausgabe(); }                                       // PDF, PNG, JPEG -> TXT
+public enum Ablehnung { /* M-1 .. M-22 unverändert */, BILDMASSE, TEXTERKENNUNG_FEHLT, SPRACHMODELL_FEHLT,
+    NICHT_SICHER_LESBAR, TEXTERKENNUNG_FEHLER }                           // M-23 .. M-27
+public final class DateiAbgelehnt { /* wie bisher */ public DateiAbgelehnt(Ablehnung g, int zahl, int gesamt);
+    public int gesamt(); }                                                // nur M-26; sonst 0
+public interface Texterkennung {                                          // D-23
+    Ergebnis erkennen(byte[] grau, int breite, int hoehe, long fristNanos) throws DateiAbgelehnt;
+    record Ergebnis(String text, int[] wortSicherheit, int[] wortZeile) { } }   // toString nur Zahlen
+public record Dateibericht(/* wie bisher */, Optional<Pdf> pdf, Optional<Bild> bild) {   // alte Konstruktoren bleiben
+    public record Bild(int breite, int hoehe, int zeilen, int woerter, int unsichereWoerter,
+            int zeilenMitUnsicheren, int zeilenMitTrennstrich, int aufgeloesteZeichen, int entfernteZeichen) { } }
+// GeladeneDatei: static GeladeneDatei bild(Dateiformat f, String text, Dateibericht.Bild b)  // Einheit, UTF8
+// Dateien: MAX_BILDDATEI = 10_485_760; laden(q) = laden(q, standardTexterkennung());
+//   public static GeladeneDatei laden(Dateiquelle q, Texterkennung t);  public static Texterkennung standardTexterkennung();
+//   pseudonymisiert: Bild -> UTF-8 von bereich3; zurueckuebersetzt: Bild -> M-22
+```
+
+### 6.2 Paket `de.skillshield.io.bild` (neu, alles paketintern außer der Fassade)
+
+```java
+public final class BildDatei {                         // Fassade: Faden, Frist, Reihenfolge Kap. 8.2, G-116
+    public static final int MIN_KANTE = 20, MAX_KANTE = 10_000, MAX_PIXEL = 25_000_000, MAX_DAUER_SEKUNDEN = 60;
+    public record Ergebnis(String text, Dateibericht.Bild bericht) { }   // toString nur Zahlen
+    public static Ergebnis lesen(byte[] bytes, Dateiformat f, Texterkennung t) throws DateiAbgelehnt;
+    static Ergebnis lesen(byte[] bytes, Dateiformat f, Texterkennung t, Frist frist) throws DateiAbgelehnt; }
+final class Frist { /* wie pdf.Frist: ab(nanos), pruefen(), restNanos(), Abgelaufen */ }
+record Kernbild(Dateiformat format, int breite, int hoehe, byte[] kernbytes) { }
+final class PngPruefung  { static final int MAX_BLOECKE = 100_000, MAX_NEBENBLOCK = 16_777_216;
+    static Kernbild pruefen(byte[] b, Frist f) throws DateiAbgelehnt; }        // einzige Datei mit CRC32
+final class PngEntpacker { static void zaehlen(byte[] a, int[][] teile, long soll, Frist f) throws DateiAbgelehnt; }
+                                                                              // einzige Datei mit Inflater (zlib)
+final class JpegPruefung { static final int MAX_SCANS = 64, MAX_ABSCHNITTE = 10_000;
+    static Kernbild pruefen(byte[] b, Frist f) throws DateiAbgelehnt; }
+final class BildDekodierer { static BufferedImage dekodieren(Kernbild k, Frist f) throws DateiAbgelehnt; }
+                                                                              // einzige Datei mit javax.imageio
+final class Graustufen { record Graubild(byte[] grau, int breite, int hoehe) { }
+    static Graubild aus(BufferedImage b, int faktor, Frist f); static int faktor(int breite, int hoehe); }
+final class TsvLeser { record Woerter(int[] sicherheit, int[] zeile) { } static Woerter lesen(String tsv); }
+final class TesseractAnbindung implements Texterkennung {   // einzige Datei mit Bibliotheksnamen, <= 400 Zeilen
+    TesseractAnbindung(); TesseractAnbindung(Path wurzelFuerTests); }
+final class BildBereinigung { record Ergebnis(String text, int aufgeloest, int entfernt) { }
+    static Ergebnis bereinigen(String roh); static int laenge(int codepoint); static int zeilenMitTrennstrich(String roh); }
+final class BildEinordnung { static Ergebnis einordnen(Texterkennung.Ergebnis roh, Kernbild k) throws DateiAbgelehnt; }
+```
+
+Javadoc jeder Klasse nennt D-n und G-n (AK-83). Kein regulärer Ausdruck, kein `split` (Wächter).
+
+### 6.3 `skillshield-ui`
+
+- `logik/Texte`: `formatName(PNG)` „Bild (PNG)“, `formatName(JPEG)` „Bild (JPEG)“; `dateiGeladen` mit Maßen und Wörtern;
+  `dateibericht` mit den Bild-Zeilen und festen Sätzen aus AK-7 (und „Sprachen: deu, eng“); `ERLAUBTE_ENDUNGEN` mit
+  `.png, .jpg, .jpeg`; Fälle M-23 bis M-27; Bild-Fassungen nach D-26; M-19-Wegsatz, M-22; `TEXTERKENNUNG_LAEUFT`;
+  `HINWEIS_DATEIEN` um die Aussagen aus AK-64.
+- `logik/Rueckfrage`: `TEXTERKENNUNG` (D-11).
+- `logik/Sitzung`: zusätzlicher Konstruktor mit `Texterkennung` (der bisherige nimmt `Dateien.standardTexterkennung()`);
+  Status beim Laden; Rückfrage zuerst; M-22 für Bilder vor dem Auftrag. Höchstens rund 40 Zeilen Änderung (R-12).
+- `logik/DateiAuftrag`: `laden(Dateiquelle, Texterkennung)`.
+- `swing/DateiAuswahl`: `ENDUNGEN` um `png`, `jpg`, `jpeg`.
+
+### 6.4 `skillshield-app` und Build
+
+- Kein Produktcode. Pom-Änderungen Kap. 12; Shade-Filter und Lizenzkopien D-31; Tests Kap. 9, 10.
+
+## 7. Wiederverwendung
+
+`AnwenderdateiLesestelle`, `AnwenderdateiSchreibstelle`, `Dateiquelle`, `Dateiname`, `DateiAbgelehnt`,
+`Textdatei.kodieren` (UTF-8), `GeladeneDatei` (Einheit), `Dateien`-Fassade, der ganze Dateimodus der `Sitzung`,
+`DateiAuftrag`, `DateiStarter`, `Dialoge`, `Leerraum`, `Sitzung.MAX_ZEICHEN`, `Texte.ablehnung(…, quelle)`,
+`Dateiformat.ausgabe()`. Muster (nicht Klassen): `PdfDatei` (Faden, Frist, vorab angelegte Ablehnungen), `PdfBereinigung`
+(Regeln D-4), `PdfEntpacker` (Zähler). In Tests: `ZweiteJvm`, `DateiProbe`, `SpurenfreiheitIT`, `NetzHaken`,
+`JarLizenzenIT`, `DateiAusgabeSiegelTest`, `MeldungenSiegelTest`, `PositivKorporaStandSiegelTest`, `ReferenzTicketStand`
+(Pflichtliste), Korpora des Kerns, `DateiTestHilfe`, io-Test-JAR.
+
+## 8. Sicherheitskonzept
+
+### 8.1 Feste Grenzen (Konstanten; je ein Test an der Grenze und an Grenze + 1)
+
+| Konstante | Wert | Ort | Meldung |
+|---|---|---|---|
+| `MAX_BILDDATEI` | 10 485 760 Byte | `Dateien` | M-4 (vor dem Öffnen; Lesestelle) |
+| `MIN_KANTE`, `MAX_KANTE` | 20 bzw. 10 000 Pixel je Breite und Höhe | `BildDatei` | M-23 (vor dem Dekodieren) |
+| `MAX_PIXEL` | 25 000 000 | `BildDatei` | M-23 (vor dem Dekodieren); auch Obergrenze nach Vergrößerung |
+| `MAX_ZEICHEN` | 1 000 000 bereinigte Zeichen | `Dateien` (= `Sitzung.MAX_ZEICHEN`) | M-5 |
+| `MAX_DAUER_SEKUNDEN` | 60 (plus 2 s Nachlauf) | `BildDatei` | M-21 |
+| `MAX_HAENGENDE` | 1 hängender Erkennungsfaden | `BildDatei` | M-21 ab dem zweiten (G-116) |
+| `MAX_BLOECKE` | 100 000 PNG-Blöcke | `PngPruefung` | M-7 |
+| `MAX_NEBENBLOCK` | 16 777 216 Byte entpackt je `iCCP`/`zTXt`/`iTXt` | `PngPruefung` | M-7 |
+| Soll-Länge `IDAT` | aus Maßen, Farbtyp, Bittiefe, Verschränkung; Abbruch bei Soll + 1 | `PngEntpacker` | M-7 |
+| `MAX_SCANS` | 64 `SOS` je JPEG; ebenso Durchgänge im Pixelzähler | `JpegPruefung` | M-7 |
+| `MAX_ABSCHNITTE` | 10 000 JPEG-Abschnitte | `JpegPruefung` | M-7 |
+| `SICHER_AB` | 60 | `BildEinordnung` | – (Zählung) |
+| Anteil unsicher | mehr als 50 % bei mindestens 10 Wörtern | `BildEinordnung` | M-26 |
+| Faktor `f`, `AUFLOESUNG_DPI` | aus T-5 | `Graustufen`, `TesseractAnbindung` | – |
+| Mindest-Heap | 1 GiB (Voraussetzung wie PDF G-90) | Anleitung | – |
+
+### 8.2 Feste Prüfreihenfolge (der erste Fehler gewinnt)
+
+(1) Endung M-1 (ohne Dateizugriff). (2) Lesestelle: M-2, M-4 vor dem Öffnen, begrenztes Lesen. (3) 0 Byte M-3.
+(4) Kennung passend zur Endung M-7 (`.png` verlangt die PNG-Kennung, `.jpg`/`.jpeg` `FF D8 FF`). (5) Vorprüfung:
+Kopfblock bzw. `SOF` lesbar M-7; Maße 0 M-7; Maße oder Pixelzahl außerhalb der Grenzen **M-23**; Variante M-7; Gang über
+alle Blöcke bzw. Abschnitte (Prüfsumme, Reihenfolge, Anzahl, Längen, unbekannte kritische Blöcke, Scans, `EOI`) M-7;
+Entpacken mit Zähler M-7. (6) Verfügbarkeit: Programmbibliothek M-24, Modelle M-25. (7) Dekodieren: Warnung,
+Ausnahme, falsche Maße M-7; Pixelzähler M-7. (8) Graustufen und Vergrößerung. (9) Erkennung: Laden M-24,
+Initialisieren M-25, Fehler M-27. (10) Bereinigen, dann M-5, M-3, M-26. Jederzeit: Frist M-21, `OutOfMemoryError`
+M-21; jedes andere `Throwable` in (4) bis (8) M-7, in (9) M-27. Begründung für (6) vor (7): Ohne Tesseract erfährt der
+Anwender es sofort, ohne dass ein großes Bild erst dekodiert wird; Formatfehler aus (5) gehen trotzdem vor.
+
+### 8.3 Bedrohungen, Gegenmaßnahmen, Tests
+
+| Bedrohung | Gegenmaßnahme | Test (Prüfstand `BoeseBilder`, Kap. 10) |
+|---|---|---|
+| Maße im Kopf riesig, Datenteil winzig (PNG 100 000², JPEG 65 535²) | Maße vor jedem Entpacken und Dekodieren (D-20) | `kopf-riesig-png`, `kopf-riesig-jpeg` → M-23 ≤ 5 s, Dekodier-Zähler 0 (AK-8) |
+| `IDAT` entpackt viel mehr als die Maße (1 GiB Nullen) | Soll-Länge, Abbruch bei Soll + 1 | `bombe-idat` → M-7 ≤ 10 s, Zähler ≤ Soll + 1 (AK-36) |
+| Farbprofil- oder Textblock-Bombe | Zähler je Nebenblock 16 MiB | `bombe-iccp`, `bombe-ztxt` → M-7 |
+| Viele kleine Blöcke / Abschnitte | `MAX_BLOECKE`, `MAX_ABSCHNITTE` | `eine-million-bloecke`, `jpeg-100000-marker` → M-7 ≤ 30 s (AK-38) |
+| Blocklänge 4 GiB, Abschnitt über das Dateiende | Längenprüfung | `blocklaenge-4gib`, `abschnitt-ueber-ende` → M-7 |
+| Fortschrittsstufen-Flut | `MAX_SCANS` | `jpeg-viele-scans` → M-7 |
+| Verschränkung bei größter Größe | Grenzen + Frist; Zähler je Durchgang | `adam7-5000x5000` → geladen oder M-21 in ≤ 30 s, kein OOM |
+| Widersprüchliche Maße, zwei Kopfblöcke | genau ein `IHDR`/`SOF`; Maße nach Dekodieren = Vorprüfung | `zwei-ihdr`, `masse-widerspruch` → M-7 |
+| Palette zu lang / `tRNS` zu lang | Regeln D-20 | `palette-zu-lang`, `trns-zu-lang` → M-7 |
+| Falsche Prüfsumme, abgeschnitten, fehlendes Ende | CRC jedes Blocks, Soll-Länge, `IEND`/`EOI` Pflicht | `crc-falsch`, `abgeschnitten-png`, `abgeschnitten-jpeg`, `ohne-iend`, `ohne-eoi`, `idat-zu-kurz` → M-7; Marke der oberen Hälfte nirgends (AK-11) |
+| Nicht unterstützte Varianten (CMYK, YCCK, 12 Bit, verlustfrei, arithmetisch, Farbtyp/Bittiefe unzulässig, unbekannter kritischer Block) | Positivliste der Varianten | je eine Datei → M-7 (AK-12) |
+| Mischdatei (Text, PDF, ZIP, GIF, JPEG mit `.png`, Byte vor der Kennung) | Kennung an Byte 0 passend zur Endung | `kopf-*` → M-7 (AK-2) |
+| Metadaten, Vorschaubild, Kommentar, angehängte Daten, Animation | erreichen die Kernbytes nie (D-20) | Lecktest-Stellen; `nach-iend`, `nach-eoi`, `apng` → geladen, Marke nirgends (AK-14) |
+| Verweise in Metadaten (XMP-Adresse, ICC-Adresse, EXIF-Pfad) | nie gelesen, nie aufgelöst | `verweise-metadaten` → keine Verbindung, Quelle byte-gleich (AK-62) |
+| Fremder Bildleser im Klassenpfad | Bauplan-Ausschluss + Auswahl nach Anbieterklasse | Klassenpfad-Test (T-2), Leserliste in zweiter JVM (T-12) |
+| ImageIO-Zwischenspeicher auf der Platte | nur `MemoryCacheImageInputStream`; Wächter | Spuren in zweiter JVM |
+| Hängen oder Langsamkeit der Erkennung | Frist, harte Wartegrenze, `MAX_HAENGENDE` | verlangsamte `FesteTexterkennung` (AK-37) |
+| Ausgetauschte Programmbibliothek oder Modelle | fester Ort, Dateirechte (IT), F-6 | AK-34, AK-59 (Prüfer) |
+| Absturz im nativen Teil | nur geprüfte Grauwerte; keine Entkopplung möglich | G-113; AK-40 [T] in zweiter JVM |
+| Klartext in Meldungen, Strömen, Protokoll, `toString` | nur Aufzählungswerte; Ausgaben abgeschaltet | AK-41, AK-55, AK-57 |
+| Netz oder Kindprozess aus nativem Code | Bytes statt Pfad/Adresse; Wächter | Kindprozesse über `ProcessHandle` in zweiter JVM; Verbindungen nativer Teile: Prüfer (Kap. 17) |
+
+### 8.4 Weitere Punkte
+
+- **Laufzeit:** Block-/Abschnittsgang vorwärts ohne Rücksprung, Entpacken begrenzt, Graustufen und Vergrößerung linear
+  in den Pixeln, TSV und Bereinigung zeichenweise; kein regulärer Ausdruck (Wächter). Die Erkennung selbst ist durch die
+  Frist begrenzt.
+- **Original:** nur gelesen; nie als Pfad an eine Bibliothek gegeben.
+- **Kein Klartext außerhalb des Arbeitsspeichers:** keine Temp-Datei, kein Zwischenspeicher, keine Protokollzeile.
+
+## 9. Wächter (erweitert, nie gelockert)
+
+- **Neu `BildBibliothekWaechterTest` (app, liest die Quellen aller fünf Module):** Namen der gewählten Bibliothek
+  (`net.sourceforge.tess4j`, `com.sun.jna`, `net.sourceforge.lept4j`; bei Weg C `java.lang.foreign`) nur in
+  `skillshield-io/…/bild/TesseractAnbindung.java`; in Testquellen nur in einer benannten Liste. `javax.imageio` in
+  Hauptquellen nur in `bild/BildDekodierer.java`. `de.skillshield.io.bild` wird in ui und app nicht importiert.
+- **Neu `TesseractWaechterTest` (io):** in `TesseractAnbindung.java` verboten: `File`, `Files.read`, `newInputStream`,
+  `FileInputStream`, `getResource`, `System.getenv`, `System.getProperty`, `java.net`, `ProcessBuilder`, `Runtime`,
+  `System.out`, `System.err`, `printStackTrace`, `ProcessPages`, `ProcessPage`, `SetInputName`, `SetOutputName`,
+  `pixRead`, `LoadLibs`, `new Tesseract`, `doOCR`, `ImageIO`; Pflicht: Sprachkonstante genau `"deu+eng"`,
+  `SetSourceResolution`, `SetImage` mit Byte-Puffer, Freigabe im `finally`. Erlaubt sind nur die festen
+  JNA-Eigenschaften aus D-23 als `System.setProperty` mit Konstanten (Weg A/B). Höchstens 400 Zeilen. Selbsttests.
+- **Neu `BildDekodiererWaechterTest` (io):** in `BildDekodierer.java` verboten `ImageIO.read`, `createImageInputStream`,
+  `FileCacheImageInputStream`, `File`, `Path`, `scanForPlugins`, `setUseCache`; Pflicht `MemoryCacheImageInputStream`,
+  Auswahl nach Anbieterklasse, Warnungs-Listener. In Testquellen: `BildBaukasten*` und die Dateien der bösen Bilder
+  importieren `javax.imageio` nicht (AK-78).
+- **`DateiWaechterTest` (io), Erweiterung mit Begründung:** Liste der neuen Klassen um die Klassen von `bild` und
+  `Texterkennung`; `java.util.zip` zusätzlich genau in `bild/PngPruefung.java` (nur `CRC32`) und
+  `bild/PngEntpacker.java` (nur `Inflater`, `DataFormatException`, genau einmal `new Inflater(`). Alle übrigen Regeln
+  wortgleich.
+- **`LeseStellenTest` (io):** unverändert; die Modellprüfung liest nur Attribute (`Files.isRegularFile`, `Files.size`)
+  in `TesseractAnbindung` (falls `LeseStellenTest` dort anschlägt, eine eng benannte Ausnahme für genau diese zwei
+  Aufrufe, Begründung im Bericht; kein Lesen von Inhalt).
+- **`DateiauswahlWaechterTest` (ui/app):** verbietet zusätzlich `de.skillshield.io.bild` (Erweiterung).
+- **`LogikArchitekturTest` (ui):** Positivliste der io-Typen um `Texterkennung` (Erweiterung um genau einen Typ).
+- **Unverändert:** `QuelltextWaechterTest` (ui, app), `ArchitekturRegelnTest`, `KernQuellenSiegelTest`, Siegeltests,
+  `PomPluginlisteTest`, `PdfBibliothekWaechterTest`, `PdfWaechterTest`, `TestdatenWaechterTest`.
+
+## 10. Prüfstand und Testkonzept
+
+Der Prüfstand entsteht in T-3 und T-4 **vor** jeder Bild-Logik und wird mit SHA-256 eingefroren
+(`BildPruefstandSiegelTest`, D-29). **Ein Treffer im Prüfstand ändert das Produkt, nie den Prüfstand.** Spätere Tests
+bauen eigene Dateien in ihrer Testklasse. Marken `lecktest-NN@example.org` (Test-Wächter). Alles synthetisch, keine
+Angaben eines Rechners, keine echten Bildschirmfotos.
+
+- **`BildBaukasten` (T-3):** PNG (alle Farbtypen und Bittiefen, Palette, Alpha, 16 Bit, Adam7, Nebenblöcke aller Arten,
+  APNG, angehängte Bytes) und JPEG (Baseline grau und YCbCr, Abschnitte `APP0`/`APP1` EXIF mit GPS und Vorschaubild,
+  XMP, IPTC, `APP2` ICC, `APP14`, `COM`, `SOF`-Varianten, viele Scans, angehängte Bytes) aus Bytes, ohne `javax.imageio`.
+  Gültige Varianten, die sich ohne Encoder nicht bauen lassen (progressives JPEG mit Inhalt), schreibt der JDK-Schreiber;
+  sie gehören nicht zu den böswilligen Dateien.
+- **`BoeseBilder` (T-3, mindestens 40):** je Datei genau ein Sollwert (`M-n` oder `GELADEN`), eine Stufe
+  (`LESESTELLE`, `VORPRUEFUNG`, `DEKODIERER`, `EINORDNUNG`, `KEINE`), eine Frist (5, 10 oder 30 s), Nachweis der
+  Fehlerstelle. Gruppen: Kopf, Maße und Grenzpaare, Blöcke/Abschnitte, Prüfsummen, Abschneiden, Varianten, Bomben,
+  Fluten, Metadaten, angehängte Daten, Animation.
+- **`ZufallsBilder` (T-3):** 200 verfälschte gültige Dateien, Startzahl `20261215L` (AK-40).
+- **`BildLeckStellen` (T-3 Metadaten, T-4 Pixeltext; zusammen mindestens 30, AK-61):** alle Stellen aus AK-61
+  (EXIF-Felder einzeln, Vorschaubild mit Pixel-Marke, `COM`, IPTC, XMP, ICC-Name, `tEXt`/`zTXt`/`iTXt`, `eXIf`, `tIME`,
+  `iCCP`-Name, `sPLT`, nach `IEND`, nach `EOI`, zweites Einzelbild, Datei- und Ordnername, Zielname, Pixeltext in zwei
+  Größen, hell auf dunkel, auf Muster) mit Sollwert „nicht übernommen“, „ersetzt oder nicht gelesen“ oder „abgelehnt“.
+- **`PruefbildMaler` und Korpora (T-4):** `BildPositivKorpus` (≥ 40 Bilder, ≥ 150 Marken, ≥ 10 je heute erkanntem Typ,
+  in Fließtext, Tabelle, Konsole; Fassungen sauber, dunkel, klein, JPEG 75), `BildFehlalarmKorpus` (≥ 40 Bilder,
+  ≥ 3 000 Wörter, Inhalte aus AK-69 und Übersicht Abschnitt 6), `BilderOhneText` (20), `ReferenzTicketBild` (A, B, C),
+  `UmlautBilder` (10 Zeilen deutsch, 10 englisch), `TabellenBild` (20 Zeilen). T-4 prüft die Soll-Texte selbst mit dem
+  Scanner: Fehlalarmkorpus 0 Funde, jede Marke im Positivkorpus vollständig gefunden (der Prüfstand ist richtig).
+- **`BildKorpusSaetze` (T-4, [L]):** Referenz-Ticket und alle Positiv- und Negativkorpora als feste Ausgabe der
+  Erkennung, dazu Fassungen mit Ligaturen, geschützten Leerzeichen, weichen Trennstrichen (AK-20, AK-29).
+- **`FesteTexterkennung` (T-8, io-Test-JAR):** feste Ausgabe mit Sicherheiten, verlangsamt (mit Riegel), fehlt (M-24),
+  Modell fehlt (M-25), defekt (M-27), Ergebnis nach der Meldung (AK-37).
+- **Vergleich alt gegen neu (T-1):** vorhandene Siegel plus `MeldungenSiegelPdfTest` (M-19 bis M-22 samt PDF-Fassungen
+  von M-4, M-7, M-10, M-16; Wegsatz von M-19 und Quellenangabe von M-22 als Platzhalter) und die Prüfung, dass
+  `DateiAusgabeSiegelTest` alle sieben Formate deckt (sonst Gruppe PDF ergänzen).
+- **Gütemessung (T-5, [T]):** Zeichenfehlerrate (Levenshtein je Zeile gegen den Soll-Text), Wiederfinden je Fassung und
+  Typ mit Ursache, Fehlalarme je 1 000 Wörter mit Ursache, Zeit und Speicher. Wiederholt in T-13 mit dem Produktcode.
+- **Alle Tests** schreiben nur in `@TempDir` oder `target`; [T]-Tests lesen zusätzlich nur den festen Ort.
+
+## 11. Bestandstests, die sich zwangsläufig ändern
+
+Kein Test entfällt, keiner wird schwächer; die alte Absicht bleibt (ein anderes nicht unterstütztes Format, meist `.gif`
+oder `.bmp`, übernimmt die Rolle von `.png`).
+
+1. `AblehnungTest` (io, T-6): Namensliste 22 → 27; Zeile 91 M-1 mit `a.gif` statt `a.png`.
+2. `DateiformatTest` (io, T-10): `a.png`, `a.jpg` aus `ABGELEHNT` in die angenommenen Endungen (dazu `a.jpeg`, Groß-
+   und Kleinschreibung); `ABGELEHNT` bekommt `a.gif`, `a.bmp`, `a.tif`, `a.webp`, `a.jpe`, `a.jfif`; Wertliste um `PNG`,
+   `JPEG`; Pfad-Beispiele Zeilen 103–105 mit `.png` bekommen eine abgelehnte Endung (`.gif`).
+3. `DateienTextTest:573` (io, T-10): `x.png` → `x.gif`.
+4. `DateiBekannteGrenzenTest:188` (io, T-10): Schleife mit `a.png`, `a.jpg`, `a.jpeg`, `a.tif` → `a.gif`, `a.bmp`,
+   `a.tif`, `a.webp`; Name `bekannteGrenzeG14_andereBildformateWerdenAbgelehnt`; Eintrag in `DateiGrenzenVollstaendigTest`.
+5. `SitzungDateiTest:145–146`, `DateiMeldungenTest:207–208, 430`, `DateiAblaufTest:225` (ui, T-10): die Datei für
+   „Format abgelehnt“ wird `.gif` (eine `.png` mit `%PDF` wäre jetzt M-7).
+6. `MeldungenSiegelTest` (ui, T-10): `ohneNeueEndung` entfernt zusätzlich `, .png, .jpg, .jpeg`; Test- und Javadoc-Text
+   „höchstens mit PDF“ wird „höchstens mit PDF und Bildern“. Die Siegelwerte M-1 bis M-18 bleiben.
+7. `DateiMeldungenTest` (ui, T-6, T-11): Matrix um M-23 bis M-27 und die Bild-Fassungen; M-19 (Zeile 151 prüft
+   „Texterkennung“ im Text von M-19: der neue Wegsatz nennt „PNG“; die Erwartung wird auf das neue Stichwort gesetzt,
+   im Bericht begründet).
+8. `DateiWaechterTest` (io, T-6, T-7, T-8), `DateiauswahlWaechterTest` (T-11), `LogikArchitekturTest` (T-11): Kap. 9.
+9. Pom-Positivlisten ui und app (T-2): neue Einträge nach F-2/F-9 (AK-51).
+10. `JarLizenzenIT` (app, T-2): neue Lizenzkopien.
+11. `SpurenfreiheitIT:259–260`, `DateiProbe:38, 49, 80` (app, T-12): „abgelehntes Format“ wird `.gif`; Bild-Fälle neu.
+12. Tests auf `HINWEIS_DATEIEN`, `ERLAUBTE_ENDUNGEN`, `DateiAuswahl.ENDUNGEN` (ui, T-11): Stichworte bzw. Liste ergänzt.
+13. `ErsteSchritteTest` Punkt 7, `DokumenteWiderspruchsfreiTest` („Screenshots werden nicht bearbeitet“, „Keine
+    Bilder“), `DateiAnleitungTest` (Stolperdraht `values().length == 7` → 9; Meldungen bis M-27), `PdfDokumenteTest`
+    (Wegsatz M-19), `DateiGrenzenVollstaendigTest` (G-14 neu gefasst, G-53 neu gefasst, G-99 bis G-119) (app, T-14).
+    **Zwischenstand (wie PDF N-30):** Ab T-10 dürfen `DateiAnleitungTest` und `DateiGrenzenVollstaendigTest` bis T-14
+    auf den alten Umfang begrenzt bleiben, mit Stolperdraht, der anschlägt, sobald die Begrenzung nicht mehr nötig ist.
+
+**Regel für unerwartete Fälle:** Schlägt ein anderer Bestandstest an, prüft der engineer, ob die Ursache allein ein
+**hinzugefügtes** Element ist (neuer Aufzählungswert, neue Endung, neuer Text, neue Abhängigkeit in der JAR) und jede
+alte Erwartung als Teil der neuen erhalten bleibt. Ja: Erwartung ergänzen, Kommentar `Erweitert durch
+datei-import-screenshots T-n`, einzeln im Bericht. Nein (veränderter Fund, veränderte Ausgabe eines bisherigen Formats,
+veränderter Meldungstext außer M-1-Liste, M-19-Wegsatz, M-22-Quelle, gelockerter Wächter, geänderte Reihenfolge):
+**anhalten** und der Hauptsitzung melden. `LaufzeitUnterLastTest`, `Laufzeitvergleich.K_PFAD_SCANNER`,
+`KernQuellenSiegelTest` und die Siegeltests werden nie geändert; der Prüfstand nach dem Einfrieren auch nicht.
+
+## 12. Neue Abhängigkeiten (alles Freigabepunkte, nichts davon ist vorausgesetzt)
+
+### 12.1 Bibliotheken (nur in `skillshield-io`, Scope `compile`; Versionen fest im Parent)
+
+| Koordinate | Version | Lizenz | Zweck | Vorschlag |
+|---|---|---|---|---|
+| `net.sourceforge.tess4j:tess4j` | zu klären in T-2 (aktuelle 5.x zum Download-Zeitpunkt, passend zur Hauptversion von Tesseract) | Apache-2.0 (V-13, zu belegen) | Deklaration der C-Schnittstelle von Tesseract | genehmigt (11.12.2026); nur bei Weg A aufgenommen |
+| `net.java.dev.jna:jna` | zu klären in T-2 (die von Tess4J verlangte) | LGPL-2.1-or-later **oder** Apache-2.0 nach Wahl (V-13, zu belegen) | Aufruf nativer Bibliotheken aus Java; zwingend für A und B | **Freigabe nötig (F-10)** |
+| übrige Abhängigkeiten von Tess4J (V-1; erwartet unter anderem `jna-platform`?, `lept4j`, `jai-imageio-core`, `jboss-vfs`, `commons-io`, `commons-lang3`, `slf4j-api`, eine Logback- oder andere Protokollbindung, eigene `pdfbox`, `pdfbox-tools`, `fontbox`, `jbig2-imageio`) | – | je zu belegen | Bildformate, PDF, Protokoll, Dateihilfen: für unseren Weg nicht gebraucht | **ausschließen** (F-2, F-3); wird eines davon zwingend gebraucht: Halt und Einzelfrage |
+
+- Bei Weg C: **keine** Bibliothek, aber Java 25 statt 21 (F-9).
+- Die Positivlisten (Enforcer) in ui und app bekommen genau die aufgenommenen Einträge; PDFBox bleibt in 3.0.5 (eine
+  zweite Fassung im Klassenpfad ist durch die Ausschlüsse verhindert und wird von einem Test geprüft, AK-51).
+- **Kein neues Plugin.** Geändert wird die Konfiguration vorhandener Plugins: `maven-enforcer-plugin` (Positivlisten),
+  `maven-shade-plugin` (Filter für native Dateien und Modelle aus Tess4J/JNA, Lizenzkopien, D-31).
+
+### 12.2 Außerhalb des Programms (Installation, keine Maven-Abhängigkeit)
+
+| Teil | Quelle | Lizenz | Ort | Wer |
+|---|---|---|---|---|
+| Tesseract 5.x für Windows 64 Bit mit Programmbibliothek und deren abhängigen DLLs | Vorschlag: Windows-Installer der UB Mannheim (das Tesseract-Projekt selbst liefert keinen Windows-Installer; V-9, zu belegen) | Tesseract Apache-2.0; Leptonica BSD-artig; weitere DLLs im Installer mit eigenen Lizenzen (V-9: vermutlich auch `libcurl` für das Lesen von Adressen, das wir nie aufrufen) | fester Ort (F-11) | die IT (F-4) |
+| Sprachmodelle `deu.traineddata`, `eng.traineddata` | Tesseract-Projekt (Fassung „Standard“ oder „genau“ nach Messung in T-5) | Apache-2.0 (V-13, zu belegen) | `tessdata` im festen Ort | die IT (F-5) |
+| `jnidispatch.dll` (nur Weg A/B) | aus dem freigegebenen JNA-Paket, gleiche Version | wie JNA | fester Ort | die IT (F-11) |
+
+Größen der Modelle und des Installers: zu klären in T-2 (V-13). Nichts davon kommt in die Auslieferung des Programms
+(Empfehlung zu F-4/F-5); der Auslieferungsordner bleibt bei zehn Dateien.
+
+### 12.3 Wie die Bibliotheken ins lokale Repository kommen (F-8, F-12)
+
+Der Build läuft nur offline (`mvn -o`). Vorschlag wie bei PDFBox: **einmalig der Nutzer selbst** (oder eine von ihm
+benannte Person) auf dem Entwicklungsrechner mit Netz: `mvn dependency:get` für Tess4J und JNA in den freigegebenen
+Versionen (holt auch die POM-Dateien, die Maven zum Auflösen braucht; ausgeschlossene JARs müssen nicht mit). Danach
+vergleicht T-2 die SHA-256 der JARs mit den bei Maven Central veröffentlichten Werten (vom Nutzer mitgebracht) und
+schreibt sie in `messung-t2.txt`. Kein engineer lädt etwas herunter; fehlt etwas im lokalen Repository, hält T-2 an.
+
+## 13. Vermutungen (V-n), gemessen in dem genannten Task
+
+| V | Vermutung | Gemessen in | Folge, wenn falsch |
+|---|---|---|---|
+| V-1 | Tess4J zieht viele Pakete nach (Liste Kap. 12.1) | T-2 (`dependency:tree` offline) | Liste im Bericht, Einzelfragen |
+| V-2 | Tess4J enthält native Windows-Dateien und Modelle; seine Lader-Klasse entpackt sie beim ersten Zugriff in den Temp-Ordner und setzt Eigenschaften; auch die Schnittstellen-Konstante kann das auslösen | T-2 (zweite JVM) | Weg B statt A |
+| V-3 | JNA entpackt seine eigene native Datei in den Temp-Ordner, außer man verbietet es per Eigenschaft und gibt einen festen Ladeort | T-2 | Halt, Weg C oder Abweichung (F-9) |
+| V-4 | JNA lädt eine Bibliothek mit absolutem Pfad so, dass Windows ihre Abhängigkeiten zuerst in deren Ordner sucht | T-2 | vorheriges Laden der Abhängigkeiten mit absolutem Pfad |
+| V-5 | Die C-Schnittstelle von Tesseract 5 bietet Init mit Einstellungen, `SetImage` mit Rohdaten, `SetSourceResolution`, `GetUTF8Text`, `GetTsvText`, Freigabe-Funktionen und einen Monitor mit Frist/Abbruch | T-2 | ohne nativen Abbruch nur Frist außen (G-116) |
+| V-6 | Tesseract schreibt Hinweise ohne Inhalt auf den Fehlerstrom (Auflösung, Diakritika, leere Seite); `debug_file` lenkt sie um | T-2 | Zeilen im Bericht (AK-55 erlaubt inhaltsfreie, nicht abschaltbare Zeilen) |
+| V-7 | `TESSDATA_PREFIX` wirkt nicht, wenn der Modellordner als Argument übergeben wird | T-2, T-12 | Halt (AK-34) |
+| V-8 | Mehrere Kerne (OpenMP) können den Text ändern | T-5 | G-114 mit Zahl |
+| V-9 | Der Windows-Build enthält weitere DLLs (Bildformate, `libcurl`, `libarchive`) | T-2 (Dateiliste des Ortes, nur Namen) | Bericht, security, F-17 |
+| V-10 | Tess4J-Klassen nutzen SLF4J; ohne Anbieter schreibt SLF4J einen Hinweis auf den Fehlerstrom | T-2 | solche Klassen nicht berühren; sonst Halt |
+| V-11 | JDK-PNG-Leser prüft keine CRC; abgeschnittenes JPEG gibt nur eine Warnung; `createImageInputStream` kann eine Temp-Datei anlegen | T-3 | Vorprüfung und Listener decken es ohnehin ab |
+| V-12 | 25 MP dekodiert und erkannt passt in 1 GiB Heap plus nativen Speicher | T-3, T-5 | `MAX_PIXEL` senken (F-13) |
+| V-13 | Lizenzen und Größen wie in Kap. 12 | T-2 (Lizenzdateien in den JARs, Installer-Unterlagen) | Einzelfrage |
+| V-14 | Bildschirmtext wird mit Vergrößerung 2–3 deutlich besser erkannt; automatische Seitenaufteilung trennt Tabellenspalten | T-5 | Einstellungen nach Messung |
+| V-15 | Die Java-Schnittstelle für Fremdfunktionen ist ab Java 22 fertig, in 21 nur Vorschau | – (Wissen, nur für Weg C) | – |
+
+## 14. Tasks
+
+Nach jedem Task: `mvn -o verify` grün (außer der angenommenen Ausnahme `LaufzeitUnterLastTest`), Testzahlen je Modul im
+Bericht, [T]-Tests als „bestanden“ oder „übersprungen“ getrennt gezählt, jede Bestandstest-Änderung einzeln begründet,
+`bekannteGrenze…`-Tests für die berührten Grenzen. Jeder Task ist für einen Engineer-Durchlauf geschnitten; was „nicht
+dazu“ gehört, ist ausdrücklich genannt.
+
+### T-1: Stand einfrieren (nur Tests, keine Abhängigkeit)
+
+- **Ziel:** Vergleich alt gegen neu vor jedem Produktcode.
+- **Dateien:** ui `MeldungenSiegelPdfTest` (neu: M-19 bis M-22 und PDF-Fassungen von M-4, M-7, M-10, M-16; Wegsatz von
+  M-19 und Quellenangabe von M-22 als Platzhalter); io `DateiAusgabeSiegelTest` (nur prüfen, ob PDF gedeckt ist; falls
+  nicht, Gruppe ergänzen); `messung-t1.txt` (Testzahlen je Modul, Stand der Siegel, Liste Kap. 11 bestätigt per Suche).
+- **Tests:** die genannten Siegel grün am heutigen Stand.
+- **AK:** 68 (Einfrieren), 84 (Ausgangswert), 60 (Siegel alter Texte).
+- **Nicht dazu:** jede Bibliothek, jede Bild-Klasse, jeder Prüfstand.
+
+### T-2: Bibliotheken einbinden und messen (Spuren, Ausgabe, Ladeort) – mit Halte-Regel
+
+- **Voraussetzung:** Freigaben F-1 bis F-5, F-7 bis F-12; Bibliotheken im lokalen Repository (Kap. 12.3); Tesseract
+  mit `deu` und `eng` am festen Ort des Prüfrechners. Fehlt etwas: Halt.
+- **Ziel:** V-1 bis V-7, V-9, V-10, V-13 messen und den Weg (A/B, sonst Halt) nach der Regel D-23 festlegen.
+- **Dateien:** Parent-, io-, ui-, app-`pom.xml` (Version, Ausschlüsse, Positivlisten, Shade-Filter);
+  `skillshield-app/src/main/lizenzen/…`; `.gitattributes`; Tests io `bild/TesseractVorabMessungTest` [T] (Grundaufruf
+  mit einem im Test gezeichneten Bild, TSV, Fehlerfälle mit Kopien in `target`), app `TexterkennungSpurenMessung` und
+  `TexterkennungSpurenMessungIT` (zweite JVM mit umgelenkten Ordnern und Umgebung: neue Dateien, Ströme auf
+  Prozessebene, Kindprozesse, geladene Klassen, Ladeort bei gesetzten Umgebungsvariablen und Eigenschaften),
+  `JarLizenzenIT`, ein Klassenpfad-Test (keine zweite PDFBox, kein Bild-Paket); `messung-t2.txt` (Versionen, SHA-256,
+  Lizenzen, Dateiliste des festen Ortes nur mit Namen, Größen, Ergebnis je V, gewählter Weg).
+- **Abnahme:** Weg festgelegt **oder** Halt mit Bericht an den Nutzer; `mvn -o verify` grün; nichts außer Testcode nutzt
+  die Bibliothek.
+- **AK:** 51, 52 (Bericht), Messung zu 33, 34, 54, 55, 56.
+- **Nicht dazu:** Produktcode, Prüfstand, Gütemessung.
+
+### T-3: Prüfstand aus Bytes bauen und einfrieren (kein Produktcode)
+
+- **Dateien (io-Testbaum `bild/`):** `BildBaukasten`, `BoeseBilder` (≥ 40), `ZufallsBilder` (200), `BildLeckStellen`
+  (Metadaten-Teil), `BildBaukastenSelbstpruefungTest` (gültige Dateien liest der JDK-Leser, ungültige lehnt er ab oder
+  liest anders; AK-77), `JdkLeserMessungTest` (V-11, V-12 Dekodier-Teil: CRC, Warnungen, Zwischenspeicher, Zeit und
+  Speicher bei 25 MP), `BildPruefstandSiegelTest`; `messung-t3.txt`.
+- **AK:** 76 (Teil Bytes), 77, 78; vorbereitet 2, 8–14, 36, 38, 40, 61.
+- **Nicht dazu:** gezeichnete Bilder mit Text, Tesseract.
+
+### T-4: Prüfstand gezeichneter Bilder und Korpora (kein Produktcode)
+
+- **Dateien (io-Testbaum `bild/`):** `PruefbildMaler`, `BildPositivKorpus`, `BildFehlalarmKorpus`, `BilderOhneText`,
+  `ReferenzTicketBild`, `UmlautBilder`, `TabellenBild`, `BildLeckStellen` (Pixel-Teil), `BildKorpusSaetze`,
+  Selbstprüfung mit dem Scanner (0 Funde im Fehlalarmkorpus, jede Marke voll gefunden), Siegel über Soll-Texte,
+  Parameter, Marken (D-29); Testdaten-Wächter grün.
+- **AK:** 76 (Teil gezeichnet); vorbereitet 15, 17, 18, 20, 26, 29, 47, 61, 69–73.
+- **Nicht dazu:** Tesseract-Aufruf, Messung.
+
+### T-5: Gütemessung und Einstellungen vor dem Produktcode [T] – danach Zwischenhalt
+
+- **Ziel:** D-17/AK-75: gemessene Werte zu AK-18, 23, 26, 69, 71–74 je Einstellung (A-6), Wahl der Einstellungen
+  (Seitenaufteilung, Faktor `f`, Invertieren, Wörterbücher, `AUFLOESUNG_DPI`, Modellfassung nach F-5), Speicher bei
+  25 MP (V-12), Wiederholbarkeit (V-8).
+- **Dateien:** io-Test `bild/OcrMessHilfe` (Graustufen und Aufruf nur für die Messung), `bild/GuetemessungTest` [T];
+  `messung-t5.txt`.
+- **Abnahme:** Bericht mit gemessenen Zahlen und je Vorgabe „bleibt“ oder „ändern auf … weil …“. **Zwischenhalt:** Die
+  Hauptsitzung legt geänderte Vorgaben dem Nutzer vor (D-17), bevor T-6 beginnt. Ohne Tesseract (F-7 nein) bleibt T-5
+  „nicht geprüft“ und die Vorgaben bleiben ungemessen; auch das geht an den Nutzer.
+- **AK:** 75; Messwerte zu 17, 18, 23, 26, 39, 69–74.
+- **Nicht dazu:** Produktcode.
+
+### T-6: io – Vorprüfung ohne Bibliothek und neue Meldungswerte (Fassade unverändert)
+
+- **Dateien:** `bild/PngPruefung`, `bild/PngEntpacker`, `bild/JpegPruefung`, `bild/Kernbild`, `bild/Frist`,
+  `bild/package-info`; `Ablehnung` (+ M-23 bis M-27), `DateiAbgelehnt` (+ `gesamt`); ui `Texte` (Fälle M-23 bis M-27,
+  damit der `switch` vollständig ist); `DateiWaechterTest`.
+- **Tests:** `PngPruefungTest`, `JpegPruefungTest`, `BildVorpruefungBoeseTest` (alle `BoeseBilder` der Stufe
+  `VORPRUEFUNG` mit genau ihrem Sollwert in ihrer Frist; alle späteren Stufen bestehen die Vorprüfung), Grenzpaare
+  Maße/Pixel (AK-9), Kernbytes ohne Metadaten und ohne Bytes nach dem Ende (Marke nicht in den Kernbytes), Linearität
+  (doppelte Größe ≤ 2,5-fache Zeit), `AblehnungTest` (Kap. 11 Nr. 1), Texte M-23 bis M-27 ohne Marke.
+- **AK:** 2 (io), 8, 9, 11 (Aufbau), 12 (Vorprüfung), 14 (Kernbytes), 35 (M-23), 36, 38, 41 (Teil), 60 (Teil).
+- **Nicht dazu:** Dekodieren, Tesseract, `Dateiformat`.
+
+### T-7: io – Dekodieren und Graustufen
+
+- **Dateien:** `bild/BildDekodierer`, `bild/Graustufen` (Faktor aus T-5); Tests `BildDekodiererTest` (Varianten aus
+  AK-12 geladen mit richtigen Maßen; abgeschnittene Dateien mit Marke oben → M-7, Marke nicht im Ergebnis; Warnung →
+  M-7; Pixelzähler; Frist mit verkürzter Grenze), `GraustufenTest` (Alpha auf Weiß an Pixelwerten, Formel, Vergrößerung,
+  Grenze nach Vergrößerung), `BildDekodiererWaechterTest`, Speicher-Test 25 MP (AK-39, Wert im Bericht), Test ohne
+  Bildschirm (AK-58); `DateiWaechterTest` (Klassenliste).
+- **AK:** 8 (Zähler), 11, 12, 13 [L], 14, 36, 38, 39, 58.
+- **Nicht dazu:** Tesseract, Fassade.
+
+### T-8: io – Anbindung der Texterkennung
+
+- **Dateien:** `Texterkennung` (io), `bild/TesseractAnbindung` (Weg aus T-2, Einstellungen aus T-5), `bild/TsvLeser`,
+  `Dateien.standardTexterkennung()`; io-Test-JAR `FesteTexterkennung`; Tests `TesseractAnbindungTest` [L] (Ort fehlt
+  M-24, Unsinn statt Programmbibliothek M-24 ohne Absturz, Modell fehlt/leer M-25 mit `deu`/`eng`/beide, erneuter
+  Versuch nach Behebung), [T] (Grundaufruf, Modell beschädigt M-25, Sprachen genau `deu+eng`), `TsvLeserTest` (Grenze
+  60/59, Zeilen, Kommazahlen), `TesseractWaechterTest`, app `BildBibliothekWaechterTest`.
+- **AK:** 16, 30, 31, 32, 33 (io), 34 (statisch), 53, 56 (Wächter), 59.
+- **Nicht dazu:** Fassade `BildDatei`, Oberfläche.
+
+### T-9: io – Fassade `BildDatei`: Faden, Frist, Bereinigung, Einordnung, Bericht (Fassade `Dateien` unverändert)
+
+- **Dateien:** `bild/BildDatei`, `bild/BildBereinigung`, `bild/BildEinordnung`, `Dateibericht` (+ `Bild`).
+- **Tests (mit `FesteTexterkennung`):** `BildBereinigungTest` (AK-19 je Punkt, Formfeed, keine Kürzung), Fehlalarmfreiheit
+  der Bereinigung über die Korpussätze (AK-20), Zeilen und Bindestriche (AK-21, `bekannteGrenze…` G-104), keine
+  Nachkorrektur (AK-22), Zählung und Grenzen 60/59 (AK-24), M-26 an 5/10, 6/10, 51/100, 9/9 (AK-25), M-3 (AK-26 [L]),
+  M-5 an 1 000 000/1 000 001 (AK-28), Zeitgrenze mit verlangsamter Erkennung, verspätetes Ergebnis verworfen, zweites
+  Bild läuft, drittes bei zwei hängenden M-21 (AK-37, G-116), alle `BoeseBilder` und `ZufallsBilder` über `BildDatei`
+  mit fester Ausgabe (AK-40 [L]), Ergebnis hält weder Bytes noch Pixel (AK-6 io), Meldungen ohne Marke (AK-41).
+- **AK:** 5 (io), 6 (io), 19–22, 24, 25, 26 [L], 28, 35 (M-5, M-21), 37, 40 [L], 41.
+- **Nicht dazu:** `Dateiformat`, `Dateien.laden`, Oberfläche.
+
+### T-10: io und ui (minimal) – Fassade frei für `.png`, `.jpg`, `.jpeg`
+
+- **Dateien:** `Dateiformat` (+ `PNG`, `JPEG`, `istBild`, zweite Endung, `ausgabe`), `GeladeneDatei.bild`, `Dateien`
+  (`MAX_BILDDATEI`, `laden(q, t)`, Ausgabe UTF-8, M-22, Bytes überschreiben, `Throwable` → fester Wert); ui `Texte`
+  (`formatName`, `ERLAUBTE_ENDUNGEN`, `dateiGeladen`, Bild-Zeilen in `dateibericht`, Bild-Fassungen M-3, M-4, M-7,
+  M-16). Bestandstests Kap. 11 Nr. 2–6.
+- **Tests:** `DateienBildTest` (AK-1 io, AK-2, AK-3 je Ablehnungsfall mit Bilddatei, AK-10 Grenzpaar, AK-42/43/48 io),
+  `BildFundgleichheitTest` (AK-29 über die Fassade mit fester Ausgabe), `BildLecktestIoTest` (Metadaten-Stellen über
+  die Fassade).
+- **Zwischenstand (wie PDF N-49):** Nach T-10 ist ein Bild über einen eingetippten Pfad ladbar, aber ohne die
+  Rückfrage D-11; T-11 schließt das. Zwischen T-10 und T-11 wird nichts ausgeliefert.
+- **AK:** 1 (io), 2, 3, 10, 29 (io), 35 (M-4), 42 (io), 43 (io), 48 (io), 60 (Teil).
+- **Nicht dazu:** Rückfrage, Status, Dateiauswahl, Hinweistext.
+
+### T-11: ui – Dateimodus für Bilder, Rückfrage, Rückübersetzung
+
+- **Dateien:** ui `Sitzung` (Konstruktor mit `Texterkennung`, Status, Rückfrage zuerst, M-22 vor dem Auftrag),
+  `DateiAuftrag`, `Rueckfrage`, `Texte` (Statuszeile, Bericht, Hinweis, M-19-Wegsatz, M-22, `TEXTERKENNUNG_LAEUFT`),
+  `swing/DateiAuswahl`; `LogikArchitekturTest`, `DateiauswahlWaechterTest`; Bestandstests Kap. 11 Nr. 7, 12.
+- **Tests:** `SitzungBildTest` (AK-4, AK-5 für jede Meldung dieses Features, AK-6, AK-7, AK-44, AK-45, AK-46 auch ohne
+  unsichere Wörter und vor allen übrigen Rückfragen, Esc, kein Weg am Dialog vorbei, AK-49, AK-50), `DateiMeldungenTest`
+  (M-23 bis M-27, Bild-Fassungen, M-19, M-22), `BildRoundtripTest` [L] (100 Zufallstexte, Seed, Referenz-Ticket; AK-47),
+  `DateiAblaufTest`/`DateiTastaturTest` (AK-63, AK-66, AK-67 ohne Bildschirm).
+- **AK:** 1 (ui), 4, 5, 6, 7, 42–50, 60, 63 [U]/Logik, 64 [L], 65, 66 [U]/Logik, 67.
+- **Nicht dazu:** zweite JVM, Dokumente.
+
+### T-12: app – Spuren, Ausgabe, Netz, Prozesse, Ladeort in der zweiten JVM
+
+- **Dateien:** app `DateiProbe`, `SpurenfreiheitIT` (Bild-Fälle: Laden, Scan, Speichern, Abbruch, Zeitüberschreitung,
+  M-24, M-25, M-27, Bestandstest Kap. 11 Nr. 11), `BildProtokollIT` (Ströme auf Prozessebene, Handler am Protokoll,
+  über alle Prüfbilder und Fehlerfälle; [L] mit fester Ausgabe, [T] mit echter Erkennung), `BildLadeortIT` [T] (AK-34
+  mit Umgebungsvariable und Eigenschaft auf Testordner mit Marke), `BildNurBeiBedarfIT` (`-verbose:class`: Start und
+  andere Formate laden keine Bibliotheksklasse; Start ohne Tesseract ohne Meldung), `BildFestigkeitIT` [T] (AK-40,
+  200 Dateien), Leserliste der JDK-Bildleser.
+- **AK:** 33, 34, 40 [T], 54, 55, 56 [L], 57, 62.
+- **Nicht dazu:** Gütemessung, Dokumente.
+
+### T-13: Gesamtprüfung mit echter Erkennung [T] und Lecktest gesamt
+
+- **Dateien:** io/ui Tests `BildLecktestGesamtTest` (alle ≥ 30 Stellen über die Sitzung, Bericht-, Status-, Dialog-,
+  Meldungstexte; Kern der Marke; entstellte Reste gezählt), `BildFehlalarmTest` (AK-69, AK-70), `BildGueteTest`
+  (AK-17, AK-18, AK-71, AK-72), `ReferenzTicketBildTest` (AK-73 mit Lückenliste), `BildRoundtripEchtTest` (AK-47 [T]),
+  `BildWiederholbarkeitTest` (AK-23, zweite JVM), `BilderOhneTextTest` (AK-26 [T]), `BildLaufzeitTest` (AK-74),
+  Grundfall und sehr kurzer Text (AK-15, AK-27), Transparenz [T] (AK-13), Vergleich der Siegel aus T-1 (AK-68).
+- **Abnahme:** Werte gegen die Vorgaben nach T-5; jede verfehlte Vorgabe als Frage an den Nutzer und Grenze mit Zahl
+  (D-15), nie gestrichen.
+- **AK:** 13 [T], 15, 17, 18, 23, 26 [T], 27, 47 [T], 61, 68, 69, 70, 71, 72, 73, 74.
+- **Nicht dazu:** Produktcode (ein Treffer geht zurück an den Task, der die Ursache trägt, nach Absprache mit der
+  Hauptsitzung).
+
+### T-14: Dokumente, Grenzen, Abschlussbericht
+
+- **Dateien:** `docs/betrieb/dateien-anleitung.md` (Abschnitt „Bilder und Screenshots“, „Welche Dateien gehen“, G-14,
+  G-53, M-19-Weg, M-23 bis M-27, G-99 bis G-119 in einfachen Worten, Mindest-Heap), `docs/betrieb/texterkennung-it-anleitung.md`
+  (neu, AK-80), `docs/betrieb/erste-schritte.md`, `README.md`, `anforderung.md` (Nachtrag Nummernzuordnung G),
+  Nachträge dieser Datei; Tests `DateiAnleitungTest`, `ErsteSchritteTest`, `DokumenteWiderspruchsfreiTest`,
+  `PdfDokumenteTest`, `DateiGrenzenVollstaendigTest` (G-99 bis G-119), fehlende `bekannteGrenze…`-Tests, Javadoc-Prüfung;
+  Bestandstests Kap. 11 Nr. 13.
+- **AK:** 64 (Text), 79, 80, 81, 82, 83, 84; Bericht zu 51, 52.
+- **Nicht dazu:** Produktcode.
+
+## 15. Zuordnung AK → Task
+
+| AK | Task | AK | Task | AK | Task | AK | Task |
+|---|---|---|---|---|---|---|---|
+| 1 | T-10, T-11 | 22 | T-9 | 43 | T-10, T-11 | 64 | T-11, T-14 |
+| 2 | T-6, T-10 | 23 | T-5, T-13 | 44 | T-11 | 65 | T-11 |
+| 3 | T-10 | 24 | T-9 | 45 | T-11 | 66 | T-11 [U] |
+| 4 | T-11 | 25 | T-9 | 46 | T-11 | 67 | T-11 |
+| 5 | T-9, T-11 | 26 | T-9, T-13 | 47 | T-11, T-13 | 68 | T-1, T-13 |
+| 6 | T-9, T-11 | 27 | T-13 | 48 | T-10, T-11 | 69 | T-5, T-13 |
+| 7 | T-11 | 28 | T-9 | 49 | T-11 | 70 | T-13 |
+| 8 | T-6, T-7 | 29 | T-10 | 50 | T-11 | 71 | T-5, T-13 |
+| 9 | T-6 | 30 | T-8 | 51 | T-2, T-14 | 72 | T-5, T-13 |
+| 10 | T-10 | 31 | T-8 | 52 | T-2, T-14 [Prüfer] | 73 | T-5, T-13 |
+| 11 | T-6, T-7 | 32 | T-8 | 53 | T-8 | 74 | T-5, T-13 |
+| 12 | T-6, T-7 | 33 | T-2, T-8, T-12 | 54 | T-2, T-12 | 75 | T-5 [Prüfer] |
+| 13 | T-7, T-13 | 34 | T-2, T-8, T-12 | 55 | T-2, T-12 | 76 | T-3, T-4 |
+| 14 | T-6, T-7 | 35 | T-6, T-9, T-10 | 56 | T-2, T-8, T-12 [Prüfer] | 77 | T-3 |
+| 15 | T-13 | 36 | T-6, T-7 | 57 | T-12 | 78 | T-3 |
+| 16 | T-8 | 37 | T-9 | 58 | T-7 | 79 | T-14 |
+| 17 | T-5, T-13 | 38 | T-6, T-7 | 59 | T-8 [Prüfer] | 80 | T-14 |
+| 18 | T-5, T-13 | 39 | T-5, T-7 | 60 | T-1, T-6, T-10, T-11 | 81 | T-14 |
+| 19 | T-9 | 40 | T-9, T-12 | 61 | T-10, T-13 | 82 | T-14 |
+| 20 | T-9 | 41 | T-6, T-9 | 62 | T-12 | 83 | T-14 |
+| 21 | T-9 | 42 | T-10, T-11 | 63 | T-11 [U] | 84 | T-1, T-14 |
+
+## 16. Bekannte Grenzen (je ein Test `bekannteGrenze…`)
+
+- **G-99 bis G-114:** die Grenzen G-71 bis G-86 der Anforderung in derselben Reihenfolge und mit demselben Inhalt
+  (G-99 nur Text; G-100 Erkennung irrt; G-101 lässt aus; G-102 Schwellen; G-103 Leserichtung; G-104 Zeilenumbruch;
+  G-105 keine Abbruchtaste; G-106 gedreht/Foto; G-107 nur lateinisch; G-108 Formate; G-109 Metadaten; G-110 kein
+  Schwärzen; G-111 keine Zwischenablage; G-112 gescannte PDFs; G-113 Absturz des nativen Teils; G-114 Version und
+  Modelle). G-113 bleibt (A-3); G-105 gilt mit der Ergänzung G-116.
+- **G-115 Strenger Bildaufbau.** Falsche Prüfsumme eines Blocks, `IDAT` mit abweichender entpackter Länge, unbekannter
+  kritischer Block, unterbrochene `IDAT`-Folge, mehr als 100 000 PNG-Blöcke, komprimierter Neben-Block über 16 MiB,
+  JPEG mit mehr als 64 Scans oder 10 000 Abschnitten, fehlendes `IEND`/`EOI`, verlustfreies, hierarchisches oder
+  arithmetisch kodiertes JPEG, 12 Bit, CMYK/YCCK: abgelehnt (M-7), auch wenn ein nachsichtiges Programm sie zeigt.
+- **G-116 Hängende Erkennung.** Kehrt die Texterkennung nach der Frist nicht zurück, meldet das Programm M-21; sie läuft
+  im Hintergrund weiter und hält die Grauwerte des Bildes im Arbeitsspeicher. Ein weiteres Bild geht; hängen zwei, wird
+  jedes weitere Bild bis zu ihrem Ende mit M-21 abgelehnt.
+- **G-117 Graustufen.** Farbiger Text, der so hell ist wie sein Hintergrund (zum Beispiel Rot auf Grün), wird nicht
+  gelesen.
+- **G-118 Vergrößerung nur bis zur Pixelgrenze.** Kleine Bilder werden vor der Erkennung um den Faktor f vergrößert, große
+  nur so weit, dass 25 Millionen Pixel nicht überschritten werden; kleiner Text in sehr großen Bildern wird schlechter
+  gelesen.
+- **G-119 Farbprofile werden nicht angewandt.** Bilder mit eigenem Farbprofil werden als sRGB gelesen; Helligkeiten
+  können leicht abweichen.
+
+## 17. Nicht geprüft (ohne Bildschirm, ohne echte Bildschirmfotos, ohne Netz)
+
+- [U]: AK-63, AK-66 und die Darstellung von AK-64 am echten Fenster.
+- Verhalten an echten Bildschirmfotos (Skalierung 125/150 %, dunkle Darstellung, ClearType, Fensterschatten, Menüs):
+  Probelauf B-2.
+- AK-52 und AK-56 [Prüfer], soweit eine Schwachstellen-Datenbank Netz braucht oder native Teile betroffen sind
+  (Verbindungen und Dateizugriffe nativer Teile sieht kein Java-Test; security prüft mit einem Werkzeug des
+  Betriebssystems, sonst „nicht geprüft“).
+- Alle [T]-Kriterien, falls F-7 nicht freigegeben wird.
+- Lizenzprüfung aller DLLs des Tesseract-Installers (IT/security, V-9).
+
+## 18. Abweichungen
+
+Von `Plan.md`:
+
+- **A-1 (Kap. 3):** „Export“ eines Bildes ist eine Textdatei (Anforderung D-1).
+- **A-2 (Kap. 9):** keine Tess4J-Boxen, kein Schwärzen, kein EXIF-Entfernen (Anforderung D-1); übernommen: Hinweis
+  „Tesseract = lokales neuronales Netz“.
+- **A-3 (Kap. 4):** Tess4J wie vorgesehen nur bei Weg A; zusätzlich **JNA** (Freigabe F-10); bei Weg B kein Tess4J; bei
+  Weg C keine Bibliothek, dafür Java 25.
+- **A-4 (Kap. 5):** neues Paket `de.skillshield.io.bild`; neue öffentliche Schnittstelle `de.skillshield.io.Texterkennung`.
+- **A-5 (Kap. 11):** Das Programm lädt nativen Code aus einem festen Ort außerhalb der JAR und läuft dort in einem
+  eigenen Faden. Lese- und Schreibstellen für Anwenderdateien unverändert.
+- **A-6 (Kap. 11, PDF D-23):** Bei Weg A/B setzt das Programm feste JNA-Eigenschaften (gegen Entpacken); bisher galt
+  „keine Systemeigenschaft wird gesetzt“.
+
+Von der Anforderung (beim Freigabe-Stopp sichtbar):
+
+- **A-7 (Nummern):** Grenzen G-71 bis G-86 der Anforderung heißen im Code G-99 bis G-114.
+- **A-8 (Umfangsrahmen „höchstens 7 Tasks“):** 14 Tasks; Grund: im PDF-Feature waren zu große Tasks der Hauptgrund für
+  FAIL-Schleifen; dazu zwei Zwischenhalte (nach T-2 nur bei Halt-Regel, nach T-5 immer).
+- **A-9 (AK-37, Anforderung G-77):** höchstens ein hängender Faden ohne Sperre, ab zwei M-21 (G-116).
+- **A-10 (AK-36):** Komprimierte Neben-Blöcke werden gezählt, obwohl sie nie zum Dekoder gehen (Bomben-Ablehnung wie
+  verlangt).
+- **A-11 (Kap. 8.2):** Verfügbarkeit (M-24, M-25) wird nach der Vorprüfung, aber vor dem Dekodieren geprüft.
+- **A-12 (D-6, A-6):** Graustufen und feste Vergrößerung vor der Erkennung (G-117, G-118).
+- **A-13 (AK-53/F-6):** Sagt der Nutzer bei F-6 „ja“, muss Java-Code die Modelle zum Prüfen lesen; das widerspricht
+  AK-53 und wäre dann eine benannte Ausnahme.
+- Streichungen nach D-15: **keine**.
+
+## 19. Risiken
+
+- **R-1** Mein Wissen über Tess4J, JNA und die Windows-Builds von Tesseract ist unbelegt (Kap. 13); T-2 kann den Weg
+  ändern oder einen Halt auslösen.
+- **R-2** OCR-Fehler sind das Hauptrisiko für den Schutz: ein falsch gelesenes Zeichen lässt einen Fund verschwinden.
+  Gegenmittel: Ausgabe nur Text (übersehener Text leckt nicht), Messung je Typ (T-5, T-13), immer die Rückfrage, ehrliche
+  Lückenliste beim Referenz-Ticket, Hinweise in Bericht und Anleitung.
+- **R-3** Absturz im nativen Teil beendet das Programm samt Zuordnung (G-113); ohne Kindprozess nicht zu verhindern.
+- **R-4** Gütevorgaben (AK-71, AK-73) sind Schätzungen; Bildschirmtext in 9–12 pt ist für Tesseract klein (V-14).
+  Mögliche Folge: Vorgaben müssen nach T-5 gesenkt werden (Zwischenhalt).
+- **R-5** Weg C verlangt einen Java-Wechsel des ganzen Produkts; das wäre ein eigenes Feature vor diesem.
+- **R-6** Der Windows-Build von Tesseract bringt viele DLLs mit, vermutlich auch eine Netzwerkbibliothek (V-9), die das
+  Programm nie aufruft, die aber geladen wird.
+- **R-7** Speicher: 25 MP mit 16 Bit plus Vergrößerung plus nativer Speicher kann 1 GiB Heap reißen (V-12, F-13).
+- **R-8** `Sitzung.java` ist groß (PDF R-12); T-11 begrenzt die Änderung, eine Aufteilung ist nicht Teil dieses Features.
+- **R-9** Gezeichnete Prüfbilder hängen von Schriften des Prüfrechners ab; die Messwerte gelten nur dort (D-29, G-114).
+
+## 20. Fragen an den Nutzer vor der Freigabe
+
+Jede Frage mit meiner Empfehlung in einem Satz. Fachliche Erkennungsregeln habe ich selbst entschieden (Kap. 3) und
+berichte sie nur.
+
+**Aus der Anforderung (F-1 bis F-8):**
+
+- **F-1 Version von Tess4J:** Empfehlung: die aktuelle 5er-Version zum Zeitpunkt des Herunterladens; T-2 nennt Ihnen
+  danach Nummer, Lizenz und Prüfsumme zur Bestätigung.
+- **F-2 Zusatzpakete von Tess4J:** Empfehlung: nur JNA aufnehmen (siehe F-10) und alle anderen Pakete ausschließen
+  (Bildformate, PDF-Kopie, Protokoll, Dateihilfen), weil das Programm sie nicht braucht.
+- **F-3 Ausschließen erlaubt, sonst fragen:** Empfehlung: ja, ausschließen, und bei einem Paket, ohne das es nicht geht,
+  anhalten und Sie einzeln fragen.
+- **F-4 Tesseract selbst:** Empfehlung: Tesseract 5 für Windows 64 Bit (Installer der UB Mannheim), installiert von der
+  IT auf Anwender- und Prüfrechnern, **nicht** mit unserem Programm ausgeliefert.
+- **F-5 Sprachmodelle `deu` und `eng`:** Empfehlung: die IT installiert sie mit Tesseract in dessen Ordner `tessdata`;
+  welche Fassung („Standard“ oder „genau“) entscheidet die Messung in T-5; nicht in unserem Paket.
+- **F-6 Prüfsumme vor dem Laden:** Empfehlung: vorerst nein, der Ordner wird nur für die IT beschreibbar gemacht; sonst
+  braucht jede neue Tesseract-Version eine neue Programmversion.
+- **F-7 Tesseract auf dem Prüfrechner:** Empfehlung: ja, sonst bleiben Güte, Fehlalarme und Referenz-Ticket ungeprüft.
+- **F-8 Herunterladen nur außerhalb des Programms:** Empfehlung: ja; das Programm lädt nie etwas, der Build läuft danach
+  ohne Netz.
+
+**Aus der Anforderung (B-1 bis B-4):**
+
+- **B-1 Einfügen aus der Zwischenablage:** Empfehlung: jetzt nicht, erst nach dem Probelauf entscheiden.
+- **B-2 Probelauf mit 5 bis 10 echten, unkritischen Bildschirmfotos:** Empfehlung: ja, nach Fertigstellung, mit Angabe,
+  aus welchem Werkzeug sie stammen.
+- **B-3 Anteil gescannter PDFs:** Empfehlung: nach dem Probelauf zählen; „gescannte PDFs“ wäre ein eigenes Feature.
+- **B-4 Tesseract als lokales Erkennungsmodell ist mit „keine KI im Produkt“ vereinbar:** Empfehlung: bestätigen und den
+  Hinweis in die Unterlagen für Datenschutz und Informationssicherheit übernehmen.
+
+**Meine zusätzlichen Fragen:**
+
+- **F-9 Wie das Programm Tesseract anspricht:** Es gibt drei Wege: (A) Tess4J mit JNA, (B) nur JNA, (C) ganz ohne
+  Zusatzbibliothek, dafür Java 25 statt 21. Empfehlung: A oder B nach der Messung in T-2 nach der festen Regel in D-23
+  entscheiden lassen; nur wenn beide Spuren auf der Platte hinterlassen, halte ich an und Sie wählen zwischen C und einer
+  Ausnahme.
+- **F-10 Freigabe von JNA:** Tess4J funktioniert nicht ohne JNA (JNA ist die Brücke von Java zu Tesseract; Lizenz nach
+  meinem Wissen wahlweise LGPL oder Apache, T-2 belegt das). Empfehlung: freigeben, unter der Apache-Lizenz.
+- **F-11 Fester Ort und ein Zusatzschritt für die IT:** Empfehlung: `C:\Program Files\Tesseract-OCR\` (der Standardort des
+  Installers, nur mit Administratorrechten beschreibbar); bei Weg A/B legt die IT dort zusätzlich eine Datei aus dem
+  JNA-Paket ab (`jnidispatch.dll`), damit JNA nichts in den Temp-Ordner entpackt.
+- **F-12 Wer die Bibliotheken herunterlädt:** Empfehlung: Sie selbst einmal auf dem Entwicklungsrechner mit Netz (wie bei
+  PDFBox, ein Befehl je Paket), dann prüft T-2 die Prüfsummen und alles läuft offline.
+- **F-13 Speicher:** Wenn ein Bild mit 25 Millionen Pixeln mit 1 GiB Arbeitsspeicher nicht sicher geht, Empfehlung: die
+  Pixelgrenze senken (zum Beispiel auf zwei Full-HD-Bildschirme), nicht den Speicherbedarf des Programms erhöhen.
+- **F-14 Zwei Zwischenhalte:** nach T-2 (nur wenn die Messung den Weg nicht eindeutig macht) und nach T-5 (gemessene
+  Erkennungsgüte und gegebenenfalls geänderte Zielwerte). Empfehlung: zustimmen.
+- **F-15 14 kleine Tasks statt höchstens 7:** Empfehlung: zustimmen, weil zu große Tasks beim PDF-Feature die meisten
+  Nacharbeiten verursacht haben.
+- **F-16 Angenommene Grenze „Absturz der Texterkennung beendet das Programm“ (G-113):** Ohne einen zweiten Prozess, den
+  wir aus Sicherheitsgründen verbieten, lässt sich das nicht abfangen. Empfehlung: als Grenze annehmen; die Anleitung sagt
+  „pseudonymisierte Datei speichern, bevor Sie weitere Bilder laden“.
+- **F-17 Zusatz-DLLs im Tesseract-Installer:** Der Installer bringt vermutlich auch eine Netzwerkbibliothek mit, die das
+  Programm nie benutzt, die aber mitgeladen wird. Empfehlung: annehmen, wenn security bestätigt, dass nur Bildpunkte
+  übergeben werden; sonst einen Tesseract-Build ohne diese Bibliothek suchen (mehr Aufwand für die IT).
