@@ -1503,3 +1503,322 @@ Entscheidungsregel wie oben. N-26 bis N-34 gehen dem Text davor vor, wo beide si
   - dependency-check (nicht ausgeführt);
   - gezeichnete Bilder auf einem anderen Rechner oder mit anderen Schriften;
   - die übrigen Punkte aus N-23 bleiben offen.
+
+**Nachtrag nach T-5 und Zwischenhalt (16.12.2026).** Grundlage: `messung-t5.txt` (vor allem Abschnitte 4, 5, 5a, 5b,
+6, 8 und 11 bis 13 mit A-T5-1 bis A-T5-14), die T-5-Klassen im io-Testbaum `bild/` (`OcrMessHilfe`,
+`GuetemessungAuswertung`, `GuetemessungLauf`, `GuetemessungReihe`, `GuetemessungKind`, `OcrKindProzess`,
+`GuetemessungGrossbild` und die Tests dazu) und die Entscheidungen des Nutzers am Zwischenhalt. Es gilt dieselbe
+Entscheidungsregel wie oben. N-35 bis N-49 gehen dem Text davor vor, wo beide sich widersprechen.
+
+- **N-35 T-5 abgenommen; gewählte Einstellung (D-17, D-22, D-23, Kap. 14 T-5).** Commit `ec746a4`, Tag
+  `bild-t5-guetemessung`, 3 Engineer-Durchläufe.
+  1. **Verlauf:**
+     - D1: reviewer FAIL (8 Mängel), security PASS (niedrig).
+     - D2: reviewer FAIL (1 fehlender Test), security PASS (niedrig).
+     - D3: reviewer PASS, security PASS (niedrig), qa PASS.
+  2. **Lauf der qa:** voller Lauf in 1:32 h, BUILD SUCCESS. Testzahlen, in Klammern übersprungen:
+     - core 8339 (2), mit dem einen erlaubten Fehlschlag `LaufzeitUnterLastTest` (einzeln grün);
+     - io 2142 (17), vault 360, ui 1317 (6), app 371, IT 89 (17).
+
+     Den Messlauf der gewählten Einstellung hat die qa wiederholt; die Zahlen stimmen. Nicht geprüft hat die qa den
+     Lauf mit 25 MP und die Reihen der nicht gewählten Einstellungen.
+  3. **Gewählte Einstellung** (Kennung `psm4-f2-invengine-dawgaus-oem1-dpi150`). Sie gilt bis zum Ergebnis von T-5b
+     (N-38):
+
+     | Einstellung | Wert |
+     |---|---|
+     | Seitenaufteilung | 4 (eine Spalte) |
+     | Vergrößerung | Faktor 2; überschreitet das Bild `MAX_PIXEL`, der größte passende Faktor (D-22) |
+     | Invertieren | durch die Engine (`tessedit_do_invert` bleibt an), kein eigener Code |
+     | Wörterbücher | aus (`load_system_dawg=0`, `load_freq_dawg=0`) |
+     | Engine-Art | 1 (nur LSTM) |
+     | `AUFLOESUNG_DPI` | 150 |
+
+     D-22 ist damit entschieden: keine eigene Regel zum Invertieren. D-23: Seitenaufteilung, Wörterbücher und
+     Engine-Art sind festgelegt.
+  4. **Erreicht:**
+     - Wiederfinden JPEG 75: 72,5 %.
+     - Zeichenfehlerrate sauber: 0,5 %.
+     - Fehlalarme: 0 Funde in 4 361 Wörtern, 0 Ablehnungen M-26 (AK-69).
+     - Muss stehen bleiben: 0 erfasst (AK-70).
+     - Bilder ohne Text: 20 von 20 (AK-26). Umlaute: 0,0 % (AK-17, AK-72). Tabelle: 20 von 20 (AK-18).
+     - Wiederholbarkeit: 0 abweichende Bilder (AK-23).
+     - Laufzeit Full HD 1,4 s und 25 MP dünn beschrieben 3,1 s (AK-74). Speicher bei 25 MP: Heap-Spitze 165 MiB
+       (AK-39, V-12; F-13 nicht ausgelöst).
+  5. **Verfehlt:**
+     - Wiederfinden sauber 73,5 % (Vorgabe 90 %), dunkel 65,5 % (80 %), klein 29,0 % (70 %).
+     - Je Typ unter 80 % (bei sauber): HOST 33,3 %, DBDIENST 30,8 %, PFAD 35,7 %, URL 35,7 %, TOKEN 69,2 %.
+     - Referenz-Ticket A: 81,8 % ohne Profil, 80,0 % mit Profil (Vorgabe 90 %). Fassung C: 63,6 % bzw. 70,0 %
+       (Vorgabe 80 %).
+     - 25 MP dicht beschrieben: 284,7 s (Vorgabe 60 s).
+- **N-36 Entscheidungen des Nutzers am Zwischenhalt (16.12.2026, „ok weiter“ auf die Vorlage der Hauptsitzung).**
+  1. **Zusätzliche Messrunde T-5b vor T-6**: weitere Einstellungen und Vorverarbeitung, Schnitt in N-38.
+  2. **Was nach T-5b verfehlt bleibt, wird eine bekannte Grenze mit der gemessenen Zahl** (N-39). Die Vorgaben werden
+     nicht gestrichen. Die Rückfrage „Text vor Weitergabe prüfen“ (D-11, D-28) bleibt bei Bildern Pflicht. Die
+     Anleitung nennt die schwachen Wertarten (N-46).
+  3. **Angenommene Grenzen:** kleine Schrift (29,0 %) und große, dicht beschriebene Bilder (25 MP dicht: 284,7 s, mit
+     Frist nach 60 s Abbruch mit M-21). AK-74 gilt für dünn beschriebene Bilder (N-39).
+  4. **F-18 ja:** Rechteprüfung im Produkt (N-40).
+  5. **F-19 Weg (a):** Die IT legt `jnidispatch.dll` an den festen Tesseract-Ort. Das Produkt lädt sie nur von dort
+     (N-41).
+  6. **F-20 ja:** Tess4J wird in T-8 aus dem Test-Scope entfernt (N-20, N-41).
+  7. **Rechte an `deu.traineddata` auf dem Prüf-PC:** Der Nutzer hat dem Zurücksetzen zugestimmt; es ist noch offen
+     (N-42).
+- **N-37 Bewertung der Abweichungen A-T5-1 bis A-T5-14 (Kap. 10, 14 T-5).**
+  1. **A-T5-1 (schrittweise Messreihen statt voller Kreuzmessung):** angenommen; eine volle Kreuzmessung kostet zu viel
+     Laufzeit. Folge: T-5b misst die beste Kombination am Ende voll gegen die bisherige Wahl (N-38). Wechselwirkungen
+     außerhalb der gemessenen Kombinationen bleiben „nicht geprüft“.
+  2. **A-T5-2 (volle Reihe nur mit Systemeigenschaft; im normalen Lauf eine kleine Teilmenge von 54 Bildern):**
+     angenommen. Gilt ebenso für T-5b.
+  3. **A-T5-3 (Reihen als Programm statt über Maven; nur die gewählte Einstellung über Maven belegt):** angenommen.
+     Gilt ebenso für T-5b; die neu gewählte Einstellung läuft zusätzlich einmal über Maven.
+  4. **A-T5-4 (Engine-Art 0 mit den installierten Modellen nicht nutzbar):** angenommen. T-8 verwendet nur
+     Engine-Art 1.
+  5. **A-T5-5 (Modellfassung nicht gemessen):** angenommen. Für eine zweite Fassung müsste man sie herunterladen
+     (F-8, Zustimmung des Nutzers). Offen, kein Auftrag; G-114 (Version und Modelle) deckt es ab.
+  6. **A-T5-6 (mehr Testklassen):** angenommen. Folge für T-8: `OcrMessHilfe` und `GuetemessungKind` kommen in die
+     benannte Liste der Testquellen mit `com.sun.jna`. `GuetemessungKind` braucht im Testcode eine benannte Ausnahme
+     für `ProcessBuilder` (nur zweite JVM).
+  7. **A-T5-7 (Bereinigung im Test statt im Produkt):** angenommen (D-25). In T-13 rechnet die Messung mit
+     `BildBereinigung`; Unterschiede zu T-5 werden mit Ursache berichtet.
+  8. **A-T5-8 (Zeiten der Reihen nicht vergleichbar):** angenommen. T-5b misst die Zeit des Endkandidaten allein auf
+     dem leeren Prüf-PC.
+  9. **A-T5-9 (eine Messdatei, nur Zahlen, versehentlich in den Temp-Ordner kopiert; von der Hauptsitzung entfernt):**
+     angenommen als Vorfall ohne Klartext. Regel für T-5b: Geschrieben wird nur unter `target`, kein Kopierbefehl
+     außerhalb davon.
+  10. **A-T5-10 (erster 25-MP-Lauf ohne Obergrenze):** angenommen, behoben. Folge für T-7: Die Obergrenze wird vor der
+      Rechnung geprüft (N-43).
+  11. **A-T5-11 (geänderte Zählung der zusätzlichen Funde):** angenommen. T-13 zählt genauso (N-45).
+  12. **A-T5-12 (optionale Hinweise des reviewers offen, ungetesteter Zweig „Datei weicht ab“ in `jnaOrdner`):**
+      offen, kein Auftrag (N-47).
+  13. **A-T5-13 (Arbeitsordner fest, erlaubte Bereiche der Kennung, Kind mit leerer Umgebung):** angenommen. T-5b
+      erweitert die erlaubten Bereiche genau um die neuen Einstellungen.
+  14. **A-T5-14 (Zählung bei Ticket C mit Profil nicht geklärt):** offen. Auftrag an T-13: Der Rohbericht nennt je
+      Pflichtwert die Nummer des bedeckenden Fundes, nur als Zahl und Typ (N-45).
+- **N-38 Neuer Task T-5b: zusätzliche Messrunde vor dem Produktcode [T] (Kap. 14, 15; zwischen T-5 und T-6).**
+  1. **Ziel:** Das Wiederfinden bei HOST, PFAD, URL, DBDIENST und TOKEN und bei den Fassungen dunkel und klein heben,
+     **ohne** einen erreichten Wert zu verschlechtern.
+  2. **Dateien:** nur Testcode im io-Testbaum `bild/` und `messung-t5b.txt`.
+     - `OcrMessHilfe`: neue Vorverarbeitung als Messhilfe, ganzzahlig und linear.
+     - `GuetemessungLauf` und `GuetemessungReihe`: neue Teile der Kennung und neue benannte Reihen; die erlaubten
+       Bereiche aus A-T5-13 werden erweitert.
+     - `TessCApi`: nur erweitert, um `TessBaseAPIGetIntVariable` und `TessBaseAPIGetDoubleVariable` zur Kontrolle,
+       dass eine Einstellung ankommt.
+     - `GuetemessungLaufTest`, `GuetemessungTest` und ein [L]-Test der neuen Vorverarbeitung.
+  3. **Nicht dazu:** Produktcode, `pom.xml`, Erkenner, Prüfbilder, Korpora und Siegel (`BildPruefstandSiegelTest` und
+     `BildKorpusSiegelTest` bleiben grün und unverändert), neue Bibliothek, andere Modellfassung, Zeichenlisten
+     (`tessedit_char_whitelist`/`_blacklist`; sie würden gewöhnlichen Text verfälschen).
+  4. **Zu messende Einstellungen.** Bei jeder Tesseract-Variable prüft der engineer an der installierten Fassung
+     5.4.0, ob es sie gibt (Variable vorhanden? Rückgabe von `Get…Variable`, Wert kommt nach dem Init an). Fehlt sie,
+     steht im Bericht „nicht vorhanden“, und sie wird nicht gemessen.
+     - **E-1 Binarisierung `thresholding_method`:** alle Werte, die 5.4.0 annimmt. Erwartet sind 0 (Otsu,
+       Voreinstellung), 1 (lokales Otsu von Leptonica) und 2 (Sauvola); die Werte prüft der engineer an der
+       installierten Fassung.
+     - **E-2 Parameter der Binarisierung**, nur für das beste Verfahren aus E-1, das nicht die Voreinstellung ist:
+       Fenstergröße und Faktor (erwartete Namen `thresholding_window_size`, `thresholding_kfactor`; dazu weitere
+       `thresholding_*`-Variablen, die 5.4.0 nennt). Je Variable höchstens drei Werte um die Voreinstellung. Namen und
+       Voreinstellungen prüft der engineer an der installierten Fassung.
+     - **E-3 Weißer Rand** um das Graubild, im eigenen Code: 0 (bisher), 8 und 16 Pixel vor der Vergrößerung. Die
+       Pixelgrenze (`MAX_PIXEL`) gilt einschließlich Rand.
+     - **E-4 Kontrast strecken** im eigenen Code: aus (bisher) oder lineare Streckung des kleinsten und größten
+       Grauwerts auf 0 bis 255, ganzzahlig, ohne Schwelle; dazu eine Fassung, die je 1 % der hellsten und dunkelsten
+       Pixel ausnimmt (Histogramm, linear).
+     - **E-5 Seitenaufteilung 6 nur zusammen mit dem besten Ergebnis aus E-1 bis E-4.** Damit lässt sich prüfen, ob sich
+       die Bilder ohne Text (AK-26) mit der neuen Vorverarbeitung anders verhalten. psm 4 bleibt, solange psm 6 nicht in
+       allen Punkten aus Nr. 6 gleich gut ist.
+
+     Weitere Variablen misst T-5b nur, wenn der engineer sie an 5.4.0 als vorhanden belegt **und** im Bericht vorab
+     begründet; das sind höchstens zwei.
+  5. **Vorgehen in drei Stufen:**
+     1. Jede Einstellung aus E-1 bis E-4 **einzeln** gegen die bisherige Wahl, mit allen 251 Bildern
+        (`GuetemessungReihe`, Systemeigenschaft wie A-T5-2).
+     2. Die Einstellungen, die Stufe 1 einzeln bestehen (Nr. 6), werden **kombiniert**, schrittweise nach ihrem Gewinn.
+        Das Ergebnis wird zusammen mit E-5 gemessen.
+     3. Die beste Kombination wird **voll** gegen die bisherige Wahl gemessen: alle 251 Bilder, dazu Wiederholbarkeit in
+        der zweiten JVM (11 Bilder wie T-5, Abschnitt 8), Full HD und 25 MP dünn beschrieben (Zeit und Speicher, einzeln
+        auf dem leeren Prüf-PC) und einmal der Lauf über Maven.
+  6. **Abnahme eines Kandidaten.** Ein Kandidat zählt als besser, wenn **alle** folgenden Bedingungen gelten:
+     - Fehlalarme 0 Funde und 0 Ablehnungen M-26 im Fehlalarmkorpus. AK-70: 0 erfasst.
+     - Bilder ohne Text: 20 von 20 mit M-3 oder M-26, keines geladen.
+     - Tabellenbild 20 von 20 genau.
+     - Umlaut-Bilder und Zeichenfehlerrate sauber höchstens bei der Vorgabe (5 % bzw. 3 %) **und** höchstens
+       0,5 Punkte über dem bisherigen Wert.
+     - Wiederholbarkeit: 0 abweichende Bilder.
+     - Full HD höchstens 15 s und höchstens das 1,5-Fache des bisherigen Werts. 25 MP dünn höchstens 60 s.
+     - Wiederfinden in **jeder** der vier Fassungen und bei Referenz-Ticket A, B, C (ohne und mit Profil) mindestens so
+       viele Marken bzw. Pflichtwerte wie bisher.
+     - Zusammen über die vier Fassungen **mehr** wiedergefundene Marken als bisher.
+
+     Unter mehreren Kandidaten, die alle Bedingungen erfüllen, gewinnt der mit den meisten wiedergefundenen Marken der
+     fünf schwachen Typen und der Fassungen dunkel und klein.
+  7. **Regel bei Zielkonflikt:** fehlalarmärmer vor mehr Wiederfinden. Bei Gleichstand gewinnt die einfachere
+     Einstellung, also weniger Einstellungen und kein eigener Code vor eigenem Code.
+  8. **Wird nichts besser, bleibt die bisherige Wahl** (N-35 Nr. 3). Der Bericht nennt die gemessenen Zahlen je
+     Einstellung. Daraus folgen die Zahlen der Grenzen (N-39).
+  9. **Laufzeit im normalen Build:**
+     - Die Reihen laufen nur mit Systemeigenschaft.
+     - Wechselt die Wahl, misst `GuetemessungTest` im normalen Lauf die neue Kennung mit derselben Teilmenge von 54
+       Bildern. Die Zeit des ganzen Tests darf höchstens 150 s betragen (bisher rund 105 s).
+     - Neue [L]-Tests ohne Tesseract laufen zusammen in höchstens 5 s.
+  10. **Bericht `messung-t5b.txt`:** nur Zahlen und feste Ursachen, nie erkannter Text, nie ein Fundwert (N-30 Nr. 1).
+      Inhalt: je Einstellung „vorhanden ja/nein“, die Tabellen wie in `messung-t5.txt` Abschnitt 3 und 5b, der volle
+      Vergleich aus Stufe 3, Umgebung und Schriftabdruck, die Wahl mit Begründung und je verfehlter Vorgabe die Zahl
+      für N-39.
+  11. **Folgen für den Produktcode, nur wenn T-5b die Wahl ändert:**
+      - Neue eigene Vorverarbeitung (E-3, E-4) wird Teil von D-22 und kommt in T-7 (`Graustufen`).
+      - Neue Tesseract-Variablen (E-1, E-2) kommen in T-8 über die Variablen von `TessBaseAPIInit4`.
+
+      Der Nachtrag nach T-5b hält das fest.
+  12. **Halt-Regel:** Es gibt keinen weiteren Pflicht-Zwischenhalt. Die Hauptsitzung berichtet dem Nutzer das Ergebnis
+      und fährt mit T-6 fort. Ausnahme: Die Messung zeigt, dass eine bisher erreichte Vorgabe nicht mehr erreicht wird
+      und keine Alternative bleibt, zum Beispiel wenn die bisherige Wahl sich beim Nachmessen nicht bestätigt. Dann
+      Halt und Frage an den Nutzer.
+  13. **AK:** 75 (Nachmessung); Messwerte zu 17, 18, 23, 26, 39, 69 bis 74. Kap. 15: AK-75 → T-5, T-5b.
+- **N-39 Bekannte Grenzen aus T-5 (Kap. 16; Anforderung G-72, G-73).** Nummern fortlaufend nach G-119. Die
+  endgültigen Zahlen trägt der Nachtrag nach T-5b ein; bis dahin gelten die Zahlen aus T-5.
+  - **G-120 Programmbibliothek, Modelle und abhängige DLLs** (aus N-17 Nr. 2, mit F-18 ja bestätigt): Das Produkt
+    prüft Rechte und Besitzer nur für die Dateien aus N-40, nicht für die rund 25 abhängigen DLLs des Ortes. Deren
+    Schutz ist Sache der IT (N-46).
+  - **G-121 Wertarten, die oft nicht vollständig erkannt werden** (verfeinert G-100 und G-101, also Anforderung G-72
+    und G-73). Gemessen bei sauberen Bildschirmbildern:
+    - Hostnamen 33,3 %, Datenbankdienste 30,8 %, Pfade 35,7 %, Webadressen 35,7 %, Tokens 69,2 % wiedergefunden;
+    - insgesamt sauber 73,5 % (Vorgabe 90 %), hell auf dunkel 65,5 % (Vorgabe 80 %);
+    - Referenz-Ticket A 81,8 % bzw. 80,0 % (Vorgabe 90 %), C 63,6 % bzw. 70,0 % (Vorgabe 80 %).
+
+    Ursache ist meist ein einzelnes falsch gelesenes Zeichen. Gegenmittel: Rückfrage und Vergleich mit dem Bild.
+  - **G-122 Kleine Schrift** (Schriftgröße 8 bis 9): 29,0 % wiedergefunden (Vorgabe 70 %). Bei 8 von 200 Marken fehlt
+    die ganze Zeile.
+  - **G-123 Große, dicht beschriebene Bilder:** Eine volle Seite in 25 Megapixeln braucht zum Erkennen rund 285 s und
+    wird nach 60 s mit M-21 abgelehnt. Die Zeitvorgabe von AK-74 gilt für dünn beschriebene Bilder (gemessen 3,1 s).
+
+  Für jede Grenze gibt es einen `bekannteGrenze…`-Test: für G-120 in T-8, für G-121 bis G-123 in T-14. Die Zahl steht
+  im Text der Anleitung, nicht im Testcode. `DateiGrenzenVollstaendigTest` umfasst G-99 bis G-123 (Kap. 11 Nr. 13).
+- **N-40 F-18 ja: Rechte- und Besitzerprüfung im Produkt (D-23, Kap. 8.2 Schritt 6; T-8). Ersetzt den Vorschlag in
+  N-17.**
+  1. **Was geprüft wird, vor jedem Laden nativer Dateien:**
+     - der feste Ort, `libtesseract-5.dll` und `jnidispatch.dll` → bei Befund **M-24**;
+     - `tessdata`, `deu.traineddata` und `eng.traineddata` → bei Befund **M-25**, mit der Sprache in `zahl` (bei
+       `tessdata` 3).
+  2. **Befund ist jede der folgenden Lagen:**
+     - die Datei oder der Ordner ist für den angemeldeten Benutzer nach den **wirksamen** Rechten schreibbar;
+     - **oder der Besitzer** ist nicht eines der Systemkonten (SYSTEM, die Gruppe der Administratoren,
+       TrustedInstaller);
+     - **oder** der Besitzer oder die Rechte lassen sich nicht feststellen. Die Prüfung schlägt dann zur sicheren Seite
+       hin fehl.
+  3. **Begründung für die Besitzer-Regel:** Auf dem Prüf-PC bekommt der Besitzer über den geerbten Eintrag
+     ERSTELLER-BESITZER Vollzugriff (N-42). Unter Windows darf ein Besitzer außerdem die Rechteliste selbst ändern.
+     Eine Prüfung nur der Einträge der Liste genügt darum nicht.
+  4. **Mittel:** nur Dateiattribute, nie Inhalt (AK-53): `Files.isWritable` und `Files.getOwner`, nur in
+     `TesseractAnbindung`, mit eng benannter Ausnahme in `LeseStellenTest` und `TesseractWaechterTest`.
+     **Vom engineer an der installierten Windows-Fassung zu prüfen:**
+     - ob `Files.isWritable` die wirksamen Rechte des Prozesses zeigt (N-17 Nr. 3);
+     - wie die Systemkonten im Namen des Besitzers erscheinen (Sprache des Betriebssystems, zum Beispiel
+       „Administratoren“ oder „Administrators“).
+
+     Lässt sich der Besitzer nicht sprachunabhängig erkennen: Halt und Frage an die Hauptsitzung, nicht raten.
+  5. **Fehlalarm-Risiko** (angenommen mit F-18): Rechner ohne Rechtepflege, Start mit erhöhten Rechten und Konten mit
+     Vollzugriff werden abgelehnt (N-17 Nr. 3). Die Meldung nennt keinen Pfad und keinen Kontonamen. Die Texte von
+     M-24 und M-25 sind ursachenneutral (N-17 Nr. 5, T-6).
+  6. **Tests (T-8):**
+     - [L] im `@TempDir` (N-17 Nr. 6), dazu ein Fall „Besitzer nicht feststellbar“ mit einer Testumsetzung der Abfrage
+       über den paketinternen Konstruktor;
+     - [T] am festen Ort, erst nach N-42.
+- **N-41 F-19 Weg (a) und F-20 ja (T-8, T-12, T-14).**
+  1. **F-19:**
+     - `jna.boot.library.path` ist die Ortskonstante des festen Ortes. Das Produkt lädt `jnidispatch.dll` **nur** von
+       dort.
+     - Kein „prüfen, dann laden“ an einem Ort, an dem Benutzer schreiben dürfen; die Prüfung aus N-40 gilt dem
+       geschützten Ort, und ein Befund lehnt vor dem Laden ab.
+     - `PaketInhaltIT` bleibt bei zehn Dateien.
+     - T-12: `BildLadeortIT` [T] braucht die Datei am festen Ort. Bis dahin laden [T]-Tests die Kopie unter `target`.
+     - T-14: IT-Anleitung mit Herkunft, Größe, SHA-256 (N-19).
+  2. **F-20:** T-8 entfernt Tess4J aus io-POM und Parent samt den acht Ausschlüssen, dazu `TesseractWegAMessungTest`
+     und `WegAProbe` (N-20; Abweichung von Kap. 11 im Bericht nennen). Weg B (N-14) bleibt.
+- **N-42 Offener Punkt: Besitzer von `deu.traineddata` auf dem Prüf-PC (N-16 Nr. 3).**
+  1. **Stand:** Der Nutzer hat dem Zurücksetzen zugestimmt. Die Hauptsitzung hat es versucht:
+     - `icacls /reset` ändert nichts, weil das Benutzerkonto **Besitzer** der Datei ist und über ERSTELLER-BESITZER
+       Vollzugriff erhält;
+     - das Umsetzen des Besitzers auf die Gruppe der Administratoren wurde ohne erhöhte Rechte abgelehnt;
+     - die Datei ist unverändert (Prüfsumme gleich).
+  2. **Offen:** Der Nutzer setzt den Besitzer einmal in einer Eingabeaufforderung mit Administratorrechten um und
+     setzt danach die Rechte zurück. Danach prüft die Hauptsitzung nur lesend mit `icacls` und mit der Prüfsumme.
+  3. **Frist:** spätestens vor den [T]-Läufen von T-8, sonst lehnt das Produkt dort zu Recht mit M-25 ab. Ist es vor
+     der Abnahme von T-8 nicht erledigt, wertet die security das dort als „mittel“. Die Hauptsitzung erinnert den Nutzer
+     vor dem Start von T-8.
+- **N-43 Folgen für T-7 (D-22; `messung-t5.txt` 9, 13).**
+  1. **Graustufen** nach D-22. Der wirksame Faktor ist der größte Faktor `f` aus {2, 1} mit Breite × Höhe × f² ≤
+     `MAX_PIXEL`. Geprüft wird **vor** der Rechnung, und die Rechnung läuft in `long` (sonst Überlauf bei sehr breiten
+     Bildern; Lehre aus A-T5-10).
+  2. **Vergrößerung:** bilinear, ganzzahlig, 8 Bit Nachkomma, Pixelmitte, wie `OcrMessHilfe.vergroessert` und
+     `wirksamerFaktor`. Das Produkt schreibt die Rechnung neu und kopiert keinen Testcode. Ein Test verlangt für eine
+     feste Menge von Prüfbildern **byte-gleiche** Grauwerte zwischen `Graustufen` und `OcrMessHilfe`, damit das
+     Gemessene auch im Produkt gilt.
+  3. **Kein eigenes Invertieren.** Ändert T-5b die Wahl, kommen Rand oder Kontrast (E-3, E-4) hinzu.
+- **N-44 Folgen für T-8 (D-23; N-15).**
+  1. **Einstellungen:** `TessBaseAPIInit4` mit Engine-Art 1, Variablen über `vars_vec`/`vars_values` beim
+     Initialisieren: `load_system_dawg=0`, `load_freq_dawg=0` (gemessen: Die Wörterbuch-Variablen wirken nur beim
+     Init). Seitenaufteilung 4, `AUFLOESUNG_DPI = 150`. `tessedit_do_invert` wird nicht angefasst. Ändert T-5b die Wahl,
+     kommen deren Variablen hinzu.
+  2. **Frist:** Monitor mit dem Rest der Frist (N-15 Nr. 3) und zusätzlich die Frist des Fadens (D-24). G-123 ist damit
+     die gewollte Wirkung.
+  3. **Tests [T]:** Ein Test liest die Variablen nach dem Init zurück (`Get…Variable`, nur im Testcode).
+  4. **Wächter:** Die Liste der Testquellen mit `com.sun.jna` umfasst zusätzlich `OcrMessHilfe` und `GuetemessungKind`
+     (N-37 Nr. 6).
+  5. **Dazu:** N-40 (Rechte und Besitzer), N-41 (F-19, F-20) und die Pflicht aus N-47 Nr. 1.
+- **N-45 Folgen für T-13 (Kap. 14 T-13; N-32 Nr. 3).**
+  1. **Dieselben Zählregeln wie T-5:** T-13 nutzt `GuetemessungAuswertung` weiter und kopiert sie nicht. Die
+     benannten Schwellen sind:
+     - 0,5: Ähnlichkeit, ab der eine Soll-Zeile als vorhanden gilt;
+     - 0,34: Anteil an der Länge, bis zu dem ein Wert als „falsch gelesen“ statt „nicht gelesen“ gilt;
+     - 0,8: Ähnlichkeit für die tolerante Zählung der Tabellenzeilen;
+     - 0,6: Ähnlichkeit, ab der ein zusätzlicher Fund als „einem Pflichtwert ähnlich“ gilt.
+
+     Eine Änderung einer Schwelle braucht die Zustimmung der Hauptsitzung und steht im Bericht.
+  2. **Vergleichswerte:** die Zahlen aus `messung-t5.txt` Abschnitt 5, nach T-5b aus `messung-t5b.txt`. Die Zählung
+     der zusätzlichen Funde folgt A-T5-11, die Klärung von A-T5-14 steht in N-37 Nr. 14.
+  3. **Lage „KV-Kontextwort am Zeilenende“:** Mit psm 4 kommt sie in den Prüfbildern 0-mal vor. Die schädliche Lage
+     (kurze Telefon-, IP- oder Change-Angabe in der Folgezeile) gibt es in den Prüfbildern nicht; sie **bleibt für T-13
+     offen**. T-13 baut dafür eigene Bilder in seiner Testklasse (Tabellenansicht, Kontextwort am Ende einer Zeile,
+     kurze Angabe in der Folgezeile; der Prüfstand bleibt unverändert) und weist die Zahl getrennt aus. Eine
+     Kernänderung bleibt ein eigener Auftrag (N-28 Nr. 3). Echte Bildschirmfotos prüft erst der Probelauf B-2.
+- **N-46 Folgen für T-14 (Anleitung, IT-Anleitung).**
+  1. **Anleitung „Bilder und Screenshots“:**
+     - **schwache Wertarten** in einfachen Worten: Pfade, Hostnamen, Webadressen, Datenbank-Verbindungen und Tokens
+       werden oft nicht vollständig erkannt; den Text vor der Weitergabe mit dem Bild vergleichen (G-121);
+     - **kleine Schrift:** vor dem Bildschirmfoto die Ansicht vergrößern (G-122);
+     - **große Bilder:** nur den nötigen Ausschnitt aufnehmen; volle, dicht beschriebene Seiten werden nach 60 s
+       abgelehnt (G-123).
+  2. **IT-Anleitung:**
+     - Rechte **und Besitzer** des festen Ortes: Ordner, alle DLLs, `tessdata`, Modelle, `jnidispatch.dll`. Besitzer ist
+       ein Systemkonto; Benutzer haben nur Lesen und Ausführen. Prüfbefehl mit `icacls`, Hinweis auf
+       ERSTELLER-BESITZER beim Ablegen von Dateien (N-40, N-42).
+     - `jnidispatch.dll` (N-41), WER-Vorgabe (N-21 Nr. 2), G-120.
+- **N-47 Offene Hinweise aus den Prüfungen von T-5.**
+  1. **security, niedrig:** Die Messhilfe prüft `jnidispatch.dll` unter `target` und lädt sie danach (`jna-ort`; ein
+     Wettlauf zwischen Prüfen und Laden). Das ist nur Testcode, kein Auftrag dort. **Pflicht für T-8:** Dieses Muster
+     wird nicht ins Produkt übernommen (N-41 Nr. 1).
+  2. **reviewer, optional (A-T5-12):** Records statt Index-Felder in `GuetemessungLauf`, Unicode-Escapes,
+     vollqualifizierte Namen, gemischte Namensstile, ungetesteter Zweig „Datei weicht ab“ in `jnaOrdner`. Offen, kein
+     Auftrag. Fasst T-5b die Datei ohnehin an, darf es den Zweig mit einem Test abdecken.
+- **N-48 Vermutungen statt Messung in N-35 bis N-47.**
+  1. N-38 Nr. 4: Namen, Werte und Voreinstellungen von `thresholding_method` und den `thresholding_*`-Variablen in
+     5.4.0. Der engineer prüft sie an der installierten Fassung.
+  2. N-38 Nr. 4: dass ein weißer Rand oder eine Kontraststreckung das Wiederfinden hebt (darum wird es gemessen).
+  3. N-40 Nr. 3: dass ein Besitzer die Rechteliste selbst ändern darf. Das ist Wissen über Windows, auf dem Prüf-PC
+     nicht ausprobiert.
+  4. N-40 Nr. 4: wie `Files.isWritable` und `Files.getOwner` unter Windows Rechte und Besitzer melden und wie die
+     Namen der Systemkonten je Sprache lauten.
+  5. N-38 Nr. 9: das Zeitbudget von 150 s und 5 s ist geschätzt.
+  6. N-37 Nr. 1: Wechselwirkungen zwischen Einstellungen außerhalb der gemessenen Kombinationen.
+  7. N-45 Nr. 3: dass eigene Bilder mit der schädlichen Lage die Wirkung bei echten Bildschirmfotos zeigen.
+- **N-49 Nicht geprüft nach T-5 und dem Zwischenhalt (Kap. 17).**
+  - Durch die qa: der Lauf mit 25 MP und die Reihen der nicht gewählten Einstellungen.
+  - Modellfassung „genau“ gegen „Standard“, andere Tesseract-Version (A-T5-5).
+  - Von Hand markierte Werte beim Referenz-Ticket (AK-73).
+  - Echte Bildschirmfotos, andere Schriften, anderer Rechner (R-9, Probelauf B-2).
+  - Wirkung der Lage „KV-Kontextwort am Zeilenende“ mit Ziffern in der Folgezeile (N-45 Nr. 3).
+  - Einstellungen außerhalb von A-6 (Auftrag T-5b) und Wechselwirkungen (A-T5-1).
+  - V-8 für viele Bilder, andere Kernzahlen, parallele Läufe.
+  - Speicher nativer Puffer nach der Freigabe (N-15 Nr. 7).
+  - Besitzer und Rechte des Prüf-PC nach der Korrektur (N-42).
+  - dependency-check (nicht ausgeführt) und die übrigen Punkte aus N-23.
