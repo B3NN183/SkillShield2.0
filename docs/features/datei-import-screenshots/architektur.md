@@ -1822,3 +1822,160 @@ Entscheidungsregel wie oben. N-35 bis N-49 gehen dem Text davor vor, wo beide si
   - Speicher nativer Puffer nach der Freigabe (N-15 Nr. 7).
   - Besitzer und Rechte des Prüf-PC nach der Korrektur (N-42).
   - dependency-check (nicht ausgeführt) und die übrigen Punkte aus N-23.
+
+
+**Nachtrag nach T-5b (16.12.2026).** Grundlage: `messung-t5b.txt` (vor allem Abschnitte 0, 2 bis 4 und 6 bis 10 mit
+A-T5b-1 bis A-T5b-9), die Prüfergebnisse von T-5b, die Entscheidung der Hauptsitzung zum eigenen Invertieren und die
+Korrektur der Rechte auf dem Prüf-PC. Es gilt dieselbe Entscheidungsregel wie oben. N-50 bis N-59 gehen dem Text
+davor vor, wo beide sich widersprechen.
+
+- **N-50 T-5b abgenommen (N-38; Kap. 14).** Commit `1bfd2a6`, Tag `bild-t5b-messrunde`, 3 Engineer-Durchläufe.
+  1. **Verlauf:**
+     - D1: reviewer FAIL (3 Mängel). D2: reviewer FAIL (1 formaler Mangel). D3: reviewer PASS.
+     - security in allen drei Durchläufen PASS, nur mit niedrigen Hinweisen.
+     - qa PASS.
+  2. **Lauf der qa:** voller Lauf, BUILD SUCCESS. Testzahlen, in Klammern übersprungen:
+     - core 8339, mit dem einen erlaubten Fehlschlag;
+     - io 2176 (17), vault 360, ui 1317, app 371, IT 89.
+
+     Die qa hat die Wahl nachgemessen und als Stichprobe „weißer Rand 8 Pixel“ bestätigt: 148 / 133 / 55 / 145 Marken,
+     Ticket B 8 von 11.
+- **N-51 Ergebnis: Die bisherige Wahl bleibt (N-38 Nr. 8).**
+  1. Gemessen wurden 24 Einstellungen mit je allen 251 Bildern. **Keine** erfüllt alle Bedingungen aus N-38 Nr. 6.
+     Gültig bleibt `psm4-f2-invengine-dawgaus-oem1-dpi150` (N-35 Nr. 3).
+  2. Die Nachmessung der bisherigen Wahl, auch über Maven, ergab dieselben Zahlen wie T-5: 147 / 131 / 58 / 145
+     Marken, Ticket 9 / 9 / 7 von 11 und 16 / 16 / 14 von 20. Wiederholbarkeit 0 abweichende Bilder, Full HD 1,4 s.
+     Die Halt-Bedingung aus N-38 Nr. 12 ist nicht eingetreten.
+  3. **Folgen für den Produktcode (N-38 Nr. 11): keine.**
+     - T-7 bekommt weder Rand noch Kontraststreckung.
+     - T-8 setzt keine Variable der Binarisierung.
+     - Keine Änderung an `pom.xml`, Siegeln, Korpora, Prüfbildern, Wächtern oder Zählregeln (`GuetemessungAuswertung`
+       unverändert, A-T5b-9).
+  4. **Befund:** Rand, Kontrast und Binarisierung heben die fünf schwachen Typen (HOST, DBDIENST, PFAD, URL, TOKEN)
+     nicht. Ihre Summe über die vier Fassungen ist bei der bisherigen Wahl 102. Bei Rand in Randfarbe bleibt sie 102,
+     bei Kontrast sinkt sie auf 94 bzw. 96, bei Binarisierung 1 auf 91. Die Ursache liegt in der Erkennung selbst
+     (G-121).
+- **N-52 Bewertung der Abweichungen A-T5b-1 bis A-T5b-9.**
+  1. **A-T5b-1 (Zusatz „Rand in der Farbe des Bildrandes“):** angenommen. Die Zusatzmessung klärt den Einbruch des
+     weißen Randes bei dunklen Bildern. Ohne Folge für das Produkt.
+  2. **A-T5b-2 (Zusatz „eigenes Invertieren“, allein und kombiniert):** angenommen als Messung. Nicht übernommen; die
+     Entscheidung steht in N-53.
+  3. **A-T5b-3 (E-2 bei Binarisierung 1 über `thresholding_score_fraction` statt Fenstergröße und Faktor):** angenommen.
+     Fenstergröße und Faktor wirken dort nach dem Abdruckvergleich nicht (3 von 3 Bildern gleich). Ihre Messung bei
+     Binarisierung 2 ist eine Zusatzmessung. `thresholding_tile_size` und `thresholding_smooth_kernel_size` bleiben
+     „nicht gemessen“ (N-53).
+  4. **A-T5b-4 (Stufe 2 und 3 nicht im Sinn des Plans gelaufen):** angenommen. Es gab keinen Einzelsieger. Als Ersatz
+     wurden Paarungen gemessen und die bisherige Wahl voll nachgemessen; das genügt N-38 Nr. 8.
+  5. **A-T5b-5 (Reihen als Programm, bis zu 11 gleichzeitig; Zeiten nicht vergleichbar):** angenommen, wie A-T5-3 und
+     A-T5-8. Die Kennzahlen hängen nicht von der Last ab (Programm und Maven gleich).
+  6. **A-T5b-6 (`GuetemessungTest` im normalen Lauf 134,4 s statt rund 105 s):** angenommen, unter dem Höchstwert von
+     150 s (N-38 Nr. 9). Die Laufzeit der neuen [L]-Tests (`OcrVorverarbeitungTest`, 30 Tests; Grenze 5 s) nennt der
+     Bericht nicht; die qa hat sie im vollen Lauf gemessen: 0,032 s, Grenze eingehalten.
+  7. **A-T5b-7 (`OcrMessHilfe.Einstellung` mit 13 Bestandteilen; der Konstruktor mit 6 Bestandteilen liefert die
+     Einstellung von T-5; die Kennungen von T-5 bleiben gleich):** angenommen. N-38 Nr. 2 nannte `GuetemessungLauf` und
+     `GuetemessungLaufTest` als Dateien; sie wurden **nicht angefasst**, weil die Kennung in `OcrMessHilfe.Einstellung`
+     liegt. Das ist kleiner und ohne Folge. Folge für T-7: siehe N-56 Nr. 1.
+  8. **A-T5b-8 (Kontrolle der Variablen über `SetVariable` nach dem Init und über `Init4`; bei `tile_size` und
+     `smooth_kernel_size` nicht über `Init4` geprüft):** angenommen, ohne Belang, weil beide nicht gemessen und nicht
+     gewählt sind.
+  9. **A-T5b-9 (keine Änderung an Zählregeln, Prüfbildern, Korpora, Siegeln, Wächtern):** angenommen, so verlangt es
+     N-38 Nr. 3.
+- **N-53 Entscheidung der Hauptsitzung: eigenes Invertieren wird nicht übernommen (D-22, N-43 Nr. 3).**
+  1. „Eigenes Invertieren nach mittlerer Helligkeit“ allein erfüllt alle **gemessenen** Bedingungen. Es bringt
+     2 Marken mehr bei dunkel (133 gegen 131), über alle Fassungen 483 gegen 481. Wiederholbarkeit und Zeit wurden dafür
+     nicht gemessen.
+  2. **Entscheidung: nicht übernommen, D-22 bleibt.** Begründung:
+     - Der Gewinn liegt nach Einschätzung der Hauptsitzung im Bereich des Rauschens zwischen Läufen mit anderer
+       Vorverarbeitung (Vermutung, N-58 Nr. 1).
+     - Es wäre mehr eigener Code.
+     - Bei Zielkonflikt gilt: kleiner und einfacher.
+
+     T-5 hatte denselben Unterschied schon als Gleichstand gewertet.
+  3. `thresholding_tile_size` und `thresholding_smooth_kernel_size` sind in 5.4.0 vorhanden, bleiben aber „nicht
+     gemessen“. Die Verfahren selbst sind in jeder Fassung schlechter als die bisherige Wahl (442 bzw. 355 gegen 481
+     Marken).
+- **N-54 Endgültige Zahlen der Grenzen G-120 bis G-123 (N-39; Nutzerentscheidung N-36 Nr. 2 und 3).** Die Zahlen sind
+  gleich denen aus T-5 und durch die Nachmessung in T-5b bestätigt. Die Vorgaben bleiben bestehen. Die Grenzen werden
+  mit der gemessenen Zahl geführt. Die Rückfrage „Text vor Weitergabe prüfen“ bleibt bei Bildern Pflicht. Die Anleitung
+  (T-14) nennt die schwachen Wertarten.
+  - **G-120 Programmbibliothek, Modelle, abhängige DLLs:** keine Messzahl. Inhalt unverändert nach N-39 und N-40: Das
+    Produkt prüft Rechte und Besitzer der Dateien aus N-40, nicht die abhängigen DLLs.
+  - **G-121 Wertarten, die oft nicht vollständig erkannt werden** (saubere Bildschirmbilder):
+    - Wiederfinden je Typ: HOST 9 von 27 (33,3 %), DBDIENST 4 von 13 (30,8 %), PFAD 5 von 14 (35,7 %), URL 5 von 14
+      (35,7 %), TOKEN 9 von 13 (69,2 %); Vorgabe je Typ 80 %.
+    - Insgesamt sauber 147 von 200 (73,5 %; Vorgabe 90 %), dunkel 131 von 200 (65,5 %; Vorgabe 80 %).
+    - Referenz-Ticket A: 9 von 11 (81,8 %) ohne Profil, 16 von 20 (80,0 %) mit Profil; Vorgabe 90 %.
+    - Referenz-Ticket C: 7 von 11 (63,6 %) bzw. 14 von 20 (70,0 %); Vorgabe 80 %.
+
+    Zur Einordnung, erreicht und keine Grenze: JPEG 75 145 von 200 (72,5 %; Vorgabe 70 %); Ticket B 9 von 11 und
+    16 von 20 (Vorgabe 80 %).
+  - **G-122 Kleine Schrift** (Größe 8 bis 9): 58 von 200 (29,0 %; Vorgabe 70 %). Bei 8 von 200 Marken fehlt die ganze
+    Zeile.
+  - **G-123 Große, dicht beschriebene Bilder:** 25 MP dicht 284,7 s (Vorgabe 60 s), Abbruch mit M-21 nach 60 s; dünn
+    beschrieben 3,1 s. Beide Werte hat nur der engineer in T-5 gemessen; weder in T-5b nachgemessen noch von der qa
+    geprüft.
+- **N-55 N-42 erledigt: Besitzer und Rechte von `deu.traineddata` auf dem Prüf-PC.**
+  1. Der Nutzer hat am 16.12.2026 selbst mit Administratorrechten den Besitzer auf die Gruppe der Administratoren
+     gesetzt und die Rechte zurückgesetzt.
+  2. Hauptsitzung und security haben mit `icacls` nachgemessen: SYSTEM (F), Administratoren (F), Benutzer (RX),
+     Anwendungspakete (RX), **kein** Eintrag des Benutzerkontos. Die Prüfsumme der Datei ist unverändert (gemessen von
+     der Hauptsitzung).
+  3. **Auftrag an T-8:** Die security hat Besitzer und Prüfsumme nicht selbst abgefragt. In T-8 misst die security
+     Besitzer, Rechte und Prüfsumme von `deu.traineddata` und `eng.traineddata` und die Rechte der übrigen Dateien aus
+     N-40 selbst nach, nur lesend. Weicht etwas ab, gilt N-42 Nr. 3 („mittel“).
+  4. Die [T]-Läufe von T-8 am festen Ort (N-40 Nr. 6) sind damit möglich, sofern T-8 bestätigt, dass `jnidispatch.dll`
+     am festen Ort liegt (F-19, N-41).
+- **N-56 Hinweise für spätere Tasks (`messung-t5b.txt` 9a, 7; N-43 bis N-46).**
+  1. **T-7:**
+     - N-43 gilt unverändert; kein Rand, keine Kontraststreckung, kein eigenes Invertieren.
+     - Der Test auf byte-gleiche Grauwerte (N-43 Nr. 2) vergleicht mit `OcrMessHilfe` in der Einstellung von T-5, also
+       mit dem Konstruktor mit 6 Bestandteilen (A-T5b-7). Die neuen Teile Rand und Kontrast stehen dort auf
+       Voreinstellung.
+  2. **T-8:**
+     - N-44 gilt unverändert. Es gibt keine Variable der Binarisierung.
+     - Tesseract 5.4.0 prüft den Wertebereich von `thresholding_method` nicht selbst: Der Wert 3 wird ohne Fehler
+       angenommen und wirkt in der Stichprobe wie 1. Das Produkt verlässt sich darum nie auf Prüfungen der Bibliothek;
+       es setzt nur eigene feste Konstanten (Namen und Werte).
+     - `OcrMessHilfe.erkennenMitRohwert` und `OcrMessHilfe.variablenProbe` reichen Namen und Wert ungeprüft weiter. Sie
+       gehören **nicht** ins Produkt; `TesseractAnbindung` bekommt keine solche Methode.
+     - `TesseractWaechterTest`, Pflicht zusätzlich: `TessBaseAPISetVariable` und die Variablen von
+       `TessBaseAPIInit4` werden nur mit Konstanten aufgerufen, nie mit einem Parameter oder einer Variablen aus dem
+       Aufruf.
+     - Die Liste der Testquellen mit `com.sun.jna` (N-44 Nr. 4) prüft T-8 per Suche auch für die Testquellen aus
+       T-5b.
+     - Dazu der Auftrag an die security aus N-55 Nr. 3.
+  3. **T-13:**
+     - Die Vergleichswerte sind die Zahlen aus `messung-t5.txt` Abschnitt 5; sie gelten nach T-5b unverändert
+       (`messung-t5b.txt` Abschnitt 8).
+     - Zählregeln und Schwellen bleiben wie in N-45 Nr. 1.
+     - Die Lage „KV-Kontextwort am Zeilenende“ bleibt für T-13 offen (N-45 Nr. 3).
+  4. **T-14:**
+     - Die Anleitung nennt die Zahlen aus N-54 in einfachen Worten und die Ratschläge aus N-46 Nr. 1.
+     - Ergänzung: Einstellungen und Bildbearbeitung im Programm verbessern die schwachen Wertarten nicht. Hilfreich
+       sind eine größere Ansicht vor dem Bildschirmfoto und der Vergleich mit dem Bild.
+     - IT-Anleitung wie N-46 Nr. 2. Am Beispiel des Prüf-PC (N-55) zeigt sie, wie ein abgelegtes Modell den Besitzer
+       Benutzerkonto bekommt und wie man das prüft.
+- **N-57 Nicht geprüft nach T-5b (Kap. 17).**
+  - 25 MP dünn und dicht: in T-5b nicht neu gemessen; der Wert für dicht stammt nur vom engineer aus T-5.
+  - Full HD und Wiederholbarkeit nur für die bisherige Wahl, nicht für die übrigen Einstellungen, und nicht von der qa
+    wiederholt.
+  - 22 der 24 Einstellungen sind nur vom engineer gemessen. Die qa hat die Wahl und die Stichprobe „weißer Rand
+    8 Pixel“ nachgemessen.
+  - `variablen-t5b.txt` ist nicht gegen den Bericht verglichen.
+  - `thresholding_tile_size`, `thresholding_smooth_kernel_size`, weitere Werte und Kombinationen (`messung-t5b.txt`
+    Abschnitt 10).
+  - Die Ursache, warum Binarisierung 2 (Sauvola) hell auf dunkel mit dem Invertieren der Engine nicht liest.
+  - dependency-check (nicht ausgeführt).
+  - Echte Bildschirmfotos, andere Rechner und Schriften (R-9), eine Sichtprüfung durch einen Menschen; die übrigen
+    Punkte aus N-23 und N-49.
+- **N-58 Vermutungen statt Messung in N-50 bis N-57.**
+  1. N-53 Nr. 2: dass 2 Marken Unterschied im Bereich des Rauschens liegen. Die Streuung bei wiederholten Läufen mit
+     gleicher Einstellung ist 0 (gleiche Zahlen in Programm und Maven); die Streuung zwischen Vorverarbeitungen ist
+     nicht als Zahl gemessen.
+  2. N-52 Nr. 3: dass Fenstergröße und Faktor nur zu Sauvola gehören (Bericht: „vermutlich, nicht belegt“).
+  3. N-56 Nr. 2: dass der Wert 3 von `thresholding_method` allgemein wie 1 wirkt; belegt an 2 Bildern (früher 4).
+  4. N-51 Nr. 4: dass die schwachen Typen an der Erkennung selbst scheitern und nicht an anderer, ungemessener
+     Vorverarbeitung.
+- **N-59 Nächster Task: T-6** (Vorprüfung ohne Bibliothek und neue Meldungswerte), ohne weiteren Pflicht-Halt. Die
+  Hauptsitzung berichtet dem Nutzer das Ergebnis von T-5b (N-38 Nr. 12). Für T-6 gelten zusätzlich N-6 und N-8 (Regeln
+  der Vorprüfung) und N-17 Nr. 5 (Texte von M-24 und M-25 ursachenneutral).
