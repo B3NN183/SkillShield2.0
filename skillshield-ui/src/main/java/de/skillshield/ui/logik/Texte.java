@@ -653,6 +653,23 @@ public final class Texte {
                 + "Spaltenaufbau der CSV-Datei prüfen. Fortfahren?";
     }
 
+    /**
+     * Erweitert durch datei-import-screenshots T-6 (D-26): die Grenzen aus M-23 (Anforderung D-4, Plan Kap. 8.1). Sie
+     * stehen hier als Zahlen für den Text; die Prüfung selbst liegt in {@code skillshield-io}. Beide Seiten sind nicht
+     * gekoppelt: {@code KernbildTest} (io) prüft die Konstanten dort, {@code DateiMeldungenTest} (ui) den Text, je
+     * gegen eigene Zahlen.
+     */
+    static final int BILD_MIN_KANTE = 20;
+    /** Größte Breite und Höhe in M-23. */
+    static final int BILD_MAX_KANTE = 10_000;
+    /** Größte Pixelzahl in M-23. */
+    static final int BILD_MAX_PIXEL = 25_000_000;
+    /** Ablehnung M-25: Wert 1 der Zahl heißt {@code deu}, 2 {@code eng}, 3 beide (Plan D-26). */
+    private static final int SPRACHMODELL_DEUTSCH = 1;
+    private static final int SPRACHMODELL_ENGLISCH = 2;
+    private static final int SPRACHMODELL_BEIDE = 3;
+    private static final int PROZENT = 100;
+
     /** Erlaubte Endungen für M-1, wie im Auswahldialog. */
     public static final String ERLAUBTE_ENDUNGEN = ".txt, .md, .log, .csv, .docx, .xlsx, .pdf";
 
@@ -661,7 +678,7 @@ public final class Texte {
      * nie aus Ausnahmetext, Name, Pfad oder Inhalt.
      */
     public static String ablehnung(DateiAbgelehnt abgelehnt) {
-        return ablehnung(abgelehnt.grund(), abgelehnt.teilart().orElse(null), abgelehnt.zahl());
+        return ablehnung(abgelehnt.grund(), abgelehnt.teilart().orElse(null), abgelehnt.zahl(), abgelehnt.gesamt());
     }
 
     /**
@@ -684,7 +701,7 @@ public final class Texte {
     }
 
     /** Wie {@link #ablehnung(DateiAbgelehnt)}, aus den Teilen. */
-    private static String ablehnung(Ablehnung grund, Teilart teilart, int zahl) {
+    private static String ablehnung(Ablehnung grund, Teilart teilart, int zahl, int gesamt) {
         return switch (grund) {
             case FORMAT -> "Dieses Format wird nicht unterstützt. Erlaubt sind " + ERLAUBTE_ENDUNGEN + ".";
             case NICHT_LESBAR -> "Die Datei wurde nicht gelesen: Sie ist keine normale Datei, nicht vorhanden "
@@ -728,7 +745,41 @@ public final class Texte {
                     + "Es wurde nichts geladen.";
             case PDF_NICHT_ZURUECK -> "Eine PDF-Datei kann nicht zurückübersetzt werden. Bitte die "
                     + "pseudonymisierte Textdatei (.txt) wählen.";
+            // Erweitert durch datei-import-screenshots T-6 (D-26): M-23 bis M-27, nur feste Texte und Zahlen
+            case BILDMASSE -> String.format(Locale.GERMANY, "Die Maße des Bildes sind nicht zulässig: Breite und "
+                    + "Höhe müssen je zwischen %,d und %,d Pixeln liegen, das ganze Bild darf höchstens %,d Pixel "
+                    + "haben. Bitte nur den nötigen Ausschnitt aufnehmen oder das Bild verkleinern. Es wurde "
+                    + "nichts geladen.", BILD_MIN_KANTE, BILD_MAX_KANTE, BILD_MAX_PIXEL);
+            case TEXTERKENNUNG_FEHLT -> "Die Texterkennung ist nicht verfügbar: Sie ist nicht vollständig oder "
+                    + "nicht geschützt eingerichtet. Bitte an die IT wenden. Es wurde nichts geladen.";
+            case SPRACHMODELL_FEHLT -> sprachmodellText(zahl) + " der Texterkennung nicht vollständig oder nicht "
+                    + "geschützt eingerichtet. Bitte an die IT wenden. Es wurde nichts geladen.";
+            case NICHT_SICHER_LESBAR -> "Der Text im Bild ist nicht sicher lesbar: " + unsichereWoerter(zahl, gesamt)
+                    + " Bitte das Bild größer darstellen, nur den Textbereich aufnehmen und als PNG speichern. "
+                    + "Es wurde nichts geladen.";
+            case TEXTERKENNUNG_FEHLER -> "Die Texterkennung ist fehlgeschlagen (Fehler in der Erkennung). Bitte "
+                    + "noch einmal versuchen; tritt der Fehler wieder auf, bitte an die IT wenden. Es wurde nichts "
+                    + "geladen.";
         };
+    }
+
+    /** Erweitert durch datei-import-screenshots T-6: M-25 nennt das Sprachmodell nur mit seinem festen Namen. */
+    private static String sprachmodellText(int zahl) {
+        return switch (zahl) {
+            case SPRACHMODELL_DEUTSCH -> "Das Sprachmodell deu ist";
+            case SPRACHMODELL_ENGLISCH -> "Das Sprachmodell eng ist";
+            case SPRACHMODELL_BEIDE -> "Die Sprachmodelle deu und eng sind";
+            default -> "Ein Sprachmodell (deu oder eng) ist";
+        };
+    }
+
+    /** Erweitert durch datei-import-screenshots T-6: M-26 mit Zahl und Anteil; ohne Zahlen der feste Satz. */
+    private static String unsichereWoerter(int unsicher, int gesamt) {
+        if (gesamt <= 0 || unsicher < 0 || unsicher > gesamt) {
+            return "mehr als die Hälfte der erkannten Wörter ist unsicher.";
+        }
+        long prozent = ((long) unsicher * PROZENT + gesamt / 2) / gesamt;
+        return unsicher + " von " + gesamt + " erkannten Wörtern (" + prozent + " %) sind unsicher.";
     }
 
     /** Erweitert durch datei-import-pdf T-4: "1 Seite" oder "3 Seiten" (nur eine Zahl, nie ein Text der Datei). */

@@ -19,9 +19,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * Die Meldungsgruende M-1 bis M-22 (datei-import-stufe1 T-2; AK-68 im io-Teil, D-13, D-27; seit datei-import-pdf T-4
- * mit M-19 bis M-22): genau zweiundzwanzig Werte, die 18 der Stufe 1 zuerst, in der Reihenfolge des Plans; die
- * Ausnahme traegt nur Wert, Teilart und Zahl, nie Text. Jeder Grund, den die Textformate
+ * Die Meldungsgruende M-1 bis M-27 (datei-import-stufe1 T-2; AK-68 im io-Teil, D-13, D-27; seit datei-import-pdf T-4
+ * mit M-19 bis M-22, seit datei-import-screenshots T-6 mit M-23 bis M-27): genau siebenundzwanzig Werte, die 18 der
+ * Stufe 1 zuerst, in der Reihenfolge des Plans; die Ausnahme traegt nur Wert, Teilart und Zahlen, nie Text. Jeder
+ * Grund, den die Textformate
  * ausloesen koennen (M-1 bis M-6, M-16 bis M-18), wird hier an einer echten Datei ausgeloest; M-7 bis M-15 folgen mit
  * den Office-Formaten (T-4 bis T-6).
  */
@@ -45,18 +46,25 @@ class AblehnungTest {
     }
 
     // Erweitert durch datei-import-pdf T-4 (Kap. 11 Nr. 1): die 18 Werte der Stufe 1 bleiben in ihrer Reihenfolge,
-    // M-19 bis M-22 und die Teilart FORMULARE_XFA kommen am Ende dazu (22 Werte, 8 Teilarten)
+    // M-19 bis M-22 und die Teilart FORMULARE_XFA kommen am Ende dazu (22 Werte, 8 Teilarten).
+    // Erweitert durch datei-import-screenshots T-6 (Kap. 11 Nr. 1, N-4): M-23 bis M-27 kommen am Ende dazu (27 Werte)
     @Test
-    void esGibtGenauZweiundzwanzigGruendeInDerReihenfolgeDesPlans() {
+    void esGibtGenauSiebenundzwanzigGruendeInDerReihenfolgeDesPlans() {
         assertEquals(List.of("FORMAT", "NICHT_LESBAR", "KEIN_TEXT", "ZU_GROSS", "ZU_LANG", "ZEICHENSATZ", "UNGUELTIG",
                 "GESCHUETZT", "MAKROS", "ARCHIVGRENZEN", "ARCHIVAUFBAU", "XML", "NICHT_GEPRUEFT", "RESTFUND",
                 "NICHT_ERSETZBAR", "ZIEL", "NICHT_GESPEICHERT", "NICHT_DARSTELLBAR", "SEITEN_OHNE_TEXT",
-                "TEXT_UNLESBAR", "ZU_AUFWENDIG", "PDF_NICHT_ZURUECK"),
+                "TEXT_UNLESBAR", "ZU_AUFWENDIG", "PDF_NICHT_ZURUECK", "BILDMASSE", "TEXTERKENNUNG_FEHLT",
+                "SPRACHMODELL_FEHLT", "NICHT_SICHER_LESBAR", "TEXTERKENNUNG_FEHLER"),
                 Arrays.stream(Ablehnung.values()).map(Enum::name).toList());
         for (int i = 0; i < Ablehnung.values().length; i++) {
             assertEquals(i + 1, Ablehnung.values()[i].nummer());
         }
         assertEquals(22, Ablehnung.PDF_NICHT_ZURUECK.nummer());
+        assertEquals(23, Ablehnung.BILDMASSE.nummer());
+        assertEquals(24, Ablehnung.TEXTERKENNUNG_FEHLT.nummer());
+        assertEquals(25, Ablehnung.SPRACHMODELL_FEHLT.nummer());
+        assertEquals(26, Ablehnung.NICHT_SICHER_LESBAR.nummer());
+        assertEquals(27, Ablehnung.TEXTERKENNUNG_FEHLER.nummer());
         assertEquals(8, Teilart.values().length);
         assertEquals(Teilart.FORMULARE_XFA, Teilart.values()[7], "die sieben Teilarten der Stufe 1 bleiben vorn");
     }
@@ -83,12 +91,35 @@ class AblehnungTest {
         DateiAbgelehnt beides = new DateiAbgelehnt(Ablehnung.NICHT_GEPRUEFT, Teilart.FORMELN, 12);
         assertEquals(12, beides.zahl());
         assertEquals(Optional.of(Teilart.FORMELN), beides.teilart());
+        assertEquals(0, beides.gesamt(), "die zweite Zahl ist ausser bei M-26 immer 0");
+    }
+
+    // Erweitert durch datei-import-screenshots T-6 (D-26): die zweite Zahl "gesamt", nur bei M-26
+    @Test
+    void dieAusnahmeKannZweiZahlenTragen_M26UnsichereUndAlleWoerter_nurWertnamenImText() {
+        DateiAbgelehnt m26 = new DateiAbgelehnt(Ablehnung.NICHT_SICHER_LESBAR, 6, 10);
+        assertEquals(Ablehnung.NICHT_SICHER_LESBAR, m26.grund());
+        assertEquals(6, m26.zahl());
+        assertEquals(10, m26.gesamt());
+        assertEquals(Optional.empty(), m26.teilart());
+        assertEquals("NICHT_SICHER_LESBAR", m26.getMessage(), "nur der Wertname");
+        assertNull(m26.getCause());
+
+        DateiAbgelehnt m25 = new DateiAbgelehnt(Ablehnung.SPRACHMODELL_FEHLT, 3);
+        assertEquals(3, m25.zahl(), "beide Sprachmodelle");
+        assertEquals(0, m25.gesamt());
+        assertEquals(0, new DateiAbgelehnt(Ablehnung.BILDMASSE).gesamt());
+        assertEquals(0, new DateiAbgelehnt(Ablehnung.RESTFUND, 5).gesamt());
+        // die alten Aufrufe mit Teilart und null bleiben eindeutig
+        assertEquals(3, new DateiAbgelehnt(Ablehnung.SEITEN_OHNE_TEXT, null, 3).zahl());
     }
 
     @Test
     void jederGrundDerTextformateWirdAnEinerEchtenDateiAusgeloest() throws Exception {
         Set<Ablehnung> ausgeloest = EnumSet.noneOf(Ablehnung.class);
-        ausgeloest.add(grund(() -> Dateiquelle.aus(pfad("a.png"))));                                         // M-1
+        // Erweitert durch datei-import-screenshots T-6 (Kap. 11 Nr. 1): ein anderes nicht unterstuetztes Format (.gif)
+        // uebernimmt die Rolle von .png, das mit T-10 ein Format wird
+        ausgeloest.add(grund(() -> Dateiquelle.aus(pfad("a.gif"))));                                         // M-1
         ausgeloest.add(grund(() -> Dateien.laden(Dateiquelle.aus(pfad("fehlt.txt")))));                      // M-2
         Files.write(wurzel.resolve("leer.txt"), new byte[0]);
         ausgeloest.add(grund(() -> Dateien.laden(Dateiquelle.aus(pfad("leer.txt")))));                       // M-3

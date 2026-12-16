@@ -112,8 +112,16 @@ class DateiAnleitungTest {
      * und die sieben Teilarten der Stufe 1 entfaellt; die Anleitung zitiert alle 22 Meldungen und alle acht Teilarten.
      */
     static List<Ablehnung> gruende() {
-        return List.of(Ablehnung.values());
+        // Erweitert durch datei-import-screenshots T-6 (Plan Kap. 11 Nr. 13, Zwischenstand wie PDF N-30): Bis T-14
+        // nennt die Anleitung M-1 bis M-22; M-23 bis M-27 kommen mit T-14. Der Stolperdraht
+        // dieBegrenzungAufM1BisM22EndetMitT14 schlaegt an, sobald die Anleitung M-23 bis M-27 zitiert.
+        return List.of(Ablehnung.values()).subList(0, ANLEITUNG_MELDUNGEN);
     }
+
+    /** Die Meldungen, die die Anleitung bis T-14 nennt (M-1 bis M-22). */
+    static final int ANLEITUNG_MELDUNGEN = 22;
+    /** Laenge des festen Anfangs einer Meldung, mit dem die Anleitung sie zitiert. */
+    private static final int ANFANG_ZEICHEN = 24;
 
     static List<Teilart> teilarten() {
         return List.of(Teilart.values());
@@ -320,7 +328,8 @@ class DateiAnleitungTest {
         List<String> anfaenge = new ArrayList<>();
         for (Ablehnung g : List.of(Ablehnung.SEITEN_OHNE_TEXT, Ablehnung.TEXT_UNLESBAR, Ablehnung.ZU_AUFWENDIG,
                 Ablehnung.PDF_NICHT_ZURUECK)) {
-            anfaenge.add(ErsteSchritteTest.ascii(Texte.ablehnung(new DateiAbgelehnt(g, 3))).substring(0, 24));
+            anfaenge.add(ErsteSchritteTest.ascii(Texte.ablehnung(new DateiAbgelehnt(g, 3)))
+                    .substring(0, ANFANG_ZEICHEN));
         }
         return anfaenge;
     }
@@ -343,11 +352,30 @@ class DateiAnleitungTest {
                 "PDF als siebtes Format");
     }
 
+    /**
+     * Stolperdraht zum Zwischenstand (datei-import-screenshots T-6, Plan Kap. 11 Nr. 13): Solange die Anleitung M-23
+     * bis M-27 nicht nennt, bleibt {@link #gruende()} auf M-1 bis M-22 begrenzt. Zitiert sie die neuen Meldungen,
+     * schlaegt dieser Test an und die Begrenzung ist aufzuheben (T-14).
+     */
+    @Test
+    void dieBegrenzungAufM1BisM22EndetMitT14_sobaldDieAnleitungM23BisM27Nennt() throws IOException {
+        assertEquals(27, Ablehnung.values().length);
+        assertEquals(ANLEITUNG_MELDUNGEN, gruende().size());
+        String text = ErsteSchritteTest.ascii(anleitung());
+        for (Ablehnung g : List.of(Ablehnung.values()).subList(ANLEITUNG_MELDUNGEN, Ablehnung.values().length)) {
+            String anfang = ErsteSchritteTest.ascii(Texte.ablehnung(new DateiAbgelehnt(g, 3, 5)))
+                    .substring(0, ANFANG_ZEICHEN);
+            assertFalse(text.contains(anfang), "M-" + g.nummer() + " steht schon in der Anleitung: die Begrenzung von "
+                    + "gruende() auf M-1 bis M-22 ist aufzuheben");
+        }
+    }
+
     @Test
     void jedeMeldungHatEinZitatMitDemWeg_undJedesZitatStehtWortgleichImProgramm() throws Exception {
         String text = anleitung();
         String abschnitt = ErsteSchritteTest.abschnitt(text, "Was abgelehnt wird und was Sie dann tun");
-        assertEquals(22, Ablehnung.values().length, "M-1 bis M-22");
+        // Erweitert durch datei-import-screenshots T-6: Das Programm kennt M-1 bis M-27, die Anleitung bis T-14 M-1-22
+        assertEquals(27, Ablehnung.values().length, "M-1 bis M-27");
         assertEquals(22, gruende().size(), "M-1 bis M-22 stehen in der Anleitung (T-7)");
         assertEquals(List.of(), nichtZitierteMeldungen(abschnitt), "Meldungen ohne Zitat");
         assertEquals(List.of(), punkteOhneWeg(abschnitt), "Meldungen ohne Weg");

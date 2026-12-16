@@ -62,18 +62,27 @@ class DateiMeldungenTest {
         STICHWORT.put(Ablehnung.TEXT_UNLESBAR, "nicht lesbar");
         STICHWORT.put(Ablehnung.ZU_AUFWENDIG, "zu aufwendig");
         STICHWORT.put(Ablehnung.PDF_NICHT_ZURUECK, "Textdatei");
+        // Erweitert durch datei-import-screenshots T-6 (Kap. 11 Nr. 7): M-23 bis M-27 mit Stichworten der Anforderung
+        STICHWORT.put(Ablehnung.BILDMASSE, "Maße");
+        STICHWORT.put(Ablehnung.TEXTERKENNUNG_FEHLT, "nicht verfügbar");
+        STICHWORT.put(Ablehnung.SPRACHMODELL_FEHLT, "Sprachmodell");
+        STICHWORT.put(Ablehnung.NICHT_SICHER_LESBAR, "nicht sicher");
+        STICHWORT.put(Ablehnung.TEXTERKENNUNG_FEHLER, "fehlgeschlagen");
     }
 
     @TempDir
     Path ordner;
 
-    // Erweitert durch datei-import-pdf T-4: M-1 bis M-18 der Stufe 1 bleiben, M-19 bis M-22 kommen dazu (22 Werte)
+    // Erweitert durch datei-import-pdf T-4: M-1 bis M-18 der Stufe 1 bleiben, M-19 bis M-22 kommen dazu (22 Werte).
+    // Erweitert durch datei-import-screenshots T-6 (Kap. 11 Nr. 7, N-4): M-23 bis M-27 kommen dazu (27 Werte)
     @Test
-    void esGibtGenauZweiundzwanzigMeldungenUndJedeHatEinStichwort() {
-        assertEquals(22, Ablehnung.values().length);
+    void esGibtGenauSiebenundzwanzigMeldungenUndJedeHatEinStichwort() {
+        assertEquals(27, Ablehnung.values().length);
         assertEquals(Ablehnung.NICHT_DARSTELLBAR, Ablehnung.values()[17], "M-18 bleibt an seiner Stelle");
         assertEquals(Ablehnung.SEITEN_OHNE_TEXT, Ablehnung.values()[18]);
         assertEquals(Ablehnung.PDF_NICHT_ZURUECK, Ablehnung.values()[21]);
+        assertEquals(Ablehnung.BILDMASSE, Ablehnung.values()[22]);
+        assertEquals(Ablehnung.TEXTERKENNUNG_FEHLER, Ablehnung.values()[26]);
         assertEquals(Ablehnung.values().length, STICHWORT.size());
         for (Ablehnung grund : Ablehnung.values()) {
             String text = Texte.ablehnung(new DateiAbgelehnt(grund));
@@ -142,6 +151,77 @@ class DateiMeldungenTest {
     }
 
     // Erweitert durch datei-import-pdf T-4: M-19 bis M-22 aus dem Aufzaehlungswert, mit Zahl der Seiten, ohne Inhalt
+    // Erweitert durch datei-import-screenshots T-6 (D-26, AK-9, AK-41, AK-60): M-23 bis M-27 aus dem Aufzaehlungswert,
+    // mit den Zahlen, ohne Marke, Pfad oder Ausnahmetext; M-24 und M-25 ursachenneutral (N-17 Nr. 5)
+    @Test
+    void m23BisM27NennenIhreStichworteGrenzenUndZahlen_ohneMarkePfadOderAusnahmetext() {
+        String masse = Texte.ablehnung(new DateiAbgelehnt(Ablehnung.BILDMASSE));
+        assertTrue(masse.contains("Maße") && masse.contains("Pixel"), masse);
+        for (String grenze : List.of("20", "10.000", "25.000.000")) {
+            assertTrue(masse.contains(grenze), "M-23 nennt die Grenze " + grenze + ": " + masse);
+        }
+        assertTrue(masse.contains("nichts geladen"), masse);
+
+        String fehlt = Texte.ablehnung(new DateiAbgelehnt(Ablehnung.TEXTERKENNUNG_FEHLT));
+        assertTrue(fehlt.contains("Texterkennung") && fehlt.contains("nicht verfügbar"), fehlt);
+        String modell = Texte.ablehnung(new DateiAbgelehnt(Ablehnung.SPRACHMODELL_FEHLT, 1));
+        for (String neutral : List.of(fehlt, modell)) {
+            assertTrue(neutral.contains("nicht vollständig oder nicht geschützt eingerichtet")
+                    && neutral.contains("IT"), "ursachenneutral, mit dem Weg: " + neutral);
+            assertFalse(neutral.contains("nicht vorhanden") || neutral.contains("beschädigt")
+                    || neutral.contains("Schreibrecht") || neutral.contains("manipuliert"), neutral);
+        }
+
+        String fehler = Texte.ablehnung(new DateiAbgelehnt(Ablehnung.TEXTERKENNUNG_FEHLER));
+        assertTrue(fehler.contains("Texterkennung") && fehler.contains("fehlgeschlagen") && fehler.contains("IT"),
+                fehler);
+        for (Ablehnung grund : List.of(Ablehnung.BILDMASSE, Ablehnung.TEXTERKENNUNG_FEHLT,
+                Ablehnung.SPRACHMODELL_FEHLT, Ablehnung.NICHT_SICHER_LESBAR, Ablehnung.TEXTERKENNUNG_FEHLER)) {
+            for (int zahl : new int[] {0, 1, 2, 3, 7}) {
+                String text = Texte.ablehnung(new DateiAbgelehnt(grund, zahl, 12));
+                assertFalse(text.contains(MARKE) || text.contains(MAIL) || text.contains(ordner.toString()), text);
+                assertFalse(text.contains("Exception") || text.contains("DateiAbgelehnt")
+                        || text.contains("Tesseract") || text.contains("tessdata") || text.contains("\\"), text);
+                assertTrue(text.endsWith("."), text);
+            }
+        }
+    }
+
+    @Test
+    void m25NenntDasSprachmodellMitSeinemFestenNamen_deuEngOderBeide() {
+        String deu = Texte.ablehnung(new DateiAbgelehnt(Ablehnung.SPRACHMODELL_FEHLT, 1));
+        String eng = Texte.ablehnung(new DateiAbgelehnt(Ablehnung.SPRACHMODELL_FEHLT, 2));
+        String beide = Texte.ablehnung(new DateiAbgelehnt(Ablehnung.SPRACHMODELL_FEHLT, 3));
+        String unbekannt = Texte.ablehnung(new DateiAbgelehnt(Ablehnung.SPRACHMODELL_FEHLT));
+        assertTrue(deu.startsWith("Das Sprachmodell deu ist") && !deu.contains("eng"), deu);
+        assertTrue(eng.startsWith("Das Sprachmodell eng ist") && !eng.contains("deu"), eng);
+        assertTrue(beide.startsWith("Die Sprachmodelle deu und eng sind"), beide);
+        assertTrue(unbekannt.startsWith("Ein Sprachmodell (deu oder eng) ist"), unbekannt);
+        assertEquals(unbekannt, Texte.ablehnung(new DateiAbgelehnt(Ablehnung.SPRACHMODELL_FEHLT, 9)));
+        assertEquals(4, java.util.Set.of(deu, eng, beide, unbekannt).size(), "vier verschiedene Texte");
+    }
+
+    @Test
+    void m26NenntUnsichereUndAlleWoerterUndDenAnteil_ohneZahlenDerFesteSatz() {
+        String sechsVonZehn = Texte.ablehnung(new DateiAbgelehnt(Ablehnung.NICHT_SICHER_LESBAR, 6, 10));
+        assertTrue(sechsVonZehn.contains("nicht sicher") && sechsVonZehn.contains("6 von 10")
+                && sechsVonZehn.contains("(60 %)"), sechsVonZehn);
+        String einundfuenfzig = Texte.ablehnung(new DateiAbgelehnt(Ablehnung.NICHT_SICHER_LESBAR, 51, 100));
+        assertTrue(einundfuenfzig.contains("51 von 100") && einundfuenfzig.contains("(51 %)"), einundfuenfzig);
+        String alle = Texte.ablehnung(new DateiAbgelehnt(Ablehnung.NICHT_SICHER_LESBAR, 9, 9));
+        assertTrue(alle.contains("9 von 9") && alle.contains("(100 %)"), alle);
+        String gerundet = Texte.ablehnung(new DateiAbgelehnt(Ablehnung.NICHT_SICHER_LESBAR, 2, 3));
+        assertTrue(gerundet.contains("2 von 3") && gerundet.contains("(67 %)"), gerundet);
+        for (String weg : List.of("größer", "Textbereich", "PNG")) {
+            assertTrue(sechsVonZehn.contains(weg), "M-26 nennt den Weg " + weg + ": " + sechsVonZehn);
+        }
+        String ohne = Texte.ablehnung(new DateiAbgelehnt(Ablehnung.NICHT_SICHER_LESBAR));
+        String unsinn = Texte.ablehnung(new DateiAbgelehnt(Ablehnung.NICHT_SICHER_LESBAR, 11, 10));
+        assertEquals(ohne, unsinn, "mehr unsichere als alle Woerter: kein Anteil");
+        assertTrue(ohne.contains("nicht sicher") && ohne.contains("Hälfte") && !ohne.matches(".*\\d.*"), ohne);
+        assertEquals(ohne, Texte.ablehnung(new DateiAbgelehnt(Ablehnung.NICHT_SICHER_LESBAR, 5, 0)));
+    }
+
     @Test
     void m19BisM22NennenIhreStichworteUndDieZahlDerSeiten() {
         String eine = Texte.ablehnung(new DateiAbgelehnt(Ablehnung.SEITEN_OHNE_TEXT, 1));
@@ -390,6 +470,13 @@ class DateiMeldungenTest {
                 Ablehnung.PDF_NICHT_ZURUECK)) {
             belege.put(a, List.of("DateiMeldungenTest#m19BisM22NennenIhreStichworteUndDieZahlDerSeiten",
                     "DateiMeldungenTest#pdfMeldungenUeberDieSitzungMitMarkenInNameOrdnerMetadatenSchriftUndText"));
+        }
+        // Erweitert durch datei-import-screenshots T-6: Text, Stichwort, Zahlen und Marken von M-23 bis M-27; die
+        // Ausloesung ueber die Sitzung folgt mit dem Laden von Bildern (T-10, T-11)
+        for (Ablehnung a : List.of(Ablehnung.BILDMASSE, Ablehnung.TEXTERKENNUNG_FEHLT, Ablehnung.SPRACHMODELL_FEHLT,
+                Ablehnung.NICHT_SICHER_LESBAR, Ablehnung.TEXTERKENNUNG_FEHLER)) {
+            belege.put(a, List.of("DateiMeldungenTest#m23BisM27NennenIhreStichworteGrenzenUndZahlen_ohneMarkePfadOder"
+                    + "Ausnahmetext"));
         }
         assertEquals(Ablehnung.values().length, belege.size(), "jede Meldung hat einen Beleg");
         for (Map.Entry<Ablehnung, List<String>> e : belege.entrySet()) {

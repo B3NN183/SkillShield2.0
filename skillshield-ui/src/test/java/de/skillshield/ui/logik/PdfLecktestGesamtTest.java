@@ -256,13 +256,20 @@ class PdfLecktestGesamtTest {
         m.put(Ablehnung.RESTFUND, "M-14 ist die Restsuche der Office-Dateien; PDF hat keinen uebrigen Text");
         m.put(Ablehnung.NICHT_ERSETZBAR, "M-15 betrifft Einheiten und Trennstellen der Office-Dateien");
         m.put(Ablehnung.NICHT_DARSTELLBAR, "M-18 tritt nur beim Zurueckuebersetzen einer Textdatei auf, nie bei UTF-8");
+        // Erweitert durch datei-import-screenshots T-6 (Kap. 11, Regel fuer unerwartete Faelle: nur neue Werte): M-23
+        // bis M-27 betreffen Bilddateien und die Texterkennung, nie eine PDF-Datei
+        m.put(Ablehnung.BILDMASSE, "M-23 betrifft nur die Masse von Bildern");
+        m.put(Ablehnung.TEXTERKENNUNG_FEHLT, "M-24 betrifft nur die Texterkennung fuer Bilder");
+        m.put(Ablehnung.SPRACHMODELL_FEHLT, "M-25 betrifft nur die Sprachmodelle der Texterkennung fuer Bilder");
+        m.put(Ablehnung.NICHT_SICHER_LESBAR, "M-26 betrifft nur den erkannten Text eines Bildes");
+        m.put(Ablehnung.TEXTERKENNUNG_FEHLER, "M-27 betrifft nur die Texterkennung fuer Bilder");
         return m;
     }
 
     @Test
     void dieUebrigenGruendeDerMatrixSindFuerPdfNichtErreichbar_keineStelleLiefertSie() throws IOException {
         Map<Ablehnung, String> nicht = nichtAnwendbar();
-        assertEquals(7, nicht.size());
+        assertEquals(12, nicht.size(), "sieben der Stufe 1 und M-23 bis M-27 (datei-import-screenshots T-6)");
         Set<Ablehnung> erreicht = EnumSet.noneOf(Ablehnung.class);
         Set<String> gesehen = new HashSet<>();
         for (Stelle s : stellen()) {
@@ -304,7 +311,7 @@ class PdfLecktestGesamtTest {
         alle.addAll(nicht.keySet());
         alle.addAll(erreicht);
         alle.addAll(gesondert);
-        assertEquals(EnumSet.allOf(Ablehnung.class), alle, "jeder der 22 Gruende ist einer Gruppe zugeordnet");
+        assertEquals(EnumSet.allOf(Ablehnung.class), alle, "jeder der 27 Gruende ist einer Gruppe zugeordnet");
     }
 
     private static List<Teilart> teilarten(Ablehnung grund) {

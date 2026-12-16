@@ -78,6 +78,23 @@ class DateiWaechterTest {
         return QUELLE.resolve("pdf").resolve("PdfEntpacker.java").equals(datei);
     }
 
+    /**
+     * Erweitert durch datei-import-screenshots T-6 (Plan Kap. 9, D-19): zwei weitere benannte Stellen ausserhalb von
+     * {@code office} duerfen {@code java.util.zip} benutzen, beide im Paket {@code bild}: die Pruefung der PNG-Bloecke
+     * ({@code CRC32}, die Pruefsumme jedes Blocks) und der Entpacker der PNG-Bilddaten (nur {@code Inflater} und
+     * {@code DataFormatException}, genau einmal {@code new Inflater(}). Begruendung: AK-11 verlangt die Pruefsumme
+     * jedes PNG-Blocks (der Leser des JDK prueft sie nicht, V-11), AK-36 einen eigenen Zaehler am Entpacken. Alle
+     * anderen Regeln gelten wortgleich weiter; jede andere Datei des Pakets bleibt ohne {@code java.util.zip}.
+     */
+    private static boolean istPngEntpacker(Path datei) {
+        return QUELLE.resolve("bild").resolve("PngEntpacker.java").equals(datei);
+    }
+
+    /** Siehe {@link #istPngEntpacker(Path)}: die Pruefung der PNG-Bloecke mit {@code CRC32}. */
+    private static boolean istPngPruefung(Path datei) {
+        return QUELLE.resolve("bild").resolve("PngPruefung.java").equals(datei);
+    }
+
     private static boolean istNeueKlasse(Path datei) {
         return !BESTAND.contains(datei.getFileName().toString());
     }
@@ -109,7 +126,9 @@ class DateiWaechterTest {
                 neue++;
             }
             // Erweitert durch datei-import-pdf T-3: der Entpacker der PDF-Vorpruefung darf java.util.zip benutzen
-            boolean zipErlaubt = imOfficePaket(datei) || istEntpacker(datei);
+            // Erweitert durch datei-import-screenshots T-6: dazu die beiden benannten Stellen der PNG-Vorpruefung
+            boolean zipErlaubt = imOfficePaket(datei) || istEntpacker(datei) || istPngEntpacker(datei)
+                    || istPngPruefung(datei);
             for (String v : verstoesse(text(datei), zipErlaubt, istXmlLeser(datei), istNeueKlasse(datei))) {
                 verstoesse.add(QUELLE.relativize(datei) + ": " + v);
             }
@@ -119,6 +138,7 @@ class DateiWaechterTest {
         assertTrue(neue >= 29, "auch die Klassen von datei-import-pdf T-3 wurden gefunden: " + neue);
         assertTrue(neue >= 31, "auch die Klassen von datei-import-pdf T-4 wurden gefunden: " + neue);
         assertTrue(neue >= 35, "auch die Klassen von datei-import-pdf T-5 (N-37) wurden gefunden: " + neue);
+        assertTrue(neue >= 49, "auch die Klassen von datei-import-screenshots T-6 wurden gefunden: " + neue);
         assertEquals(List.of(), verstoesse);
     }
 
@@ -140,13 +160,17 @@ class DateiWaechterTest {
         // Erweitert durch datei-import-pdf T-4b: PdfBereinigung (pdf, rein, ohne Bibliothek)
         // Erweitert durch datei-import-pdf T-5 (N-37): PdfBudget, PdfEinordnung, PdfGlyphen, PdfZahlen (pdf, aus
         // PdfLeser ausgelagert, ohne Bibliothek)
+        // Erweitert durch datei-import-screenshots T-6 (Kap. 9, D-19): die Klassen der Vorpruefung im neuen Paket bild
+        // (Frist, JpegPruefung, Kernbild, PngEntpacker, PngPruefung; package-info zaehlt nicht)
         Collections.sort(namen);
         assertEquals(List.of("Ablehnung.java", "AnwenderdateiLesestelle.java", "AnwenderdateiSchreibstelle.java",
                 "Ausgabe.java", "DateiAbgelehnt.java", "Dateibericht.java", "Dateien.java", "Dateiformat.java",
                 "Dateiname.java", "Dateiquelle.java", "GeladeneDatei.java", "Rueckgabe.java", "Teilart.java",
-                "Zeichensatz.java", "Ziel.java", "export/Ersetzung.java", "export/Ersetzungsplan.java",
-                "export/Restsuche.java", "office/Auszug.java", "office/Einheit.java", "office/ExcelAuszug.java",
-                "office/ExcelRegeln.java", "office/Officepaket.java", "office/Paketregeln.java",
+                "Zeichensatz.java", "Ziel.java", "bild/Frist.java", "bild/JpegPruefung.java", "bild/Kernbild.java",
+                "bild/PngEntpacker.java", "bild/PngPruefung.java", "export/Ersetzung.java",
+                "export/Ersetzungsplan.java", "export/Restsuche.java", "office/Auszug.java", "office/Einheit.java",
+                "office/ExcelAuszug.java", "office/ExcelRegeln.java", "office/Officepaket.java",
+                "office/Paketregeln.java",
                 "office/Resttexte.java", "office/Segment.java", "office/WordAuszug.java", "office/XmlLeser.java",
                 "office/XmlSchreiber.java", "office/ZipLeser.java", "office/ZipSchreiber.java", "pdf/Frist.java",
                 "pdf/PdfBereinigung.java", "pdf/PdfBudget.java", "pdf/PdfDatei.java", "pdf/PdfEinordnung.java",
@@ -251,7 +275,8 @@ class DateiWaechterTest {
             String name = datei.getFileName().toString();
             if (!name.equals("ZipLeser.java") && !name.equals("ZipSchreiber.java")) {
                 // Erweitert durch datei-import-pdf T-3: genau eine weitere benannte Stelle darf Inflater benutzen
-                if (!istEntpacker(datei)) {
+                // Erweitert durch datei-import-screenshots T-6: dazu der Entpacker der PNG-Vorpruefung
+                if (!istEntpacker(datei) && !istPngEntpacker(datei)) {
                     assertEquals(0, LeseStellenTest.vorkommen(text(datei), "Inflater"), name);
                 }
                 assertEquals(0, LeseStellenTest.vorkommen(text(datei), "Deflater"), name);
@@ -315,6 +340,83 @@ class DateiWaechterTest {
         assertEquals(List.of("java.util.zip.CRC32"),
                 entpackerVerstoesse("java.util.zip.Inflater i; java . util . zip . CRC32 c;"));
         assertEquals(List.of("java.util.zip."), entpackerVerstoesse("import java.util.zip.*;"));
+    }
+
+    // ------------------------------------------------------------------ Erweitert durch datei-import-screenshots T-6
+
+    /** Namen aus {@code java.util.zip} im Text, die nicht in {@code erlaubt} stehen (auch als Praefix mit Mitglied). */
+    static List<String> zipNamenAusser(String text, Set<String> erlaubt) {
+        List<String> verstoesse = new ArrayList<>();
+        String t = LeseStellenTest.normalisiert(text);
+        for (int i = t.indexOf("java.util.zip."); i >= 0; i = t.indexOf("java.util.zip.", i + 1)) {
+            int ende = i;
+            while (ende < t.length() && (Character.isJavaIdentifierPart(t.charAt(ende)) || t.charAt(ende) == '.')) {
+                ende++;
+            }
+            String name = t.substring(i, ende);
+            if (!erlaubtAlsPraefix(name, erlaubt)) {
+                verstoesse.add(name);
+            }
+        }
+        return verstoesse;
+    }
+
+    /** Der Entpacker der PNG-Vorpruefung: nur {@code Inflater} und {@code DataFormatException}, genau ein Entpacker. */
+    @Test
+    void pngEntpackerNutztNurInflaterUndDataFormatException_genauEinmal() throws IOException {
+        Path entpacker = QUELLE.resolve("bild").resolve("PngEntpacker.java");
+        assertTrue(istPngEntpacker(entpacker));
+        String t = text(entpacker);
+        assertEquals(1, LeseStellenTest.vorkommen(t, "new Inflater("));
+        assertEquals(0, LeseStellenTest.vorkommen(t, "Deflater"));
+        assertEquals(0, LeseStellenTest.vorkommen(t, "CRC32"));
+        assertEquals(List.of(),
+                zipNamenAusser(t, Set.of("java.util.zip.Inflater", "java.util.zip.DataFormatException")));
+        assertTrue(t.contains("java.util.zip.Inflater") && t.contains("java.util.zip.DataFormatException"));
+        assertEquals(List.of(), xmlVerstoesse(t, false));
+        assertEquals(List.of(), verstoesse(t, true, false, true));
+    }
+
+    /** Die Pruefung der PNG-Bloecke: nur {@code CRC32}, sonst nichts aus {@code java.util.zip}. */
+    @Test
+    void pngPruefungNutztNurCrc32() throws IOException {
+        Path pruefung = QUELLE.resolve("bild").resolve("PngPruefung.java");
+        assertTrue(istPngPruefung(pruefung));
+        String t = text(pruefung);
+        assertTrue(t.contains("java.util.zip.CRC32"));
+        assertEquals(List.of(), zipNamenAusser(t, Set.of("java.util.zip.CRC32")));
+        assertEquals(0, LeseStellenTest.vorkommen(t, "Inflater"));
+        assertEquals(0, LeseStellenTest.vorkommen(t, "Deflater"));
+        assertEquals(List.of(), xmlVerstoesse(t, false));
+        assertEquals(List.of(), verstoesse(t, true, false, true));
+    }
+
+    /** Jede andere Datei des Pakets {@code bild} bleibt ohne {@code java.util.zip} und ohne regulaeren Ausdruck. */
+    @Test
+    void jedeAndereDateiDesPaketsBildBleibtOhneJavaUtilZip() throws IOException {
+        int gefunden = 0;
+        try (Stream<Path> s = Files.list(QUELLE.resolve("bild"))) {
+            for (Path p : s.filter(q -> q.toString().endsWith(".java")).toList()) {
+                gefunden++;
+                if (!istPngEntpacker(p) && !istPngPruefung(p)) {
+                    assertEquals(List.of(), LeseStellenTest.treffer(text(p), NUR_IM_OFFICE_PAKET), p.toString());
+                }
+                assertEquals(List.of(), verstoesse(text(p), istPngEntpacker(p) || istPngPruefung(p), false,
+                        istNeueKlasse(p)), p.toString());
+            }
+        }
+        assertTrue(gefunden >= 6, "die Klassen des Pakets bild wurden gefunden: " + gefunden);
+    }
+
+    @Test
+    void selbsttest_zipNamenAusser() {
+        Set<String> crc = Set.of("java.util.zip.CRC32");
+        assertEquals(List.of(), zipNamenAusser("import java.util.zip.CRC32; java.util.zip.CRC32.class", crc));
+        assertEquals(List.of("java.util.zip.Inflater"), zipNamenAusser("import java.util.zip.Inflater;", crc));
+        assertEquals(List.of("java.util.zip.Deflater"), zipNamenAusser("java . util . zip . Deflater d;", crc));
+        assertEquals(List.of("java.util.zip."), zipNamenAusser("import java.util.zip.*;", crc));
+        assertEquals(List.of("java.util.zip.CRC32C"), zipNamenAusser("java.util.zip.CRC32C c;", crc));
+        assertEquals(List.of(), zipNamenAusser("nur Woerter: java und zip", crc));
     }
 
     @Test
