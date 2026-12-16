@@ -1979,3 +1979,150 @@ davor vor, wo beide sich widersprechen.
 - **N-59 Nächster Task: T-6** (Vorprüfung ohne Bibliothek und neue Meldungswerte), ohne weiteren Pflicht-Halt. Die
   Hauptsitzung berichtet dem Nutzer das Ergebnis von T-5b (N-38 Nr. 12). Für T-6 gelten zusätzlich N-6 und N-8 (Regeln
   der Vorprüfung) und N-17 Nr. 5 (Texte von M-24 und M-25 ursachenneutral).
+
+
+**Nachtrag nach T-6 (16.12.2026).** Grundlage: der Code von T-6 (Commit `8a3ac23`, Tag `bild-t6-vorpruefung`) in
+`skillshield-io/src/main/java/de/skillshield/io/bild/` (`Kernbild`, `PngPruefung`, `PngEntpacker`, `JpegPruefung`,
+`Frist`), die Tests `BildVorpruefungBoeseTest` und `JpegPruefungTest`, der Bericht des engineers (A-T6-1 bis A-T6-7)
+und die Prüfergebnisse. Es gilt dieselbe Entscheidungsregel wie oben. N-60 bis N-70 gehen dem Text davor vor, wo beide
+sich widersprechen.
+
+- **N-60 T-6 abgenommen (Kap. 14 T-6).** 2 Engineer-Durchläufe.
+  1. **D1:**
+     - reviewer FAIL: unbenannte Toleranz 14 in `BildVorpruefungBoeseTest`.
+     - security FAIL, Schwere mittel: Ein JFIF-`APP0` wurde verworfen und änderte bei 3 Komponenten die Farbdeutung des
+       JDK-Lesers. Das verstößt gegen D-20: Der Leser liest die Kernbytes anders als die Datei.
+     - security, niedrig: Zwischenpuffer wurden nicht überschrieben.
+  2. **D2:** reviewer PASS, security PASS (niedrig), qa PASS.
+  3. **Voller Lauf der qa:** Testzahlen, in Klammern übersprungen:
+     - core 8339, mit dem einen erlaubten Fehlschlag;
+     - io 2268 (17), vault 360, ui 1320 (6), app 372, IT 89 (17).
+- **N-61 A-T6-1: `Kernbild.Art` und Ort der Grenzkonstanten; Auflösung des Widerspruchs T-9/T-10 (Kap. 6.2, 8.1, 14).**
+  1. **Stand:**
+     - `Kernbild` trägt `Art {PNG, JPEG}` statt `Dateiformat`, weil `Dateiformat.PNG`/`JPEG` erst in T-10 entstehen.
+     - `MIN_KANTE` (20), `MAX_KANTE` (10 000) und `MAX_PIXEL` (25 000 000, als `long`) stehen paketintern in `Kernbild`
+       statt in `BildDatei`.
+
+     Angenommen. Kap. 6.2 und die Spalte „Ort“ in Kap. 8.1 heißen für diese drei Konstanten jetzt `Kernbild`.
+  2. **Widerspruch:** Kap. 6.2 gibt `BildDatei.lesen(byte[], Dateiformat, Texterkennung)` als öffentliche Methode vor.
+     Sie entsteht in T-9, aber `Dateiformat.PNG`/`JPEG` gibt es erst in T-10, und T-9 nennt `Dateiformat` unter „Nicht
+     dazu“.
+  3. **Verbindliche Auflösung:**
+     - **T-9** baut die Fassade nur mit einem **paketinternen** Einstieg
+       `static Ergebnis lesen(byte[] bytes, Kernbild.Art art, Texterkennung t, Frist frist)`. Alle Tests von T-9
+       liegen im Paket `bild` und rufen diesen Einstieg auf.
+     - **T-9** macht außerdem die drei Grenzwerte öffentlich als `BildDatei.MIN_KANTE`, `MAX_KANTE`, `MAX_PIXEL`, mit
+       den Werten aus `Kernbild`; es gibt keine zweite Zahl im Code.
+     - **T-10** fügt den öffentlichen Einstieg `public static Ergebnis lesen(byte[] bytes, Dateiformat f,
+       Texterkennung t)` hinzu. Er bildet `PNG` → `Art.PNG` und `JPEG` → `Art.JPEG` ab. Jedes andere Format ist ein
+       Programmfehler (`IllegalArgumentException`, ohne Text aus der Datei).
+     - **T-10** prüft am öffentlichen Einstieg zusätzlich die Länge ≤ `Dateien.MAX_BILDDATEI` (M-4) als zweite Sicherung
+       (N-66 Nr. 1).
+
+     `Kernbild.Art` bleibt paketintern; `Dateiformat` kommt nicht ins Paket `bild`, außer an diesem einen Einstieg.
+- **N-62 A-T6-2 bis A-T6-6: weitere Abweichungen (D-20, Kap. 8.1, 16 G-115).** Alle angenommen.
+  1. **A-T6-2:** `PngEntpacker.zaehlen(byte[], int[][], long[][], Frist)` und `nebenblock(...)` statt der Skizze. Beide
+     lesen zlib-Kopf und Adler-32 wie D-20. Kap. 6.2 folgt dem Code.
+  2. **A-T6-3:** Prüfstand-Datei `jpeg-exif-drehung-90` (N-64).
+  3. **A-T6-4:** zusätzliche Summengrenze für komprimierte Nebenblöcke. **Kap. 8.1, neue Zeile:**
+     `MAX_NEBENBLOECKE_GESAMT` | 64 MiB (4 × `MAX_NEBENBLOCK`) entpackt über alle `iCCP`/`zTXt`/`iTXt` | `PngPruefung` |
+     M-7. Grenztest an der Grenze und an Grenze + 1 wie die übrigen Grenzen.
+  4. **A-T6-5:** Ein komprimierter Nebenblock, der sich nicht entpacken lässt, wird verworfen; er erreicht den Dekoder
+     nie. M-7 gibt es nur bei Überschreitung der Grenzen. Das ist fehlalarmärmer und ohne Leck, weil Nebenblöcke nie in
+     die Kernbytes kommen.
+  5. **A-T6-6, weitere Ablehnungen (M-7) nach dem Grundsatz von D-20:**
+     - PNG: `PLTE` bei Farbtyp 0 oder 4, `PLTE` mit 0 Einträgen, die `tRNS`-Regeln, die `IEND`-Regeln, Bytes nach dem
+       Ende des zlib-Stroms;
+     - JPEG: reservierte Marker, `RSTn` außerhalb der Entropiedaten, zweites `SOI`, `JPG`/`DAC`/`DHP`/`EXP`, falsche
+       `SOF`-Länge, Breite 0.
+
+     Sie gehören zu G-115 (strenger Bildaufbau). T-14 nennt sie dort in einfachen Worten, ohne Einzelaufzählung.
+- **N-63 A-T6-7: JFIF bei JPEG mit 3 Komponenten (verbindliche Ergänzung von D-20 und N-8).**
+  1. **Regel (umgesetzt):** JFIF-`APP0` kommt **nie** in die Kernbytes. Bei 3 Komponenten wird die Datei mit **M-7**
+     abgelehnt,
+     - wenn JFIF zusammen mit einem Adobe-`APP14` vorkommt (jede Umwandlung), **oder**
+     - wenn JFIF vorkommt und die Komponentenkennungen nicht 1, 2, 3 sind.
+
+     Sonst ändert das Weglassen von JFIF die Farbdeutung des JDK-Lesers nicht. N-8 (Adobe-`APP14` mit Nutzlast ≠
+     12 Byte) gilt weiter.
+  2. **Messungen:**
+     - engineer, Abtastung 1×1: Ohne JFIF werden alle Kennungen außer 1/2/3 als RGB gelesen.
+     - security, Abtastung 4:2:0: Nur die Kennungen `R`, `G`, `B` werden als RGB gelesen.
+
+     Beide Messungen stimmen; der Unterschied liegt an der Unterabtastung. Die security hat 144 Fälle gemessen: Keine
+     angenommene Datei wird als Original und als Kernbytes verschieden gelesen.
+  3. **Bekannte Folge, angenommen:** Ein JFIF **nach** dem Scan, zusammen mit Kennungen ≠ 1/2/3, wird abgelehnt, obwohl
+     der Leser es ignoriert. Das ist eine Ablehnung zu viel, kein Leck. Sie gehört zu **G-115**; T-14 ergänzt dort:
+     „JPEG mit ungewöhnlicher Farbkennzeichnung“.
+  4. **Offener Punkt: Fehlalarm-Risiko an echten Dateien, nicht gemessen.**
+     - **T-9:** Zählt beim Lauf aller gezeichneten JPEG-Prüfbilder aus T-4 über die Fassade, wie viele an dieser Regel
+       scheitern. Soll ist 0, weil der JDK-Schreiber nach meiner Vermutung JFIF mit den Kennungen 1, 2, 3 schreibt.
+       Jede Ablehnung ist ein Befund an die Hauptsitzung.
+     - **T-13:** Weist die Zahl im Fehlalarm-Bericht getrennt aus.
+     - **Probelauf B-2:** Zählt an echten Bildschirmfotos.
+     - **T-14:** Führt den Punkt bei G-115.
+- **N-64 A-T6-3: `jpeg-exif-drehung-90` ist kleiner als `MIN_KANTE` (Kap. 10, AK-13, AK-14).**
+  1. **Befund:** Die eingefrorene gültige Datei ist 32 × 16 Pixel. Die Vorprüfung lehnt sie nach der Regel von Kap. 8.1
+     mit M-23 ab. `BildVorpruefungBoeseTest` führt sie in `WIDERSPRUCH_ZUM_PLAN` mit genau dieser einen Datei.
+  2. **Entscheidung:** Prüfstand und Regel bleiben unverändert. Ein Treffer im Prüfstand ändert nie den Prüfstand, und
+     die Kantengrenze ist beschlossen.
+  3. **Folgen:**
+     - **T-7** und **T-9** bauen für die EXIF-Drehung (AK-13, AK-14: die Drehung wird nie angewandt) eine eigene Datei
+       mit beiden Kanten ≥ 20 in ihrer Testklasse.
+     - **T-9** (alle `BoeseBilder` über `BildDatei`) und **T-12** (`BildFestigkeitIT`) übernehmen dieselbe benannte
+       Ausnahme mit genau dieser Datei und dem Sollwert M-23. Kommt eine weitere Datei hinzu, ist das ein Befund an
+       die Hauptsitzung.
+- **N-65 `DateiAbgelehnt.gesamt()` und Bestandstests außerhalb von Kap. 11 (D-26).**
+  1. `DateiAbgelehnt` trägt die zweite Zahl `gesamt()` wie geplant.
+  2. **Kap. 11, Ergänzung:** Wegen 27 Werten von `Ablehnung` wurden in T-6 auch `PdfLecktestGesamtTest` und
+     `DateiAnleitungTest` angepasst; Kap. 11 nannte beide für T-6 nicht. Beide Änderungen erweitern nur, die alte
+     Absicht bleibt (Regel für unerwartete Fälle).
+  3. Der Zwischenstand in `DateiAnleitungTest` (Kap. 11 Nr. 13) beginnt damit schon mit T-6 statt mit T-10. Sein
+     Stolperdraht endet mit T-14.
+- **N-66 Offene niedrige Hinweise aus T-6 und ihre Zuordnung.**
+  1. **`JpegPruefung`, `new byte[b.length + PUFFER_ZUSCHLAG]`:** Das läuft bei Dateien nahe `Integer.MAX_VALUE` über.
+     Wegen der Grenze von 10 MiB (M-4) ist der Fall nicht erreichbar. **T-10** sichert das am öffentlichen Einstieg ab
+     (N-61 Nr. 3), sonst keine Änderung.
+  2. **Begründung in `jfifMehrdeutig()`:** Der Javadoc soll die Unterabtastung nennen (N-63 Nr. 2). Das wird erledigt,
+     wenn ein Task `JpegPruefung` ohnehin ändert, spätestens bei der Javadoc-Prüfung in **T-14**.
+  3. **Kein Test für eine Frist, die mitten im Entpacken oder im Abschnittsgang abläuft:** **T-9** prüft mit verkürzter
+     Frist, dass `PngEntpacker` und der JPEG-Gang mitten im Lauf mit M-21 enden, jeweils mit einer Datei, die
+     nachweislich länger braucht.
+  4. **Die Grenzen von M-23 stehen doppelt** (`Kernbild` in io, Text in `Texte` in ui), ohne gemeinsamen Test.
+     - **T-9:** öffentliche Konstanten in `BildDatei` (N-61 Nr. 3).
+     - **T-10:** `Dateien` bekommt öffentliche Konstanten `BILD_MIN_KANTE`, `BILD_MAX_KANTE`, `BILD_MAX_PIXEL`, die auf
+       `BildDatei` verweisen.
+     - **T-11:** `Texte` bildet den Text von M-23 aus diesen Konstanten, nicht aus festen Zahlen. Ein ui-Test prüft den
+       Text; ui importiert dabei nichts aus `bild`.
+  5. **`Kernbild.ueberschreiben()` hat noch keinen Aufrufer:** **T-9** ruft es im `finally` der Fassade auf (S-6). Ein
+     Test zeigt, dass die Kernbytes nach dem Lesen nur Nullen enthalten.
+  6. **Stilhinweise in `JpegPruefungTest`:** offen, kein Auftrag.
+- **N-67 Aufträge an T-7 aus T-6 (D-21, D-22, AK-8, AK-13; G-119).**
+  1. **Farbangaben im PNG:** T-7 misst, ob das Weglassen von `sRGB`, `gAMA`, `iCCP` und `cHRM` die Deutung des
+     JDK-Lesers ändert. Verglichen werden die Grauwerte nach D-22 aus der Originaldatei und aus den Kernbytes, an
+     eigenen Dateien je Block und an den gültigen Dateien des Prüfstands mit diesen Blöcken.
+     - Ergebnis „gleich“: nichts zu tun.
+     - Ergebnis „verschieden“: Das ist der Fall der angenommenen Grenze G-119 (Farbprofile werden nicht angewandt).
+       T-7 nennt die größte Abweichung der Grauwerte als Zahl für G-119, und die Hauptsitzung entscheidet.
+     - Eine Ablehnung (M-7) wegen dieser Blöcke führt T-7 **nicht** ein: Solche Blöcke sind in Bildschirmfotos häufig
+       (Vermutung), eine Ablehnung wäre ein Fehlalarm.
+  2. **Kernbytes gleich Datei:** Für alle gültigen Dateien des Prüfstands und alle gezeichneten Prüfbilder aus T-4
+     liest der JDK-Leser die Kernbytes pixelgleich wie die Originaldatei. Ausnahmen gibt es nur nach Nr. 1, als
+     benannte Liste mit Begründung.
+  3. **AK-8:** Der Dekodier-Zähler zeigt 0 bei `kopf-riesig-png` und `kopf-riesig-jpeg`. Das ist ein paketinterner
+     Zähler in `BildDekodierer`, nur für Tests.
+  4. **EXIF-Drehung:** eigene Datei mit Kanten ≥ 20 (N-64 Nr. 3).
+- **N-68 Nicht geprüft nach T-6 (Kap. 17).**
+  - JFIF-Messung nur bei Grundlinien-JPEG mit Abtastung 1×1 und 4:2:0; progressive JPEG und andere Unterabtastungen
+    nicht.
+  - Das Überschreiben der Zwischenpuffer hat keinen direkten Test.
+  - Zeitgrenzen der Vorprüfung nur im vollen Lauf, nicht gezielt unter Last.
+  - Fehlalarm-Risiko der JFIF-Regel an echten Dateien (N-63 Nr. 4).
+  - dependency-check nicht ausgeführt; T-6 bringt keine neue Abhängigkeit.
+  - Die übrigen Punkte aus N-23, N-49 und N-57.
+- **N-69 Vermutungen statt Messung in N-60 bis N-68.**
+  1. N-63 Nr. 4: dass der JDK-Schreiber JFIF mit den Komponentenkennungen 1, 2, 3 schreibt und die Prüfbilder aus T-4
+     darum die JFIF-Regel bestehen.
+  2. N-67 Nr. 1: dass `sRGB`, `gAMA` und `iCCP` in Bildschirmfotos häufig sind.
+  3. N-63 Nr. 3: dass JFIF nach dem Scan in echten Dateien selten ist.
+- **N-70 Nächster Task: T-7** (Dekodieren und Graustufen) mit N-43, N-56 Nr. 1, N-64 und N-67.
