@@ -2126,3 +2126,128 @@ sich widersprechen.
   2. N-67 Nr. 1: dass `sRGB`, `gAMA` und `iCCP` in Bildschirmfotos häufig sind.
   3. N-63 Nr. 3: dass JFIF nach dem Scan in echten Dateien selten ist.
 - **N-70 Nächster Task: T-7** (Dekodieren und Graustufen) mit N-43, N-56 Nr. 1, N-64 und N-67.
+
+
+**Nachtrag nach T-7 (16.12.2026).** Grundlage: der Code von T-7 (Commit `f5025ad`, Tag `bild-t7-dekodieren`) in
+`skillshield-io/src/main/java/de/skillshield/io/bild/` (`BildDekodierer`, `Graustufen`), die Tests im selben
+Testpaket, der Bericht des engineers (A-T7-1 bis A-T7-3) und die Prüfergebnisse. Es gilt dieselbe Entscheidungsregel
+wie oben. N-71 bis N-83 gehen dem Text davor vor, wo beide sich widersprechen.
+
+- **N-71 T-7 abgenommen (Kap. 14 T-7).** 2 Engineer-Durchläufe. Ergebnis: reviewer PASS, security PASS (höchste Schwere
+  niedrig), qa PASS.
+- **N-72 A-T7-1: Wahl des Bildlesers (berichtigt D-21, Kap. 6.2, Kap. 9).** Angenommen.
+  1. **Umsetzung:** `BildDekodierer.leser(Kernbild.Art)` holt die Anbieter über
+     `IIORegistry.getDefaultInstance().getServiceProviders(ImageReaderSpi.class, true)`. Daraus nimmt es genau den
+     Anbieter, der beide Bedingungen erfüllt:
+     - sein Klassenname ist der feste Name (`com.sun.imageio.plugins.png.PNGImageReaderSpi` bzw.
+       `com.sun.imageio.plugins.jpeg.JPEGImageReaderSpi`);
+     - sein Modul ist das Modul des JDK (`getModule() == ImageIO.class.getModule()`).
+
+     Den Leser erzeugt `createReaderInstance()`. Fehlt ein solcher Anbieter, ist das M-7.
+  2. **Grund:** Der unveränderte `LeseStellenTest` meldet `ImageIO.getImageReadersByFormatName`, weil der Name den
+     Teilstring `getImage` enthält. Die neue Wahl ist strenger als D-21: Ein fremdes Paket mit gleichem Klassennamen
+     wird über den Modulvergleich ausgeschlossen.
+  3. **D-21 heißt jetzt:** „`BildDekodierer` wählt aus den angemeldeten Anbietern des Standardregisters genau den
+     Anbieter mit dem festen Klassennamen **und** dem Modul des JDK und erzeugt den Leser über diesen Anbieter.“
+     `ImageIO.getImageReadersByFormatName` wird nicht verwendet. Kap. 6.2 folgt dem Code.
+  4. **Kap. 9, `BildDekodiererWaechterTest`:** Pflicht sind der Modulvergleich und `createReaderInstance`. Verboten
+     bleiben `ImageIO.read`, `createImageInputStream`, `FileCacheImageInputStream` und `scanForPlugins`. Erlaubt ist
+     genau ein `ImageIO.setUseCache(false)` (N-7).
+- **N-73 A-T7-2: Fristablauf beim Dekodieren und bei den Graustufen (D-24, Kap. 8.2).** Angenommen.
+  1. **Stand:**
+     - Läuft die Frist in `BildDekodierer.dekodieren` ab, wird sie dort direkt zu `DateiAbgelehnt(ZU_AUFWENDIG)` (M-21).
+     - In `Graustufen.aus` fliegt `Frist.Abgelaufen` (ungeprüft) durch.
+  2. **Auftrag an T-9:**
+     - `BildDatei` bildet beides auf M-21 ab: `DateiAbgelehnt` mit M-21 unverändert weiter, `Frist.Abgelaufen` aus jedem
+       Schritt zu M-21 (D-24).
+     - Im `finally` der Fassade werden `Kernbild.ueberschreiben()` und `Graubild.ueberschreiben()` aufgerufen, auch bei
+       Ablehnung und Fristablauf.
+     - Je ein Test mit verkürzter Frist in Dekodieren und Graustufen.
+- **N-74 A-T7-3: Schnittstelle der Graustufen und wem die Puffer gehören (D-22, S-6).** Angenommen.
+  1. **Signaturen:** `Graustufen.faktor(int breite, int hoehe)` liefert den wirksamen Faktor nach N-43 Nr. 1.
+     `Graustufen.aus(BufferedImage bild, int faktor, Frist frist)` liefert
+     `Graubild(byte[] grau, int breite, int hoehe)`. Ein ungültiger Faktor ergibt `IllegalArgumentException` mit festem
+     Text. Kap. 6.2 folgt dem Code.
+  2. **Wem die Puffer gehören:**
+     - Zwischenpuffer überschreibt `Graustufen` selbst im `finally`.
+     - Das Ergebnis `Graubild` überschreibt der **Aufrufer**, also T-9 in der Fassade nach der Erkennung.
+     - `TesseractAnbindung` (T-8) überschreibt ihren nativen Puffer selbst (N-15 Nr. 7) und gibt `grau` unverändert
+       zurück; sie überschreibt das übergebene Feld nicht, weil es der Fassade gehört.
+- **N-75 Paketinterne Test-Naht im Dekodierer (Kap. 9).** `BildDekodierer.dekodieren(Kernbild, Frist,
+  Consumer<ImageReader> vorDemLesen)` ist eine Naht nur für Tests (Speichermangel → M-21). Der gewöhnliche Einstieg
+  `dekodieren(Kernbild, Frist)` ruft sie mit einem leeren Lambda auf. **Auftrag an T-9** (niedriger Hinweis der
+  security): Eine Wächterregel in `BildDekodiererWaechterTest` verlangt, dass die Naht in den Hauptquellen genau
+  einmal aufgerufen wird, und zwar mit einem leeren Lambda. Jeder weitere Aufruf in Hauptquellen ist verboten.
+- **N-76 G-119 neu gefasst: Farbangaben und Farbprofile (D-20, N-67 Nr. 1).**
+  1. **Messung T-7:**
+     - PNG mit `sRGB`, `gAMA`, `iCCP` oder `cHRM`: 40 Fälle, Abweichung der Grauwerte zwischen Original und Kernbytes 0.
+     - JPEG mit 3 Komponenten und eingebettetem linearem ICC-Profil (`APP2`, entfällt in den Kernbytes): Die Grauwerte
+       aus den Kernbytes weichen vom Lesen der Originaldatei um bis zu 56 von 255 ab, bei allen Pixeln (768 von 768
+       im Messbild).
+  2. **Entscheidung der Hauptsitzung: keine Ablehnung.** Begründung:
+     - fehlalarmärmer;
+     - es verlässt kein Klartext ungeprüft das Gerät, die Ausgabe ist nur der erkannte Text;
+     - die Rückfrage „Text vor Weitergabe prüfen“ bleibt Pflicht.
+
+     Das ist eine **benannte Ausnahme** vom Grundsatz in D-20 („wo der Leser anders lesen könnte, wird abgelehnt“). Sie
+     gilt nur für Farbprofile in JPEG (`APP2` ICC) und die vier PNG-Farbangaben. Die Folge ist höchstens schlechter
+     lesbarer Text, kein Leck.
+  3. **G-119, neuer Wortlaut (für T-14):** „Farbprofile werden nicht angewandt. Bei PNG-Bildern ändert das in der
+     Messung nichts. Bei JPEG-Bildern mit eingebettetem Farbprofil kann die Helligkeit deutlich abweichen (gemessen bis
+     zu 56 von 255 Stufen); Text kann dann schlechter erkannt werden.“
+  4. **Nicht geprüft:** andere Profile als das lineare Messprofil, progressive JPEG mit Profil, Wirkung auf die
+     Erkennung (Wiederfinden) bei solchen Bildern.
+- **N-77 Messwerte aus T-7 (AK-8, AK-13, AK-14, AK-39; N-63 Nr. 4, N-67 Nr. 2).**
+  1. **Kernbytes gleich Datei:** 43 gültige Dateien des Prüfstands und 261 gezeichnete Prüfbilder (PNG 195, JPEG 66)
+     ergeben aus den Kernbytes dieselben Grauwerte wie aus dem Original. Ausnahmen bestehen nur nach N-76.
+  2. **JFIF-Regel (N-63):** 0 Ablehnungen unter den gezeichneten JPEG-Prüfbildern. Die Vermutung N-69 Nr. 1 ist damit
+     für diese Bilder belegt. Der Teil von N-63 Nr. 4 für T-9 bleibt als Wiederholung über die Fassade bestehen.
+  3. **25 Megapixel (AK-39):**
+     - qa, großer Heap: Heap-Spitze 100 MiB (PNG grau) und 221 MiB (JPEG YCbCr);
+     - engineer, mit `-Xmx1g`: 53 MiB und 165 MiB. Diese Werte hat nur der engineer gemessen.
+
+     AK-39 ist erfüllt.
+  4. **AK-8:** Der Dekodier-Zähler `BildDekodierer.dekodierungen()` zeigt 0 bei den Dateien mit riesigem Kopf.
+- **N-78 AK-58 (ohne Bildschirm).** Bisher nur über Quelltext-Wächter belegt. Der echte Lauf ohne Bildschirm bleibt bei
+  **T-12** (zweite JVM, `java.awt.headless=true`, ein Bild laden und erkennen). Kap. 15: AK-58 → T-7 (Wächter), T-12
+  (Lauf).
+- **N-79 Offene niedrige Hinweise (fortgeschrieben, wie N-66).**
+  1. **Frist-Test mit 200 ms:** Er könnte unter extremer Last schon vor der Naht auslösen; dann schlägt die
+     Zählerprüfung fehl. Im vollen Lauf ist das nicht aufgetreten. Offen, kein Auftrag. Schlägt der Test einmal an,
+     prüft die qa zuerst die Last, bevor sie FAIL meldet.
+  2. **Aus T-6 weiter offen:** Überlauf `b.length + PUFFER_ZUSCHLAG` nahe 2 GiB (nicht erreichbar; Absicherung in T-10,
+     N-61 Nr. 3 und N-66 Nr. 1); Begründung in `jfifMehrdeutig()` (N-66 Nr. 2, spätestens T-14).
+  3. **`getRGB` bei Graubildern** nutzt die Farbumrechnung des JDK. Der Test belegt die Gleichheit Byte für Byte mit
+     der Messfassung (`OcrMessHilfe`); die Werte aus T-5 gelten darum auch für das Produkt. Kein Auftrag. Ändert ein
+     späteres JDK die Umrechnung, schlägt dieser Test an.
+- **N-80 Aufträge an T-8 bis T-14 aus T-7.**
+  1. **T-8:** Puffer nach N-74 Nr. 2. Die Voraussetzungen vor dem Start stehen in N-83.
+  2. **T-9:**
+     - Fristabbildung und Überschreiben im `finally` (N-73);
+     - Wächterregel für die Naht (N-75);
+     - JFIF-Zählung über die Fassade (N-77 Nr. 2);
+     - eigene EXIF-Datei mit Kanten ≥ 20 (N-64), falls T-7 sie nicht schon in einer wiederverwendbaren Testhilfe
+       angelegt hat.
+  3. **T-12:** AK-58 im echten Lauf ohne Bildschirm (N-78); das Ablehnen eines fremden Leser-Pakets praktisch zeigen
+     (N-81).
+  4. **T-13:** Bei den Prüfbildern ändert sich nichts. Gemessen wird mit `Graustufen` statt `OcrMessHilfe`; dass beide
+     gleich rechnen, ist belegt (N-79 Nr. 3).
+  5. **T-14:** G-119 im neuen Wortlaut (N-76 Nr. 3).
+  6. **T-10 und T-11:** keine Änderung durch T-7.
+- **N-81 Nicht geprüft nach T-7 (Kap. 17).**
+  - Die Ablehnung eines fremden Leser-Pakets im Klassenpfad praktisch, mit einem echten fremden Anbieter (T-12).
+  - Lange native JPEG-Schritte gegen die Frist (G-116, T-9).
+  - Andere ICC-Profile und progressive JPEG mit Profil (N-76 Nr. 4).
+  - Heap-Spitze bei 25 MP mit `-Xmx1g`: nur vom engineer gemessen.
+  - AK-58 im echten Lauf (N-78).
+  - dependency-check nicht ausgeführt.
+  - Die übrigen Punkte aus N-23, N-49, N-57 und N-68.
+- **N-82 Vermutungen statt Messung in N-71 bis N-81.**
+  1. N-76 Nr. 2: dass eine Abweichung der Helligkeit nur die Lesbarkeit verschlechtert und nie zusätzlichen Text
+     sichtbar macht, der im Original nicht zu lesen wäre.
+  2. N-79 Nr. 1: dass der Frist-Test nur unter extremer Last vor der Naht auslöst.
+- **N-83 Nächster Task: T-8** (Anbindung der Texterkennung) mit N-15, N-40, N-41, N-44, N-47 Nr. 1, N-55 Nr. 3, N-56 Nr.
+  2 und N-74. **Vor dem Start prüft die Hauptsitzung:**
+  - ob `jnidispatch.dll` am festen Ort liegt (F-19 Weg (a), N-41). Fehlt sie, gilt der Halt nach N-3 Nr. 4: Den Ort
+    beschreibt nur der Nutzer bzw. die IT;
+  - ob die Rechte und der Besitzer am festen Ort unverändert sind (N-55).
