@@ -31,6 +31,9 @@ public interface TessCApi extends Library {
     /** Einstellung setzen; 1 bei Erfolg. */
     int TessBaseAPISetVariable(Pointer handle, byte[] name, byte[] value);
 
+    /** Liest eine Wahrheitseinstellung ({@code wert} zeigt auf 4 Byte); 1, wenn es sie gibt (T-5, Kontrolle). */
+    int TessBaseAPIGetBoolVariable(Pointer handle, byte[] name, Pointer wert);
+
     /** Seitenaufteilung. */
     void TessBaseAPISetPageSegMode(Pointer handle, int mode);
 

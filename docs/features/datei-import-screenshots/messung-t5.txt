@@ -1,0 +1,606 @@
+Messung T-5: datei-import-screenshots (Gütemessung und Einstellungen vor dem Produktcode)
+==========================================================================================
+
+Gemessen am 15.12.2026 auf dem Prüf-PC (Intel Core i5-12400F, 6 Kerne / 12 Threads, 64 GB RAM, Windows 11 Pro
+10.0.26300, Temurin 21.0.13, ohne Bildschirm, ohne Netz, Maven nur mit -o). Bezugsstand: Commit 0988f8d plus die
+Testquellen von T-5 (nur Testcode, kein Produktcode, keine pom). Die Rohwerte stehen nach dem Lauf in (nur Zahlen und
+feste Ursachen, nie erkannter Text, nie ein Fundwert, N-30 Nr. 1; nicht versioniert, verschwinden mit "clean"):
+
+  skillshield-io/target/datei-messung/t5/   <Kennung>-voll.txt, <Kennung>-klein.txt, v8-<Kennung>.txt,
+                                            speicher-hd-<Kennung>.txt, speicher-25mp-<Kennung>.txt, umgebung.txt,
+                                            engine-klassisch.txt, kind/ (zweite JVM)
+
+Quellen (io-Testbaum, Paket bild; alles Testcode): OcrMessHilfe (Graustufen, Vergrößerung, Aufruf von Tesseract nur über
+TessCApi und TesseractProbe), GuetemessungAuswertung (die Rechnung, ohne Tesseract), GuetemessungLauf (die Messreihe je
+Einstellung), GuetemessungReihe (benannte Reihen, Programmeinstieg), GuetemessungKind und OcrKindProzess (zweite JVM),
+GuetemessungGrossbild (Full HD und 25 Megapixel), Tests GuetemessungAuswertungTest [L] und GuetemessungTest [T].
+TessCApi wurde nur erweitert (TessBaseAPIGetBoolVariable, zur Kontrolle, dass eine Einstellung ankommt).
+
+
+0. ERGEBNIS IN KÜRZE
+--------------------
+
+Gewählt (Abschnitt 4), fest im späteren Produktcode (T-7, T-8):
+
+  Seitenaufteilung   4 (eine Spalte mit verschiedenen Größen)      statt 3 (automatisch)
+  Vergrößerung       Faktor 2, bei Überschreitung von MAX_PIXEL der größte passende Faktor (D-22)
+  Invertieren        Voreinstellung der Engine (tessedit_do_invert an), kein eigener Code
+  Wörterbücher       aus (load_system_dawg=0, load_freq_dawg=0); gleiche Zahlen wie mit (Gleichstand, A-6)
+  Engine-Art         1 = nur LSTM                                  statt 3 (Voreinstellung)
+  AUFLOESUNG_DPI     150
+  Modellfassung      nicht messbar (nur eine Fassung installiert, Abschnitt 11)
+
+Verfehlt sind (je mit Zahl in Abschnitt 5, Stoff für den Zwischenhalt, AK-75: nicht gestrichen, sondern Frage an den
+Nutzer und Grenze mit Zahl):
+
+  - AK-71 Wiederfinden sauber:  73,5 % (Vorgabe mindestens 90 %); je Typ 5 von 14 Typen unter 80 % (Vorgabe 80 %)
+  - AK-71 Wiederfinden dunkel:  65,5 % (Vorgabe mindestens 80 %)
+  - AK-71 Wiederfinden klein:   29,0 % (Vorgabe mindestens 70 %)
+  - AK-73 Referenz-Ticket A:    81,8 % ohne Profil, 80,0 % mit Profil (Vorgabe mindestens 90 %)
+  - AK-73 Referenz-Ticket C:    63,6 % ohne Profil, 70,0 % mit Profil (Vorgabe mindestens 80 %)
+  - AK-74 Zeit 25 MP, dicht beschrieben: 284,7 s (Vorgabe höchstens 60 s); dünn beschrieben 3,1 s erreicht
+
+Erreicht sind: AK-71 JPEG (72,5 %), Zeichenfehlerrate sauber (0,5 %, Vorgabe höchstens 3 %), AK-69 Fehlalarme (0 Funde in
+4 361 Wörtern, 0 Ablehnungen M-26), AK-70 (0 von 362 richtig gelesenen Einträgen erfasst), AK-26 (20 von 20), AK-17 und
+AK-72 (0,0 %), AK-18 (20 von 20), AK-23 (kein abweichendes Bild), AK-73 Fassung B (81,8 % / 80,0 %), AK-74 Full HD (1,4 s).
+
+Die Zahlen liegen weit unter den Schätzungen vor allem aus einem Grund: Texterkennung liest erfundene Zufallswerte
+(Pfade, Tokens, Hostnamen, Datenbankdienste, Webadressen) in Bildschirmschrift Zeichen für Zeichen, und ein einziges
+falsch gelesenes Zeichen macht die Marke zu "teilweise" oder "nicht gefunden". Gewöhnlicher Text wird fast fehlerfrei
+gelesen (Zeichenfehlerrate 0,0 % bis 0,9 %). Kein Fehlalarm entsteht daraus: im Fehlalarmkorpus 0 Funde; beim Ticket
+sind alle zusätzlichen Funde (1 bis 3 je Lauf) falsch gelesene Pflichtwerte, die trotzdem gefunden wurden, kein Fund
+ohne Bezug zu einem Pflichtwert (Abschnitt 5, Abschnitt 7).
+
+
+1. UMGEBUNG (N-27 Nr. 6, A-T4-6)
+--------------------------------
+
+  Betriebssystem  Windows 11 10.0 amd64 (Windows 11 Pro, Build 26300)
+  JDK             Eclipse Adoptium (Temurin) 21.0.13
+  Prozessor       12th Gen Intel Core i5-12400F, 6 Kerne, 12 logische Prozessoren, die JVM sieht 12
+  Arbeitsspeicher 64 GB, Heap-Grenze des Testprozesses 16 344 MiB (Voreinstellung)
+  Schriftabdruck  Dialog:Dialog.plain:124 Monospaced:Monospaced.plain:126 (PruefbildMaler.schriftabdruck())
+  Tesseract       v5.4.0, Ausgabe vom 06.06.2024 (Weg B, nur JNA); Modelle deu.traineddata rund 15,4 MB,
+                  eng.traineddata rund 4,1 MB
+
+Die gezeichneten Bilder und damit alle Werte gelten nur für diesen Prüf-PC (R-9). Auf einem anderen Rechner mit anderen
+Schriften sehen die Bilder anders aus; nicht nachgemessen.
+
+
+2. VORGEHEN
+-----------
+
+Prüfbilder: die Korpora aus T-4, unverändert: Positivkorpus 44 Bilder mit 200 Marken in vier Fassungen (sauber, dunkel,
+klein, JPEG 75 = 176 Bilder), Fehlalarmkorpus 48 Bilder mit 4 361 Wörtern und 34 220 Zeichen (Summe der Zeilenlängen, wie N-26; im Vergleichstext
+mit einfachen Leerzeichen, Zeilenumbruch als ein Zeichen und ohne leere Zeilen sind es 34 654), 20 Bilder ohne Text,
+Referenz-Ticket A, B, C, Umlaut-Bilder (deutsch, englisch, beide), Tabellenbild (20 Zeilen): zusammen 251 Bilder je
+Einstellung. Der Scanner ist der des Kerns (ohne Profil; beim Referenz-Ticket zusätzlich mit dem Beispielprofil
+profil-b). Eine neue Tesseract-Instanz je Bild (A-8). Aufrufreihenfolge nach N-15: debug_file=NUL vor Init, Init4 mit
+genau deu+eng, Abgleich der geladenen Sprachen mit {deu, eng}, Seitenaufteilung, SetImage, danach
+SetSourceResolution, Frist, Recognize; Init oder Recognize ungleich 0 und eine Sprachabweichung sind ein Fehlschlag der
+Messung ohne Teiltext. jnidispatch.dll liegt als byte-gleiche Kopie in einem festen Ordner unter target (jna-ort); sie
+wird nur dort benutzt, wenn sie mit der Datei im JNA-JAR byte-gleich ist, und nie überschrieben (eine geladene DLL lässt
+sich nicht überschreiben); fehlt sie, wird sie unter eigenem Namen geschrieben und atomar an ihren Platz bewegt, weicht
+sie ab, bekommt der Prozess einen eigenen Ordner (jna-ort-<Prozessnummer>). Nach C:\Program Files wurde nichts
+geschrieben. Der Arbeitsordner ist am Fundort der Testklassen festgemacht; wird die Messung nicht im Modulordner
+gestartet, bricht sie beim Laden ab.
+
+Rechnung (GuetemessungAuswertung, mit 32 Tests ohne Tesseract belegt, dazu GuetemessungLaufTest mit 3 Tests: "Soll-Text
+als erkannter Text ergibt die Idealwerte" der ganzen Aggregation):
+  - Festgelegte Schwellen (benannte Konstanten in GuetemessungAuswertung): eine Soll-Zeile gilt als im erkannten Text
+    vorhanden, wenn eine Zeile ihr zu mindestens 0,5 gleicht (sonst Ursache "Zeile fehlt"); ein Pflichtwert gilt als
+    "falsch gelesen" statt "nicht gelesen", wenn der Abstand höchstens 0,34 seiner Länge ist; die tolerante Zählung der
+    Tabellenzeilen verlangt 0,8 Ähnlichkeit; ein zusätzlicher Fund gilt als "einem Pflichtwert ähnlich" ab 0,6
+    Ähnlichkeit. Ähnlichkeit = 1 minus Levenshtein-Abstand geteilt durch die längere Länge.
+  - Wiederfinden (AK-71): Eine Marke ist wiedergefunden, wenn ein Fund des Scanners sie vollständig deckt (Fundtext gleich
+    Marke, Typ richtig). "Teilweise": zu kurzer, zu langer oder falscher Fund, oder ein Fund gleichen Typs in der
+    Zeile, deren Wert falsch gelesen wurde. Ursache jedes Misserfolgs: Zeile fehlt, Zeichen falsch gelesen, Kontextwort
+    getrennt vom Wert, Umgebung falsch gelesen (der Wert steht richtig im Text, aber die Wörter drumherum sind falsch
+    gelesen), Erkenner (der Wert und die ganze Zeile stehen richtig, der Scanner findet ihn trotzdem nicht).
+  - Zeichenfehlerrate (AK-72): Levenshtein-Abstand des ganzen Textes (Zeilen mit einfachem Leerzeichen, ohne leere
+    Zeilen) geteilt durch die Zeichen des Soll-Textes. Test-seitige Bereinigung (Ligaturen, geschütztes Leerzeichen,
+    weicher Trennstrich, Seitenvorschub) nach BildKorpusSaetze.bereinigeProbe; die Produkt-Bereinigung gibt es erst in T-9.
+  - Fehlalarme (AK-69): Funde des Scanners im erkannten Text der 48 Bilder; Soll-Text hat 0 Funde (Fehler des Erkenners
+    kommt damit nicht vor, jeder Fund wäre "Fehler der Texterkennung"). M-26 nach D-25 (mindestens 10 Wörter, mehr als die
+    Hälfte unter Sicherheit 60 aus der TSV-Ausgabe).
+  - Muss stehen bleiben (AK-70): je Eintrag der Liste: Vorkommen im Soll-Text, richtig gelesen, davon von einem Fund erfasst.
+  - Bilder ohne Text (AK-26): M-3, wenn der bereinigte Text nur Leerraum, Steuerzeichen oder U+FFFD enthält; sonst M-26
+    nach D-25; sonst "geladen" (Fehler).
+  - Referenz-Ticket (AK-73): Pflichtwerte sind die Funde des Scanners am eingefügten Ticket (ohne Profil 11 Werte, mit
+    Beispielprofil 20). "Ersetzt": der Wert steht im erkannten Text und ein Fund deckt ihn vollständig. Daneben wird
+    gezählt, wie viele zusätzlich an einer falsch gelesenen Stelle von einem Fund bedeckt sind (kein Klartext bleibt,
+    aber nicht der Wert). Von Hand markierte Werte (AK-73) wurden nicht geprüft (Abschnitt 12).
+  - Tabellenbild (AK-18): Beschriftung und Wert in derselben erkannten Zeile, die Beschriftung zuerst. "Genau" verlangt
+    beide Zeichenfolgen zeichengleich; "mit bis zu 20 % Zeichenfehlern" verlangt 80 % Ähnlichkeit zur Soll-Zeile.
+  - Lage "KV-Kontextwort am Zeilenende" (N-28, N-31 Nr. 3): Abschnitt 6.
+
+Aufbau der Messreihen: Eine Einstellung wechselt, die anderen bleiben auf dem Ausgangspunkt (psm 3, Faktor 1, Engine
+invertiert selbst, Wörterbücher an, oem 3, 150 dpi); gewählt wird schrittweise, die später gewählten Werte (psm 4, oem 1)
+wurden bei Faktor 2 gegen die übrigen Einstellungen nachgemessen. Keine volle Kreuzmessung (Abweichung A-T5-1).
+
+
+3. MESSREIHEN JE EINSTELLUNG (alle 251 Bilder je Zeile)
+--------------------------------------------------------
+
+Spalten (Prozent, wo nicht anders genannt): sau = Wiederfinden sauber, dun = dunkel, kle = klein, jpg = JPEG 75, typ =
+schlechtester Typ bei sauber, cer = Zeichenfehlerrate sauber / klein, FA = Funde je 1 000 Wörter (4 361 Wörter), M26 =
+Ablehnungen M-26 im Fehlalarmkorpus (Vorgabe höchstens 5), ohne = von 20 Bildern ohne Text mit M-3 oder M-26, umD/umE =
+Zeichenfehlerrate Umlaut-Bild deutsch / englisch, tab = Tabellenbild genau / mit 20 % Fehlern, A B C = Referenz-Ticket
+ersetzt ohne Profil, A+ B+ C+ = mit Beispielprofil, kv = Zahl der Kontextwörter am Zeilenende im Positivkorpus
+(Abschnitt 6). "ms" = mittlere Zeit je Bild in ms; die Reihen liefen zum Teil gleichzeitig (bis zu vier Prozesse),
+die Zeiten sind darum nur untereinander in Läufen gleicher Last vergleichbar (A-T5-8).
+
+3a. Vergrößerung (psm 3, oem 3, Wörterbücher an, Engine invertiert, 150 dpi)
+
+  Faktor  sau   dun   kle   jpg  typ   cer sau/kle   FA M26 ohne  umD  umE  tab        A     B     C    A+    B+    C+  kv   ms
+  1      27,5  28,5   3,0  28,5  0,0   17,8/51,7    0   0  19   4,5  2,5  0/5      18,2  27,3  18,2  30,0  50,0  30,0  17  655
+  2      59,0  52,5  21,5  55,0 29,6   12,3/27,0    0   0  20   3,5  0,0  0/0      72,7  72,7  54,6  80,0  75,0  70,0  44  870
+  3      58,0  43,0  20,0  57,5 22,2    6,2/23,7    0   0  18   0,0  0,2  0/5      63,6  54,6  81,8  70,0  65,0  80,0  39  996
+
+  Mit psm 4 und oem 1 (dasselbe Bild, die gewählte Kombination; Wörterbücher aus):
+  1      46,0  41,5   5,0  44,5  0,0    2,5/45,3    0   0  19   0,2  1,0  80/100  27,3  36,4  27,3  40,0  55,0  35,0   0  501
+  2      73,5  65,5  29,0  72,5 30,8    0,5/13,9    0   0  20   0,0  0,0  100/100 81,8  81,8  63,6  80,0  80,0  70,0   0  700
+  3      67,5  59,0  25,0  69,5 15,4    0,8/12,8    0   0  17   0,0  0,0  100/100 63,6  63,6  81,8  70,0  70,0  80,0   0  870
+
+  Befund: Faktor 1 liest Bildschirmschrift (11 bis 14 Punkt) schlecht, Faktor 2 verdoppelt fast das Wiederfinden, Faktor 3
+  ist insgesamt schlechter als 2 (sauber, dunkel, klein, JPEG, Ticket A und B; nur Ticket C und die Zeichenfehlerrate
+  bei klein sind besser) und bei Faktor 3 werden 3 Bilder ohne Text geladen (psm 4). V-14 zur Vergrößerung ist
+  bestätigt (Vergrößerung bessert deutlich), der Faktor 3 bringt nichts mehr.
+
+3b. Seitenaufteilung (Faktor 2, Wörterbücher an, Engine invertiert, 150 dpi)
+
+  oem 3:
+  psm 3 (automatisch)         59,0  52,5  21,5  55,0 29,6   12,3/27,0    0   0  20   3,5  0,0  0/0      72,7  72,7  54,6  80,0  75,0  70,0  44  874
+  psm 4 (eine Spalte)         70,5  60,0  26,5  65,5 29,6    1,4/15,7    0   0  20   3,5  0,0  60/100  72,7  72,7  54,6  80,0  75,0  70,0   0  874
+  psm 6 (ein Block)           71,0  60,0  26,5  66,0 29,6    1,3/13,5    0   0  17   3,5  0,0  60/100  72,7  72,7  54,6  80,0  75,0  70,0   0  887
+  psm 11 (verstreut)          44,5  32,0  18,5  46,0 21,4    3,3/15,8    0   0  17   3,7  0,4  0/0      72,7  72,7  45,5  80,0  75,0  65,0  97  895
+  oem 1:
+  psm 3                       62,0  57,0  24,0  60,5 30,8   11,5/25,6    0   0  20   0,0  0,0  0/5      81,8  81,8  63,6  80,0  80,0  70,0  44  813
+  psm 4                       73,5  65,5  29,0  72,5 30,8    0,5/13,9    0   0  20   0,0  0,0  100/100 81,8  81,8  63,6  80,0  80,0  70,0   0  774
+  psm 6                       74,0  65,5  28,5  73,0 30,8    0,4/11,6    0   0  17   0,0  0,0  100/100 81,8  81,8  63,6  80,0  80,0  70,0   0  777
+  psm 11                      47,0  34,5  23,0  51,5 21,4    2,5/14,2    0   0  17   0,2  0,4  0/5      81,8  81,8  45,5  80,0  80,0  60,0  97  762
+
+  Befund: psm 3 trennt Tabellenspalten (Tabellenbild 0 von 20 Zeilen in einer Zeile; V-14 zweiter Teil bestätigt) und
+  lässt in 44 von 195 Fällen ein Kontextwort am Zeilenende stehen (Lage, Abschnitt 6; nicht dieselbe Zählung wie die
+  Ursache "Kontextwort getrennt vom Wert" einer Marke in 5a). psm 4 und psm 6 sind bei Wiederfinden praktisch
+  gleich (psm 6 hat 0,5 Punkte mehr bei sauber, 0,5 weniger bei klein). Der Unterschied liegt bei Bildern ohne Text:
+  psm 6 lädt 3 von 20 (und lehnt 3 mit M-26 ab, nur 14 mit M-3), weil es in Rauschen und Linien Text findet; psm 4
+  endet bei allen 20 mit M-3. psm 11 ist deutlich schlechter. Ergebnis: psm 4 (fehlalarmärmer als psm 6, AK-26).
+
+3c. Engine-Art (Faktor 2, Wörterbücher an, Engine invertiert, 150 dpi)
+
+  oem 3 (Voreinstellung), psm 3    59,0 52,5 21,5 55,0   cer 12,3/27,0
+  oem 1 (nur LSTM), psm 3          62,0 57,0 24,0 60,5   cer 11,5/25,6
+  oem 3, psm 4                     70,5 60,0 26,5 65,5   cer  1,4/15,7
+  oem 1, psm 4                     73,5 65,5 29,0 72,5   cer  0,5/13,9
+  oem 0 (klassisch): Init liefert 0, aber nur eine der beiden Sprachen wird geladen (der Abgleich der Sprachen nach
+  N-15 Nr. 4 verwirft den Lauf: "Sprachen weichen ab"). Die installierte eng-Fassung enthält vermutlich keine klassische
+  Engine. Nicht nutzbar mit deu+eng.
+
+  Befund: nur LSTM (oem 1) ist bei jeder Aufteilung besser und etwas schneller als die Voreinstellung. Ursache der
+  Voreinstellung nicht untersucht (vermutlich verbindet sie beide Engines, wo ein Modell beide enthält; nicht belegt).
+
+3d. Invertieren dunkler Bilder (Faktor 2, Engine-Voreinstellung: tessedit_do_invert)
+
+  Spalten wie in 3a: sau, dun, kle, jpg = Wiederfinden; FA = Funde je 1 000 Wörter; M26 = Ablehnungen M-26 im
+  Fehlalarmkorpus (von 48 Bildern); ohne = von 20 Bildern ohne Text mit M-3 oder M-26; A B C = Referenz-Ticket ohne Profil.
+
+  psm 3, oem 3, Wörterbücher an:
+                              sau   dun   kle   jpg   FA  M26  ohne     A     B     C   ms je Bild
+  Engine (Voreinstellung)    59,0  52,5  21,5  55,0    0    0    20  72,7  72,7  54,6   870
+  nach mittlerer Helligkeit  59,0  52,5  21,5  55,0    0    0    20  72,7  72,7  54,6   744
+  nie                        59,0   0,0  21,5  55,0    0   24    20  72,7   0,0  54,6   817
+  psm 4, oem 1, Wörterbücher an:
+  Engine (Voreinstellung)    73,5  65,5  29,0  72,5    0    0    20  81,8  81,8  63,6   774
+  nach mittlerer Helligkeit  73,5  66,5  29,0  72,5    0    0    20  81,8  81,8  63,6   667
+  nie                        73,5   0,0  29,0  72,5    0   24    20  81,8   0,0  63,6   739
+
+  Befund: Ohne Invertieren wird jedes helle-auf-dunkle Bild unlesbar (dunkel 0,0 %, 24 von 48 Fehlalarmbildern würden mit
+  M-26 abgelehnt, Ticket B 0 %). Die Voreinstellung der Engine und die Regel "nach mittlerer Helligkeit (unter 128)"
+  liefern gleiche Zahlen (dunkel 65,5 gegen 66,5, eine Marke mehr; Ticket gleich). Die eigene Regel war in den
+  Läufen etwa 14 % schneller (667 gegen 774 ms je Bild; die Läufe waren nicht lastfrei, A-T5-8) und braucht eigenen
+  Code. Gleichstand beim Wiederfinden: die einfachere Einstellung, also die Voreinstellung der Engine. Die eigene Regel
+  bleibt die Rückfalllösung, falls die Zeit den Ausschlag geben soll (Abschnitt 12).
+
+3e. Wörterbücher (load_system_dawg und load_freq_dawg)
+
+  Kontrolle, dass die Einstellung ankommt: GuetemessungTest liest nach dem Init zurück (TessBaseAPIGetBoolVariable):
+  an = 1, aus = 0, tessedit_do_invert nie = 0.
+
+  psm 3, Faktor 1, oem 3:   an und aus: alle Kennzahlen gleich (sau 27,5; dun 28,5; kle 3,0; jpg 28,5; Ticket gleich)
+  psm 3, Faktor 2, oem 3:   an und aus: alle Kennzahlen gleich
+  psm 4, Faktor 2, oem 1:   an und aus: alle Kennzahlen gleich (73,5 / 65,5 / 29,0 / 72,5; FA 0; Ticket gleich)
+  Zweite JVM, 11 Bilder (V-8-Lauf, Abschnitt 8): mit und ohne Wörterbücher: 0 Bilder mit abweichendem Text.
+
+  Befund: Die Wörterbücher ändern an dieser Messung nichts, weder an den Kennzahlen noch am Text der 11 Bilder. Gleichstand:
+  ohne Wörterbuch (A-6: es "verbessert" keine Servernamen, und es ist die kleinere Einstellung).
+
+3f. Auflösungsangabe (Faktor 2, Wörterbücher an, Engine invertiert)
+
+  psm 3, oem 3        dpi     sau   dun   kle   jpg   cer sau/kle   ohne (M-3 oder M-26 von 20)   geladen
+                       0     57,5  52,5  21,5  54,5   13,4/27,0        19                            1
+                      70     57,5  52,5  21,5  54,5   13,4/27,0        19                            1
+                      96     59,5  52,0  22,0  56,5   12,0/24,2        19                            1
+                     150     59,0  52,5  21,5  55,0   12,3/27,0        20                            0
+                     300     58,5  52,5  17,5  54,5   11,5/33,1        20                            0
+  psm 4, oem 1
+                       0     73,5  65,5  29,0  72,5    0,5/13,9        19                            1
+                      70     73,5  65,5  29,0  72,5    0,5/13,9        19                            1
+                      96     73,5  65,5  29,0  72,5    0,7/14,6        19                            1
+                     150     73,5  65,5  29,0  72,5    0,5/13,9        20                            0
+                     300     73,0  65,5  25,0  72,0    0,7/21,2        19                            1
+
+  (Spalte ohne: M-3 oder M-26 von 20 Bildern ohne Text; geladen = der Rest, ein Fehler nach AK-26. Bei psm 3 lädt dpi
+  0, 70 und 96 je ein Bild, bei psm 4 dpi 0, 70, 96 und 300 je ein Bild.)
+
+  Befund: Die Auflösung ändert beim Wiederfinden fast nichts. 300 ist bei klein schlechter; ohne Angabe, 70, 96 (und bei
+  psm 4 auch 300) laden ein Bild ohne Text (AK-26). 150 ist die einzige Angabe ohne Nachteil. AUFLOESUNG_DPI = 150.
+
+
+4. GEWÄHLTE EINSTELLUNGEN UND BEGRÜNDUNG (A-6, D-17)
+----------------------------------------------------
+
+Regel aus dem Plan: Bei Gleichstand gewinnt die Einstellung ohne Wörterbuch, dann die einfachere. Entscheidungsregel des
+Nutzers: bei Zielkonflikt fehlalarmärmer, kleiner, einfacher. Kennung: psm4-f2-invengine-dawgaus-oem1-dpi150.
+
+  Seitenaufteilung 4:   +11,5 Punkte sauber gegen 3 (73,5 gegen 62,0 bei oem 1), Tabellenbild von 0 auf 100 %, keine
+                        Kontextwörter am Zeilenende (Lage, Abschnitt 6: 0 gegen 44; das ist eine andere Zählung als
+                        die Ursache "Kontextwort getrennt vom Wert" bei einer Marke in Abschnitt 5a), Zeichenfehlerrate
+                        sauber 0,5 % gegen 11,5 %. Gegen psm 6
+                        (gleiche Werte): psm 4 lädt kein Bild ohne Text (AK-26: 20 von 20 gegen 17 von 20).
+  Faktor 2:             +24 bis +28 Punkte gegen Faktor 1 (psm 4, oem 1); Faktor 3 ist bei sauber, dunkel, klein, JPEG
+                        und Ticket A und B schlechter (73,5 gegen 67,5 sauber; Ticket C ist mit 3 besser), lädt 3 Bilder
+                        ohne Text und ist langsamer (Full HD 1 592 gegen 1 265 ms). Bei MAX_PIXEL greift die Regel aus D-22.
+  Invertieren:          Voreinstellung der Engine (Gleichstand mit der eigenen Helligkeitsregel; einfacher, kein Code).
+  Wörterbücher:         aus (Gleichstand, keine Auswirkung messbar; kleiner und ohne "Verbesserung" von Servernamen).
+  Engine-Art 1:         +3,0 Punkte sauber, +5,5 dunkel, +7,0 JPEG gegen oem 3 bei psm 4; schneller.
+  AUFLOESUNG_DPI 150:   keine Nachteile; 0, 70, 96 laden ein Bild ohne Text, 300 ist bei klein schlechter.
+
+Alle Vorgaben aus D-17 werden damit mit diesen sechs Einstellungen gemessen (Abschnitt 5). Eine Einstellung, die alle
+Vorgaben erreicht, gibt es in dem gemessenen Raum nicht.
+
+
+5. VORGABEN GEGEN MESSWERTE (D-17, AK-75; Einstellung aus Abschnitt 4)
+-----------------------------------------------------------------------
+
+Je Vorgabe: Vorgabe / gemessen / Urteil / Vorschlag für die Hauptsitzung (der Nutzer entscheidet am Zwischenhalt; "Grenze
+mit Zahl" heißt: die Vorgabe wird nicht gestrichen, sondern als bekannte Grenze mit der gemessenen Zahl geführt).
+
+  AK-71 Wiederfinden sauber, insgesamt   mind. 90 %   73,5 % (147 von 200; teilweise 21, nicht gefunden 32)   VERFEHLT
+  AK-71 Wiederfinden sauber, je Typ      mind. 80 %   BSNR 100, EMAIL 85,7, IK 92,3, IP 100, KVNR 100, LANR 100,
+                                                      NAME 100, PASSWORT 92,3, TELEFON 100 erreicht; TOKEN 69,2,
+                                                      DBDIENST 30,8, HOST 33,3, PFAD 35,7, URL 35,7 verfehlt          VERFEHLT (5 von 14 Typen)
+  AK-71 Wiederfinden dunkel              mind. 80 %   65,5 % (131 von 200; teilweise 40, nicht gefunden 29)  VERFEHLT
+  AK-71 Wiederfinden klein               mind. 70 %   29,0 % (58 von 200; teilweise 42, nicht gefunden 100)  VERFEHLT
+  AK-71 Wiederfinden JPEG 75             mind. 70 %   72,5 % (145 von 200; teilweise 23, nicht gefunden 32)  erreicht
+  AK-71/72 Zeichenfehlerrate sauber      höchstens 3 %  0,5 % (dunkel 0,9 %, JPEG 0,6 %, klein 13,9 %)       erreicht
+  AK-17 Umlaut-Bilder                    höchstens 5 %  deutsch 0,0 %, englisch 0,0 %, beide 0,0 %           erreicht (AK-72)
+  AK-18 Tabellenbild                     mind. 90 %   100 % (20 von 20, genau; mit 20 % Fehlern ebenfalls 20)  erreicht
+  AK-23 Wiederholbarkeit                 zeichengleich  0 abweichende Bilder in 11 Bildern (Abschnitt 8)      erreicht
+  AK-26 Bilder ohne Text                 20 von 20      M-3 20, M-26 0, geladen 0                             erreicht
+  AK-69 Fehlalarme                       höchstens 1 je 1 000 Wörter, höchstens 5 M-26
+                                         0 Funde in 4 361 Wörtern (0,00 je 1 000), 0 Ablehnungen M-26, 0 M-3  erreicht
+  AK-70 Muss stehen bleiben              von keinem Fund erfasst
+                                         390 Vorkommen im Soll-Text, 362 richtig gelesen, 0 von einem Fund erfasst; erreicht
+                                         28 falsch gelesen: CHG0012345 (6 von 6 nicht richtig gelesen), "Temporäres Passwort für"
+                                         (6 von 6), jdbc:oracle:thin:@ (7 von 9), :1521 (7 von 14), Wartungsfenster (1 von 8),
+                                         Lösung (1 von 18); die Abweichung wird nicht zum Fund (AK-70, AK-29)
+  AK-73 Referenz-Ticket A (ersetzt)      mind. 90 %   ohne Profil 81,8 % (9 von 11), mit Profil 80,0 % (16 von 20);
+                                                      mit falsch gelesener Stelle, die ein Fund bedeckt: 90,9 % / 90,0 %   VERFEHLT (strikt)
+  AK-73 Referenz-Ticket B (ersetzt)      mind. 80 %   81,8 % (9 von 11) / 80,0 % (16 von 20); mit falsch gelesener Stelle
+                                                      81,8 % / 95,0 %                                       erreicht
+  AK-73 Referenz-Ticket C (ersetzt)      mind. 80 %   ohne Profil 63,6 % (7 von 11), mit Profil 70,0 % (14 von 20);
+                                                      mit falsch gelesener Stelle 72,7 % / 85,0 %           VERFEHLT (strikt)
+  AK-73 Lückenliste                      siehe unten. Zusätzliche Funde (alle Funde, deren Wert kein Pflichtwert ist):
+                                         A ohne/mit Profil 1 / 2, B 0 / 3, C 1 / 2; jeder davon ist einem Pflichtwert
+                                         ähnlich (ab 0,6), also ein falsch gelesener Pflichtwert, der trotzdem gefunden
+                                         wurde. Zusätzliche Funde ohne Ähnlichkeit zu einem Pflichtwert: 0. Funde in einer
+                                         Zeile nach einem Kontextwort am Zeilenende: 0.
+  AK-74 Laufzeit Full HD, etwa 500 Wörter  höchstens 15 s  1,4 s (Dekodieren 113 ms, Vorbereiten 28 ms, Erkennen 1 265 ms) erreicht
+  AK-74 Laufzeit 25 Megapixel, dünn      höchstens 60 s  3,1 s (Dekodieren 505 ms, Erkennen 2 557 ms)       erreicht
+  AK-74 Laufzeit 25 Megapixel, dicht     höchstens 60 s  284,7 s (Dekodieren 613 ms, Erkennen 284 133 ms; etwa 26 000 Wörter,
+                                                      184 151 Zeichen auf einer Seite)                       VERFEHLT
+  AK-39 / V-12 Speicher bei 25 MP        1 GiB Heap      Heap-Spitze 148 MiB (dünn), 165 MiB (dicht); kein OutOfMemoryError  erreicht
+
+  Lückenliste Referenz-Ticket (AK-73; gewählte Einstellung; Typ und Ursache, nie der Wert):
+    A ohne Profil: PFAD (falsch gelesen, Stelle von einem Fund bedeckt), PFAD (falsch gelesen, nicht bedeckt)
+    A mit Profil:  PFAD (bedeckt), HOST (bedeckt), PFAD (falsch gelesen), TABELLE (falsch gelesen)
+    B ohne Profil: HOST (falsch gelesen), DBDIENST (gelesen, nicht ersetzt; Umgebung falsch gelesen)
+    B mit Profil:  HOST (bedeckt) 3-mal, DBDIENST (gelesen, nicht ersetzt; Umgebung falsch gelesen)
+    C ohne Profil: PFAD (bedeckt), PFAD (falsch gelesen), HOST (falsch gelesen), DBDIENST (gelesen, nicht ersetzt; Umgebung
+                   falsch gelesen)
+    C mit Profil:  PFAD (bedeckt), HOST (bedeckt) 2-mal, PFAD (falsch gelesen), DBDIENST (gelesen, nicht ersetzt; Umgebung
+                   falsch gelesen), TABELLE (falsch gelesen)
+    Arten also: "falsch gelesen" (Pfade mit Schrägstrichen und Backslashes, Hostnamen mit Ziffern, Tabellennamen),
+    "gelesen, aber nicht ersetzt, weil die Umgebung falsch gelesen ist" (die Datenbank-Verbindungszeichenfolge). Nicht
+    vorgekommen: "nicht gelesen" und "Kontextwort getrennt" (gewählte Einstellung).
+
+  Wo die Vorgabe verfehlt ist, nennt die Ursachenzählung (Abschnitt 5a), was fehlt. Vorschläge an den Nutzer (nicht
+  entschieden, kein Wert wurde geändert):
+    - Wiederfinden sauber / dunkel / klein / je Typ und Ticket A und C: Vorgabe bleibt als Wunsch, Grenze mit den
+      gemessenen Zahlen (G-72, G-73), die Anleitung nennt die Arten der Lücken. Oder die Vorgabe wird auf die gemessenen
+      Werte abgesenkt (sauber 70 %, dunkel 60 %, klein: entfällt als Vorgabe, nur "wird gelesen, aber nur etwa
+      jede dritte Marke vollständig"). Das ist die Entscheidung des Nutzers.
+    - AK-74 25 MP dicht: Die Frist von 60 s (D-24) bricht das Bild mit M-21 ab, bevor die Erkennung fertig ist; das ist die
+      beabsichtigte Wirkung der Frist. Vorschlag: Grenze mit der Zahl ("eine volle Seite in 25 Megapixeln braucht
+      mehrere Minuten und wird abgelehnt"), die Vorgabe bezieht sich auf dünn beschriebene Bilder.
+    - Nicht gemessen und nicht Teil dieser Einstellungsreihe, aber der größte Hebel für die Marken, die an einzelnen
+      Zeichen scheitern: weitere Eingriffe vor der Erkennung (zum Beispiel die Binarisierung von Tesseract
+      thresholding_method). Das steht nicht im Plan (A-6) und wäre ein eigener Auftrag.
+
+5a. Ursachen der Misserfolge (gewählte Einstellung, Positivkorpus, je 200 Marken)
+
+                          sauber  dunkel  klein  JPEG 75
+  gefunden                   147     131     58     145
+  teilweise                   21      40     42      23
+    falsch gelesen, Fund abweichend   17      36     37      17
+    Fund zu kurz oder zu lang          4       4      5       6
+  nicht gefunden              32      29    100      32
+    Zeichen falsch gelesen    19      22     78      24
+    Umgebung falsch gelesen   12       7     14       7
+    Zeile fehlt                0       0      8       0
+    Kontextwort getrennt vom Wert      1       0      0       1
+    Erkenner                   0       0      0       0
+
+  Typen mit den meisten Misserfolgen (sauber): DBDIENST 9 von 13, HOST 18 von 27 (nicht gefunden 11, teilweise 7), PFAD 9 von
+  14, URL 9 von 14, TOKEN 4 von 13 (teilweise). Typen ohne Misserfolg bei sauber: BSNR, IP, KVNR, LANR, NAME, TELEFON.
+  Bei klein fehlen 8 Zeilen ganz (Zeile fehlt), sonst wird gelesen, aber falsch.
+
+  Die Ursache "Kontextwort getrennt vom Wert" (1 bei sauber, 1 bei JPEG; beide Typ IK) ist die Ursache einer Marke:
+  der Wert steht richtig im erkannten Text, am Anfang einer Zeile, aber nicht gefunden, und im Soll-Text stand Kontext
+  davor in derselben Zeile. Die Lage in Abschnitt 6 zählt etwas anderes: Kontextwörter, die im erkannten Text am
+  Zeilenende stehen, unabhängig davon, ob der Wert danach gefunden wird (0 bei der gewählten Einstellung).
+
+5b. Je Fassung und Typ (gewählte Einstellung; je Fassung 44 Bilder, 200 Marken)
+
+  Spalten: Marken / wiedergefunden / teilweise / nicht gefunden; "anderer Typ (KV-Kontext)" ist in jeder Zelle 0 und
+  darum nicht eigens aufgeführt (N-31 Nr. 3). Ursachen: Z = Zeichen falsch gelesen, U = Umgebung falsch gelesen,
+  F = Zeile fehlt, K = Kontextwort getrennt vom Wert; bei "teilweise": A = falsch gelesen, Fund abweichend, L = Fund
+  zu kurz oder zu lang. Die Zahl nach dem Buchstaben ist die Zahl der Marken.
+
+  Typ         sauber                          dunkel                          klein                            JPEG 75
+  BSNR        13/13/0/0                       13/12/1/0   A1                  13/9/1/3    Z1 U2 A1             13/13/0/0
+  DBDIENST    13/4/1/8    Z2 U6 A1            13/4/0/9    Z3 U6               13/0/0/13   Z7 U5 F1             13/5/1/7    Z3 U4 A1
+  EMAIL       14/12/1/1   Z1 A1               14/10/2/2   Z2 A2               14/1/1/12   Z12 A1               14/10/3/1   Z1 A3
+  HOST        27/9/7/11   Z5 U6 L4 A3         27/7/11/9   Z9 L4 A7            27/6/5/16   Z13 F3 L5            27/11/8/8   Z5 U3 L6 A2
+  IK          13/12/0/1   K1                  13/13/0/0                       13/6/3/4    Z3 F1 A3             13/12/0/1   K1
+  IP          14/14/0/0                       14/14/0/0                       14/8/3/3    Z3 A3                14/14/0/0
+  KVNR        13/13/0/0                       13/8/3/2    Z2 A3               13/1/9/3    Z3 A9                13/11/2/0   A2
+  LANR        13/13/0/0                       13/12/1/0   A1                  13/10/0/3   Z3                   13/13/0/0
+  NAME        13/13/0/0                       13/13/0/0                       13/4/1/8    Z2 U5 F1 A1          13/13/0/0
+  PASSWORT    13/12/0/1   Z1                  13/9/2/2    Z1 U1 A2            13/3/3/7    Z7 A3                13/12/1/0   A1
+  PFAD        14/5/5/4    Z4 A5               14/4/10/0   A10                 14/1/8/5    Z5 A8                14/6/4/4    Z4 A4
+  TELEFON     13/13/0/0                       13/13/0/0                       13/8/3/2    U2 A3                13/12/0/1   Z1
+  TOKEN       13/9/4/0    A4                  13/2/10/1   Z1 A10              13/1/3/9    Z9 A3                13/10/3/0   A3
+  URL         14/5/3/6    Z6 A3               14/10/0/4   Z4                  14/0/2/12   Z10 F2 A2            14/3/1/10   Z10 A1
+  zusammen    200/147/21/32                   200/131/40/29                   200/58/42/100                    200/145/23/32
+  Anteil      73,5 %                          65,5 %                          29,0 %                           72,5 %
+
+
+6. LAGE "KV-KONTEXTWORT AM ZEILENENDE" (N-28, N-31 Nr. 3)
+---------------------------------------------------------
+
+Gezählt wird im erkannten, bereinigten Text jedes Bildes: alle Kontextwörter IK:, LANR:, KVNR:, BSNR:, davon die am
+Zeilenende, und wie oft die Folgezeile einen Fund ergibt, getrennt gezählt für die direkte Folgezeile und für die nächste
+nicht leere Folgezeile (beide Zahlen stehen im Rohbericht und unten). Die Zahlen der Tabelle sind die Summe über die vier
+Fassungen des Positivkorpus (176 Bilder). Zum Vergleich der Soll-Text einmal (44 Bilder).
+
+Je Korpus und Fassung für die gewählte Einstellung (Kontextwörter / am Zeilenende / direkte Folgezeile mit Fund / nächste
+nicht leere Folgezeile mit Fund / gefunden, anderer Typ):
+  Positivkorpus sauber   51 / 0 / 0 / 0 / 0        Positivkorpus dunkel  52 / 0 / 0 / 0 / 0
+  Positivkorpus klein    40 / 0 / 0 / 0 / 0        Positivkorpus JPEG 75 51 / 0 / 0 / 0 / 0
+  Soll-Text Positivkorpus (einmal) 52 / 0 / 0 / 0
+  Fehlalarmkorpus (48 Bilder, keine Fassungen) 0 / 0 / 0 / 0
+  Referenz-Ticket A, B, C je 0 / 0 / 0 / 0
+Die Zeile "gefunden, anderer Typ (KV-Kontext)" ist damit 0; bei den Einstellungen mit psm 3 ist sie nicht neu gezählt
+(siehe Hinweis unter der Tabelle).
+
+  Soll-Text (so steht der Text in einer Textdatei):  52 Kontextwörter, 0 am Zeilenende
+  Einstellung                          Kontextwörter  am Zeilenende  Anteil   Folgezeile mit Fund
+  psm 3, Faktor 1, oem 3                      109            17        15,6 %           0
+  psm 3, Faktor 2, oem 3                      195            44        22,6 %           0
+  psm 3, Faktor 2, oem 1                      194            44        22,7 %           0
+  psm 3, Faktor 3, oem 3                      199            39        19,6 %           0
+  psm 11, Faktor 2, oem 1                     186            97        52,2 %           0
+  psm 4, Faktor 2 (alle oem 1, gewählt)       194             0         0,0 %           0
+  psm 6, Faktor 2, oem 1                      194             0         0,0 %           0
+
+  Hinweis zum Stand: Die Zeilen der Tabelle für psm 3, psm 6, psm 11 und die Faktoren 1 und 3 stammen aus den Reihen
+  von Abschnitt 3, also mit einem früheren Stand der Auswertung. Die Zählung "am Zeilenende" und "Folgezeile mit Fund
+  (direkt)" war dort schon dieselbe; neu hinzugekommen sind danach nur die Zählung der nächsten nicht leeren Folgezeile,
+  die Aufteilung je Fassung und je Ticket-Fassung und die Zählung "anderer Typ" je Fassung. Nur die gewählte Einstellung
+  ist mit dem Endstand neu gemessen (die Zahlen der anderen Zeilen kommen ohne die neuen Spalten aus). Weil in diesen
+  Läufen die direkte Folgezeile nie einen Fund ergab, ist für die nächste nicht leere Folgezeile ebenfalls kein Fund zu
+  erwarten, nachgemessen ist es nur bei der gewählten Einstellung.
+
+  Im Fehlalarmkorpus und beim Referenz-Ticket kommen keine Kontextwörter dieser Art vor (0 Kontextwörter, 0 am
+  Zeilenende, 0 Fehlalarme mit der Ursache "KV-Kontext über Zeilenumbruch" in allen Läufen). In keinem Lauf ergab die
+  Folgezeile einen Fund.
+
+  Befund und Grenze der Aussage:
+  - Die Texterkennung trennt Kontextwort und Wert tatsächlich häufiger auf zwei Zeilen als eine Textdatei (N-28 Nr. 2
+    bestätigt): bei der automatischen Seitenaufteilung in 15,6 bis 22,7 % der Kontextwörter (Soll-Text: 0), bei
+    verstreutem Text in 52,2 %. Die Ursache ist die Tabellenansicht: Beschriftung und Wert stehen in zwei Spalten, die
+    die automatische Aufteilung in getrennte Blöcke legt.
+  - Mit der gewählten Seitenaufteilung 4 kommt die Lage in den gemessenen 194 Fällen nie vor.
+  - Die Zahl "Folgezeile mit Fund = 0" sagt NICHT, dass die Lage folgenlos wäre. Der Positivkorpus ist so gebaut, dass
+    nach jeder Marke eine Zeile ohne Ziffer folgt (A-T4-3), und der Fehlalarmkorpus enthält diese Kontextwörter nicht. Die
+    schädliche Lage (kurze Telefon- oder IP-Angabe oder Change-Nummer in der Folgezeile) kommt in den Prüfbildern darum nicht
+    vor. Nicht gemessen ist, wie viele Fehlalarme und Typabweichungen sie bei echten Bildschirmfotos erzeugt. Das
+    bleibt eine Aufgabe für T-13 mit derselben Zählung (N-32 Nr. 3), und eine Kernänderung bleibt ein eigener Auftrag
+    (N-28 Nr. 3). Kein Erkenner wurde geändert.
+
+
+7. FEHLALARME (AK-69, AK-70, AK-26)
+-----------------------------------
+
+  Fehlalarmkorpus: 48 Bilder, 4 361 Wörter, 34 220 Zeichen (Summe der Zeilenlängen, wie N-26). Alle gemessenen Einstellungen (27 Läufe) ergaben 0 Funde. Es
+  entsteht also aus falsch gelesenem Text kein Fund. Fehler des Erkenners kommen nicht vor (der Soll-Text hat 0 Funde).
+  Ablehnung wegen M-26 im Fehlalarmkorpus: in allen Läufen 0, außer bei "Invertieren nie" (24 von 48 Bildern: hell auf
+  dunkel, nicht lesbar).
+  Bilder ohne Text: Gewählte Einstellung 20 von 20 mit M-3. Andere Einstellungen: psm 6 und psm 11 14 mit M-3, 3 mit
+  M-26 und 3 geladen (Fehler gegen AK-26); Faktor 3 (psm 4): 3 geladen; dpi 0, 70, 96: 1 geladen; dpi 300 (psm 4): 1 geladen.
+  Muss stehen bleiben: 0 von 362 richtig gelesenen Vorkommen von einem Fund erfasst, in allen Läufen.
+
+
+8. WIEDERHOLBARKEIT, MEHRKERN (AK-23, V-8, G-114)
+--------------------------------------------------
+
+Lauf in GuetemessungTest (zweite JVM je Lauf, -Xmx1g, Abdruck SHA-256 je Text, nie der Text): 11 Bilder (6 aus dem
+Positivkorpus in den Fassungen sauber und dunkel, Ticket A, B, C, Umlaut-Bild gesamt, Tabellenbild), gewählte
+Einstellung.
+  - im selben Prozess zweimal: zeichengleich (5 Bilder, Test wiederholbar_...)
+  - zwei JVMs mit allen 12 Kernen: 0 abweichende Bilder
+  - Testprozess gegen zweite JVM: 0 abweichende Bilder
+  - ein Faden (OMP_THREAD_LIMIT=1) gegen alle Kerne: 0 abweichende Bilder
+  - Wörterbücher an gegen aus: 0 abweichende Bilder
+  - Laufzeit: alle Kerne 10 111 ms, ein Faden 10 100 ms (Wiederholung im Durchlauf 2; vorher 10 263 und 10 188 ms) für den ganzen Prozess (11 Bilder und JVM-Start): kein messbarer
+    Gewinn durch mehrere Kerne.
+  Außerdem lieferte dieselbe Einstellung über alle 251 Bilder bei zwei Läufen unter verschiedener Last (allein, und mit
+  drei anderen Läufen gleichzeitig) dieselben Kennzahlen.
+
+V-8 ("mehrere Kerne ändern den Text") ist in dieser Stichprobe nicht eingetreten; belegt ist es nicht für andere Rechner,
+andere Kernzahlen oder viele Bilder (nicht gemessen). G-114 mit Zahl: 0 abweichende Zeichen je 1 000 an 11 Bildern.
+Für T-8/T-9: neue Instanz je Bild und ganzzahlige Graustufen (A-8) halten.
+
+
+9. LAUFZEIT UND SPEICHER (AK-74, AK-39, V-12)
+---------------------------------------------
+
+Zweite JVM mit -Xmx1g (der Standard des Programms), gewählte Einstellung, Spitzenwerte des Prozesses von Windows
+(PeakWorkingSetSize = Arbeitsspeicher, PeakPagefileUsage = zugesagt; der zugesagte Wert enthält den anfänglich
+reservierten Heap von 1 GiB: Grundlast mit einem kleinen Bild 104 MiB / 1 180 MiB), Heap-Spitze aus den Speicherbereichen
+der JVM.
+
+  Bild                        Dekodieren+Grau   Vorbereiten   Erkennen   Anteil Dekodieren   Arbeitsspeicher   zugesagt   Heap
+  Full HD, f 1 (etwa 500 W.)       125 ms          0 ms       1 021 ms        11 %            119 MiB        1 182 MiB   22 MiB
+  Full HD, f 2 (gewählt)           113 ms         28 ms       1 265 ms         8 %            152 MiB        1 206 MiB   30 MiB
+  Full HD, f 3                     135 ms         53 ms       1 592 ms         8 %            209 MiB        1 253 MiB   40 MiB
+  25 MP dünn (500 Wörter), f 1     505 ms          0 ms       2 557 ms        16 %            352 MiB        1 285 MiB  148 MiB
+  25 MP dicht (26 000 Wörter), f 1 613 ms          0 ms     284 133 ms       0,2 %            832 MiB        1 782 MiB  165 MiB
+
+  Bei 25 MP gilt der Faktor 1, weil Breite mal Höhe mal Faktor zum Quadrat 25 000 000 überschreitet (D-22, G-118; in
+  OcrMessHilfe umgesetzt, mit Test). V-12 ist bestätigt: Dekodieren, Graustufen und Erkennung eines Bildes mit genau
+  25 000 000 Pixeln passen in 1 GiB Heap (Spitze 165 MiB); der native Speicher von Tesseract liegt zusätzlich außerhalb des
+  Heaps: Arbeitsspeicher des ganzen Prozesses 352 MiB (dünn) bis 832 MiB (dicht). F-13 (MAX_PIXEL senken) ist damit nicht
+  ausgelöst. Die Zeit des dichten Bildes liegt über der Frist (Abschnitt 5).
+
+  Zur Kenntnis: Ein erster Lauf der 25-MP-Bilder, noch ohne die Obergrenze aus D-22 (Faktor 2 auf 100 Megapixel),
+  ergab dünn: Erkennen 4 172 ms, Arbeitsspeicher 797 MiB, zugesagt 1 634 MiB, Heap 244 MiB; dicht: Erkennen 289 728 ms,
+  Arbeitsspeicher 1 307 MiB, zugesagt 2 165 MiB, Heap 256 MiB. Diese Werte gelten nicht für die gewählte Regel; sie zeigen,
+  warum die Obergrenze nötig ist.
+
+  Alle Zeiten sind auf dem leeren Prüf-PC einzeln gemessen (der Zeitrahmen der Reihen in Abschnitt 3 nicht, A-T5-8).
+  Zeit der kleinen Messung im normalen Lauf (8 Positivbilder x 4 Fassungen, 8 Fehlalarmbilder, 7 Bilder ohne Text, Ticket,
+  Umlaut, Tabelle: 54 Bilder): rund 38 s bei 700 ms je Bild; GuetemessungTest insgesamt 105 s.
+
+
+10. BILDER OHNE TEXT, UMLAUT, TABELLE, TICKET (gewählte Einstellung, Zusammenfassung)
+-------------------------------------------------------------------------------------
+
+  AK-26: 20 Bilder ohne Text (einfarbig, Verlauf, Linien und Kreise, Schachbrett, Rauschen, Muster, Text nur aus Linien),
+         gemessen M-3 20, M-26 0, geladen 0.
+  AK-17/72: Umlaut-Bild deutsch 602 Zeichen, 0 Fehler; englisch 513 Zeichen, 0 Fehler; beide 1 116 Zeichen, 0 Fehler.
+         Bei Faktor 1 und psm 3 waren es 4,5 % / 2,5 %, bei Faktor 3 und psm 3 0,0 % / 0,2 %.
+  AK-18: Tabellenbild 20 von 20 Zeilen mit Beschriftung und Wert in derselben Zeile, genau; psm 3 liefert 0 von 20.
+
+
+11. ABWEICHUNGEN VOM PLAN (A-T5-n)
+----------------------------------
+
+  A-T5-1  Messreihen schrittweise und nicht als volle Kreuzmessung (A-6 verlangt "je Einstellung"). Jede Einstellung wurde
+          gegen den Ausgangspunkt gemessen, dann die vorn liegende Kombination (psm 4, oem 1, Faktor 2) bei Faktor 2
+          nachgemessen (Aufteilung, Invertieren, Wörterbücher, Auflösung). Nicht gemessen sind zum Beispiel Faktor 3 mit
+          psm 6, psm 6 mit Invertieren nie oder Faktor 1 mit allen Aufteilungen. Wechselwirkungen sind damit nur dort
+          belegt, wo sie vorkommen. Faktor 1 mit psm 4 und oem 1 ist gemessen (Abschnitt 3a).
+  A-T5-2  Die volle Messreihe läuft nicht im normalen Build: eine Einstellung kostet 3 bis 5 Minuten, der Plan nennt keinen
+          Schnitt. Sie liegt hinter der Systemeigenschaft skillshield.guetemessung.reihe (Namen: psm, faktor, invert, dawg,
+          engine, dpi, einzeln:<Kennung>, <Reihe>@<Kennung>); die schweren 25-MP-Läufe hinter
+          skillshield.guetemessung.speicher. Im normalen Lauf misst GuetemessungTest eine feste, kleine Teilmenge der Bilder
+          (54 statt 251 mit den gewählten Einstellungen) und prüft nur, was nie von der Güte abhängt (Wiederholbarkeit,
+          keine Teiltexte, Zahlen plausibel, kein Soll-Text in den Ausgaben, Variablen kommen an, Full HD in der zweiten JVM).
+          Übersprungen im normalen Lauf: 2 Tests (volleReihe_nurMitSystemeigenschaft,
+          speicherUndZeit_25Megapixel_nurMitSystemeigenschaft_V12_AK39_AK74). Die Vorgaben selbst sind keine Behauptung der
+          Tests (ein Messergebnis, kein Grund, Prüfbilder oder Siegel zu ändern).
+  A-T5-3  Die Reihen aus Abschnitt 3 liefen als Programm (java -cp mit den Klassen unter target, Einstieg
+          GuetemessungReihe.main, gleicher Code wie der Test), nicht über Maven: die einzelne Reihe überschreitet die
+          10-Minuten-Grenze eines Vordergrundlaufs, und mehrere Einstellungen wurden gleichzeitig gemessen. Dass der Weg über
+          Maven denselben Code durchläuft, ist mit der gewählten Einstellung belegt (mvn -o ... -Dtest=GuetemessungTest
+          -Dskillshield.guetemessung.reihe=einzeln:psm4-f2-invengine-dawgaus-oem1-dpi150, 4:41 min, BUILD SUCCESS). Die Reihen
+          liefen mit einem früheren Stand der Auswertung; danach kamen hinzu: die Zähler der Lage je Fassung und am Soll-Text
+          (Abschnitt 6), die Obergrenze MAX_PIXEL (ohne Wirkung auf die Prüfbilder, alle weit unter 25 MP), die Kontrolle
+          der Variablen. Die gewählte Einstellung wurde mit dem Endstand neu gemessen; die Kennzahlen der Reihen daraus
+          stimmen (Abschnitt 8).
+  A-T5-4  Engine-Art 0 (klassisch) ist mit den installierten Modellen nicht nutzbar (Abschnitt 3c); der Plan nannte "Engine-
+          Art" ohne Werte. Gemessen: 1 und 3.
+  A-T5-5  Modellfassung (F-5, "Standard" oder "genau") nicht gemessen: Nur eine Fassung ist installiert, und Herunterladen
+          ist verboten (F-8). Die installierte deu-Fassung (15,4 MB) und eng-Fassung (4,1 MB) sind unterschiedlich groß;
+          welche Fassung sie sind, ist nicht belegt.
+  A-T5-6  Mehr Testklassen als der Plan nennt (OcrMessHilfe und GuetemessungTest): GuetemessungAuswertung, GuetemessungLauf,
+          GuetemessungReihe, GuetemessungKind, GuetemessungGrossbild, OcrKindProzess, GuetemessungAuswertungTest und GuetemessungLaufTest, damit keine
+          Datei zu groß wird und die Rechnung ohne Tesseract geprüft ist. TessCApi nur erweitert (GetBoolVariable).
+  A-T5-7  Test-seitige Bereinigung (BildKorpusSaetze.bereinigeProbe) statt der Produkt-Bereinigung (gibt es erst in T-9, D-25).
+  A-T5-8  Die Zeit je Bild in den Reihen (Abschnitt 3) ist nicht vergleichbar, weil bis zu vier Läufe gleichzeitig
+          liefen. Die Zeiten in Abschnitt 9 sind einzeln gemessen.
+  A-T5-9  Ein einzelner "cp"-Befehl hat versehentlich eine 640 Byte große Messdatei (nur Zahlen) in den Temp-Ordner des
+          Benutzers kopiert, also außerhalb von Projekt und Scratchpad. Die Hauptsitzung hat die Datei entfernt. Sonst
+          wurde nichts außerhalb von target geschrieben.
+  A-T5-10 Die erste 25-MP-Messung lief ohne die Obergrenze aus D-22 und wurde nach dem Fund behoben (Abschnitt 9).
+  A-T5-11 Durchlauf 2: Die Zählung "zusätzliche Funde" im Ticket schloss zuvor jeden Fund aus, der einem Pflichtwert zu
+          mindestens 0,6 ähnelte (ungenannte Konstante); jetzt zählen alle, die ähnlichen werden getrennt ausgewiesen
+          (Abschnitt 5). Alle übrigen Messzahlen der gewählten Einstellung sind bei der Neumessung unverändert geblieben.
+          Zeichenzahl des Fehlalarmkorpus: 34 220 nach Zeilenlängen (wie N-26), 34 654 im Vergleichstext.
+  A-T5-12 Nicht umgesetzte optionale Hinweise (ohne Risiko nicht nebenbei möglich): Records statt Index-Arrays in
+          GuetemessungLauf, Unicode-Escapes statt Klartext in einzelnen Testzeilen, vollqualifizierte Namen, gemischte
+          Namensstile; dazu der ungetestete Zweig "Datei weicht ab" in jnaOrdner (eigener Ordner je Prozess). Sie bleiben
+          offen.
+  A-T5-14 Nicht geklärt: Beim Ticket C mit Profil sind 3 Pflichtwerte an einer falsch gelesenen Stelle bedeckt (Abschnitt 5,
+          Lückenliste), es gibt aber 2 zusätzliche Funde. Beide Zahlen zählen Verschiedenes (bedeckte Pflichtwerte gegen
+          Funde ohne Pflichtwert als Wert); ein Fund kann mehrere Pflichtwerte bedecken oder selbst der Wert eines
+          anderen Pflichtwerts sein. Am Einzelfall ist das nicht belegt, weil der Rohbericht nur Zahlen enthält.
+  A-T5-13 Der Arbeitsordner der Messung ist am Fundort der Testklassen festgemacht und die Kennung einer Einstellung wird
+          auf erlaubte Bereiche geprüft (Faktor 1 bis 3, Seitenaufteilung 3, 4, 6, 11, Engine 0, 1, 3, Auflösung 0 oder
+          50 bis 600); das Kind der zweiten JVM läuft mit leerer Umgebung (nur SystemRoot) und wird im finally beendet.
+
+
+12. NICHT GEPRÜFT / NICHT GEMESSEN
+----------------------------------
+
+  - Modellfassung "genau" gegen "Standard" (F-5, A-T5-5); eine andere Tesseract-Version.
+  - Von Hand markierte Werte beim Referenz-Ticket (AK-73 nennt sie; es gibt keine Markierungsfunktion im Messcode).
+  - Echte Bildschirmfotos, andere Schriften, anderer Rechner (R-9); Bildschirmschrift in 9 bis 12 pt unter echten Bedingungen.
+  - Wirkung der Lage "KV-Kontextwort am Zeilenende" mit Ziffern in der Folgezeile (Abschnitt 6): in den Prüfbildern nicht
+    vorhanden, nicht gemessen.
+  - Weitere Tesseract-Einstellungen außerhalb von A-6 (Binarisierung, Ränder, Zeichenlisten, andere Vergrößerungsverfahren
+    als die bilineare Ganzzahl-Interpolation von D-22, Faktoren zwischen den ganzen Zahlen).
+  - Wechselwirkungen der Einstellungen außerhalb der gemessenen Kombinationen (A-T5-1).
+  - V-8 für viele Bilder, andere Kernzahlen, parallele Läufe mehrerer Bilder (nur 11 Bilder in drei Läufen).
+  - Zeit und Speicher bei Bildern mit anderen Formaten (RGBA, 16 Bit, Adam7): messen die Dekodiertests von T-3 und T-7.
+  - Speicher nativer Puffer nach der Freigabe (Überschreiben vor dem Freigeben, N-15 Nr. 7 und N-25 Nr. 3): nicht Teil von T-5.
+  - Rechte an deu.traineddata (N-16 Nr. 3), F-18, F-19, F-20: nicht Teil von T-5 (Zwischenhalt).
+  - dependency-check und die übrigen Punkte aus N-23.
+
+
+13. FÜR DIE FOLGETASKS
+----------------------
+
+  - T-8 / F-19 (Ort von jnidispatch.dll): Die Messhilfe prüft die Datei und lädt sie danach (Wettlauf zwischen Prüfen und
+    Laden). Das ist im Produkt nicht zu übernehmen: dort kein "prüfen, dann laden", sondern ein Ort, an dem Benutzer
+    nicht schreiben dürfen.
+  - Die Tests der zweiten JVM (Testzahlen im Endstand: GuetemessungAuswertungTest 32, GuetemessungLaufTest 3,
+    GuetemessungTest 12 mit 2 übersprungenen, rund 104 s) starten das Kind mit leerer Umgebung, -XX:-UsePerfData und einem
+    eigenen Temp-Ordner unter target; ein Bildpfad außerhalb des Arbeitsordners wird vom Kind abgelehnt (Test).
+
+  - T-7 (Graustufen): D-22 mit Faktor 2 und der Obergrenze; Rechenregel ist in OcrMessHilfe.vergroessert und
+    wirksamerFaktor als Messhilfe vorhanden (bilinear, ganzzahlig, 8 Bit Nachkomma, Pixelmitte), nicht als Produkt.
+    Hinweis aus der Durchsicht: Die Zwischenwerte der Interpolation und die Zahl der Pixel sind in long zu rechnen
+    (in der Messhilfe so umgesetzt); bei Breiten über etwa 4 Millionen Pixel liefe int über. MAX_PIXEL verhindert das,
+    ist aber vor der Rechnung zu prüfen, nicht danach.
+  - T-8 (Anbindung): Seitenaufteilung 4, oem 1, load_system_dawg=0 und load_freq_dawg=0 über die Variablen von Init4,
+    AUFLOESUNG_DPI = 150, Invertieren gar nicht eingreifen (tessedit_do_invert bleibt an). Init4 mit Variablen setzt
+    TessBaseAPIInit4 mit vars_vec und vars_values; Wörterbuchvariablen wirken nur beim Init (gemessen, Kontrolle über
+    TessBaseAPIGetBoolVariable). Zwei Testquellen aus T-5 importieren com.sun.jna und gehören in die benannte Liste des
+    BildBibliothekWaechterTest: OcrMessHilfe und GuetemessungKind (beide importieren com.sun.jna). GuetemessungKind
+    benutzt ProcessBuilder (nur Testcode, zweite JVM); eine Prüfung der Testquellen auf "ProcessBuilder" müsste sie
+    ausnehmen.
+  - T-13: dieselbe Messung mit dem Produktcode; die Zahlen aus Abschnitt 5 sind der Vergleichswert.
