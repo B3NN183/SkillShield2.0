@@ -4,6 +4,7 @@ import de.skillshield.io.bild.GuetemessungLauf.Ergebnis;
 import de.skillshield.io.bild.GuetemessungLauf.Umfang;
 import de.skillshield.io.bild.OcrMessHilfe.Einstellung;
 import de.skillshield.io.bild.OcrMessHilfe.Invertieren;
+import de.skillshield.io.bild.OcrMessHilfe.Kontrast;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
@@ -17,7 +18,10 @@ import java.util.Map;
  * Die benannten Messreihen der Guetemessung von datei-import-screenshots T-5 (Plan A-6): Je Einstellung eine Reihe, in
  * der eine Einstellung wechselt und die anderen auf dem Ausgangspunkt {@link Einstellung#BASIS} bleiben (oder, mit
  * {@code <reihe>@<Kennung>}, auf der Kennung). Eine Reihe heisst {@code psm}, {@code faktor}, {@code invert},
- * {@code dawg}, {@code engine} oder {@code dpi}; {@code einzeln:} mit einer Kennung misst genau diese Einstellung.
+ * {@code dawg}, {@code engine} oder {@code dpi}; seit T-5b dazu {@code schwelle} (thresholding_method),
+ * {@code fenster}, {@code kfaktor}, {@code anteil} (Parameter der Binarisierung), {@code rand} (weisser Rand),
+ * {@code randh} (Rand in der Farbe des Bildrandes) und {@code kontrast};
+ * {@code einzeln:} mit einer Kennung misst genau diese Einstellung.
  * Die Ergebnisse stehen als Zahlen in {@code target/datei-messung/t5/<kennung>-<umfang>.txt}. Aufruf als Programm:
  * {@code <reihe> <KLEIN|VOLL>}. Nur Testcode.
  */
@@ -30,8 +34,21 @@ public final class GuetemessungReihe {
      * Die nach der Messung gewaehlte Einstellung (Plan A-6; die Begruendung steht in {@code messung-t5.txt}): eine
      * Spalte mit verschiedenen Groessen, Faktor 2, Invertieren nach der Voreinstellung der Engine, ohne Woerterbuecher
      * (gleiche Zahlen wie mit; Gleichstand), nur die LSTM-Engine, Aufloesungsangabe 150.
+     *
+     * <p>Die Messrunde T-5b (Binarisierung, Rand, Kontrast; {@code messung-t5b.txt}) hat keine Einstellung gefunden,
+     * die alle Bedingungen aus N-38 Nr. 6 erfuellt: Diese Wahl bleibt, und sie ist auch die Wahl nach T-5b. Die
+     * Einstellungen von T-5b haengen als Teile an der Kennung (Binarisierung, Rand, Kontrast); diese Wahl hat keinen.
      */
     static final Einstellung GEWAEHLT = new Einstellung(4, 2, Invertieren.ENGINE, false, 1, 150);
+
+    /** Die Werte der Reihe {@code fenster} in Hundertsteln (T-5b, E-2): unter und ueber der Voreinstellung. */
+    static final int[] FENSTER_WERTE = {20, 50};
+
+    /** Die Werte der Reihe {@code kfaktor} in Hundertsteln (T-5b, E-2): unter und ueber der Voreinstellung. */
+    static final int[] KFAKTOR_WERTE = {20, 50};
+
+    /** Die Werte der Reihe {@code anteil} in Hundertsteln (T-5b, E-2): unter und ueber der Voreinstellung. */
+    static final int[] ANTEIL_WERTE = {5, 20};
 
     private GuetemessungReihe() { }
 
@@ -70,6 +87,47 @@ public final class GuetemessungReihe {
             case "dpi" -> {
                 for (int d : new int[] {0, 70, 96, 150, 300}) {
                     l.add(b.mitDpi(d));
+                }
+            }
+            case "schwelle" -> {
+                for (int s = 1; s <= OcrMessHilfe.MAX_SCHWELLE; s++) {
+                    l.add(b.mitSchwelle(s));
+                }
+            }
+            case "fenster" -> {
+                for (int f : FENSTER_WERTE) {
+                    l.add(b.mitFenster(f));
+                }
+            }
+            case "kfaktor" -> {
+                for (int k : KFAKTOR_WERTE) {
+                    l.add(b.mitKfaktor(k));
+                }
+            }
+            case "anteil" -> {
+                for (int a : ANTEIL_WERTE) {
+                    l.add(b.mitAnteil(a));
+                }
+            }
+            case "rand" -> {
+                for (int r : OcrMessHilfe.RAENDER) {
+                    if (r != 0) {
+                        l.add(b.mitRand(r));
+                    }
+                }
+            }
+            case "randh" -> {
+                for (int r : OcrMessHilfe.RAENDER) {
+                    if (r != 0) {
+                        l.add(b.mitRand(r).mitRandHintergrund(true));
+                    }
+                }
+            }
+            case "kontrast" -> {
+                for (Kontrast k : Kontrast.values()) {
+                    if (k != Kontrast.AUS) {
+                        l.add(b.mitKontrast(k));
+                    }
                 }
             }
             default -> {

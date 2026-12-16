@@ -96,6 +96,115 @@ class GuetemessungTest {
         assertEquals(-1, OcrMessHilfe.boolVariable(an, "gibt_es_nicht"));
     }
 
+    /** Eine Variable, die T-5b an der installierten Fassung pruefen soll (Name, ganzzahlig, neuer Wert). */
+    private record Probe(String name, boolean ganzzahl, String neuerWert) { }
+
+    /** Die Variablen der Binarisierung, die T-5b an der installierten Fassung prueft. */
+    private static final List<Probe> BINARISIERUNG = List.of(
+            new Probe("thresholding_method", true, "1"),
+            new Probe("thresholding_window_size", false, "0.25"),
+            new Probe("thresholding_kfactor", false, "0.25"),
+            new Probe("thresholding_score_fraction", false, "0.25"),
+            new Probe("thresholding_tile_size", false, "0.25"),
+            new Probe("thresholding_smooth_kernel_size", false, "0.25"),
+            new Probe("gibt_es_nicht_t5b", false, "0.25"));
+
+    @Test
+    void binarisierung_variablenUndWerteAnDerInstalliertenFassung_befundFuerDenBericht_T5b() throws IOException {
+        List<String> z = new ArrayList<>();
+        Map<String, Boolean> vorhanden = new java.util.TreeMap<>();
+        for (Probe v : BINARISIERUNG) {
+            OcrMessHilfe.Variablenbefund b = OcrMessHilfe.variablenProbe(v.name(), v.ganzzahl(), v.neuerWert());
+            vorhanden.put(v.name(), b.vorhanden());
+            z.add(v.name() + ": vorhanden " + (b.vorhanden() ? "ja" : "nein") + ", Voreinstellung " + b.standardwert()
+                    + ", SetVariable nach Init " + (b.angenommen() ? "angenommen" : "abgelehnt") + ", Wert danach "
+                    + b.nachSetzen());
+        }
+        // Welche Werte von thresholding_method die Erkennung annimmt (Rueckgabe von SetVariable und Recognize)
+        List<Grau> proben = List.of(standardBild(), GuetemessungLauf.ticket(ReferenzTicketBild.Fassung.B).grau());
+        List<String> ohneEingriff = new ArrayList<>();
+        for (Grau g : proben) {
+            ohneEingriff.add(OcrMessHilfe.abdruck(OcrMessHilfe.erkenne(GuetemessungReihe.GEWAEHLT, g).text()));
+        }
+        List<List<String>> abdruecke = new ArrayList<>();
+        for (int s = 0; s <= OcrMessHilfe.MAX_SCHWELLE + 1; s++) {
+            StringBuilder zeile = new StringBuilder("thresholding_method=" + s);
+            List<String> meine = new ArrayList<>();
+            for (int i = 0; i < proben.size(); i++) {
+                OcrMessHilfe.Rohlauf r = OcrMessHilfe.erkennenMitRohwert(GuetemessungReihe.GEWAEHLT, proben.get(i),
+                        "thresholding_method", Integer.toString(s));
+                zeile.append(i == 0 ? ": SetVariable " + r.gesetzt() + ", Recognize " : ", ").append(r.erkannt());
+                meine.add(r.abdruck());
+            }
+            zeile.append("; Text gleich dem ohne Eingriff bei ").append(gleich(meine, ohneEingriff));
+            for (int k = 0; k < abdruecke.size(); k++) {
+                zeile.append(", gleich dem von Wert ").append(k).append(" bei ")
+                        .append(gleich(meine, abdruecke.get(k)));
+            }
+            abdruecke.add(meine);
+            z.add(zeile + " (von " + proben.size() + " Bildern)");
+        }
+        DateiTestHilfe.schreibeMessung("t5/variablen-t5b.txt", z);
+        assertTrue(vorhanden.get("thresholding_method"), "Variable der Binarisierung fehlt: Reihe nicht messbar");
+        assertFalse(vorhanden.get("gibt_es_nicht_t5b"), "unbekannte Variable darf nicht vorhanden sein");
+    }
+
+    @Test
+    void binarisierung_fensterUndKfaktorWirkenBeiLokalemOtsuNicht_belegtDurchAbdruckvergleich_T5b() throws IOException {
+        Einstellung thr1 = GuetemessungReihe.GEWAEHLT.mitSchwelle(1);
+        List<Grau> proben = List.of(standardBild(), GuetemessungLauf.ticket(ReferenzTicketBild.Fassung.B).grau(),
+                GuetemessungLauf.tabelle().grau());
+        List<Einstellung> varianten = List.of(thr1.mitFenster(20), thr1.mitFenster(50), thr1.mitKfaktor(20),
+                thr1.mitKfaktor(50));
+        List<String> z = new ArrayList<>();
+        int abweichend = 0;
+        for (Einstellung v : varianten) {
+            int gleich = 0;
+            for (Grau g : proben) {
+                gleich += OcrMessHilfe.abdruck(OcrMessHilfe.erkenne(thr1, g).text())
+                        .equals(OcrMessHilfe.abdruck(OcrMessHilfe.erkenne(v, g).text())) ? 1 : 0;
+            }
+            abweichend += proben.size() - gleich;
+            z.add(v.kennung() + ": Text gleich dem von thr1 ohne Parameter bei " + gleich + " von " + proben.size());
+        }
+        DateiTestHilfe.schreibeMessung("t5/thr1-parameter-wirkung.txt", z);
+        // Belegt ist nur: kein Abdruck weicht ab. Vermutlich gehoeren die beiden Parameter zu Sauvola (nicht belegt).
+        assertEquals(0, abweichend, "window_size und kfactor wirken bei thresholding_method=1");
+    }
+
+    @Test
+    void vorverarbeitung_randKontrastUndBinarisierung_erkennenDenProbetext_T5b() {
+        Einstellung basis = GuetemessungReihe.GEWAEHLT;
+        List<Einstellung> alle = List.of(basis.mitRand(8), basis.mitRand(16).mitRandHintergrund(true),
+                basis.mitKontrast(OcrMessHilfe.Kontrast.VOLL), basis.mitKontrast(OcrMessHilfe.Kontrast.PROZENT),
+                basis.mitSchwelle(1), basis.mitSchwelle(2).mitFenster(33).mitKfaktor(34));
+        for (Einstellung e : alle) {
+            String t = GuetemessungAuswertung.bereinigt(OcrMessHilfe.erkenne(e, standardBild()).text());
+            assertTrue(t.contains("Server") && t.contains("Zertifikat"), "Zeile 1 gelesen: " + e.kennung());
+        }
+    }
+
+    private static int gleich(List<String> a, List<String> b) {
+        int n = 0;
+        for (int i = 0; i < a.size(); i++) {
+            n += a.get(i).equals(b.get(i)) ? 1 : 0;
+        }
+        return n;
+    }
+
+    @Test
+    void binarisierung_einstellungKommtBeimInitialisierenAn_T5b() {
+        Einstellung e = GuetemessungReihe.GEWAEHLT.mitSchwelle(2).mitFenster(20).mitKfaktor(50).mitAnteil(5);
+        assertEquals(2, OcrMessHilfe.intVariable(e, "thresholding_method"));
+        assertEquals(0.20, OcrMessHilfe.doubleVariable(e, "thresholding_window_size"), 1e-9);
+        assertEquals(0.50, OcrMessHilfe.doubleVariable(e, "thresholding_kfactor"), 1e-9);
+        assertEquals(0.05, OcrMessHilfe.doubleVariable(e, "thresholding_score_fraction"), 1e-9);
+        assertEquals(0, OcrMessHilfe.intVariable(GuetemessungReihe.GEWAEHLT, "thresholding_method"),
+                "ohne Angabe bleibt die Voreinstellung");
+        assertEquals(OcrMessHilfe.NICHT_VORHANDEN, OcrMessHilfe.intVariable(e, "gibt_es_nicht_t5b"));
+        assertTrue(Double.isNaN(OcrMessHilfe.doubleVariable(e, "gibt_es_nicht_t5b")));
+    }
+
     @Test
     void klassischeEngine_nurWennBeideModelleSieEnthalten_sonstFehlschlagOhneTeiltext() throws IOException {
         // Messung (T-5): Ob die installierten Modelle die klassische Engine tragen, haengt von der Fassung ab.

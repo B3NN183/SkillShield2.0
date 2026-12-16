@@ -34,6 +34,12 @@ public interface TessCApi extends Library {
     /** Liest eine Wahrheitseinstellung ({@code wert} zeigt auf 4 Byte); 1, wenn es sie gibt (T-5, Kontrolle). */
     int TessBaseAPIGetBoolVariable(Pointer handle, byte[] name, Pointer wert);
 
+    /** Liest eine ganzzahlige Einstellung ({@code wert} zeigt auf 4 Byte); 1, wenn es sie gibt (T-5b, Kontrolle). */
+    int TessBaseAPIGetIntVariable(Pointer handle, byte[] name, Pointer wert);
+
+    /** Liest eine Kommazahl-Einstellung ({@code wert} zeigt auf 8 Byte); 1, wenn es sie gibt (T-5b, Kontrolle). */
+    int TessBaseAPIGetDoubleVariable(Pointer handle, byte[] name, Pointer wert);
+
     /** Seitenaufteilung. */
     void TessBaseAPISetPageSegMode(Pointer handle, int mode);
 

@@ -1,0 +1,427 @@
+Messung T-5b: datei-import-screenshots (zusätzliche Messrunde: Binarisierung, Rand, Kontrast)
+==============================================================================================
+
+Gemessen am 16.12.2026 auf dem Prüf-PC (Umgebung Abschnitt 1, ohne Bildschirm, ohne Netz, Maven nur mit -o). Bezugsstand:
+Commit 7cd8485 plus die Testquellen von T-5b (nur Testcode, kein Produktcode, keine pom, keine Prüfbilder, Korpora, Siegel
+oder Zählregeln geändert). Rohwerte nach dem Lauf in skillshield-io/target/datei-messung/t5/ (nur Zahlen, Typen und feste
+Ursachen, nie erkannter Text, nie ein Fundwert, N-30 Nr. 1; nicht versioniert, verschwinden mit "clean"):
+<Kennung>-voll.txt je Einstellung, variablen-t5b.txt (Befund der Variablen), v8-<Kennung>.txt, speicher-hd-<Kennung>.txt.
+
+Quellen (io-Testbaum, Paket bild; alles Testcode): OcrMessHilfe (neu: Kontraststreckung, Rand, Variablen der Binarisierung,
+Kontrolle der Variablen), GuetemessungReihe (neue benannte Reihen), TessCApi (nur erweitert: TessBaseAPIGetIntVariable,
+TessBaseAPIGetDoubleVariable), GuetemessungTest (vier neue [T]-Tests: Befund der Variablen und der Werte von
+thresholding_method; Variablen kommen über Init4 an; window_size und kfactor wirken bei thresholding_method=1 nicht
+(Abdruckvergleich); Erkennen mit Rand, Kontrast und Binarisierung), OcrVorverarbeitungTest (neu, [L], 30 Tests ohne
+Tesseract). GuetemessungAuswertung (die Zählregeln) ist unverändert.
+
+
+0. ERGEBNIS IN KÜRZE
+--------------------
+
+Keine Einstellung aus E-1 bis E-5 und keine der gemessenen Kombinationen aus E-1 bis E-5 erfüllt alle Bedingungen aus
+N-38 Nr. 6. Die bisherige Wahl bleibt (N-38 Nr. 8):
+
+  Kennung  psm4-f2-invengine-dawgaus-oem1-dpi150   (GuetemessungReihe.GEWAEHLT, unverändert)
+
+Gemessen wurden 24 Einstellungen mit je allen 251 Bildern, jede Einstellung genau einmal gezählt:
+  1  die bisherige Wahl
+  14 Einstellungen aus E-1 bis E-4 einschließlich ihrer Parameter und der Zusätze mit Randfarbe (thr1, thr2, thr1 sf5,
+     thr1 sf20, thr2 win20, win50, kf20, kf50, rand8, rand16, rand8h, rand16h, kon1, kon2)
+  1  Kombination ohne eigenes Invertieren (rand8h + kon2)
+  5  Kombinationen mit eigenem Invertieren (invhelligkeit + rand8h, + rand8h + kon2, + kon2, + thr1, + thr2)
+  1  eigenes Invertieren allein (invhelligkeit; Zusatz, A-T5b-2)
+  2  Seitenaufteilung 6 (psm6, psm6 + rand8h; E-5; Abschnitt 3)
+Ohne die Zusatzmessung "eigenes Invertieren allein" gilt: Bei jeder der 15 Einstellungen und Kombinationen aus E-1 bis
+E-4 und bei jeder Kombination mit eigenem Invertieren oder Seitenaufteilung 6 gibt es mindestens eine Pflichtbedingung,
+die verfehlt wird (Abschnitt 4). Nur "eigenes Invertieren allein" erfüllt alle gemessenen Bedingungen, gehört aber
+nicht zu E-1 bis E-5 und ist bei D-22 entschieden (Abschnitt 7, A-T5b-2). Die fünf schwachen Typen (Hostname,
+Datenbankdienst, Pfad, Webadresse, Token) werden von Rand, Kontrast und Binarisierung nicht besser: Die Summe ihrer
+wiedergefundenen Marken über die vier Fassungen ist bei der bisherigen Wahl 102 (32 / 27 / 8 / 35), bei rand8h und
+rand16h ebenfalls 102, bei rand8 (weiß) und bei eigenem Invertieren 104 (nur dunkel höher), bei kon1 96, kon2 94, thr1 91.
+
+Die bisherige Wahl hat sich beim Nachmessen bestätigt (kein Halt nach N-38 Nr. 12): Alle Zahlen sind gleich den Zahlen aus
+T-5 (147 / 131 / 58 / 145 Marken, Ticket 9 / 9 / 7 von 11 und 16 / 16 / 14 von 20), auch mit Maven.
+
+Verfehlt bleiben unverändert (Zahlen für G-120 ff., Abschnitt 8): Wiederfinden sauber 73,5 % (Vorgabe 90 %), dunkel 65,5 %
+(80 %), klein 29,0 % (70 %), je Typ HOST 33,3 %, DBDIENST 30,8 %, PFAD 35,7 %, URL 35,7 %, TOKEN 69,2 % (80 %),
+Referenz-Ticket A 81,8 % / 80,0 % (90 %), C 63,6 % / 70,0 % (80 %); 25 MP dicht 284,7 s (60 s, aus T-5, nicht neu gemessen).
+
+
+1. UMGEBUNG
+-----------
+
+  Betriebssystem  Windows 11 10.0 amd64 (Windows 11 Pro; Build und Prozessor wie in messung-t5.txt Abschnitt 1:
+                  Build 26300, Intel Core i5-12400F, 6 Kerne / 12 Threads, 64 GB; in T-5b nicht neu abgefragt)
+  JDK             Eclipse Adoptium (Temurin) 21.0.13
+  JVM             sieht 12 Prozessoren, Heap-Grenze des Testprozesses 16 344 MiB (Voreinstellung)
+  Schriftabdruck  Dialog:Dialog.plain:124 Monospaced:Monospaced.plain:126 (PruefbildMaler.schriftabdruck(), wie in T-5)
+  Tesseract       v5.4.0.20240606 (Weg B, nur JNA, nie Tess4J); Modelle deu.traineddata 15 437 534 Bytes,
+                  eng.traineddata 4 113 088 Bytes (wie T-5)
+
+Die gezeichneten Bilder und damit alle Werte gelten nur für diesen Prüf-PC (R-9).
+
+
+2. VARIABLEN AN DER INSTALLIERTEN FASSUNG 5.4.0 (N-38 Nr. 4, N-48 Nr. 1)
+------------------------------------------------------------------------
+
+Geprüft nach dem Initialisieren der Bibliothek (Get...Variable und SetVariable, variablen-t5b.txt). Alle Namen wurden
+gemessen, nichts geraten. "Kommt an" heißt: Das Initialisieren mit TessBaseAPIInit4 und den Variablen (vars_vec) setzt den
+Wert; GuetemessungTest liest ihn zurück (Test binarisierung_einstellungKommtBeimInitialisierenAn_T5b).
+
+  Variable                          vorhanden  Voreinstellung  SetVariable nach Init  kommt über Init4 an  gemessen
+  thresholding_method (ganzzahlig)  ja         0               angenommen, wirkt      ja (2 gelesen)       ja (E-1)
+  thresholding_window_size          ja         0,33            angenommen, wirkt      ja (0,20 gelesen)    ja (E-2)
+  thresholding_kfactor              ja         0,34            angenommen, wirkt      ja (0,50 gelesen)    ja (E-2)
+  thresholding_score_fraction       ja         0,10            angenommen, wirkt      ja (0,05 gelesen)    ja (E-2)
+  thresholding_tile_size            ja         0,33            angenommen, wirkt      nicht geprüft        nein (A-T5b-3)
+  thresholding_smooth_kernel_size   ja         0,00            angenommen, wirkt      nicht geprüft        nein (A-T5b-3)
+  eine unbekannte Variable          nein       nicht vorhanden abgelehnt              (Get liefert 0)      nein
+
+Werte von thresholding_method, gemessen an 2 Bildern (Standardbild, Ticket B) mit der bisherigen Wahl (Stichprobe nach
+dem Kürzen des Tests; eine frühere Stichprobe mit 4 Bildern zeigte dasselbe: Wert 3 gleich Wert 1 bei 4 von 4);
+SetVariable liefert bei jedem Wert 1 (angenommen), Recognize 0 (Erfolg):
+  0: Text gleich dem ohne Eingriff bei 2 von 2 Bildern (Otsu, Voreinstellung)
+  1: gleich Wert 0 bei 1 von 2 (lokales Otsu von Leptonica)
+  2: gleich Wert 0 bei 0 von 2, gleich Wert 1 bei 0 von 2 (Sauvola)
+  3: gleich Wert 1 bei 2 von 2, gleich Wert 0 bei 1 von 2, gleich Wert 2 bei 0 von 2. Die Engine prüft den Bereich nicht
+     (SetVariable und Recognize liefern 0 Fehler); der Wert 3 verhält sich in dieser Stichprobe wie 1 und ist kein
+     eigenes Verfahren. Die Messung nimmt darum 0, 1, 2 an (OcrMessHilfe.MAX_SCHWELLE = 2) und lehnt andere Werte mit
+     festem Text ab.
+
+
+3. STUFE 1: JEDE EINSTELLUNG EINZELN GEGEN DIE BISHERIGE WAHL (alle 251 Bilder je Zeile)
+--------------------------------------------------------------------------------------
+
+Teile der Kennung (an die Kennung der bisherigen Wahl angehängt): thr<n> = thresholding_method n, win<n>, kf<n>, sf<n> =
+window_size, kfactor, score_fraction in Hundertsteln, rand<n> = Rand von n Pixeln vor der Vergrößerung (weiß), rand<n>h =
+Rand in der Farbe des Bildrandes (Zusatzmessung, A-T5b-1), kon1 = Kontrast voll strecken, kon2 = je 1 % der hellsten und
+dunkelsten Pixel ausnehmen, invhelligkeit = eigenes Invertieren nach mittlerer Helligkeit statt der Engine (Zusatz,
+A-T5b-2). Alle Zeilen: psm4, Faktor 2, Wörterbücher aus, oem 1, 150 dpi, wo nicht anders genannt.
+
+3a. Wiederfinden: gefundene Marken von je 200 (Spalten: sauber, dunkel, klein, JPEG 75; Summe) und Ticket
+    (ersetzte Pflichtwerte von 11 ohne Profil A B C; von 20 mit Profil A+ B+ C+)
+
+  Einstellung                  sau  dun  kle  jpg  Summe   A  B  C   A+  B+  C+
+  bisherige Wahl               147  131   58  145    481   9  9  7   16  16  14
+  E-1 thr1                     140  120   53  129    442   8  8  7   15  15  14
+  E-1 thr2                     147   18   46  144    355   9  2  7   16   3  14
+  E-2 thr1 sf5                 142  124   56  129    451   9  9  7   16  15  14
+  E-2 thr1 sf20                115  124   56  113    408   4  9  7   11  15  15
+  E-2 thr2 win20               146   21   45  145    357   9  2  7   16   4  14
+  E-2 thr2 win50               147   20   45  144    356   9  0  7   16   2  14
+  E-2 thr2 kf20                143   85   52  142    422   7  9  9   14  15  16
+  E-2 thr2 kf50                141    0   43  143    327   9  0  7   16   2  14
+  E-3 rand8 (weiß)             148  133   55  145    481   9  8  7   16  15  14
+  E-3 rand16 (weiß)            148   90   54  144    436   9  4  7   16   8  14
+  Zusatz rand8h                148  131   57  146    482   9  9  7   16  16  14
+  Zusatz rand16h               148  131   57  146    482   9  9  7   16  16  14
+  E-4 kon1                     145  128   60  142    475   7  9  7   14  16  14
+  E-4 kon2                     145  128   62  142    477   7  9  7   14  16  14
+  Zusatz invhelligkeit         147  133   58  145    483   9  9  7   16  16  14
+
+  Prozente der bisherigen Wahl: 73,5 / 65,5 / 29,0 / 72,5 (Marken geteilt durch 200).
+
+3b. Übrige Pflichtkennzahlen derselben Zeilen (cer = Zeichenfehlerrate; FA = Funde im Fehlalarmkorpus von 4 361 Wörtern;
+    M26 = Ablehnungen M-26 dort; erf = von einem Fund erfasste "Muss stehen bleiben"-Vorkommen von 390, richtig gelesen
+    in Klammern; ohne = Bilder ohne Text mit M-3 / M-26 / geladen von 20; Tab = Tabellenbild genau von 20 Zeilen;
+    Umlaut = Zeichenfehlerrate der drei Umlaut-Bilder)
+
+  Einstellung           cer sauber  cer klein  FA  M26  erf (gelesen)  ohne     Tab  Umlaut
+  bisherige Wahl           0,5 %     13,9 %     0   0   0 (362)       20/0/0   20   0,0 %
+  thr1                     1,8 %     14,6 %     0   0   0 (352)       19/0/1   20   0,7 / 0,8 / 0,0 %
+  thr2                     0,5 %     23,6 %     0   0   0 (270)       19/0/1   20   0,0 %
+  thr1 sf5                 0,8 %     13,6 %     0   0   0 (359)       20/0/0   20   0,0 %
+  thr1 sf20               11,7 %     14,8 %     0   0   0 (317)       19/0/1    9   9,5 / 16,0 / 14,0 %
+  thr2 win20               0,5 %     23,5 %     0   0   0 (272)       18/1/1   20   0,0 %
+  thr2 win50               0,5 %     23,8 %     0   0   0 (275)       19/0/1   20   0,0 %
+  thr2 kf20                0,6 %     15,0 %     0   0   0 (346)       18/0/2   20   0,0 %
+  thr2 kf50                1,0 %     24,1 %     0   0   0 (248)       18/0/2   20   0,0 %
+  rand8                    0,4 %     13,2 %     0   0   0 (362)       20/0/0   20   0,0 %
+  rand16                   0,4 %     13,9 %     0   0   0 (360)       20/0/0   20   0,0 %
+  rand8h                   0,4 %     13,1 %     0   0   0 (362)       19/0/1   20   0,0 %
+  rand16h                  0,4 %     13,9 %     0   0   0 (363)       19/0/1   20   0,0 %
+  kon1                     0,6 %     12,9 %     0   0   0 (362)       20/0/0   20   0,0 %
+  kon2                     0,6 %     13,0 %     0   0   0 (362)       20/0/0   20   0,0 %
+  invhelligkeit            0,5 %     13,9 %     0   0   0 (362)       20/0/0   20   0,0 %
+
+  (Tab bei thr1 sf20: 9 von 20; die tolerante Zählung mit bis zu 20 % Fehlern ergibt dort 20 von 20. Die Zeit je Bild
+  der Reihen ist nicht vergleichbar, A-T5b-5; die bisherige Wahl allein über Maven: 702 ms je Bild.)
+
+3c. Befund je Einstellung
+
+  thr1 (E-1)        Sauber -7, dunkel -11, klein -5, JPEG -16 Marken, Ticket A 8 statt 9, ein Bild ohne Text wird geladen:
+                    schlechter als die bisherige Wahl in jeder Fassung. score_fraction 5 hebt auf 451, bleibt aber in
+                    jeder Fassung unter der bisherigen Wahl (142 / 124 / 56 / 129) und Ticket B+ 15 statt 16;
+                    score_fraction 20 ist deutlich schlechter (408; Umlaut-Bilder bis 16,0 %).
+  thr2 (E-1)        Sauber und JPEG gleich (147 / 144), aber dunkel 18 von 200 und Ticket B 2 von 11: Sauvola liest
+                    hell auf dunkel mit dem Invertieren der Engine nicht. Mit eigenem Invertieren (invhelligkeit) steht
+                    dunkel wieder bei 131 und Ticket B bei 9 von 11 (Messung, Abschnitt 3d); die Ursache im Inneren der
+                    Engine wurde nicht untersucht. Klein bleibt 46 statt 58 (12 Marken weniger) und ein Bild ohne Text
+                    wird geladen. window_size 20 / 50 und kfactor 50 ändern daran nichts (dunkel 21 / 20 / 0);
+                    kfactor 20 hebt dunkel auf 85 und Ticket C auf 9 von 11, bleibt aber bei sauber 143, dunkel 85,
+                    klein 52 und Ticket A 7 unter der bisherigen Wahl.
+  rand8, rand16     Weißer Rand um ein helles Bild hebt sauber um 1 Marke (148), JPEG gleich; um ein dunkles Bild ist der
+                    weiße Rand ein Fremdkörper für das Invertieren der Engine: rand8 bringt dunkel 133 (+2), aber klein 55
+                    (-3) und Ticket B 8 von 11 (-1) und B+ 15 von 20 (-1); rand16 bricht bei dunkel auf 90 ein und
+                    Ticket B auf 4 von 11.
+  rand8h, rand16h   Mit dem häufigsten Grauwert des Bildrandes als Randfarbe (Zusatz) entfällt der Einbruch bei dunkel
+                    (131, Ticket B 9 von 11, B+ 16 von 20), sauber 148 (+1), JPEG 146 (+1), aber klein 57 (-1) und
+                    ein Bild ohne Text (eine dunkle Kreuzschraffur als JPEG) wird geladen, also 19 statt 20 von 20.
+  kon1, kon2        Klein +2 bzw. +4 Marken, aber sauber -2, dunkel -3, JPEG -3, Ticket A 7 statt 9 und A+ 14 statt 16.
+  Schwache Typen    Die fünf Typen HOST, DBDIENST, PFAD, URL, TOKEN ändern sich bei rand8h gegenüber der bisherigen Wahl
+                    in keiner Fassung (gleiche Tabellenzeilen in Abschnitt 5); bei invhelligkeit nur bei dunkel
+                    (Summe 29 statt 27); bei kon2 sinkt ihre Summe über die vier Fassungen von 102 auf 94.
+
+3d. Zusatzmessungen zu Stufe 2 und E-5 (alle 251 Bilder je Zeile; Spalten wie 3a)
+
+  Einstellung                          sau  dun  kle  jpg  Summe   A  B  C   A+  B+  C+  ohne
+  invhelligkeit + rand8h               148  133   57  146    484   9  9  7   16  16  14  19/0/1
+  invhelligkeit + rand8h + kon2        146  128   63  143    480   7  9  7   14  15  14  20/0/0
+  invhelligkeit + kon2                 145  128   62  142    477   7  9  7   14  15  14  20/0/0
+  invhelligkeit + thr1                 140  119   53  130    442   8  3  7   15  10  14  19/0/1
+  invhelligkeit + thr2                 147  131   46  144    468   9  9  7   16  16  14  19/0/1
+  rand8h + kon2                        146  128   63  143    480   7  9  7   14  16  14  20/0/0
+  psm6                                 148  131   57  146    482   9  9  7   16  16  14  14/3/3
+  psm6 + rand8h (E-5)                  148  131   57  146    482   9  9  7   16  16  14  13/3/4
+
+  Zu E-5 (Seitenaufteilung 6 mit der besten Einstellung aus E-1 bis E-4, hier rand8h): Die Zahlen von psm6 und psm6 mit
+  rand8h sind in allen Wiederfinden-Spalten gleich und gleich den Zahlen von T-5 für psm6 (148 / 131 / 57 / 146). Bilder
+  ohne Text: psm6 lädt 3 (mit rand8h 4) von 20 Bildern und lehnt 3 mit M-26 ab; die neue Vorverarbeitung ändert daran
+  nichts zum Guten. psm 4 bleibt (N-38 Nr. 4, E-5).
+
+  Eigenes Invertieren ist im Plan entschieden (D-22, N-43 Nr. 3) und gehört nicht zu E-1 bis E-5; es wurde nur
+  mitgemessen, um die Wechselwirkung von Sauvola und Rand mit dem Invertieren zu klären (A-T5b-2). Ergebnis: Allein
+  gibt es dunkel 133 (+2 Marken gegen die Engine), sonst gleiche Zahlen (Summe 483 gegen 481); der Unterschied liegt in
+  der Größe, die T-5 als Gleichstand gezählt hat (T-5 Abschnitt 3d: 66,5 % gegen 65,5 %).
+
+
+4. STUFE 2 UND BEDINGUNGEN FÜR EINEN KANDIDATEN (N-38 Nr. 5 und 6)
+-----------------------------------------------------------------
+
+Stufe 1 hat keine Einstellung ergeben, die alle Bedingungen einzeln besteht. Stufe 2 (Kombination der Einzelsieger)
+hat damit keine Eingabe; als Zusatz wurden die plausiblen Paarungen aus 3d gemessen. Bedingung für Bedingung, für die
+bisherige Wahl (gemessen) und für jede Einstellung der erste verfehlte Punkt:
+
+  Bedingung (N-38 Nr. 6)                              bisherige Wahl                       Maßstab
+  Fehlalarme 0 Funde, 0 Ablehnungen M-26; AK-70 0     0 Funde in 4 361 Wörtern, 0 M-26,    alle Einstellungen: 0 / 0 / 0
+                                                      0 von 362 erfasst
+  Bilder ohne Text 20 von 20 mit M-3 oder M-26        20 von 20 (M-3 20)                   (siehe unten)
+  Tabellenbild 20 von 20 genau                        20 von 20                            (siehe unten)
+  Umlaut-Bilder höchstens 5 %, cer sauber höchstens   0,0 % / 0,5 %                        (siehe unten)
+    3 % und höchstens +0,5 Punkte
+  Wiederholbarkeit 0 abweichende Bilder               0 von 11 (Abschnitt 6)               nur für Kandidaten gemessen
+  Full HD höchstens 15 s, 1,5-faches; 25 MP dünn      1,4 s (94 + 29 + 1 272 ms)           nur für Kandidaten gemessen
+    höchstens 60 s
+  Wiederfinden in jeder Fassung und je Ticket nicht   147 / 131 / 58 / 145;                (siehe unten)
+    unter dem bisherigen Wert                         Ticket 9 / 9 / 7 und 16 / 16 / 14
+  Zusammen über die vier Fassungen mehr Marken        481 Marken                           (siehe unten)
+
+  Erster verfehlter Punkt je Einstellung (kein Kandidat besteht alle):
+    thr1               sauber 140 < 147 (auch dunkel, klein, JPEG); Bild ohne Text geladen (19 von 20)
+    thr1 sf5, sf20     sauber 142 / 115 < 147; Ticket B+ 15 < 16 bzw. A 4 < 9; sf20 Tabellenbild 9 von 20
+    thr2               dunkel 18 < 131; klein 46 < 58; Ticket B 2 < 9; Bild ohne Text geladen
+    thr2 win20, win50, kf50   dunkel 21 / 20 / 0 < 131; klein 45 / 45 / 43 < 58; Ticket B 2 / 0 / 0 < 9
+    thr2 kf20          sauber 143 < 147; dunkel 85 < 131; Ticket A 7 < 9; 2 Bilder ohne Text geladen
+    rand8 (weiß)       klein 55 < 58; Ticket B 8 < 9
+    rand16 (weiß)      dunkel 90 < 131; klein 54 < 58; Ticket B 4 < 9
+    rand8h, rand16h    klein 57 < 58; Bilder ohne Text 19 von 20 (eines geladen)
+    kon1, kon2         sauber 145 < 147; dunkel 128 < 131; JPEG 142 < 145; Ticket A 7 < 9
+    rand8h + kon2      sauber 146 < 147; dunkel 128 < 131; Ticket A 7 < 9
+    invhelligkeit      erfüllt alle gemessenen Bedingungen (+2 Marken bei dunkel), gehört aber nicht zu E-1 bis
+                       E-5; es ändert D-22 und fügt eigenen Code hinzu; Wiederholbarkeit und Zeit nicht gemessen;
+                       Entscheidung bei der Hauptsitzung (A-T5b-2)
+    invhelligkeit + rand8h      klein 57 < 58; Bilder ohne Text 19 von 20
+    invhelligkeit + rand8h + kon2, + kon2   sauber 146 / 145 < 147; dunkel 128 < 131; Ticket A 7 < 9
+    invhelligkeit + thr1        wie thr1; invhelligkeit + thr2: klein 46 < 58; Bild ohne Text geladen
+    psm6, psm6 + rand8h    Bilder ohne Text 14 bzw. 13 M-3 und je 3 M-26, also 3 bzw. 4 geladen: nicht 20 von 20
+
+  Bei allen Einstellungen: Fehlalarme 0 Funde, 0 Ablehnungen M-26; AK-70 0 von den richtig gelesenen Einträgen erfasst
+  (248 bis 365 von 390 gelesen); Umlaut-Bilder höchstens 0,8 % außer thr1 sf20 (bis 16,0 %); Tabellenbild 20 von 20 außer
+  thr1 sf20 (9 von 20); cer sauber höchstens 1,8 % außer thr1 sf20 (11,7 %).
+
+
+5. JE FASSUNG UND TYP: ALT GEGEN NEU (N-38 Nr. 10)
+--------------------------------------------------
+
+Weil keine Einstellung die Wahl ablöst, steht "neu" für die Einstellung mit dem höchsten Ergebnis aus E-1 bis E-4 ohne
+eigenes Invertieren, rand8h, und zusätzlich invhelligkeit. Spalten: Marken / wiedergefunden / teilweise / nicht gefunden;
+"wie alt" heißt: dieselben Zahlen wie in der Spalte "alt" derselben Fassung. Die Zeilen "zusammen" sind ausgeschrieben.
+Ursachen (alle Einstellungen gleich bei den Typen, die sich nicht ändern): siehe messung-t5.txt Abschnitt 5a und 5b; die
+Ursachenzahlen der bisherigen Wahl sind gegen T-5 unverändert. Reihenfolge: nicht gefunden wegen Zeichen falsch gelesen /
+Umgebung falsch gelesen / Zeile fehlt / Kontextwort getrennt; teilweise wegen Fund abweichend / Fund zu kurz oder lang:
+sauber 19 / 12 / 0 / 1; 17 / 4. Dunkel 22 / 7 / 0 / 0; 36 / 4. Klein 78 / 14 / 8 / 0; 37 / 5. JPEG 24 / 7 / 0 / 1; 17 / 6.
+
+  Typ        sauber alt        rand8h            invhelligkeit     dunkel alt        rand8h            invhelligkeit
+  BSNR       13/13/0/0         wie alt           wie alt           13/12/1/0         wie alt           wie alt
+  DBDIENST   13/4/1/8          wie alt           wie alt           13/4/0/9          wie alt           13/3/0/10
+  EMAIL      14/12/1/1         wie alt           wie alt           14/10/2/2         wie alt           14/10/3/1
+  HOST       27/9/7/11         wie alt           wie alt           27/7/11/9         wie alt           27/7/9/11
+  IK         13/12/0/1         13/13/0/0         wie alt           13/13/0/0         wie alt           wie alt
+  IP         14/14/0/0         wie alt           wie alt           14/14/0/0         wie alt           wie alt
+  KVNR       13/13/0/0         wie alt           wie alt           13/8/3/2          wie alt           wie alt
+  LANR       13/13/0/0         wie alt           wie alt           13/12/1/0         wie alt           wie alt
+  NAME       13/13/0/0         wie alt           wie alt           13/13/0/0         wie alt           wie alt
+  PASSWORT   13/12/0/1         wie alt           wie alt           13/9/2/2          wie alt           13/9/3/1
+  PFAD       14/5/5/4          wie alt           wie alt           14/4/10/0         wie alt           14/6/8/0
+  TELEFON    13/13/0/0         wie alt           wie alt           13/13/0/0         wie alt           wie alt
+  TOKEN      13/9/4/0          wie alt           wie alt           13/2/10/1         wie alt           wie alt
+  URL        14/5/3/6          wie alt           wie alt           14/10/0/4         wie alt           14/11/0/3
+  zusammen   200/147/21/32     200/148/21/31     200/147/21/32     200/131/40/29     200/131/40/29     200/133/38/29
+
+  Typ        klein alt         rand8h            invhelligkeit     JPEG 75 alt       rand8h            invhelligkeit
+  BSNR       13/9/1/3          wie alt           wie alt           13/13/0/0         wie alt           wie alt
+  DBDIENST   13/0/0/13         wie alt           wie alt           13/5/1/7          wie alt           wie alt
+  EMAIL      14/1/1/12         wie alt           wie alt           14/10/3/1         14/10/2/2         wie alt
+  HOST       27/6/5/16         wie alt           wie alt           27/11/8/8         wie alt           wie alt
+  IK         13/6/3/4          wie alt           wie alt           13/12/0/1         13/13/0/0         wie alt
+  IP         14/8/3/3          wie alt           wie alt           14/14/0/0         wie alt           wie alt
+  KVNR       13/1/9/3          13/0/10/3         wie alt           13/11/2/0         wie alt           wie alt
+  LANR       13/10/0/3         wie alt           wie alt           13/13/0/0         wie alt           wie alt
+  NAME       13/4/1/8          wie alt           wie alt           13/13/0/0         wie alt           wie alt
+  PASSWORT   13/3/3/7          wie alt           wie alt           13/12/1/0         wie alt           wie alt
+  PFAD       14/1/8/5          wie alt           wie alt           14/6/4/4          wie alt           wie alt
+  TELEFON    13/8/3/2          wie alt           wie alt           13/12/0/1         wie alt           wie alt
+  TOKEN      13/1/3/9          wie alt           wie alt           13/10/3/0         wie alt           wie alt
+  URL        14/0/2/12         wie alt           wie alt           14/3/1/10         wie alt           wie alt
+  zusammen   200/58/42/100     200/57/43/100     200/58/42/100     200/145/23/32     200/146/22/32     200/145/23/32
+
+  Marken der fünf schwachen Typen (DBDIENST, HOST, PFAD, TOKEN, URL) über die vier Fassungen wiedergefunden
+  (sauber / dunkel / klein / JPEG): bisherige Wahl 32 / 27 / 8 / 35; rand8h 32 / 27 / 8 / 35; rand8 (weiß) 32 / 31 / 7 /
+  34; kon2 31 / 25 / 8 / 30; thr1 29 / 25 / 7 / 30; thr2 32 / 1 / 7 / 35; invhelligkeit 32 / 29 / 8 / 35.
+  Ticket-Lücken (Typ und Ursache) unverändert gegenüber T-5, außer den Änderungen der Zählung in Abschnitt 3a.
+
+
+6. BISHERIGE WAHL: NACHMESSUNG ÜBER MAVEN, WIEDERHOLBARKEIT, ZEIT (N-38 Nr. 5 Stufe 3, Nr. 12)
+------------------------------------------------------------------------------------------
+
+Mit Maven (mvn -B -o -pl skillshield-io -am test -Dtest=GuetemessungTest
+-Dskillshield.guetemessung.reihe=einzeln:psm4-f2-invengine-dawgaus-oem1-dpi150, allein, nichts anderes lief): BUILD
+SUCCESS, 16 Tests, 1 übersprungen (25 MP), 319,4 s für die Klasse (nach dem Umbau von Durchlauf 2; Durchlauf 1: 15
+Tests, 306,2 s). Die Kennzahlen der Reihe sind gleich denen des
+Programms und gleich T-5: 147 / 131 / 58 / 145 Marken, cer 0,5 % / 13,9 %, FA 0, M-26 0, Bilder ohne Text 20 von 20,
+Tabellenbild 20 von 20, Ticket 9 / 9 / 7 und 16 / 16 / 14 von 11 bzw. 20. Mittlere Zeit je Bild allein: 702 ms (Durchlauf 1: 698 ms; T-5:
+700 ms). Damit bestätigt sich die bisherige Wahl; die Bedingung aus N-38 Nr. 12 (bisherige Wahl bestätigt sich nicht)
+ist nicht eingetreten.
+
+Wiederholbarkeit (AK-23, zweite JVM, 11 Bilder): zwei JVMs mit allen 12 Kernen 0 abweichende Bilder, Testprozess gegen JVM
+0, ein Faden gegen alle Kerne 0, Wörterbücher an gegen aus 0. Zeit für den ganzen Prozess: alle Kerne 10 364 ms, ein
+Faden 10 229 ms.
+
+Full HD (etwa 500 Wörter, zweite JVM, -Xmx1g, allein): Faktor 2 (bisherige Wahl) Dekodieren 94 ms, Vorbereiten 29 ms,
+Erkennen 1 272 ms, also 1,4 s; Arbeitsspeicher Spitze 152 MiB, Heap-Spitze 30 MiB. 25 MP dünn und dicht wurden in T-5b
+nicht neu gemessen (kein Kandidat; Werte aus T-5: 3,1 s dünn, 284,7 s dicht).
+
+Für keine neue Einstellung wurden Wiederholbarkeit, Full HD und 25 MP gemessen, weil keine die Bedingungen besteht
+(N-38 Nr. 5 Stufe 3 gilt der besten Kombination, die es nicht gibt).
+
+
+7. ENTSCHEIDUNG
+---------------
+
+Die bisherige Wahl bleibt: psm4-f2-invengine-dawgaus-oem1-dpi150 (Seitenaufteilung 4, Faktor 2, Invertieren durch die
+Engine, Wörterbücher aus, Engine-Art 1, 150 dpi). Folgen für den Produktcode (N-38 Nr. 11): keine. T-7 bekommt weder
+Rand noch Kontraststreckung, T-8 keine Variable der Binarisierung.
+
+Begründung:
+  - Keine Einstellung hebt mehr Marken, ohne in einer Fassung, bei einem Ticket oder bei den Bildern ohne Text unter
+    die bisherige Wahl zu fallen. Am nächsten kommt rand8h (+1 Marke bei sauber, +1 bei JPEG, -1 bei klein, ein Bild ohne
+    Text wird geladen): ein Fehlschlag von AK-26 ist nicht hinnehmbar (fehlalarmärmer vor mehr Wiederfinden, N-38 Nr. 7).
+  - Die Binarisierungsverfahren sind in jeder Fassung schlechter (thr1) oder brechen bei hell auf dunkel ein (thr2).
+  - Rand und Kontrast lassen die fünf schwachen Typen unverändert oder verschlechtern sie.
+  - Die Ursache der schwachen Typen (ein einzelnes falsch gelesenes Zeichen in Bildschirmschrift) liegt in der Erkennung
+    selbst, nicht in Binarisierung, Rand oder Kontrast.
+
+Beobachtung für die Hauptsitzung (keine Änderung der Wahl, A-T5b-2): Eigenes Invertieren nach mittlerer Helligkeit statt
+der Engine erfüllt alle gemessenen Bedingungen und hebt dunkel um 2 Marken (133 gegen 131; Summe 483 gegen 481). D-22 und
+N-43 Nr. 3 entscheiden sich gegen eigenes Invertieren (Gleichstand, kein eigener Code); der Unterschied von 2 Marken
+(1 Prozentpunkt bei dunkel) liegt in der Größe der Unterschiede zwischen Läufen mit anderer Vorverarbeitung und ist kein
+Grund, D-22 zu ändern. Wiederholbarkeit und Zeit wurden dafür nicht gemessen.
+
+
+8. VERFEHLTE VORGABEN NACH T-5b (STOFF FÜR G-120 ff., N-39)
+-----------------------------------------------------------
+
+Alle Zahlen sind gleich den Zahlen von T-5 (bestätigt durch die Nachmessung in Abschnitt 6):
+
+  G-121 Wertarten, oft nicht vollständig erkannt (bei sauberen Bildschirmbildern, je Typ wiedergefunden):
+        HOST 33,3 % (9 von 27), DBDIENST 30,8 % (4 von 13), PFAD 35,7 % (5 von 14), URL 35,7 % (5 von 14),
+        TOKEN 69,2 % (9 von 13); Vorgabe je Typ mindestens 80 %.
+        Insgesamt sauber 73,5 % (147 von 200; Vorgabe 90 %), dunkel 65,5 % (131 von 200; Vorgabe 80 %).
+        Referenz-Ticket A 81,8 % ohne Profil (9 von 11) und 80,0 % mit Profil (16 von 20), Vorgabe 90 %; Ticket C
+        63,6 % (7 von 11) und 70,0 % (14 von 20), Vorgabe 80 %. Ticket B erreicht 81,8 % / 80,0 %.
+  G-122 Kleine Schrift (Größe 8 bis 9): 29,0 % wiedergefunden (58 von 200; Vorgabe 70 %), bei 8 von 200 Marken fehlt die
+        ganze Zeile.
+  G-123 Große, dicht beschriebene Bilder: 284,7 s für 25 MP dicht (aus T-5, nicht neu gemessen); Vorgabe 60 s; dünn
+        beschrieben 3,1 s.
+
+Erreicht bleiben: JPEG 75 mit 72,5 %, Zeichenfehlerrate sauber 0,5 %, Fehlalarme 0, AK-70, Bilder ohne Text 20 von 20,
+Umlaut 0,0 %, Tabelle 20 von 20, Wiederholbarkeit 0, Full HD 1,4 s.
+
+
+9. ABWEICHUNGEN VOM PLAN (A-T5b-n)
+----------------------------------
+
+  A-T5b-1  Zusatzmessung "Rand in der Farbe des Bildrandes" (rand8h, rand16h), nicht in E-3 (nur weiß). Grund: Der
+           weiße Rand brach bei dunklen Bildern ein (rand16: dunkel 90, Ticket B 4 von 11; rand8: Ticket B 8 von 11).
+           Neuer Code: OcrMessHilfe.mitRand(Grau, int, boolean), randFarbe, mit [L]-Tests; Kennung-Teil "h" hinter
+           dem Rand.
+  A-T5b-2  Zusatzmessung mit eigenem Invertieren (Einstellung Invertieren.HELLIGKEIT, in T-5 vorhanden) allein und in
+           Kombination, nicht in E-1 bis E-5 (D-22 entschieden). Grund: Sauvola und der weiße Rand wirken mit dem
+           Invertieren der Engine zusammen; eigenes Invertieren klärt, ob es am Zusammenspiel liegt. Ergebnis in 3d und
+           in Abschnitt 7. Entscheidung der Hauptsitzung (16.12.2026): nicht übernommen, D-22 bleibt; 2 von 200 Marken
+           rechtfertigen keinen eigenen Code.
+  A-T5b-3  E-2 für thr1 (das beste Verfahren nach der Summe der Marken, 442 gegen 355): N-38 Nr. 4 verlangt dort
+           Fenstergröße und Faktor. Sie wurden bei thr1 nicht über alle 251 Bilder gemessen, weil sie dort nicht
+           wirken: Der Abdruckvergleich (GuetemessungTest, binarisierung_fensterUndKfaktorWirken...; thr1-parameter-
+           wirkung.txt) zeigt für window_size 20 und 50 und kfactor 20 und 50 bei 3 von 3 Bildern (Standardbild,
+           Ticket B, Tabellenbild) einen Text, der gleich dem von thr1 ohne Parameter ist. Beide Variablen
+           gehören vermutlich zu Sauvola (nicht belegt). Bei thr1 gemessen wurde stattdessen thresholding_score_fraction (5 und 20 neben 10; E-2:
+           "weitere thresholding_*-Variablen"). Die Messung von window_size und kfactor bei thr2 (20, 50 neben 0,33
+           und 0,34) ist eine Zusatzmessung außerhalb des Plans. thresholding_tile_size und
+           thresholding_smooth_kernel_size gibt es (Abschnitt 2); sie bleiben "nicht gemessen" (Entscheidung der
+           Hauptsitzung): schon die Verfahren selbst sind in jeder Fassung schlechter als die bisherige Wahl
+           (thr1 442, thr2 355 gegen 481 Marken; Abschnitt 3a), und ein Parameter ändert daran nichts Grundsätzliches.
+  A-T5b-4  Stufe 2 und Stufe 3 sind nicht im Sinn des Plans gelaufen: Es gibt keinen Einzelsieger aus Stufe 1 und
+           damit keine "beste Kombination". Als Ersatz wurden die Paarungen aus 3d gemessen und die bisherige Wahl voll
+           über Maven nachgemessen (Abschnitt 6). Wiederholbarkeit, Full HD und 25 MP laufen nur für diese Wahl.
+  A-T5b-5  Die Reihen liefen als Programm (java -cp, Einstieg GuetemessungReihe.main, aus dem Modulordner skillshield-io),
+           bis zu 11 gleichzeitig, wie A-T5-3 und A-T5-8: Zeiten der Reihen nicht vergleichbar. Die Kennzahlen sind von
+           der Last unabhängig (die bisherige Wahl lieferte in Programm und in Maven dieselben Zahlen). Über Maven
+           gemessen ist nur die bisherige Wahl; es gibt keine neue Wahl.
+  A-T5b-6  Laufzeit von GuetemessungTest im normalen Lauf: 134,4 s (Durchlauf 1: 126,6 s; bisher rund 105 s), unter dem
+           Höchstwert von 150 s (N-38 Nr. 9). Der Zuwachs kommt von den neuen [T]-Tests (Befund der Variablen und
+           Werte, Abdruckvergleich bei thr1, Erkennen mit allen neuen Teilen). 16 Tests, 2 übersprungen (volle Reihe
+           und 25 MP, beide hinter Systemeigenschaft). Die Wahl wechselt nicht, die Teilmenge von 54 Bildern bleibt.
+  A-T5b-7  Die Einstellung (OcrMessHilfe.Einstellung) hat jetzt 13 Bestandteile; der Konstruktor mit 6 Bestandteilen
+           bleibt und liefert die Einstellung von T-5. Die Kennung der Einstellungen von T-5 ist unverändert; die Teile
+           von T-5b stehen nur, wenn sie von der Voreinstellung abweichen (Test). Die Bereichsprüfung der Kennung nennt
+           weiter denselben festen Text.
+  A-T5b-8  Die Kontrolle der Variablen stützt sich auf SetVariable nach dem Init (alle Werte der Probe angenommen und
+           gelesen) und auf Init4 mit vars_vec (gemessen für method, window_size, kfactor, score_fraction); für tile_size
+           und smooth_kernel_size nicht über Init4 geprüft.
+  A-T5b-9  Keine Änderung an GuetemessungAuswertung, Prüfbildern, Korpora, Siegeln oder Wächtern.
+
+
+9a. HINWEISE FÜR SPÄTERE TASKS
+------------------------------
+
+  - T-8: Tesseract 5.4.0 prüft den Wertebereich von thresholding_method nicht selbst (der Wert 3 wird ohne Fehler
+    angenommen und wirkt wie 1). Das Produkt setzt nur eigene feste Konstanten und verlässt sich nicht auf Prüfungen der
+    Bibliothek. Nach T-5b setzt das Produkt gar keine Variable der Binarisierung.
+  - Nicht ins Produkt übernehmen: OcrMessHilfe.erkennenMitRohwert und OcrMessHilfe.variablenProbe reichen Name und Wert
+    ungeprüft an SetVariable weiter. Sie sind paketsichtbar, nur Testcode, und werden nur mit festen Konstanten aus
+    GuetemessungTest aufgerufen. Die Produktanbindung (T-8) bekommt keine solche Methode.
+
+10. NICHT GEPRÜFT / NICHT GEMESSEN
+----------------------------------
+
+  - thresholding_tile_size, thresholding_smooth_kernel_size (A-T5b-3); score_fraction unter 5; Werte über 3 hinaus.
+  - Kontraststreckung mit anderem Anteil als 1 %; Rand anderer Breiten als 8 und 16; Rand mit anderer Randfarbregel.
+  - Kombinationen außerhalb von Abschnitt 3d; Wechselwirkungen (A-T5-1, N-48 Nr. 6).
+  - Wiederholbarkeit, Full HD und 25 MP für eine neue Einstellung (es gibt keine); 25 MP für die bisherige Wahl nicht
+    neu gemessen.
+  - Die Ursache, warum Sauvola hell auf dunkel mit dem Invertieren der Engine nicht liest (gemessen ist nur, dass mit
+    eigenem Invertieren dunkel wieder 131 erreicht).
+  - Modellfassung (A-T5-5), andere Tesseract-Version, echte Bildschirmfotos, andere Schriften, anderer Rechner (R-9).
+  - Von Hand markierte Werte beim Referenz-Ticket (AK-73), Lage "KV-Kontextwort am Zeilenende" (N-45 Nr. 3).
+  - dependency-check und die übrigen Punkte aus N-23.
