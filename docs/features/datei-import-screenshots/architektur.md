@@ -2251,3 +2251,147 @@ wie oben. N-71 bis N-83 gehen dem Text davor vor, wo beide sich widersprechen.
   - ob `jnidispatch.dll` am festen Ort liegt (F-19 Weg (a), N-41). Fehlt sie, gilt der Halt nach N-3 Nr. 4: Den Ort
     beschreibt nur der Nutzer bzw. die IT;
   - ob die Rechte und der Besitzer am festen Ort unverändert sind (N-55).
+
+
+**Nachtrag nach T-8 (16.12.2026).** Grundlage: der Code von T-8 (Commit `e477148`, Tag `bild-t8-texterkennung`):
+`Texterkennung`, `Dateien`, `bild/TesseractAnbindung`, `bild/OrtPruefung`, `bild/SprachPruefung`, `bild/TsvLeser`, die
+Tests im Testpaket `io/bild` und `BildBibliothekWaechterTest` (app). Dazu der Bericht des engineers (A-T8-1 bis
+A-T8-7), die Messung der security am festen Ort und die Prüfergebnisse. Es gilt dieselbe Entscheidungsregel wie oben.
+N-84 bis N-97 gehen dem Text davor vor, wo beide sich widersprechen.
+
+- **N-84 T-8 abgenommen (Kap. 14 T-8).** 3 Engineer-Durchläufe.
+  1. **Verlauf:**
+     - D1: reviewer FAIL (Zeilenlänge; der Test zu AK-33 fehlte).
+     - D2: qa FAIL. `TestdatenSynthetischTest` in core war rot wegen Ziffernketten in neuen TSV-Testdaten (N-90).
+     - D3: reviewer PASS, security PASS ohne Mangel, qa PASS.
+  2. **Testzahlen nach T-8**, in Klammern übersprungen: core 8339, io 2442 (18), vault 360, ui 1320 (6), app 380,
+     IT 89 (17).
+  3. `TesseractAnbindung.java` hat 329 Zeilen (Grenze 400, D-19).
+- **N-85 A-T8-1: Wer als Systemkonto gilt (Entscheidung der Hauptsitzung nach Halt des engineers, N-40 Nr. 4).**
+  1. **Befund:** Der Name der Administratoren-Gruppe hängt von der Sprache des Betriebssystems ab.
+     `lookupPrincipalByName` löst weder den SID-Text noch den englischen Namen auf.
+  2. **Regel (umgesetzt in `OrtPruefung`).** Der Besitzer ist ein Systemkonto, wenn er
+     - `equals` dem aufgelösten `NT AUTHORITY\SYSTEM` oder `NT SERVICE\TrustedInstaller` ist (beide Namen sind in jeder
+       Sprache gleich), **oder**
+     - ein `GroupPrincipal` ist, dessen `hashCode()` dem Hash des SID-Textes der Administratoren-Gruppe gleicht.
+
+     Alles Unklare lehnt ab (M-24 bzw. M-25). Stolperdraht-Tests gegen das echte JDK schlagen an, wenn sich das
+     Verhalten ändert.
+  3. **Bewertung:** Die Regel beruht auf Verhalten des JDK (Temurin 21.0.13), das nicht zugesichert ist. Die security
+     wertet sie als niedrig und vertretbar, weil sich eine Gleichheit des Hashs nur mit Administratorrechten
+     herbeiführen lässt. Angenommen. N-40 Nr. 2 und 4 sind damit erfüllt.
+  4. **Neue bekannte Grenze G-124: Erkennen der Administratoren-Gruppe.** „Das Programm erkennt die Gruppe der
+     Administratoren als Besitzer über ein Verhalten von Java, das nicht zugesichert ist. Ändert eine neue Java-Fassung
+     dieses Verhalten, lehnt das Programm Bilder mit M-24 oder M-25 ab, bis es angepasst ist; ein Leck entsteht dadurch
+     nicht.“ Den `bekannteGrenze…`-Test schreibt T-14; `DateiGrenzenVollstaendigTest` umfasst dann G-99 bis G-124.
+  5. **Folge für T-14 (IT-Anleitung):**
+     - Besitzer des festen Ortes und aller geprüften Dateien muss SYSTEM, TrustedInstaller oder die Gruppe der
+       Administratoren sein.
+     - Bei jedem Wechsel der Java-Fassung laufen die Tests des Programms (die Stolperdrähte), bevor die Fassung
+       ausgerollt wird.
+- **N-86 A-T8-2: eigener Prüfer `bild/OrtPruefung` (berichtigt N-40 Nr. 4, Kap. 9).** Angenommen.
+  1. Die Rechte- und Besitzerprüfung steht in `bild/OrtPruefung`, nicht in `TesseractAnbindung`. Das hält D-19 ein:
+     keine bibliotheksfreie Logik in der Datei der Bibliothek.
+  2. Die Ausnahme in `LeseStellenTest` gilt **nur** für `OrtPruefung.java` und nur für `Files.isRegularFile`,
+     `Files.isDirectory`, `Files.size`, `Files.isWritable`, `Files.getOwner`, genau ein `Path.of` und genau ein
+     `lookupPrincipalByName`. Inhalt wird nie gelesen (AK-53).
+- **N-87 A-T8-3 bis A-T8-7 (D-23, D-25; Kap. 6.1, 6.2).** Alle angenommen; Kap. 6 folgt dem Code.
+  1. **A-T8-3, `TsvLeser`:**
+     - `wortZeile` trägt eine laufende Zeilennummer, aus Block, Absatz und Zeile gebildet.
+     - Die Sicherheit wird abgerundet; ein negativer Wert wird 0; ein Wert über 100 ist M-27.
+     - Folge für T-9 (D-25): Die Grenze 60/59 gilt auf dem abgerundeten Wert. Die Regel „bei Kommazahlen der Wert vor
+       der Rundung“ aus D-25 ist damit ersetzt: 59,9 wird 59 und ist unsicher wie vorher.
+  2. **A-T8-4, paketinterne Nähte für Tests** (`Nativ.erkennen(Supplier<Tess>, …)` und weitere):
+     - `TesseractAnbindung` ist öffentlich und hat einen parameterlosen Konstruktor. `Dateien.standardTexterkennung()`
+       liefert sie.
+     - Auftrag an T-9: Der Wächter prüft, dass die Nähte in Hauptquellen nur am vorgesehenen Ort mit den festen
+       Werten aufgerufen werden (wie N-75).
+  3. **A-T8-5, `SprachPruefung.fehlende`:** liefert 3, also M-25 „beide“, auch bei zusätzlichen oder doppelten
+     Einträgen. Das ist fehlalarmärmer als raten.
+  4. **A-T8-6, `LogikArchitekturTest`:** erst in T-11, wie Kap. 14 T-11 es vorsieht; kein Widerspruch.
+  5. **A-T8-7, Freigabe:** Native Puffer und Instanzen werden über `leise(Runnable)` freigegeben. Ein Fehler bei der
+     Freigabe überdeckt nie die eigentliche Ablehnung.
+- **N-88 Fünfte feste JNA-Eigenschaft (N-15 Nr. 1, N-14, Kap. 8.2).** Auf Hinweis der security setzt die Halteklasse
+  zusätzlich `jna.boot.library.name = jnidispatch`. Damit sind es fünf feste Eigenschaften: `jna.boot.library.path`,
+  `jna.boot.library.name`, `jna.nosys`, `jna.noclasspath`, `jna.nounpack`. Alle stehen als Konstanten in der
+  Halteklasse; `TesseractWaechterTest` verlangt sie. N-15 Nr. 1 und Kap. 18 A-6 heißen jetzt „fünf“ statt „vier“.
+- **N-89 F-20 umgesetzt (N-20, N-41 Nr. 2).**
+  - Tess4J ist samt den acht Ausschlüssen aus io-POM und Parent entfernt.
+  - `WegAProbe` und `TesseractWegAMessungTest` (5 Tests) sind gelöscht. Das ist eine benannte Abweichung von Kap. 11
+    („Kein Test entfällt“), begründet in N-20.
+- **N-90 Lehre: Wächter wirken über Modulgrenzen (Kap. 9, 11, 14).** `TestdatenSynthetischTest` in core prüft auch die
+  Testquellen von io und zählt Ziffern über Tabulator, Punkt und Leerzeichen hinweg. **Auftrag an alle weiteren
+  Tasks:**
+  - Vor der Übergabe laufen die Wächter- und Siegeltests **aller** Module, nicht nur des eigenen (`*Waechter*Test`,
+    `*Siegel*Test`, `TestdatenSynthetischTest`, `TestdatenWaechterTest`).
+  - Testdaten mit Ziffern werden zur Laufzeit zusammengesetzt (wie `BildTestwerte`, A-T4-2).
+- **N-91 Messung der security am festen Ort (N-55 Nr. 3 erledigt).**
+  - Die Prüfsummen von `deu.traineddata`, `eng.traineddata` und `libtesseract-5.dll` stimmen mit `messung-t2.txt`
+    überein.
+  - Rechte: SYSTEM und Administratoren Vollzugriff, Benutzer nur Lesen und Ausführen.
+  - Besitzer ist überall die Gruppe der Administratoren. `Files.isWritable` liefert überall false.
+- **N-92 Offen: `jnidispatch.dll` fehlt am festen Ort (N-3 Nr. 4, N-41, N-83).**
+  1. **Stand:** Die Datei liegt weiter nicht am festen Ort; der Nutzer ist gebeten, sie abzulegen.
+     `TesseractAnbindungEchtTest.derStandardwegAmFestenOrt_erkenntDenProbetext` ist sichtbar übersprungen und damit
+     **nicht geprüft**. Das Produkt meldet dort M-24 (gemessen); das ist richtig, solange die Datei fehlt.
+  2. **Auftrag, sobald die Datei liegt:**
+     - Die security misst nur lesend Besitzer, Rechte und SHA-256 der Datei. Soll: wie N-19, Besitzer nach N-85, nicht
+       schreibbar.
+     - Der genannte Test muss laufen und grün sein, und der Temp-Ordner bleibt leer.
+  3. **Frist:** spätestens vor der Abnahme von T-12 (`BildLadeortIT`). Liegt die Datei bis dahin nicht am festen Ort,
+     hält T-12 an.
+- **N-93 `FesteTexterkennung` fehlt; Aufträge an T-9 (Kap. 10, 14 T-8, T-9).**
+  1. **Befund:** Kap. 10 und Kap. 14 nennen die Klasse `FesteTexterkennung` (io-Test-JAR) bei T-8. Im Code gibt es
+     sie **nicht**; T-8 testet über eigene Nähte und Attrappen in `TesseractAnbindungTest`. Das io-Modul baut bereits
+     ein Test-JAR.
+  2. **Entscheidung:** `FesteTexterkennung` wird **Teil von T-9**, als benannte Abweichung von Kap. 14. T-9 braucht
+     sie für alle Fassadentests, T-11 für die Sitzung. Umfang wie Kap. 10:
+     - feste Ausgabe mit Sicherheiten;
+     - verlangsamt, mit Riegel;
+     - „fehlt“ (M-24), „Modell fehlt“ (M-25), „defekt“ (M-27);
+     - Ergebnis nach der Meldung (AK-37).
+
+     Sie liegt im io-Testbaum so, dass das Test-JAR sie für ui enthält. Ihre Testdaten folgen N-90.
+  3. **Weitere Aufträge an T-9:**
+     - die Schnittstelle `Texterkennung` so benutzen, wie sie im Code steht (D-23);
+     - N-61 (paketinterner Einstieg mit `Kernbild.Art`, öffentliche Grenzkonstanten in `BildDatei`);
+     - N-64 (Ausnahme `jpeg-exif-drehung-90`, eigene EXIF-Datei);
+     - N-73 (Frist → M-21, `ueberschreiben()` im `finally`);
+     - N-74 (das `Graubild` gehört der Fassade);
+     - N-75 und N-87 Nr. 2 (Wächter für die Nähte);
+     - N-87 Nr. 1 (Grenze 60/59 auf dem abgerundeten Wert);
+     - N-66 Nr. 3 (Frist mitten im Entpacken) und N-77 Nr. 2 (JFIF-Zählung über die Fassade).
+- **N-94 Aufträge an T-10 bis T-14 aus T-8.**
+  1. **T-10:** `Dateien.standardTexterkennung()` gibt es schon. `laden(q)` nutzt sie wie D-23, ohne eine zweite
+     Erzeugung.
+  2. **T-11:** `LogikArchitekturTest` erhält `Texterkennung` in der Positivliste (N-87 Nr. 4); die Sitzung bekommt die
+     Umsetzung über den Konstruktor (Kap. 14 T-11).
+  3. **T-12:**
+     - AK-33 und AK-34 in der zweiten JVM;
+     - der Ersatzweg von JNA (`extractFromResourcePath`), wenn das Laden über den absoluten Pfad scheitert, und ob
+       `jna.nounpack` dort greift (Spuren im Temp-Ordner);
+     - Start mit erhöhten Rechten: Erwartet ist M-24 (N-40 Nr. 5); gemessen wird es, wenn der Prüf-PC das ohne
+       Änderung an der Umgebung zulässt, sonst „nicht geprüft“;
+     - Wiederholung nach fehlgeschlagenem JNA-Start (AK-31) mit echtem JNA;
+     - N-92 Nr. 3.
+  4. **T-14:** G-124 und die IT-Anleitung nach N-85 Nr. 5. Der feste Ort mit fünf JNA-Eigenschaften ist ein Thema des
+     Programms, nicht der IT. Rechte und Besitzer nach N-91 dienen als Beispiel für den Soll-Zustand.
+- **N-95 Nicht geprüft nach T-8 (Kap. 17).**
+  - Der Standardweg am festen Ort mit `jnidispatch.dll` (N-92).
+  - Der Ersatzweg von JNA und `jna.nounpack` dort (T-12).
+  - Native Ausgaben und Dateizugriffe von Tesseract (S-3).
+  - Start mit erhöhten Rechten (erwartet M-24).
+  - Wiederholung nach fehlgeschlagenem JNA-Start (AK-31), nur mit Attrappe belegt.
+  - AK-33 und AK-34 in der zweiten JVM (T-12).
+  - AK-59 (Prüfsumme, F-6 „nein“).
+  - dependency-check nicht ausgeführt.
+  - Die übrigen Punkte aus N-23, N-49, N-57, N-68 und N-81.
+- **N-96 Vermutungen statt Messung in N-84 bis N-95.**
+  1. N-85 Nr. 3: dass keine andere Gruppe ohne Administratorrechte einen SID-Text mit gleichem Hash bekommen kann. Das
+     ist die Bewertung der security, nicht gemessen.
+  2. N-85 Nr. 4: dass ein geändertes Verhalten des JDK nur zu Ablehnungen führt und nicht zu einer falschen Annahme.
+     Für die Gruppenregel folgt das aus „alles Unklare lehnt ab“, belegt ist es nur für Temurin 21.0.13.
+  3. N-94 Nr. 3: dass ein Start mit erhöhten Rechten M-24 ergibt (N-40 Nr. 5; `Files.isWritable` ist dann
+     vermutlich true).
+- **N-97 Nächster Task: T-9** (Fassade `BildDatei`) mit den Aufträgen aus N-93 Nr. 3. Offen bleibt daneben N-92
+  (`jnidispatch.dll` am festen Ort, durch den Nutzer).
