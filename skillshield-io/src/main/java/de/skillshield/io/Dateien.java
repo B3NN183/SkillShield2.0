@@ -5,6 +5,7 @@ import de.skillshield.core.pseudonymize.PlaceholderMapping;
 import de.skillshield.core.pseudonymize.PlaceholderSyntax;
 import de.skillshield.core.reidentify.ReidentificationResult;
 import de.skillshield.core.reidentify.Reidentifier;
+import de.skillshield.io.bild.TesseractAnbindung;
 import de.skillshield.io.export.Ersetzung;
 import de.skillshield.io.export.Ersetzungsplan;
 import de.skillshield.io.export.Restsuche;
@@ -63,6 +64,15 @@ public final class Dateien {
     public static final int MAX_ZEICHEN = 1_000_000;
 
     private Dateien() {
+    }
+
+    /**
+     * Die einzige Texterkennung des Produkts (datei-import-screenshots D-23, T-8). Der Aufruf liefert nur ein kleines
+     * Objekt; erst {@link Texterkennung#erkennen} prueft den festen Ort und laedt die Programmbibliothek (AK-33).
+     * Kein Schalter und keine Einstellung waehlt eine andere Umsetzung (A-9).
+     */
+    public static Texterkennung standardTexterkennung() {
+        return new TesseractAnbindung();
     }
 
     /**

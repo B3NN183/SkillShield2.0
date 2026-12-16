@@ -362,7 +362,79 @@ class LeseStellenTest {
         if (istDatei(modul, datei, "io", TRESOR_DATEI_ART)) {
             return Set.of("java.nio.file");
         }
+        if (istOrtPruefung(modul, datei)) {
+            return IN_ORT_PRUEFUNG_ERLAUBT;
+        }
         return Set.of();
+    }
+
+    // ------------------------------------------------------------------ datei-import-screenshots T-8 (N-40 Nr. 4)
+
+    private static final String ORT_PRUEFUNG = "OrtPruefung.java";
+
+    /**
+     * Erweitert durch datei-import-screenshots T-8 (N-40 Nr. 4, A-T8-2, von der Hauptsitzung entschieden): Die
+     * Pruefung des festen Ortes der Texterkennung darf {@code Files.}, {@code java.nio.file} und {@code Path.of}
+     * nennen, und zwar nur in {@code io/bild/OrtPruefung.java}; welche Aufrufe von {@code Files} dort erlaubt sind,
+     * regelt {@link #verstoesseDerOrtPruefung}. Alle uebrigen Regeln gelten dort wortgleich weiter.
+     */
+    static final Set<String> IN_ORT_PRUEFUNG_ERLAUBT = Set.of("Files.", "java.nio.file", "Path.of");
+
+    /** Die einzigen Aufrufe von {@code Files} in der Ortspruefung: nur Attribute, nie Inhalt, nie Ordnerinhalt. */
+    static final Set<String> ERLAUBTE_FILES_ORT_PRUEFUNG = Set.of("isRegularFile", "isDirectory", "size", "isWritable",
+            "getOwner");
+
+    private static boolean istOrtPruefung(String modul, Path datei) {
+        return "io".equals(modul) && datei.getFileName().toString().equals(ORT_PRUEFUNG)
+                && datei.getParent().getFileName().toString().equals("bild");
+    }
+
+    /**
+     * Verstoesse der Ortspruefung: die allgemeinen Verbote des Moduls, alle Schreib-APIs, jede Methode von
+     * {@code Files} ausser {@link #ERLAUBTE_FILES_ORT_PRUEFUNG}, jede Oeffnungsart und das Lesen von Inhalt.
+     */
+    static List<String> verstoesseDerOrtPruefung(String text) {
+        List<String> verstoesse = new ArrayList<>(verstoesseImIo(text));
+        verstoesse.addAll(treffer(text, SCHREIB_APIS));
+        verstoesse.addAll(treffer(text, List.of("newInputStream", "readAllBytes", "readString", "newDirectoryStream",
+                "Files.list", "Files.walk", "toFile", "java.io.File", "new File(", "getResource", "System.")));
+        Matcher files = FILES_AUFRUF.matcher(normalisiert(text));
+        while (files.find()) {
+            if (!ERLAUBTE_FILES_ORT_PRUEFUNG.contains(files.group(1))) {
+                verstoesse.add("Files." + files.group(1));
+            }
+        }
+        Matcher art = OEFFNUNGSART.matcher(normalisiert(text));
+        while (art.find()) {
+            verstoesse.add("StandardOpenOption." + art.group(1));
+        }
+        return verstoesse;
+    }
+
+    @Test
+    void dieOrtPruefungKenntNurAttributeUndKonten_keinInhalt_keinSchreiben() throws IOException {
+        String quelltext = Files.readString(IO_QUELLE.resolve("bild").resolve(ORT_PRUEFUNG), StandardCharsets.UTF_8);
+
+        assertEquals(List.of(), verstoesseDerOrtPruefung(quelltext));
+        assertEquals(1, vorkommen(quelltext, "Files.isWritable"));
+        assertEquals(1, vorkommen(quelltext, "Files.getOwner"));
+        assertEquals(1, vorkommen(quelltext, "Files.size"));
+        assertEquals(3, vorkommen(quelltext, "LinkOption.NOFOLLOW_LINKS"),
+                "Datei, Ordner und Besitzer ohne Linkverfolgung");
+        assertEquals(1, vorkommen(quelltext, "Path.of("), "der feste Ort entsteht an genau einer Stelle");
+        assertEquals(1, vorkommen(quelltext, "lookupPrincipalByName"), "ein Aufloesen der Konten");
+    }
+
+    @Test
+    void selbsttest_dieRegelnDerOrtPruefungSchlagenAn() {
+        assertEquals(List.of(), verstoesseDerOrtPruefung("Files.isWritable(p); Files.getOwner(p, x);"));
+        for (String quelle : List.of("Files.newInputStream(p)", "Files.list(p)", "Files.write(p, b)",
+                "Files . walk(p)", "Files.readAllBytes(p)", "Files.readString(p)", "Files.copy(a, b)",
+                "StandardOpenOption.READ", "System.exit(1)", "System.getenv(x)", "p.toFile()", "new File(x)",
+                "Files.setAttribute(p, a, b)", "Files.newDirectoryStream(p)", "x.getResource(y)")) {
+            assertFalse(verstoesseDerOrtPruefung(quelle).isEmpty(), "muss anschlagen: " + quelle);
+        }
+        assertTrue(verstoesseDerOrtPruefung("Files.list(p)").contains("Files.list"), "auch ueber die Namenliste");
     }
 
     // ------------------------------------------------------------------ Ersatzschrift von PdfLeser (N-29)

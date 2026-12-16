@@ -140,6 +140,7 @@ class DateiWaechterTest {
         assertTrue(neue >= 35, "auch die Klassen von datei-import-pdf T-5 (N-37) wurden gefunden: " + neue);
         assertTrue(neue >= 49, "auch die Klassen von datei-import-screenshots T-6 wurden gefunden: " + neue);
         assertTrue(neue >= 51, "auch die Klassen von datei-import-screenshots T-7 wurden gefunden: " + neue);
+        assertTrue(neue >= 56, "auch die Klassen von datei-import-screenshots T-8 wurden gefunden: " + neue);
         assertEquals(List.of(), verstoesse);
     }
 
@@ -164,13 +165,16 @@ class DateiWaechterTest {
         // Erweitert durch datei-import-screenshots T-6 (Kap. 9, D-19): die Klassen der Vorpruefung im neuen Paket bild
         // (Frist, JpegPruefung, Kernbild, PngEntpacker, PngPruefung; package-info zaehlt nicht)
         // Erweitert durch datei-import-screenshots T-7 (Kap. 14): BildDekodierer und Graustufen (bild)
+        // Erweitert durch datei-import-screenshots T-8 (Kap. 14, A-T8-2): Texterkennung (io) und, im Paket bild,
+        // OrtPruefung, SprachPruefung, TesseractAnbindung und TsvLeser
         Collections.sort(namen);
         assertEquals(List.of("Ablehnung.java", "AnwenderdateiLesestelle.java", "AnwenderdateiSchreibstelle.java",
                 "Ausgabe.java", "DateiAbgelehnt.java", "Dateibericht.java", "Dateien.java", "Dateiformat.java",
                 "Dateiname.java", "Dateiquelle.java", "GeladeneDatei.java", "Rueckgabe.java", "Teilart.java",
-                "Zeichensatz.java", "Ziel.java", "bild/BildDekodierer.java", "bild/Frist.java", "bild/Graustufen.java",
-                "bild/JpegPruefung.java", "bild/Kernbild.java",
-                "bild/PngEntpacker.java", "bild/PngPruefung.java", "export/Ersetzung.java",
+                "Texterkennung.java", "Zeichensatz.java", "Ziel.java", "bild/BildDekodierer.java", "bild/Frist.java",
+                "bild/Graustufen.java", "bild/JpegPruefung.java", "bild/Kernbild.java", "bild/OrtPruefung.java",
+                "bild/PngEntpacker.java", "bild/PngPruefung.java", "bild/SprachPruefung.java",
+                "bild/TesseractAnbindung.java", "bild/TsvLeser.java", "export/Ersetzung.java",
                 "export/Ersetzungsplan.java", "export/Restsuche.java", "office/Auszug.java", "office/Einheit.java",
                 "office/ExcelAuszug.java", "office/ExcelRegeln.java", "office/Officepaket.java",
                 "office/Paketregeln.java",
