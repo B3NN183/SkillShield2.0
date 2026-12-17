@@ -1,14 +1,17 @@
 package de.skillshield.app;
 
+import de.skillshield.core.recognizer.TextScanner;
 import de.skillshield.io.DateiAbgelehnt;
 import de.skillshield.io.Dateiformat;
 import de.skillshield.io.Dateien;
 import de.skillshield.io.Dateiquelle;
+import de.skillshield.io.FesteTexterkennung;
 import de.skillshield.ui.logik.DateiAuftrag;
 import de.skillshield.ui.logik.Dialoge;
 import de.skillshield.ui.logik.Rueckfrage;
 import de.skillshield.ui.logik.ScanAuftrag;
 import de.skillshield.ui.logik.Sitzung;
+import de.skillshield.ui.swing.AwtZwischenablage;
 import java.awt.datatransfer.Clipboard;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -50,6 +53,14 @@ import javax.swing.SwingUtilities;
  * die {@code *.gif}. Mit dem vierten Argument {@code netz} prüft die Probe zusätzlich, dass der Namenshaken
  * {@link NetzHaken} registriert ist, die Selbsttests ihn auslösen, und dass der ganze Ablauf keine Namensauflösung,
  * keine Verbindung (Proxy-Auswahl) und keinen neuen Kindprozess auslöst.
+ *
+ * <p>Erweitert durch datei-import-screenshots T-12a (N-125 Nr. 1, N-126): Der Quellordner darf auch gültige Bilder
+ * ({@code *.png}, {@code *.jpg}) und Dateien mit dem Vorsatz {@link #VORSATZ_DEFEKT} und der Endung {@code .png}
+ * (nicht dekodierbar, M-7) enthalten. Bilder laufen über eine eigene {@link Sitzung} mit einer festen Ausgabe der
+ * Texterkennung ({@link #bildText}): Es ist <b>nicht</b> die echte Erkennung; geprüft werden Laden, Scan, Speichern
+ * als {@code .txt}, Abbruch (auch der Rückfrage der Texterkennung), die Ablehnung als Quelle der Rückübersetzung
+ * (M-22) und je eine Sitzung mit der Ablehnung M-24, M-25 (Zahl 1 bis 3), M-27, M-21 und einem unvorgesehenen Fehler
+ * der Erkennung. M-21 ist hier nur die Meldung, nicht die Uhr der Frist (die prüft {@code BildDateiZeitTest} in io).
  */
 public final class DateiProbe {
 
@@ -70,10 +81,31 @@ public final class DateiProbe {
      * Endung {@code .txt} statt {@code .pdf} (die Ausgabe einer PDF-Datei ist eine Textdatei).
      */
     public static String zielName(String vorsatz, String quellName) {
-        if (quellName.endsWith(".pdf")) {
-            return vorsatz + quellName.substring(0, quellName.length() - ".pdf".length()) + ".txt";
+        for (String endung : TEXT_AUS_DATEI) {
+            if (quellName.endsWith(endung)) {
+                return vorsatz + quellName.substring(0, quellName.length() - endung.length()) + ".txt";
+            }
         }
         return vorsatz + quellName;
+    }
+
+    /** Die Endungen, deren Ausgabe eine Textdatei ist (PDF und Bilder, T-12a). */
+    private static final List<String> TEXT_AUS_DATEI = List.of(".pdf", ".png", ".jpg", ".jpeg");
+    /** Die Endungen der Bilder. */
+    private static final List<String> BILD_ENDUNGEN = List.of(".png", ".jpg", ".jpeg");
+
+    /** {@code true} bei einem Bild (nach der Endung). */
+    public static boolean istBild(String name) {
+        return BILD_ENDUNGEN.stream().anyMatch(name::endsWith);
+    }
+
+    /**
+     * Der feste Text, den die Texterkennung der Probe für jedes Bild liefert (erfunden): die Marke und eine
+     * Adresse aus dem Dokumentationsnetz in zwei Zeilen. Der Test lädt die Bilder mit derselben Ausgabe, um den
+     * Text der Datei zu kennen.
+     */
+    public static String bildText(String marke) {
+        return "Kontakt " + marke + " erreichbar\nServer 192.0.2.7 antwortet nicht";
     }
 
     /** {@code true}, wenn die Quelle mit einer Ablehnung endet (abgelehntes Format oder defekte PDF-Datei). */
@@ -84,7 +116,7 @@ public final class DateiProbe {
     }
 
     /** Dialoge mit festen Antworten und Warteschlangen für die Pfade; zeigt nie etwas an. */
-    private static final class ProbeDialoge implements Dialoge {
+    static final class ProbeDialoge implements Dialoge {
         final ArrayDeque<String> oeffnen = new ArrayDeque<>();
         final ArrayDeque<String> speichern = new ArrayDeque<>();
         final Set<Rueckfrage> nein = EnumSet.noneOf(Rueckfrage.class);
@@ -143,14 +175,14 @@ public final class DateiProbe {
     }
 
     /** Zählt jede Proxy-Auswahl, die ein Verbindungsversuch über {@code java.net} auslösen würde. */
-    private static final AtomicInteger PROXY_AUSWAHLEN = new AtomicInteger();
+    static final AtomicInteger PROXY_AUSWAHLEN = new AtomicInteger();
 
     /**
      * Bereitet die Netzprüfung vor (V-14): Der Haken muss über die Dienstdatei registriert sein, sonst würde der
      * Selbsttest eine echte Namensanfrage stellen; ein absichtlicher Versuch muss gezählt werden. Liefert den Stand
      * der Zähler und der Kindprozesse nach dem Selbsttest.
      */
-    private static int[] netzVorbereiten(String[] schritt) {
+    static int[] netzVorbereiten(String[] schritt) {
         schritt[0] = "netz-haken-registriert";
         boolean haken = java.util.ServiceLoader.load(java.net.spi.InetAddressResolverProvider.class,
                 ClassLoader.getSystemClassLoader()).stream().anyMatch(p -> p.type() == NetzHaken.class);
@@ -218,7 +250,9 @@ public final class DateiProbe {
         AtomicInteger beendet = new AtomicInteger();
         Clipboard ablage = new Clipboard("probe");
         SkillShieldApp.Bausatz bausatz = SkillShieldApp.bauen(ablage, dialoge, beendet::incrementAndGet);
-        Sitzung sitzung = bausatz.sitzung();
+        Sitzung hauptSitzung = bausatz.sitzung();
+        FesteTexterkennung erkennung = FesteTexterkennung.fest(bildText(marke));
+        Sitzung bildSitzung = bildSitzung(ablage, dialoge, erkennung);
         List<Path> dateien;
         try (Stream<Path> s = Files.list(quellen)) {
             dateien = s.filter(p -> !abgelehnt(p.getFileName().toString())).sorted().toList();
@@ -233,12 +267,15 @@ public final class DateiProbe {
             String name = quelle.getFileName().toString();
             byte[] original = Files.readAllBytes(quelle);
             boolean pdf = name.endsWith(".pdf");
+            boolean bild = istBild(name);
+            // Erweitert durch datei-import-screenshots T-12a: Bilder laufen über die Sitzung mit fester Erkennung
+            Sitzung sitzung = bild ? bildSitzung : hauptSitzung;
 
             schritt[0] = "laden " + name.substring(name.lastIndexOf('.'));
             dialoge.oeffnen.add(quelle.toString());
             ausfuehren(sitzung, sitzung.dateiOeffnenAnfordern(""));
             pruefe(sitzung.geladeneDatei().isPresent(), "geladen", schritt);
-            byte[] sollText = pdf ? sitzung.geladeneDatei().orElseThrow().text()
+            byte[] sollText = pdf || bild ? sitzung.geladeneDatei().orElseThrow().text()
                     .getBytes(java.nio.charset.StandardCharsets.UTF_8) : original;
 
             schritt[0] = "scan";
@@ -249,6 +286,19 @@ public final class DateiProbe {
             schritt[0] = "abbruch";
             ausfuehren(sitzung, sitzung.dateiSpeichernAnfordern());
             pruefe(Files.notExists(ziele.resolve(zielName(VORSATZ_AUSGABE, name))), "abbruch-ohne-datei", schritt);
+
+            // Erweitert durch datei-import-screenshots T-12a (D-11, AK-46): Bei einem Bild fragt die Sitzung vor jeder
+            // Ausgabe nach der Texterkennung; "Nein" schreibt nichts, der angebotene Pfad bleibt ungenutzt
+            if (bild) {
+                schritt[0] = "texterkennung-abbruch";
+                dialoge.nein.add(Rueckfrage.TEXTERKENNUNG);
+                dialoge.speichern.add(ziele.resolve(zielName(VORSATZ_AUSGABE, name)).toString());
+                ausfuehren(sitzung, sitzung.dateiSpeichernAnfordern());
+                pruefe(Files.notExists(ziele.resolve(zielName(VORSATZ_AUSGABE, name))), "texterkennung-ohne-datei",
+                        schritt);
+                pruefe(dialoge.nein.isEmpty(), "texterkennung-gefragt", schritt);
+                dialoge.speichern.clear();
+            }
 
             // Erweitert durch datei-import-pdf T-6 (AK-28): Abbrechen bei der Rückfrage zu nicht Übernommenem schreibt
             // nichts; der Zieldialog kommt erst danach, der angebotene Pfad bleibt ungenutzt
@@ -314,8 +364,9 @@ public final class DateiProbe {
                 // bei PDF: byte-gleich zum Text der Datei (AK-42), sonst zum Original
                 pruefe(Arrays.equals(sollText, Files.readAllBytes(rueck)), "roundtrip", schritt);
             }
-            if (pdf) {
-                // Erweitert durch datei-import-pdf T-6 (AK-43): eine PDF-Datei ist keine Quelle der Rückübersetzung
+            if (pdf || bild) {
+                // Erweitert durch datei-import-pdf T-6 (AK-43) und screenshots T-12a (AK-48): eine PDF-Datei und ein
+                // Bild sind keine Quelle der Rückübersetzung
                 schritt[0] = "pdf-nicht-zurueck";
                 int fehlerVorher = dialoge.fehler.size();
                 dialoge.oeffnen.add(quelle.toString());
@@ -326,27 +377,91 @@ public final class DateiProbe {
 
         // Abgelehnte Quellen (abgelehntes Format, defekte PDF-Datei): ein fester Fehlertext, nichts wird geladen
         for (Path abgelehnteQuelle : abgelehnte) {
-            schritt[0] = "abgelehnt " + endung(abgelehnteQuelle.getFileName().toString());
+            String abgelehnterName = abgelehnteQuelle.getFileName().toString();
+            Sitzung sitzung = istBild(abgelehnterName) ? bildSitzung : hauptSitzung;
+            schritt[0] = "abgelehnt " + endung(abgelehnterName);
             int fehlerVorher = dialoge.fehler.size();
+            int aufrufeVorher = erkennung.aufrufe();
             dialoge.oeffnen.add(abgelehnteQuelle.toString());
             ausfuehren(sitzung, sitzung.dateiOeffnenAnfordern(""));
             pruefe(dialoge.fehler.size() == fehlerVorher + 1, "abgelehnt-gemeldet", schritt);
+            // Ein Bild, das sich nicht dekodieren lässt, erreicht die Texterkennung nie (N-100)
+            pruefe(erkennung.aufrufe() == aufrufeVorher, "abgelehnt-ohne-erkennung", schritt);
+        }
+
+        // Erweitert durch datei-import-screenshots T-12a (N-125): Ablehnungen der Texterkennung über die Sitzung
+        Optional<Path> bildQuelle = dateien.stream().filter(p -> istBild(p.getFileName().toString())).findFirst();
+        if (bildQuelle.isPresent()) {
+            erkennungAblehnungen(bildQuelle.get(), ablage, dialoge, marke, schritt);
         }
 
         schritt[0] = "zuruecksetzen";
-        pruefe(sitzung.zuruecksetzenAnfordern(), "zuruecksetzen", schritt);
-        pruefe(sitzung.geladeneDatei().isEmpty(), "verworfen", schritt);
+        pruefe(hauptSitzung.zuruecksetzenAnfordern(), "zuruecksetzen", schritt);
+        pruefe(hauptSitzung.geladeneDatei().isEmpty(), "verworfen", schritt);
+        pruefe(bildSitzung.zuruecksetzenAnfordern(), "bild-zuruecksetzen", schritt);
+        pruefe(bildSitzung.geladeneDatei().isEmpty(), "bild-verworfen", schritt);
 
         schritt[0] = "meldungen";
         for (String text : dialoge.fehler) {
             pruefe(!text.contains(marke) && !text.contains(quellen.toString()) && !text.contains(ziele.toString()),
                     "fehlertext-ohne-marke", schritt);
         }
-        pruefe(!sitzung.statusleiste().meldung().contains(marke), "status-ohne-marke", schritt);
+        pruefe(!hauptSitzung.statusleiste().meldung().contains(marke), "status-ohne-marke", schritt);
+        pruefe(!bildSitzung.statusleiste().meldung().contains(marke), "bild-status-ohne-marke", schritt);
 
         schritt[0] = "beenden";
         bausatz.beenden().run();
         pruefe(beendet.get() == 1, "beendet", schritt);
+    }
+
+    /** Eine Sitzung mit dem Standard-Scanner und der übergebenen (festen) Texterkennung für Bilder. */
+    static Sitzung bildSitzung(Clipboard ablage, ProbeDialoge dialoge, FesteTexterkennung erkennung) {
+        return new Sitzung(TextScanner.standard()::scan, new AwtZwischenablage(ablage), dialoge, erkennung);
+    }
+
+    /**
+     * Lädt ein gültiges Bild mit jeder Ablehnung und einem unvorgesehenen Fehler der Texterkennung: genau eine
+     * Meldung, nichts geladen, die Erkennung genau einmal gerufen, die Quelle unverändert und weder Marke noch Pfad in
+     * der Meldung. Die Ablehnungen kommen aus {@link FesteTexterkennung}; das ist nicht die echte Erkennung.
+     */
+    static void erkennungAblehnungen(Path bild, Clipboard ablage, ProbeDialoge dialoge, String marke,
+            String[] schritt) throws IOException {
+        byte[] vorher = Files.readAllBytes(bild);
+        java.util.Map<String, FesteTexterkennung> faelle = new java.util.LinkedHashMap<>();
+        faelle.put("m24", FesteTexterkennung.fehlt());
+        faelle.put("m25-deu", FesteTexterkennung.modellFehlt(1));
+        faelle.put("m25-eng", FesteTexterkennung.modellFehlt(2));
+        faelle.put("m25-beide", FesteTexterkennung.modellFehlt(3));
+        faelle.put("m27", FesteTexterkennung.defekt());
+        faelle.put("m21", FesteTexterkennung.zuAufwendig());
+        faelle.put("unvorgesehen", FesteTexterkennung.wirft(new IllegalStateException(marke)));
+        for (java.util.Map.Entry<String, FesteTexterkennung> fall : faelle.entrySet()) {
+            schritt[0] = "erkennung-" + fall.getKey();
+            Sitzung sitzung = bildSitzung(ablage, dialoge, fall.getValue());
+            int fehlerVorher = dialoge.fehler.size();
+            dialoge.oeffnen.add(bild.toString());
+            Optional<DateiAuftrag> auftrag = sitzung.dateiOeffnenAnfordern("");
+            pruefe(auftrag.isPresent(), "erkennung-auftrag", schritt);
+            ausfuehrenOhneAusnahmeText(sitzung, auftrag.get());
+            pruefe(dialoge.fehler.size() == fehlerVorher + 1, "erkennung-eine-meldung", schritt);
+            pruefe(sitzung.geladeneDatei().isEmpty(), "erkennung-nichts-geladen", schritt);
+            pruefe(fall.getValue().aufrufe() == 1, "erkennung-einmal-gerufen", schritt);
+            pruefe(Arrays.equals(vorher, Files.readAllBytes(bild)), "erkennung-quelle-unveraendert", schritt);
+            pruefe(!dialoge.fehler.get(dialoge.fehler.size() - 1).contains(marke), "erkennung-meldung-ohne-marke",
+                    schritt);
+            pruefe(!sitzung.statusleiste().meldung().contains(marke), "erkennung-status-ohne-marke", schritt);
+        }
+    }
+
+    /** Führt einen Ladeauftrag aus wie das Programm: eine Ablehnung oder ein anderer Fehler wird gemeldet. */
+    private static void ausfuehrenOhneAusnahmeText(Sitzung sitzung, DateiAuftrag auftrag) {
+        try {
+            sitzung.dateiAbgeschlossen(auftrag, auftrag.ausfuehren());
+        } catch (DateiAbgelehnt e) {
+            sitzung.dateiAbgelehnt(auftrag, e);
+        } catch (RuntimeException e) {
+            sitzung.dateiFehlgeschlagen(auftrag, e);
+        }
     }
 
     private static String endung(String name) {

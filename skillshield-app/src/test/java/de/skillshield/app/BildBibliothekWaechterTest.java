@@ -57,6 +57,7 @@ class BildBibliothekWaechterTest {
             "skillshield-io/de/skillshield/io/bild/TesseractAnbindungEchtTest.java",
             "skillshield-io/de/skillshield/io/bild/TesseractWaechterTest.java",
             "skillshield-app/de/skillshield/app/JarLizenzenIT.java",
+            "skillshield-app/de/skillshield/app/BildNurBeiBedarfIT.java",
             "skillshield-app/de/skillshield/app/TexterkennungKlassenpfadTest.java",
             "skillshield-app/de/skillshield/app/TexterkennungSpurenMessung.java",
             "skillshield-app/de/skillshield/app/BildBibliothekWaechterTest.java");
@@ -75,7 +76,12 @@ class BildBibliothekWaechterTest {
     static final Set<String> BILD_PAKET_TESTQUELLEN = Set.of(
             "skillshield-app/de/skillshield/app/TexterkennungSpurenMessung.java",
             "skillshield-app/de/skillshield/app/TexterkennungSpurenMessungIT.java",
-            "skillshield-app/de/skillshield/app/BildBibliothekWaechterTest.java");
+            "skillshield-app/de/skillshield/app/BildBibliothekWaechterTest.java",
+            "skillshield-app/de/skillshield/app/BildItHilfe.java",
+            "skillshield-app/de/skillshield/app/BildFestigkeitIT.java",
+            "skillshield-app/de/skillshield/app/BildProtokollIT.java",
+            "skillshield-app/de/skillshield/app/BildLeserIT.java",
+            "skillshield-app/de/skillshield/app/SpurenfreiheitIT.java");
 
     /** Verstoesse einer Quelle: {@code pfad} ist {@code <modul>/<Pfad unter src/...>}, {@code haupt} Hauptquelle. */
     static List<String> verstoesse(String pfad, boolean haupt, String text) {

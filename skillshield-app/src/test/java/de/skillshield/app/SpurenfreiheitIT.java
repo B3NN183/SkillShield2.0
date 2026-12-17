@@ -4,7 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.skillshield.io.FesteTexterkennung;
 import de.skillshield.io.TresorAblage;
+import de.skillshield.io.bild.BildProbeQuellen;
 import de.skillshield.io.pdf.PdfBaukasten;
 import de.skillshield.vault.TresorTestdaten;
 import java.io.File;
@@ -233,11 +235,17 @@ class SpurenfreiheitIT {
 
     // ---------------------------------------------------------- Dateien (datei-import-stufe1 T-3, AK-48, AK-56, AK-69)
 
-    private static final String DATEI_MARKE = "dateiprobe.marker-quarz@example.org";
-    private static final String NAMENS_MARKE = "namensmarke-dp";
+    static final String DATEI_MARKE = "dateiprobe.marker-quarz@example.org";
+    static final String NAMENS_MARKE = "namensmarke-dp";
+    private static final String BILD_ADRESSE = "http://adresse-dp.example.invalid/profil";
+    private static final String BILD_PFAD = "C:\\Ordner-dp\\datei.txt";
 
-    /** Die Quelldateien der Probe: vier Textformate (UTF-8, mit Kennung und CRLF, Windows-1252, CSV) und ein PDF. */
-    private static Map<String, byte[]> dateiQuellen() {
+    /**
+     * Die Quelldateien der Probe: vier Textformate (UTF-8, mit Kennung und CRLF, Windows-1252, CSV), Office, PDF und
+     * (datei-import-screenshots T-12a) zwei gültige Bilder mit Marke und Verweisen in den Metadaten und ein nicht
+     * dekodierbares Bild.
+     */
+    static Map<String, byte[]> dateiQuellen() {
         Map<String, byte[]> quellen = new java.util.LinkedHashMap<>();
         java.nio.charset.Charset w1252 = java.nio.charset.Charset.forName("windows-1252");
         quellen.put("a-" + NAMENS_MARKE + ".txt",
@@ -277,6 +285,14 @@ class SpurenfreiheitIT {
         quellen.put("k-" + NAMENS_MARKE + ".pdf", pdfMitNichtEingebetteterSchrift(true));
         quellen.put(DateiProbe.VORSATZ_DEFEKT + NAMENS_MARKE + ".pdf",
                 java.util.Arrays.copyOf(pdfMitSchrift, pdfMitSchrift.length - 40));
+        // Erweitert durch datei-import-screenshots T-12a (N-125, N-126): Bilder; die Texterkennung der Probe ist eine
+        // feste Ausgabe (FesteTexterkennung), nicht die echte Erkennung. Die Marke steht in den Metadaten und im
+        // erkannten Text, der Dateiname trägt die Namensmarke; ein Bild ist abgeschnitten (M-7, N-100 Nr. 4)
+        quellen.put("i-" + NAMENS_MARKE + ".png", BildProbeQuellen.pngMitVerweisen(DATEI_MARKE, BILD_ADRESSE,
+                BILD_PFAD));
+        quellen.put("j-" + NAMENS_MARKE + ".jpg", BildProbeQuellen.jpegMitVerweisen(DATEI_MARKE, BILD_ADRESSE,
+                BILD_PFAD));
+        quellen.put(DateiProbe.VORSATZ_DEFEKT + NAMENS_MARKE + ".png", BildProbeQuellen.pngAbgeschnitten());
         return quellen;
     }
 
@@ -295,7 +311,7 @@ class SpurenfreiheitIT {
     }
 
     /** Legt die Quelldateien an und gibt ihren Stand (Name zu Bytes) zurueck. */
-    private static Map<String, byte[]> quellenAnlegen(Path quellordner) throws IOException {
+    static Map<String, byte[]> quellenAnlegen(Path quellordner) throws IOException {
         Map<String, byte[]> quellen = dateiQuellen();
         for (Map.Entry<String, byte[]> e : quellen.entrySet()) {
             Files.write(quellordner.resolve(e.getKey()), e.getValue());
@@ -317,10 +333,18 @@ class SpurenfreiheitIT {
         return namen;
     }
 
-    /** Der Text der Einheiten einer Office-Datei (mit dem Produkt geladen). */
+    /**
+     * Der Text einer Datei (mit dem Produkt geladen); bei einem Bild mit derselben festen Ausgabe der Texterkennung
+     * wie in der Probe (datei-import-screenshots T-12a), nie mit der echten Erkennung.
+     */
     private static String texteDerDatei(Path datei) {
         try {
-            return de.skillshield.io.Dateien.laden(de.skillshield.io.Dateiquelle.aus(datei.toString())).text();
+            de.skillshield.io.Dateiquelle quelle = de.skillshield.io.Dateiquelle.aus(datei.toString());
+            if (DateiProbe.istBild(datei.getFileName().toString())) {
+                return de.skillshield.io.Dateien.laden(quelle,
+                        FesteTexterkennung.fest(DateiProbe.bildText(DATEI_MARKE))).text();
+            }
+            return de.skillshield.io.Dateien.laden(quelle).text();
         } catch (de.skillshield.io.DateiAbgelehnt e) {
             throw new IllegalStateException(e.grund().name());
         }
@@ -329,7 +353,8 @@ class SpurenfreiheitIT {
     private ZweiteJvm.Ergebnis dateiProbeStarten(ZweiteJvm jvm, Path quellordner, Path zielordner) throws Exception {
         String testklassen = System.getProperty("skillshield.testclasses");
         assertTrue(testklassen != null && Files.isDirectory(Path.of(testklassen)), "Testklassen fehlen");
-        String klassenpfad = jar() + File.pathSeparator + testklassen;
+        String klassenpfad = jar() + File.pathSeparator + testklassen + File.pathSeparator
+                + ZweiteJvm.klassenpfadDerKlassen(FesteTexterkennung.class);
         return jvm.starte(List.of("-cp", klassenpfad, "de.skillshield.app.DateiProbe", quellordner.toString(),
                 zielordner.toString(), DATEI_MARKE));
     }
@@ -357,9 +382,9 @@ class SpurenfreiheitIT {
                     name)));
             assertFalse(new String(ausgabe, java.nio.charset.StandardCharsets.ISO_8859_1).contains(DATEI_MARKE),
                     "die Ausgabe enthält die Marke nicht");
-            if (name.endsWith(".pdf")) {
-                // Erweitert durch datei-import-pdf T-6 (AK-38, AK-42): die Ausgabe ist UTF-8 ohne Kennung, die
-                // Rückfassung ist byte-gleich zum Text der PDF-Datei
+            if (name.endsWith(".pdf") || DateiProbe.istBild(name)) {
+                // Erweitert durch datei-import-pdf T-6 (AK-38, AK-42) und screenshots T-12a: die Ausgabe ist UTF-8
+                // ohne Kennung, die Rückfassung ist byte-gleich zum Text der Datei (bei Bildern der festen Ausgabe)
                 byte[] rueck = Files.readAllBytes(zielordner.resolve(DateiProbe.zielName(DateiProbe.VORSATZ_RUECK,
                         name)));
                 assertTrue(java.util.Arrays.equals(texteDerDatei(quellordner.resolve(name))
@@ -402,7 +427,9 @@ class SpurenfreiheitIT {
                 java.nio.charset.StandardCharsets.UTF_8);
         String testklassen = System.getProperty("skillshield.testclasses");
         assertTrue(testklassen != null && Files.isDirectory(Path.of(testklassen)), "Testklassen fehlen");
-        String klassenpfad = jar() + File.pathSeparator + testklassen + File.pathSeparator + wurzel.resolve("spi");
+        String klassenpfad = jar() + File.pathSeparator + testklassen + File.pathSeparator
+                + ZweiteJvm.klassenpfadDerKlassen(FesteTexterkennung.class) + File.pathSeparator
+                + wurzel.resolve("spi");
 
         ZweiteJvm.Ergebnis ergebnis = jvm.starte(List.of("-cp", klassenpfad, "de.skillshield.app.DateiProbe",
                 quellordner.toString(), zielordner.toString(), DATEI_MARKE, "netz"));
