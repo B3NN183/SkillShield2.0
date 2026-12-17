@@ -38,7 +38,7 @@ import org.junit.jupiter.api.Test;
 class BildDekodiererTest {
 
     /** Dateien des eingefrorenen Pruefstands, die die Vorpruefung nach dem Plan nicht annimmt (N-64). */
-    private static final Set<String> NICHT_VORGEPRUEFT = Set.of("jpeg-exif-drehung-90");
+    private static final Set<String> NICHT_VORGEPRUEFT = PruefstandAusnahmen.WIDERSPRUCH_ZUM_PLAN.keySet();
 
     /** Die zeitabhaengige Datei: Sollwert GELADEN oder M-21 (A-T3-2). */
     private static final String ZEITABHAENGIG = "adam7-5000x5000";

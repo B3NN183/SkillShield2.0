@@ -7,7 +7,7 @@ package de.skillshield.io.bild;
  * ist die der Frist in {@code pdf}, damit sich beide gleich verhalten; die Klasse ist eigen, damit sich das PDF-Paket
  * nicht aendert.
  */
-final class Frist {
+class Frist {
 
     /** Die Frist ist abgelaufen (spaeter M-21). Keine Meldung, keine Ursache, kein Stapel. */
     static final class Abgelaufen extends RuntimeException {
@@ -23,7 +23,8 @@ final class Frist {
 
     private final long ende;
 
-    private Frist(long ende) {
+    /** Paketintern und nicht {@code final}, damit ein Test den Zeitpunkt des Ablaufs genau setzen kann (T-9). */
+    Frist(long ende) {
         this.ende = ende;
     }
 

@@ -18,16 +18,43 @@ import java.util.Optional;
  * @param ausgeblendeteZeilen  Zahl ausgeblendeter Zeilen (xlsx)
  * @param ausgeblendeteSpalten Zahl ausgeblendeter Spalten (xlsx)
  * @param pdf                  die Zahlen einer PDF-Datei, sonst leer
+ * @param bild                 die Zahlen einer Bilddatei (datei-import-screenshots, T-9), sonst leer
  */
 public record Dateibericht(Dateiformat format, Optional<Zeichensatz> zeichensatz, int einheiten, int eigenschaften,
-        int ausgeblendeteBlaetter, int ausgeblendeteZeilen, int ausgeblendeteSpalten, Optional<Pdf> pdf) {
+        int ausgeblendeteBlaetter, int ausgeblendeteZeilen, int ausgeblendeteSpalten, Optional<Pdf> pdf,
+        Optional<Bild> bild) {
 
-    /** Der Bericht ohne PDF-Zahlen (Textformate und Office), wie vor datei-import-pdf. */
+    /** Der Bericht ohne PDF- und Bild-Zahlen (Textformate und Office), wie vor datei-import-pdf. */
     public Dateibericht(Dateiformat format, Optional<Zeichensatz> zeichensatz, int einheiten, int eigenschaften,
             int ausgeblendeteBlaetter, int ausgeblendeteZeilen, int ausgeblendeteSpalten) {
         this(format, zeichensatz, einheiten, eigenschaften, ausgeblendeteBlaetter, ausgeblendeteZeilen,
-                ausgeblendeteSpalten, Optional.empty());
+                ausgeblendeteSpalten, Optional.empty(), Optional.empty());
     }
+
+    /** Der Bericht mit PDF-Zahlen und ohne Bild-Zahlen, wie vor datei-import-screenshots. */
+    public Dateibericht(Dateiformat format, Optional<Zeichensatz> zeichensatz, int einheiten, int eigenschaften,
+            int ausgeblendeteBlaetter, int ausgeblendeteZeilen, int ausgeblendeteSpalten, Optional<Pdf> pdf) {
+        this(format, zeichensatz, einheiten, eigenschaften, ausgeblendeteBlaetter, ausgeblendeteZeilen,
+                ausgeblendeteSpalten, pdf, Optional.empty());
+    }
+
+    /**
+     * Die Zahlen einer Bilddatei (datei-import-screenshots AK-7, D-10, D-25): nur Zahlen, nie Inhalt, Namen oder
+     * Pfade. Die Zahlen der unsicheren Woerter und Zeilen beruhen auf der abgerundeten Sicherheit je Wort (N-87).
+     *
+     * @param breite               Breite des Bildes in Pixeln (die gespeicherten Pixel, ohne Drehung)
+     * @param hoehe                Hoehe des Bildes in Pixeln
+     * @param zeilen               Zahl der nicht leeren Zeilen des bereinigten Textes
+     * @param woerter              Zahl der Woerter, die die Texterkennung geliefert hat
+     * @param unsichereWoerter     Woerter mit Sicherheit unter 60
+     * @param zeilenMitUnsicheren  verschiedene Zeilen mit mindestens einem unsicheren Wort
+     * @param zeilenMitTrennstrich Zeilen, die vor der Bereinigung nach Buchstabe oder Ziffer auf einen Trennstrich
+     *                             enden
+     * @param aufgeloesteZeichen   aufgeloeste Zeichen (Ligaturen, geschuetzte Leerzeichen)
+     * @param entfernteZeichen     entfernte Zeichen (ohne Breite, Steuerzeichen, Ersatzzeichen)
+     */
+    public record Bild(int breite, int hoehe, int zeilen, int woerter, int unsichereWoerter,
+            int zeilenMitUnsicheren, int zeilenMitTrennstrich, int aufgeloesteZeichen, int entfernteZeichen) { }
 
     /**
      * Die Zahlen einer PDF-Datei (datei-import-pdf AK-7, D-20): nur Zahlen und ein Wahrheitswert, nie Inhalt, Namen

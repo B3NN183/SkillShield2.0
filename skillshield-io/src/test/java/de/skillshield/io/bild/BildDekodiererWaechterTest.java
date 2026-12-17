@@ -140,6 +140,149 @@ class BildDekodiererWaechterTest {
         assertEquals(List.of("Toolkit"), treffer("Toolkit.getDefaultToolkit()", BILDSCHIRM), "die Suche schlaegt an");
     }
 
+    // ------------------------------------------------------------------------------ Naehte (N-75, N-87)
+
+    /**
+     * Die Argumente jedes Aufrufs von {@code name(} im Text (Wortgrenze davor; Vereinbarungen wie {@code BufferedImage
+     * dekodieren(} zaehlen nicht), je Aufruf der Text zwischen den Klammern.
+     */
+    static List<String> aufrufe(String text, String name) {
+        String t = normalisiert(text);
+        List<String> l = new ArrayList<>();
+        for (int i = t.indexOf(name + "("); i >= 0; i = t.indexOf(name + "(", i + 1)) {
+            if (i > 0 && Character.isJavaIdentifierPart(t.charAt(i - 1)) || istVereinbarung(t, i)) {
+                continue;
+            }
+            int von = i + name.length() + 1;
+            int tiefe = 1;
+            int j = von;
+            while (j < t.length() && tiefe > 0) {
+                char c = t.charAt(j++);
+                tiefe += c == '(' ? 1 : c == ')' ? -1 : 0;
+            }
+            l.add(t.substring(von, j - 1).strip());
+        }
+        return l;
+    }
+
+    /** Ob vor der Stelle ein Typname steht (eine Vereinbarung); {@code return}, {@code new}, ein Punkt: ein Aufruf. */
+    private static boolean istVereinbarung(String t, int stelle) {
+        int p = stelle;
+        while (p > 0 && t.charAt(p - 1) == ' ') {
+            p--;
+        }
+        int ende = p;
+        while (p > 0 && Character.isJavaIdentifierPart(t.charAt(p - 1))) {
+            p--;
+        }
+        String wort = t.substring(p, ende);
+        return !wort.isEmpty() && !wort.equals("return") && !wort.equals("new") && !wort.equals("throw");
+    }
+
+    /** Die Argumente einer Argumentliste auf oberster Ebene (runde und geschweifte Klammern beachtet). */
+    static List<String> teile(String liste) {
+        List<String> l = new ArrayList<>();
+        if (liste.isBlank()) {
+            return l;
+        }
+        int tiefe = 0;
+        int von = 0;
+        for (int i = 0; i < liste.length(); i++) {
+            char c = liste.charAt(i);
+            tiefe += c == '(' || c == '{' ? 1 : c == ')' || c == '}' ? -1 : 0;
+            if (c == ',' && tiefe == 0) {
+                l.add(liste.substring(von, i).strip());
+                von = i + 1;
+            }
+        }
+        l.add(liste.substring(von).strip());
+        return l;
+    }
+
+    static int argumente(String liste) {
+        return teile(liste).size();
+    }
+
+    /** Die Aufrufe der Naht {@code dekodieren(Kernbild, Frist, Consumer)} in einem Text: die dritten Argumente. */
+    static List<String> nahtAufrufe(String text) {
+        List<String> dritte = new ArrayList<>();
+        for (String a : aufrufe(text, "dekodieren")) {
+            if (argumente(a) == 3) {
+                dritte.add(teile(a).get(2));
+            }
+        }
+        return dritte;
+    }
+
+    @Test
+    void dieNahtDesDekodierers_wirdInDenHauptquellenGenauEinmalAufgerufen_mitEinemLeerenLambda() throws IOException {
+        List<String> dritte = new ArrayList<>();
+        List<String> orte = new ArrayList<>();
+        try (Stream<Path> s = Files.walk(HAUPT)) {
+            for (Path p : s.filter(q -> q.toString().endsWith(".java")).toList()) {
+                for (String a : nahtAufrufe(text(p))) {
+                    dritte.add(a);
+                    orte.add(p.getFileName().toString());
+                }
+            }
+        }
+        assertEquals(List.of("r -> { }"), dritte, "genau ein Aufruf, mit leerem Lambda");
+        assertEquals(List.of("BildDekodierer.java"), orte);
+        assertTrue(aufrufe(text(HAUPT.resolve("bild").resolve("BildDatei.java")), "dekodieren").stream()
+                .allMatch(a -> argumente(a) == 2), "die Fassade benutzt nur den gewoehnlichen Einstieg");
+    }
+
+    /** Verstoesse gegen "die Frist wird nur in Frist.java erzeugt oder abgeleitet" in einem Quelltext. */
+    static List<String> fristVerstoesse(String text) {
+        List<String> v = new ArrayList<>();
+        if (!aufrufe(text, "new Frist").isEmpty()) {
+            v.add("new Frist(");
+        }
+        if (vorkommen(text, "extends Frist") > 0) {
+            v.add("extends Frist");
+        }
+        return v;
+    }
+
+    @Test
+    void dieFrist_wirdInDenHauptquellenNurInFristSelbstErzeugtOderAbgeleitet() throws IOException {
+        List<String> treffer = new ArrayList<>();
+        int dateien = 0;
+        try (Stream<Path> s = Files.walk(HAUPT)) {
+            for (Path p : s.filter(q -> q.toString().endsWith(".java")).toList()) {
+                dateien++;
+                if (p.getFileName().toString().equals("Frist.java")) {
+                    continue;
+                }
+                for (String v : fristVerstoesse(text(p))) {
+                    treffer.add(p.getFileName() + ": " + v);
+                }
+            }
+        }
+        assertTrue(dateien > 40);
+        assertEquals(List.of(), treffer, "nur Frist.ab(...) erzeugt eine Frist; Unterklassen gibt es nur in Tests");
+    }
+
+    @Test
+    void selbsttest_dieFristRegelSchlaegtAn() {
+        assertEquals(List.of(), fristVerstoesse("Frist f = Frist.ab(5); Frist.Abgelaufen a;"));
+        assertEquals(List.of("new Frist("), fristVerstoesse("Frist f = new Frist(0);"));
+        assertEquals(List.of("extends Frist"), fristVerstoesse("final class X extends Frist {"));
+    }
+
+    @Test
+    void selbsttest_dieNahtRegelSchlaegtAn() {
+        assertEquals(List.of("r -> { }"), nahtAufrufe("return dekodieren(k, frist, r -> { });"));
+        assertEquals(List.of("r -> x(r)"), nahtAufrufe("BildDekodierer.dekodieren(k, frist, r -> x(r));"));
+        assertEquals(List.of(), nahtAufrufe("BildDekodierer.dekodieren(k, frist);"));
+        assertEquals(List.of(),
+                nahtAufrufe("static BufferedImage dekodieren(Kernbild k, Frist frist, Consumer<A> c) {"),
+                "die Vereinbarung ist kein Aufruf");
+        assertEquals(List.of("l"), nahtAufrufe("x = BildDekodierer.dekodieren(f(a, b), g, l);"));
+        assertEquals(3, argumente("f(a, b), g, l"));
+        assertEquals(0, argumente(" "));
+    }
+
     @Test
     void selbsttest_dieSucheSchlaegtAn() {
         String gut = "ImageIO.setUseCache(false); new MemoryCacheImageInputStream(new ByteArrayInputStream("

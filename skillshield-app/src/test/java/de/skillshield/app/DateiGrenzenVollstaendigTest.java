@@ -25,7 +25,9 @@ import org.junit.jupiter.api.Test;
  * Die Anforderung (G-1 bis G-51), Kap. 13 der Architektur (G-19 bis G-51), die Anleitung (je einmal als Absatz in
  * der Reihenfolge) und die README muessen sie nennen, und die Liste hier muss genau diese Nummern enthalten. Die
  * Nummern gelten nur in diesem Feature; die Tests anderer Features (Tresor, Profil, Begriffe) zaehlen nicht. Der Test
- * liest nur Quelltext und Dokumente.
+ * liest nur Quelltext und Dokumente. Seit datei-import-screenshots T-9 duerfen Tests im Paket {@code bild} Grenzen G-99
+ * bis G-124 dieses Features nennen; verlangt wird dort noch nicht, dass jede Grenze einen Test hat oder in der
+ * Anleitung steht (das folgt in T-13 und T-14), nur dass keine Nummer ausserhalb des Bereichs vorkommt.
  */
 class DateiGrenzenVollstaendigTest {
 
@@ -33,6 +35,15 @@ class DateiGrenzenVollstaendigTest {
     /** Erweitert durch datei-import-pdf T-7: die Grenzen dieses Features gehen von G-52 bis G-98. */
     private static final int PDF_ANFANG = ANZAHL + 1;
     private static final int PDF_ENDE = 98;
+    /**
+     * Erweitert durch datei-import-screenshots T-9: die Grenzen dieses Features gehen von G-99 (Architektur Kap. 16)
+     * bis G-124 (Nachtrag N-85); die Quellen sind {@code docs/features/datei-import-screenshots/architektur.md}
+     * Kap. 16 und die Nachtraege N-54 (G-120 bis G-123) und N-85 (G-124).
+     */
+    private static final int BILD_ANFANG = PDF_ENDE + 1;
+    private static final int BILD_ENDE = 124;
+    /** Die Grenze, deren Test AK-21 schon in T-9 verlangt (Zeilenumbruch). */
+    private static final int BILD_ERSTE_TESTGRENZE = 104;
     private static final Path PDF_ANFORDERUNG = Path.of("..", "docs", "features", "datei-import-pdf",
             "anforderung.md");
     private static final Path PDF_ARCHITEKTUR = Path.of("..", "docs", "features", "datei-import-pdf",
@@ -277,13 +288,18 @@ class DateiGrenzenVollstaendigTest {
         // (nur im Bereich 52 bis 87), die Liste dieses Tests mit G-1 bis G-51 bleibt fuer alle anderen unveraendert.
         // Die vollstaendige Liste G-52 bis G-87 folgt in T-7 (Kap. 11 Nr. 11).
         TreeSet<Integer> pdf = new TreeSet<>();
+        // Erweitert durch datei-import-screenshots T-9 (N-93 Nr. 3, AK-21: Test bekannteGrenzeG104_...): Die Tests im
+        // Paket bild gehoeren zu den Grenzen G-99 bis G-124 dieses Features; ihre Nummern werden getrennt und nur in
+        // diesem Bereich zugelassen. Die Pruefungen fuer Stufe 1 und pdf bleiben unveraendert.
+        TreeSet<Integer> bild = new TreeSet<>();
         try (Stream<Path> s = Files.walk(io)) {
             for (Path datei : s.filter(p -> p.toString().endsWith(".java")).toList()) {
                 String name = datei.getFileName().toString();
                 if (name.startsWith("Profil") || name.startsWith("Tresor")) {
                     continue; // Grenzen anderer Features mit eigenen Nummern
                 }
-                TreeSet<Integer> ziel = datei.getParent().getFileName().toString().equals("pdf") ? pdf : gefunden;
+                String paketName = datei.getParent().getFileName().toString();
+                TreeSet<Integer> ziel = paketName.equals("pdf") ? pdf : paketName.equals("bild") ? bild : gefunden;
                 Matcher m = methode.matcher(lesen(datei));
                 while (m.find()) {
                     Matcher n = nummer.matcher(m.group(1));
@@ -300,6 +316,11 @@ class DateiGrenzenVollstaendigTest {
         // vollstaendig ab, keine Nummer fehlt und keine liegt ausserhalb.
         assertEquals(bereich(PDF_ANFANG, PDF_ENDE), new ArrayList<>(pdf),
                 "Grenztests im Paket pdf fuer G-52 bis G-98: " + pdf);
+        // datei-import-screenshots: Grenztests im Paket bild nur im Bereich G-99 bis G-124; dass jede Grenze dieses
+        // Bereichs schon einen Test hat, wird hier nicht verlangt (die Vollstaendigkeit folgt in T-13 und T-14)
+        assertTrue(bild.contains(BILD_ERSTE_TESTGRENZE), "der Test fuer G-104 (AK-21) wurde gefunden: " + bild);
+        assertTrue(bild.first() >= BILD_ANFANG, "die niedrigste Nummer im Paket bild: G-" + bild.first());
+        assertTrue(bild.last() <= BILD_ENDE, "die hoechste Nummer im Paket bild: G-" + bild.last());
     }
 
     // ------------------------------------------------------------------ datei-import-pdf T-7: G-52 bis G-98

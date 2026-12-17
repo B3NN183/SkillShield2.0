@@ -141,6 +141,7 @@ class DateiWaechterTest {
         assertTrue(neue >= 49, "auch die Klassen von datei-import-screenshots T-6 wurden gefunden: " + neue);
         assertTrue(neue >= 51, "auch die Klassen von datei-import-screenshots T-7 wurden gefunden: " + neue);
         assertTrue(neue >= 56, "auch die Klassen von datei-import-screenshots T-8 wurden gefunden: " + neue);
+        assertTrue(neue >= 59, "auch die Klassen von datei-import-screenshots T-9 wurden gefunden: " + neue);
         assertEquals(List.of(), verstoesse);
     }
 
@@ -167,11 +168,13 @@ class DateiWaechterTest {
         // Erweitert durch datei-import-screenshots T-7 (Kap. 14): BildDekodierer und Graustufen (bild)
         // Erweitert durch datei-import-screenshots T-8 (Kap. 14, A-T8-2): Texterkennung (io) und, im Paket bild,
         // OrtPruefung, SprachPruefung, TesseractAnbindung und TsvLeser
+        // Erweitert durch datei-import-screenshots T-9 (Kap. 14): BildDatei, BildBereinigung, BildEinordnung (bild)
         Collections.sort(namen);
         assertEquals(List.of("Ablehnung.java", "AnwenderdateiLesestelle.java", "AnwenderdateiSchreibstelle.java",
                 "Ausgabe.java", "DateiAbgelehnt.java", "Dateibericht.java", "Dateien.java", "Dateiformat.java",
                 "Dateiname.java", "Dateiquelle.java", "GeladeneDatei.java", "Rueckgabe.java", "Teilart.java",
-                "Texterkennung.java", "Zeichensatz.java", "Ziel.java", "bild/BildDekodierer.java", "bild/Frist.java",
+                "Texterkennung.java", "Zeichensatz.java", "Ziel.java", "bild/BildBereinigung.java",
+                "bild/BildDatei.java", "bild/BildDekodierer.java", "bild/BildEinordnung.java", "bild/Frist.java",
                 "bild/Graustufen.java", "bild/JpegPruefung.java", "bild/Kernbild.java", "bild/OrtPruefung.java",
                 "bild/PngEntpacker.java", "bild/PngPruefung.java", "bild/SprachPruefung.java",
                 "bild/TesseractAnbindung.java", "bild/TsvLeser.java", "export/Ersetzung.java",

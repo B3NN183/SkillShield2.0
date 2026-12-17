@@ -29,12 +29,8 @@ import org.junit.jupiter.api.Test;
  */
 class BildVorpruefungBoeseTest {
 
-    /**
-     * Dateien des eingefrorenen Pruefstands, die dem Plan widersprechen (Bericht A-T6-3): {@code jpeg-exif-drehung-90}
-     * ist ein gueltiges Bild mit der Hoehe 16, laut AK-9 und D-20 aber unter der kleinsten Kante von 20 Pixeln (M-23).
-     * Das Produkt folgt dem Plan; der Pruefstand bleibt unveraendert.
-     */
-    private static final Map<String, String> WIDERSPRUCH_ZUM_PLAN = Map.of("jpeg-exif-drehung-90", "M-23");
+    /** Dateien des eingefrorenen Pruefstands, die dem Plan widersprechen (A-T6-3, N-64): die gemeinsame Liste. */
+    private static final Map<String, String> WIDERSPRUCH_ZUM_PLAN = PruefstandAusnahmen.WIDERSPRUCH_ZUM_PLAN;
 
     private static String nummer(DateiAbgelehnt e) {
         return "M-" + e.grund().nummer();

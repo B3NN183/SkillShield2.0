@@ -365,6 +365,54 @@ class TesseractWaechterTest {
         return text.replace(a, marke).replace(b, a).replace(marke, b);
     }
 
+    // ------------------------------------------------------------------------------------ Naehte (N-87 Nr. 2)
+
+    private static final Path HAUPT = Path.of("src", "main", "java", "de", "skillshield", "io");
+
+    /** Alle Aufrufe von {@code name(} in den Hauptquellen von io, je Aufruf "Datei: Argumente". */
+    static List<String> aufrufeInHauptquellen(String name) throws IOException {
+        List<String> l = new ArrayList<>();
+        try (Stream<Path> s = Files.walk(HAUPT)) {
+            for (Path p : s.filter(q -> q.toString().endsWith(".java")).toList()) {
+                String text = Files.readString(p, StandardCharsets.UTF_8);
+                for (String a : BildDekodiererWaechterTest.aufrufe(text, name)) {
+                    l.add(p.getFileName() + ": " + a);
+                }
+            }
+        }
+        return l;
+    }
+
+    @Test
+    void dieNaehteDerAnbindung_werdenInDenHauptquellenNurAmVorgesehenenOrtMitFestenWertenAufgerufen()
+            throws IOException {
+        assertEquals(List.of("Dateien.java: "), aufrufeInHauptquellen("new TesseractAnbindung"),
+                "das Produkt erzeugt die Anbindung nur ohne Parameter, nur in Dateien");
+        assertEquals(List.of("TesseractAnbindung.java: OrtPruefung.festerOrt()"), aufrufeInHauptquellen("this")
+                .stream().filter(a -> a.startsWith("TesseractAnbindung.java")).toList(),
+                "der Konstruktor fuer Tests wird nur vom parameterlosen mit dem festen Ort gerufen");
+        assertEquals(List.of("OrtPruefung.java: fest, fest, new Echt()"), aufrufeInHauptquellen("new OrtPruefung"),
+                "ein Ort mit eigener Abfrage entsteht nur als fester Ort");
+        assertEquals(List.of("TesseractAnbindung.java: ort.bibliothek(), ort.jnaOrdner(), ort.modellOrdner(), grau, "
+                + "breite, hoehe, frist"), aufrufeInHauptquellen("Nativ.erkennen"));
+        assertEquals(List.of("TesseractAnbindung.java: () -> laden(bibliothek, jnaOrdner), modelle, grau, breite, "
+                + "hoehe, frist"), aufrufeInHauptquellen("erkennen").stream().filter(a -> a.contains(": () ->"))
+                .toList(), "die Naht mit eigenem Lader wird nur mit dem festen Lader gerufen");
+        assertEquals(1, aufrufeInHauptquellen("lauf").stream().filter(a -> !a.endsWith(": ")).count(),
+                "Nativ.lauf wird nur einmal gerufen");
+        assertEquals(1, aufrufeInHauptquellen("initialisieren").size(), "initialisieren wird nur einmal gerufen");
+    }
+
+    @Test
+    void selbsttest_dieNahtRegelnSchlagenAn() {
+        String gut = "return new TesseractAnbindung();";
+        assertEquals(List.of(""), BildDekodiererWaechterTest.aufrufe(gut, "new TesseractAnbindung"));
+        assertEquals(List.of("x"), BildDekodiererWaechterTest.aufrufe("a = new TesseractAnbindung(x);",
+                "new TesseractAnbindung"));
+        assertEquals(List.of(), BildDekodiererWaechterTest.aufrufe("TesseractAnbindung(OrtPruefung o) {",
+                "new TesseractAnbindung"), "ohne new ist es kein Aufruf");
+    }
+
     @Test
     void selbsttest_wortUndTeil() {
         assertEquals(1, wort("a File b", "File"));

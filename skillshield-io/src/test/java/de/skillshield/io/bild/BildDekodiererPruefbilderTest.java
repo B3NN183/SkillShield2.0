@@ -26,7 +26,8 @@ import org.junit.jupiter.api.Test;
  */
 class BildDekodiererPruefbilderTest {
 
-    private static Map<String, Gezeichnet> alleGezeichneten() {
+    /** Alle gezeichneten Pruefbilder (paketintern: {@code BildDateiFestigkeitTest} laeuft sie ueber die Fassade). */
+    static Map<String, Gezeichnet> alleGezeichneten() {
         Map<String, Gezeichnet> m = new LinkedHashMap<>();
         for (PositivBild b : BildPositivKorpus.alle()) {
             for (Fassung f : Fassung.values()) {
