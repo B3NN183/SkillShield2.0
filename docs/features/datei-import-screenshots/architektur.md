@@ -2508,3 +2508,99 @@ dieselbe Entscheidungsregel wie oben. N-98 bis N-109 gehen dem Text davor vor, w
      dem Ablauf (die Vorprüfung liest dann Nullen), ein Test dafür ist nicht vorgesehen.
   2. N-102 Nr. 4: dass die Sitzung heute schon nur einen Dateiauftrag zur Zeit startet. T-11 belegt es mit dem Test.
 - **N-109 Nächster Task: T-10** mit Kap. 14 T-10 und N-105.
+
+
+**Nachtrag nach T-10 (17.12.2026).** Grundlage: der Code von T-10 (`Dateien`, `Dateiformat`, `GeladeneDatei`,
+`bild/BildDatei`, ui `Texte`), die Tests `BildEinstiegWaechterTest`, `BildNacheinanderTest`, `DateiAnleitungTest`,
+`SpurenfreiheitIT`, `DateiProbe`, der Bericht des engineers (A-T10-1 bis A-T10-5) und die Prüfergebnisse. Es gilt
+dieselbe Entscheidungsregel wie oben. N-110 bis N-118 gehen dem Text davor vor, wo beide sich widersprechen.
+
+- **N-110 T-10 abgenommen (Kap. 14 T-10).** 2 Engineer-Durchläufe; reviewer PASS, security PASS ohne Mangel, qa PASS.
+  Die Konstanten `Dateien.BILD_MIN_KANTE`, `BILD_MAX_KANTE` und `BILD_MAX_PIXEL` (`long`) verweisen auf `BildDatei`
+  (N-105 Nr. 4). Der öffentliche Einstieg `BildDatei.lesen(byte[], Dateiformat, Texterkennung)` arbeitet mit fairer
+  Sperre (N-102).
+- **N-111 Abweichungen A-T10-1 bis A-T10-5.** Angenommen.
+  1. **A-T10-1:** `Texte.dateiGeladen` und die Bild-Zeilen des Berichts entstanden schon in T-10. Laut reviewer ist
+     das keine Abweichung, weil Kap. 14 T-10 sie nennt.
+  2. **A-T10-2:** Naht `BildDatei.gesperrt(…, Supplier<Frist>)` für die Gegenprobe ohne Sperre.
+     `BildEinstiegWaechterTest` verbietet ihren Aufruf aus Hauptquellen außerhalb von `BildDatei.java`, auch über
+     statischen Import und Methodenverweis.
+  3. **A-T10-3, weitere Bestandstests erweitert** (nur hinzugefügte Fälle, Regel für unerwartete Fälle):
+     - G-15 mit beiden Formen von `laden`;
+     - der Vorschlagsname `pseudonymisiert.txt`;
+     - die Meldungsschleifen;
+     - `DateiAnleitungTest` ist auf sieben Formate begrenzt, mit einem Stolperdraht für `.png/.jpg/.jpeg`, der bis
+       T-14 läuft (Kap. 11 Nr. 13).
+  4. **A-T10-4:** `laden(q)` erzeugt immer die Standard-Texterkennung. Dabei wird nichts geladen (Laden bei Bedarf,
+     AK-33). Gemessen wird das in T-12 mit `BildNurBeiBedarfIT`.
+  5. **A-T10-5:** Die Umstellung `.png` → `.gif` in `SpurenfreiheitIT` und `DateiProbe` ist aus T-12 vorgezogen
+     (Kap. 11 Nr. 11). T-12 liefert dort nur noch die Bild-Fälle.
+  6. **`Texte.MAL` ist öffentlich**, weil `ZugaenglichkeitTest` die Konstante braucht. Ohne weitere Folge.
+- **N-112 Bedingung der security aus T-9 (N-102).** In T-10 erfüllt: Sperre, Gegenprobe, Überschreiben der
+  Dateibytes. Offen ist nur noch der Teil für T-11 (N-113 Nr. 7).
+- **N-113 Präzisierung von T-11 nach dem Stand des Codes (Kap. 14 T-11, Kap. 11 Nr. 7 und 12, D-26 bis D-28).**
+  Zusätzlich zu Kap. 14 gilt verbindlich:
+  1. **Sitzung und Erkennung:** Der vorhandene Konstruktor `Sitzung(scanner, zwischenablage, dialoge)` bleibt und
+     ruft einen neuen Konstruktor mit `Texterkennung` auf, und zwar mit `Dateien.standardTexterkennung()`. Die Sitzung
+     reicht die Erkennung an `Dateien.laden(q, t)` weiter. Tests übergeben `FesteTexterkennung`.
+  2. **Rückübersetzung:** Die Prüfung vor dem Auftrag (heute `quelle.format() == Dateiformat.PDF`) wird zu
+     `quelle.format() == Dateiformat.PDF || quelle.format().istBild()`. Ein Bild löst damit **keine** Erkennung mehr
+     aus, es kommt sofort M-22, und der Zustand bleibt unverändert. Ein Test zeigt, dass die Erkennung dabei 0-mal
+     aufgerufen wird. Die zweite Sicherung in `Dateien.zurueckuebersetzt` bleibt.
+  3. **Text von M-22 (D-26):** wie geplant ein Text für alle Quellen: „Eine PDF-Datei oder ein Bild kann nicht
+     zurückübersetzt werden. Bitte die pseudonymisierte Textdatei (.txt) wählen.“ Eine eigene Fassung je Quelle gibt
+     es nicht. Der Platzhalter `<QUELLE>` in `MeldungenSiegelPdfTest` deckt die Änderung ab.
+  4. **M-19, Wegsatz:** „Die Texterkennung folgt später.“ wird ersetzt durch „Bitte die Seite als PNG-Bild speichern
+     und diese Datei öffnen.“ (Platzhalter `<WEGSATZ>`). `DateiMeldungenTest:151` prüft danach das Stichwort „PNG“
+     statt „Texterkennung“ (Kap. 11 Nr. 7), mit Begründung im Bericht.
+  5. **Grenzen von M-23 (N-66 Nr. 4):** `Texte` enthält heute eigene Zahlen (`BILD_MIN_KANTE`, `BILD_MAX_KANTE`,
+     `BILD_MAX_PIXEL` als `int`). T-11 entfernt sie und benutzt `Dateien.BILD_MIN_KANTE`, `Dateien.BILD_MAX_KANTE` und
+     `Dateien.BILD_MAX_PIXEL` (`long`). Der Text bleibt zeichengleich; ein Test belegt das.
+  6. **Status, Rückfrage, Auswahl, Hinweis:**
+     - Neuer Status `Texte.TEXTERKENNUNG_LAEUFT` („Texterkennung läuft …“) beim Laden eines Bildes; bei PDF bleibt
+       `DATEI_WIRD_GELESEN`.
+     - Neue `Rueckfrage.TEXTERKENNUNG` mit dem Text aus D-11, gestellt **als erste** Rückfrage in
+       `dateiSpeichernAnfordern`, wenn die geladene Datei ein Bild ist (D-28). Vorgabe „Abbrechen“, Esc bricht ab.
+     - `swing/DateiAuswahl.ENDUNGEN` bekommt `png`, `jpg`, `jpeg`. Der Filter für JPEG nennt **beide** Endungen,
+       denn `format.endung()` liefert nur `jpg`.
+     - `HINWEIS_DATEIEN` bekommt einen Satz zu Bilddateien („Bilder als PNG oder JPEG werden per Texterkennung
+       gelesen; den Text vor der Weitergabe mit dem Bild vergleichen.“). Der Satz über Bilder in Office-Dateien und
+       „Text in Bildern“ bei PDF bleibt.
+  7. **Zweites Laden während eines Bildauftrags (Rest von N-102):** Test in `SitzungBildTest` mit verlangsamter
+     `FesteTexterkennung`:
+     - Solange der Bildauftrag läuft, startet `Datei laden` keinen zweiten Auftrag; die Funktion ist im Bedienzustand
+       gesperrt, wie heute bei jeder Dateiarbeit.
+     - Nach dem Ende ist sie wieder frei.
+     - Ein später Rückruf eines abgelösten Auftrags wird nicht übernommen.
+  8. **Bestandstests (Kap. 11 Nr. 7 und 12):**
+     - `DateiMeldungenTest` (M-19 Zeile 151, M-22, M-23 bis M-27 mit Bild-Fassungen);
+     - die Tests auf `HINWEIS_DATEIEN` (`DateiAblaufTest:437`, `:446`);
+     - die Tests auf `DateiAuswahl.ENDUNGEN`;
+     - `LogikArchitekturTest` (Positivliste um `Texterkennung`) und `DateiauswahlWaechterTest` (verbietet
+       `de.skillshield.io.bild`).
+
+     `ERLAUBTE_ENDUNGEN` und `MeldungenSiegelTest` (Kap. 11 Nr. 6) sind schon in T-10 umgestellt.
+  9. **Vor der Abgabe (N-90, N-103, N-114):** die Wächter- und Siegeltests aller Module, das ganze Modul app und die
+     ITs, weil T-11 Texte ändert, die ITs prüfen.
+- **N-114 Lehren aus T-10 (für alle weiteren Tasks).**
+  - Die ITs in app laufen über Surefire-Ausführungen (`paket-bauen`, `jar-tests`), nicht über failsafe.
+  - Ein zweiter `verify` ohne `clean` scheitert in app im Shade-Schritt an einer doppelten Lizenzdatei. Das ist kein
+    Codefehler; vor dem Lauf `clean`.
+  - Die Zeilenlänge wird in Zeichen gezählt, nicht in Bytes.
+  - Pflicht bleibt: das ganze Modul app vor der Abgabe (N-103). **Neu:** Ändert ein Task ein Verhalten, das ITs
+    benutzen (Texte, Dateiwege, Formate, Start), laufen die ITs vor der Abgabe.
+- **N-115 Kann-Liste aus den Prüfungen von T-10 (nicht verpflichtend).**
+  - Eine gemeinsame Hilfe für `bildAbgesichert` und `pdfAusBytes`.
+  - Die Anteilsrechnung von M-26 in `Texte` und in `BildEinordnung` über einen gemeinsamen Helfer.
+- **N-116 Offen und nicht geprüft nach T-10 (Kap. 17).**
+  - AK-3 mit einem Link auf eine Bilddatei: Auf dem Prüf-PC lassen sich keine Links anlegen.
+  - Echte native Erkennung über `Dateien.laden(q)`: `jnidispatch.dll` fehlt. Die Frist aus N-92 bleibt: spätestens
+    vor der Abnahme von T-12.
+  - Hängende native Erkennung zusammen mit der Sperre (G-116).
+  - dependency-check nicht ausgeführt.
+  - Die übrigen Punkte aus N-107.
+- **N-117 Vermutungen statt Messung in N-110 bis N-116.**
+  1. N-113 Nr. 7: dass die Funktion „Datei laden“ während jeder Dateiarbeit gesperrt ist. Gelesen aus dem Sperrgrund
+     in `Texte`, nicht für Bildaufträge gemessen; der Test in T-11 belegt es.
+  2. N-113 Nr. 3: dass ein gemeinsamer Text für M-22 genügt, weil die Sitzung M-22 ohne Angabe der Quelle meldet.
+- **N-118 Nächster Task: T-11** mit Kap. 14 T-11 und N-113.
