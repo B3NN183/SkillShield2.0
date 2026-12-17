@@ -58,6 +58,7 @@ class BildBibliothekWaechterTest {
             "skillshield-io/de/skillshield/io/bild/TesseractWaechterTest.java",
             "skillshield-app/de/skillshield/app/JarLizenzenIT.java",
             "skillshield-app/de/skillshield/app/BildNurBeiBedarfIT.java",
+            "skillshield-app/de/skillshield/app/BildEchtHilfe.java",
             "skillshield-app/de/skillshield/app/TexterkennungKlassenpfadTest.java",
             "skillshield-app/de/skillshield/app/TexterkennungSpurenMessung.java",
             "skillshield-app/de/skillshield/app/BildBibliothekWaechterTest.java");
@@ -78,6 +79,8 @@ class BildBibliothekWaechterTest {
             "skillshield-app/de/skillshield/app/TexterkennungSpurenMessungIT.java",
             "skillshield-app/de/skillshield/app/BildBibliothekWaechterTest.java",
             "skillshield-app/de/skillshield/app/BildItHilfe.java",
+            "skillshield-app/de/skillshield/app/BildEchtHilfe.java",
+            "skillshield-app/de/skillshield/app/BildEchtProbe.java",
             "skillshield-app/de/skillshield/app/BildFestigkeitIT.java",
             "skillshield-app/de/skillshield/app/BildProtokollIT.java",
             "skillshield-app/de/skillshield/app/BildLeserIT.java",

@@ -202,6 +202,15 @@ public final class BildProbe {
      */
     private static Map<String, Map<String, Integer>> listeDurchlaufen(Sitzung sitzung,
             DateiProbe.ProbeDialoge dialoge, Path ordner, Path liste, String[] schritt) throws IOException {
+        return listeDurchlaufen(sitzung, dialoge, ordner, liste, schritt, null);
+    }
+
+    /**
+     * Wie oben. Mit {@code abweichungen} (T-12b, echte Erkennung) bricht ein Ausgang außerhalb des Sollwerts nicht ab,
+     * sondern wird als {@code Name|Soll|Ausgang} in die Liste geschrieben; alle anderen Prüfungen bleiben hart.
+     */
+    static Map<String, Map<String, Integer>> listeDurchlaufen(Sitzung sitzung, DateiProbe.ProbeDialoge dialoge,
+            Path ordner, Path liste, String[] schritt, List<String> abweichungen) throws IOException {
         Map<String, Map<String, Integer>> statistik = new TreeMap<>();
         int nr = 0;
         for (String zeile : Files.readAllLines(liste, StandardCharsets.UTF_8)) {
@@ -218,7 +227,11 @@ public final class BildProbe {
             int grund = laden(sitzung, dialoge, ordner.resolve(teile[1]));
 
             pruefe(grund >= 0, name + "-ohne-meldung-oder-unvorgesehen", schritt);
-            pruefe(zulaessig.contains(ausgang(grund)), name + "-sollwert", schritt);
+            if (abweichungen == null) {
+                pruefe(zulaessig.contains(ausgang(grund)), name + "-sollwert", schritt);
+            } else if (!zulaessig.contains(ausgang(grund))) {
+                abweichungen.add(teile[1] + "|" + teile[2] + "|" + ausgang(grund));
+            }
             if (grund == 0) {
                 pruefe(dialoge.fehler.size() == fehlerVorher, name + "-geladen-ohne-meldung", schritt);
                 pruefe(sitzung.dateiStand() != standVorher, name + "-neuer-stand", schritt);
@@ -238,8 +251,8 @@ public final class BildProbe {
     // ------------------------------------------------------------------------------------------------ Protokoll
 
     /** Sammelt jeden Eintrag des Protokollsystems (Logger, Stufe, Text, Parameter, Ausnahmen) als eine Zeile. */
-    private static final class Haken extends Handler {
-        private final List<String> zeilen = new CopyOnWriteArrayList<>();
+    static final class Haken extends Handler {
+        final List<String> zeilen = new CopyOnWriteArrayList<>();
 
         @Override
         public void publish(LogRecord eintrag) {
@@ -358,7 +371,7 @@ public final class BildProbe {
                 "erkennungen=" + erkennung.aufrufe()));
     }
 
-    private static boolean ohne(List<String> verboten, String text) {
+    static boolean ohne(List<String> verboten, String text) {
         return verboten.stream().noneMatch(text::contains);
     }
 
@@ -370,7 +383,7 @@ public final class BildProbe {
     }
 
     /** Führt die Aufträge wie das Programm aus (Ablehnung und Fehler werden gemeldet). */
-    private static void ausfuehrenWieProgramm(Sitzung sitzung, Optional<DateiAuftrag> auftrag) {
+    static void ausfuehrenWieProgramm(Sitzung sitzung, Optional<DateiAuftrag> auftrag) {
         Optional<DateiAuftrag> aktuell = auftrag;
         while (aktuell.isPresent()) {
             DateiAuftrag a = aktuell.get();

@@ -1,6 +1,7 @@
 package de.skillshield.app;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Files;
@@ -16,10 +17,14 @@ import org.junit.jupiter.api.io.TempDir;
  * Panel, wie der Start) und lädt, scannt, speichert und übersetzt zurück alle Formate außer Bildern. Dabei wird keine
  * Klasse aus {@code com.sun.jna} und keine Klasse der Anbindung von Tesseract außer ihrer äußeren Klasse geladen;
  * es gibt keine Meldung und keine Ausnahme. Gemessen wird das Klassenprotokoll ({@code -Xlog:class+load}).
- * <b>Nicht belegt</b> (gehört zu T-12b): ob das Laden eines Bildes mit der echten Erkennung erst beim ersten Bild
- * lädt, und ob ein Bild ohne native Datei vor dem Laden mit M-24 endet; der Zustand des festen Ortes ist hier ohne
- * Bedeutung, kein Bild wird mit der echten Erkennung geladen. Bericht:
+ * Der erste Test ist [L]; kein Bild wird mit der echten Erkennung geladen. Bericht:
  * {@code target/datei-messung/bild-t12a-nur-bei-bedarf.txt}.
+ *
+ * <p>Erweitert durch datei-import-screenshots T-12b (N-136 Nr. 3, AK-33 vollständig, [T]): Der zweite Test lädt über
+ * den Standardweg echte Bilder und belegt aus dem Klassenprotokoll mit Marken vor und nach dem ersten Bild, dass
+ * vorher keine Klasse von JNA und keine native Anbindung geladen ist, beim ersten Bild beide, und dass ein zweites
+ * Bild die Bibliothek nicht neu lädt (dieselbe Modulliste des Prozesses). <b>Nicht belegt</b>: M-24 am echten festen
+ * Ort (N-135). Bericht: {@code target/datei-messung/bild-t12b-nur-bei-bedarf.txt}.
  */
 class BildNurBeiBedarfIT {
 
@@ -60,5 +65,39 @@ class BildNurBeiBedarfIT {
                 "T-12a BildNurBeiBedarfIT [L], Teil Klassen von AK-33; kein Bild, keine echte Erkennung",
                 "geladene Klassen insgesamt: " + klassen.size(), "davon aus com.sun.jna: " + jna.size(),
                 "davon TesseractAnbindung$Nativ: " + nativ.size()));
+    }
+
+    @Test
+    void jnaUndNativeAnbindungLadenErstBeimErstenBild_einZweitesBildLaedtDieBibliothekNichtNeu() throws Exception {
+        BildEchtHilfe.voraussetzung();
+        ZweiteJvm jvm = new ZweiteJvm(Files.createDirectory(wurzel.resolve("jvm")));
+        Path quellen = BildEchtHilfe.quellenAnlegen(wurzel);
+
+        BildEchtHilfe.Lauf l = BildEchtHilfe.erkennen(jvm, wurzel, quellen, List.of(), Map.of());
+
+        assertEquals(0, l.ergebnis().code(), l.ergebnis().fehlerausgabe());
+        List<String> klassen = l.klassen();
+        int vor = BildEchtHilfe.ersteZeile(klassen, BildEchtProbe.MARKE_VOR_BILD);
+        int nach = BildEchtHilfe.ersteZeile(klassen, BildEchtProbe.MARKE_NACH_BILD);
+        assertTrue(vor > 0 && nach > vor, "beide Marken stehen im Klassenprotokoll, in der richtigen Reihenfolge");
+        List<String> davor = klassen.subList(0, vor);
+        List<String> beimBild = klassen.subList(vor, nach);
+        assertEquals(List.of(), BildEchtHilfe.jnaKlassen(davor), "vor dem ersten Bild keine Klasse von JNA");
+        assertEquals(List.of(), davor.stream().filter(z -> z.contains(ANBINDUNG_NATIV)).toList(),
+                "vor dem ersten Bild keine native Anbindung");
+        assertTrue(beimBild.stream().anyMatch(z -> z.contains(ANBINDUNG_NATIV)), "das erste Bild laedt die Anbindung");
+        assertFalse(BildEchtHilfe.jnaKlassen(beimBild).isEmpty(), "das erste Bild laedt Klassen von JNA");
+        assertEquals("GELADEN", BildEchtHilfe.wert(l.bericht(), "bild1.ergebnis"));
+        assertEquals("GELADEN", BildEchtHilfe.wert(l.bericht(), "bild2.ergebnis"));
+        List<String> nachBild1 = l.bericht().get("module1");
+        List<String> nachBild2 = l.bericht().get("module2");
+        assertFalse(nachBild1.isEmpty());
+        assertEquals(nachBild1, nachBild2, "das zweite Bild laedt kein Modul nach und keines neu");
+        BildItHilfe.bericht("bild-t12b-nur-bei-bedarf.txt", List.of(
+                "T-12b BildNurBeiBedarfIT [T], AK-33 vollstaendig: echte Erkennung ueber den Standardweg",
+                "Klassen vor dem ersten Bild: " + davor.size() + ", davon JNA: 0",
+                "Klassen beim ersten Bild: " + beimBild.size() + ", davon JNA: "
+                        + BildEchtHilfe.jnaKlassen(beimBild).size(),
+                "Module nach Bild 1 und nach Bild 2: " + nachBild1.size() + " und " + nachBild2.size()));
     }
 }

@@ -472,6 +472,37 @@ class SpurenfreiheitIT {
         assertFalse(jvm.spuren().isEmpty(), "ohne die Ausnahmen waeren es die Ordner und Dateien des Tests");
     }
 
+    /**
+     * [T] AK-54 und AK-56 mit der echten Erkennung (datei-import-screenshots T-12b, N-136 Nr. 7): Laden, Scan,
+     * Speichern als {@code .txt} und Abbruch über die Sitzung; Arbeits-, Temp- und Heimordner bleiben leer. Auf Java-
+     * und Modulebene: keine Namensauflösung, keine Verbindung über {@code java.net}, kein neuer Kindprozess (die Probe
+     * prüft das hart) und kein neues Modul für Namensauflösung oder Verbindungen gegenüber einem Lauf ohne Bild.
+     * <b>Nicht belegt</b>: native Verbindungen von Tesseract; sie misst nur die Prüfung der security mit einem
+     * Werkzeug des Betriebssystems.
+     */
+    @Test
+    void echteErkennung_hinterlaesstNichtsUndOeffnetKeineVerbindungOderNetzModule(@TempDir Path wurzel)
+            throws Exception {
+        BildEchtHilfe.voraussetzung();
+
+        BildEchtHilfe.SitzungsLauf echt = BildEchtHilfe.sitzung(wurzel, "echt", false);
+        BildEchtHilfe.SitzungsLauf basis = BildEchtHilfe.sitzung(wurzel, "basis", true);
+
+        assertEquals(0, echt.ergebnis().code(), echt.ergebnis().fehlerausgabe());
+        assertEquals(0, basis.ergebnis().code(), basis.ergebnis().fehlerausgabe());
+        assertEquals(List.of(), echt.jvm().spuren(), "AK-54: nichts in Arbeits-, Temp- und Heimordner");
+        List<String> neu = BildEchtHilfe.neueModule(echt.bericht().get("module"), basis.bericht().get("module"));
+        List<String> neuNetz = BildEchtHilfe.netzModule(neu);
+        assertEquals(List.of(), neuNetz, "AK-56: kein neues Modul fuer Netz oder Namensaufloesung");
+        assertTrue(neu.contains("libtesseract-5.dll"), "der Vergleich sieht die Bibliothek von Tesseract");
+        BildItHilfe.bericht("bild-t12b-spuren.txt", List.of(
+                "T-12b SpurenfreiheitIT [T]: echte Erkennung ueber die Sitzung, Modulebene",
+                "Arbeits-, Temp- und Heimordner nach dem Lauf: leer",
+                "neue Module gegenueber dem Lauf ohne Bild: " + neu.size(),
+                "davon Netz oder Namensaufloesung: " + neuNetz,
+                "Java-Ebene: keine Aufloesung, keine Verbindung, kein Kindprozess (Probe, Code 0)"));
+    }
+
     @Test
     void hilfsklasseSpurenAusserNenntNurPfadeAusserDenGenauErlaubten(@TempDir Path wurzel) throws IOException {
         ZweiteJvm jvm = new ZweiteJvm(wurzel);

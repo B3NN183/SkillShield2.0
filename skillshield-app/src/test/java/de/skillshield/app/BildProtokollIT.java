@@ -19,8 +19,8 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * [L] Ströme auf Prozessebene, Protokollsystem und Verweise in Metadaten, in einer zweiten JVM mit fester Ausgabe der
  * Texterkennung (datei-import-screenshots T-12a; AK-55, AK-57, AK-62, AK-56 nur Netz und Prozess; N-125 Nr. 1).
- * Es wird <b>nie echt erkannt</b>: Der Teil [T] von {@code BildProtokollIT} (echte Erkennung, Ausgaben nativer Teile)
- * gehört zu T-12b. Standardausgabe und Standardfehlerausgabe der JVM gehen auf Prozessebene in Dateien; ein Handler
+ * Die Tests dieses Teils erkennen <b>nie echt</b>; der [T]-Test mit der echten Erkennung steht am Ende der Klasse
+ * (T-12b). Standardausgabe und Standardfehlerausgabe der JVM gehen auf Prozessebene in Dateien; ein Handler
  * am Wurzel-Logger des Protokollsystems sammelt jeden Eintrag. Die Marken stehen im erkannten Text, in Datei- und
  * Ordnernamen und in den Metadaten der Bilder (Textblöcke, Kommentar, XMP, Farbprofil, EXIF). Gegenproben: Eine
  * Marke auf dem Fehlerstrom und eine Marke im Protokoll werden erkannt. AK-62 ist nur zum Teil belegt: Ein Zugriff auf
@@ -133,6 +133,46 @@ class BildProtokollIT {
         assertEquals(BildProbe.CODE_PRUEFUNG, l.ergebnis().code());
         assertTrue(l.ergebnis().fehlerausgabe().contains("PROBE-FEHLER im Schritt"));
         assertTrue(l.ergebnis().fehlerausgabe().contains("ohne-marke"));
+    }
+
+    // ------------------------------------------------------------------------------------------------ [T]
+
+    /**
+     * [T] AK-55 mit der echten Erkennung (datei-import-screenshots T-12b, N-136 Nr. 7): Laden, Scan, Speichern als
+     * {@code .txt} und Abbruch über die Sitzung mit der Voreinstellung des Produkts. Standardausgabe und Fehlerstrom
+     * der JVM bleiben auf Prozessebene leer, auch gegenüber den Ausgaben nativer Teile; kein erkanntes Wort steht in
+     * einer Ausgabe der Sitzung oder im Protokollsystem (die Probe prüft das hart). <b>Nicht belegt</b>: Ausgaben
+     * außerhalb von Standardausgabe und Fehlerstrom (zum Beispiel Windows-Berichte).
+     */
+    @Test
+    void echteErkennung_ladenScanSpeichernAbbruch_erzeugtKeineZeileAufDenStroemenUndImProtokoll() throws Exception {
+        BildEchtHilfe.voraussetzung();
+
+        BildEchtHilfe.SitzungsLauf l = BildEchtHilfe.sitzung(wurzel, "echt", false);
+
+        ZweiteJvm.Ergebnis e = l.ergebnis();
+        assertEquals(0, e.code(), e.fehlerausgabe());
+        assertEquals("", e.standardausgabe(), "AK-55: die Standardausgabe bleibt leer");
+        assertEquals("", e.fehlerausgabe(), "AK-55: der Fehlerstrom bleibt leer");
+        Map<String, List<String>> w = l.bericht();
+        assertEquals("0", BildEchtHilfe.wert(w, "protokoll.ab-info"),
+                "AK-55: im Protokollsystem steht kein Eintrag ab INFO (der Konsole): "
+                        + w.get("protokoll.quelle"));
+        assertTrue(Integer.parseInt(BildEchtHilfe.wert(w, "woerter")) >= 2, "die Probe hat erkannte Woerter geprueft");
+        assertEquals(List.of(), l.jvm().spuren(), "AK-54: nichts in Arbeits-, Temp- und Heimordner");
+        try (var s = Files.list(l.ziele())) {
+            assertEquals(List.of("aus-bild-1.txt", "aus-bild-2.txt"),
+                    s.map(p -> p.getFileName().toString()).sorted().toList(), "nur die Zieldateien");
+        }
+        BildItHilfe.bericht("bild-t12b-protokoll.txt", List.of(
+                "T-12b BildProtokollIT [T]: echte Erkennung ueber die Sitzung",
+                "Standardausgabe und Fehlerstrom auf Prozessebene: leer",
+                "Protokolleintraege insgesamt (Wurzel-Logger auf ALL, mit dem Selbsttest): "
+                        + BildEchtHilfe.wert(w, "protokoll.eintraege"),
+                "davon ab INFO: " + BildEchtHilfe.wert(w, "protokoll.ab-info"),
+                "Quellen der Eintraege (Logger und Stufe): " + w.get("protokoll.quelle"),
+                "geprueft: " + BildEchtHilfe.wert(w, "ausgaben.geprueft") + " Ausgaben gegen "
+                        + BildEchtHilfe.wert(w, "woerter") + " erkannte Woerter"));
     }
 
     // ------------------------------------------------------------------------------------------------ AK-62

@@ -21,6 +21,8 @@ final class ZweiteJvm {
     /** Ergebnis eines Prozesslaufs. */
     record Ergebnis(int code, String standardausgabe, String fehlerausgabe) { }
 
+    private static final int ZEITGRENZE_STANDARD = 120;
+
     private final Path arbeit;
     private final Path temp;
     private final Path heim;
@@ -67,8 +69,48 @@ final class ZweiteJvm {
         return starte(argumente, true, umgebung);
     }
 
-    private Ergebnis starte(List<String> argumente, boolean gesichert, Map<String, String> umgebung)
+    /** Das Arbeitsverzeichnis der zweiten JVM (leer; der Test darf Fallen hineinlegen und muss sie erlauben). */
+    Path arbeit() {
+        return arbeit;
+    }
+
+    /** Das Temp-Verzeichnis der zweiten JVM ({@code java.io.tmpdir}, {@code TEMP} und {@code TMP}). */
+    Path temp() {
+        return temp;
+    }
+
+    /**
+     * Startet {@code java} für die Nachweise mit der echten Texterkennung (datei-import-screenshots T-12b, N-136
+     * Nr. 13): Die Umgebung des Kindes ist leer bis auf {@code SystemRoot}, {@code TEMP}, {@code TMP},
+     * {@code USERPROFILE}, {@code LOCALAPPDATA} und {@code APPDATA} (alle auf die leeren Ordner dieser Klasse
+     * gelenkt) und die Einträge von {@code umgebung}; dazu {@code -Xmx1g}. Der Kindprozess wird im {@code finally}
+     * beendet, falls er die Zeitgrenze überschreitet; das ist der einzige Prozess, den der Test beendet.
+     *
+     * @param umgebung gewollte Einträge, zum Beispiel Fallenordner
+     * @param sekunden die Zeitgrenze des Laufs
+     */
+    Ergebnis starteEcht(List<String> argumente, Map<String, String> umgebung, int sekunden)
             throws IOException, InterruptedException {
+        List<String> befehl = grundbefehl();
+        befehl.add("-Xmx1g");
+        befehl.addAll(argumente);
+        ProcessBuilder bauer = bauer(befehl);
+        Map<String, String> env = bauer.environment();
+        String systemRoot = System.getenv("SystemRoot");
+        env.clear();
+        if (systemRoot != null) {
+            env.put("SystemRoot", systemRoot);
+        }
+        env.put("TEMP", temp.toString());
+        env.put("TMP", temp.toString());
+        env.put("USERPROFILE", heim.toString());
+        env.put("LOCALAPPDATA", heim.toString());
+        env.put("APPDATA", heim.toString());
+        env.putAll(umgebung);
+        return lauf(bauer, sekunden);
+    }
+
+    private List<String> grundbefehl() {
         List<String> befehl = new ArrayList<>();
         befehl.add(Path.of(System.getProperty("java.home"), "bin", "java").toString());
         befehl.add("-Djava.awt.headless=true");
@@ -82,14 +124,38 @@ final class ZweiteJvm {
         befehl.add("-Dstderr.encoding=UTF-8");
         befehl.add("-Djava.io.tmpdir=" + temp);
         befehl.add("-Duser.home=" + heim);
-        befehl.addAll(argumente);
-        Path aus = ausgaben.resolve("aus.txt");
-        Path fehler = ausgaben.resolve("fehler.txt");
-        ProcessBuilder bauer = new ProcessBuilder(befehl)
+        return befehl;
+    }
+
+    private ProcessBuilder bauer(List<String> befehl) throws IOException {
+        return new ProcessBuilder(befehl)
                 .directory(arbeit.toFile())
                 .redirectInput(ProcessBuilder.Redirect.from(nullDatei().toFile()))
-                .redirectOutput(aus.toFile())
-                .redirectError(fehler.toFile());
+                .redirectOutput(ausgaben.resolve("aus.txt").toFile())
+                .redirectError(ausgaben.resolve("fehler.txt").toFile());
+    }
+
+    private Ergebnis lauf(ProcessBuilder bauer, int sekunden) throws IOException, InterruptedException {
+        Process prozess = bauer.start();
+        try {
+            if (!prozess.waitFor(sekunden, TimeUnit.SECONDS)) {
+                throw new IllegalStateException("Zweite JVM hat die Zeitgrenze ueberschritten");
+            }
+            return new Ergebnis(prozess.exitValue(), Files.readString(ausgaben.resolve("aus.txt"),
+                    StandardCharsets.UTF_8), Files.readString(ausgaben.resolve("fehler.txt"), StandardCharsets.UTF_8));
+        } finally {
+            if (prozess.isAlive()) {
+                prozess.destroyForcibly();
+                prozess.waitFor(10, TimeUnit.SECONDS);
+            }
+        }
+    }
+
+    private Ergebnis starte(List<String> argumente, boolean gesichert, Map<String, String> umgebung)
+            throws IOException, InterruptedException {
+        List<String> befehl = grundbefehl();
+        befehl.addAll(argumente);
+        ProcessBuilder bauer = bauer(befehl);
         // hsperfdata & Co. richten sich nach TEMP/TMP/USERPROFILE, nicht nach java.io.tmpdir
         bauer.environment().put("TEMP", temp.toString());
         bauer.environment().put("TMP", temp.toString());
@@ -100,14 +166,7 @@ final class ZweiteJvm {
             bauer.environment().remove("_JAVA_OPTIONS");
             bauer.environment().putAll(umgebung);
         }
-        Process prozess = bauer.start();
-        if (!prozess.waitFor(120, TimeUnit.SECONDS)) {
-            prozess.destroyForcibly();
-            prozess.waitFor(10, TimeUnit.SECONDS);
-            throw new IllegalStateException("Zweite JVM hat die Zeitgrenze ueberschritten");
-        }
-        return new Ergebnis(prozess.exitValue(), Files.readString(aus, StandardCharsets.UTF_8),
-                Files.readString(fehler, StandardCharsets.UTF_8));
+        return lauf(bauer, ZEITGRENZE_STANDARD);
     }
 
     private Path nullDatei() throws IOException {
