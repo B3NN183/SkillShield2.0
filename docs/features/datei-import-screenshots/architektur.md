@@ -2395,3 +2395,116 @@ N-84 bis N-97 gehen dem Text davor vor, wo beide sich widersprechen.
      vermutlich true).
 - **N-97 Nächster Task: T-9** (Fassade `BildDatei`) mit den Aufträgen aus N-93 Nr. 3. Offen bleibt daneben N-92
   (`jnidispatch.dll` am festen Ort, durch den Nutzer).
+
+
+**Nachtrag nach T-9 (17.12.2026).** Grundlage: der Code von T-9 (`bild/BildDatei`, `bild/BildBereinigung`,
+`bild/BildEinordnung`, `bild/Frist`, `Dateibericht`), der Test `FesteTexterkennung` (io-Testbaum, Paket `io`),
+`DateiGrenzenVollstaendigTest` (app), der Bericht des engineers (A-T9-1 bis A-T9-7) und die Prüfergebnisse. Es gilt
+dieselbe Entscheidungsregel wie oben. N-98 bis N-109 gehen dem Text davor vor, wo beide sich widersprechen.
+
+- **N-98 T-9 abgenommen (Kap. 14 T-9).** reviewer PASS, security PASS, qa PASS im **vierten** Engineer-Durchlauf. Den
+  vierten Durchlauf hat der Nutzer ausdrücklich genehmigt; das ist eine Ausnahme von der Höchstzahl von drei
+  Durchläufen.
+- **N-99 Abweichungen A-T9-1 bis A-T9-7.** Von der Hauptsitzung angenommen.
+  1. **A-T9-1:** `FesteTexterkennung` ist in T-9 nachgeholt (N-93). Sie liegt im io-Testbaum im Paket `io` und kommt
+     über das Test-JAR zu ui.
+  2. **A-T9-2:** M-24 und M-25 kommen erst nach dem Dekodieren (N-100).
+  3. **A-T9-3:** `laenge(int)` (Muster `PdfBereinigung`) entfällt in `BildBereinigung`. Kap. 6.2 folgt dem Code.
+  4. **A-T9-4:** `MAX_PIXEL` ist `long` (wie `Kernbild`, N-61). Folge für T-10 und T-11 steht in N-105 Nr. 4.
+  5. **A-T9-5, Zeilen im Bericht:**
+     - Eine Zeile ist eine Zeile des bereinigten Textes mit mindestens einem Zeichen, das kein Leerraum ist.
+     - „Zeilen mit unsicheren Wörtern“ sind die verschiedenen Zeilennummern aus `wortZeile` (N-87 Nr. 1) mit
+       mindestens einem unsicheren Wort.
+
+     D-25 ist damit präzisiert.
+  6. **A-T9-6, `Frist`:** `bild/Frist` ist nicht `final`, damit Tests eine steuerbare Frist ableiten können; der
+     Konstruktor ist paketintern. Eine Wächterregel verbietet `new Frist(` und `extends Frist` in Hauptquellen außerhalb
+     von `Frist.java`.
+  7. **A-T9-7:** Liefert die Erkennung eine nicht erlaubte Ablehnung oder `null`, wird das M-27. D-23 („die Umsetzung
+     darf nur M-21, M-24, M-25, M-27 werfen“) ist damit in der Fassade durchgesetzt.
+- **N-100 Neue Prüfreihenfolge (A-T9-2; berichtigt Kap. 8.2 und Kap. 18 A-11).**
+  1. **Reihenfolge:** (1) bis (5) wie Kap. 8.2, dann (7) Dekodieren, (8) Graustufen und Vergrößerung, dann die
+     Erkennung samt Verfügbarkeit: zuerst Rechte, Besitzer und Dateien (M-24, M-25), danach Laden, Initialisieren und
+     Erkennen, zuletzt (10). Die Verfügbarkeit prüft die Umsetzung von `Texterkennung` selbst beim Aufruf (D-23).
+  2. **Folge:** Fehlt Tesseract, gibt ein Bild, das sich nicht dekodieren lässt, M-7 und nicht M-24. Die Begründung von
+     A-11 („ohne Tesseract erfährt der Anwender es sofort“) gilt nur noch für Bilder, die sich dekodieren lassen.
+     Kap. 18 A-11 entfällt.
+  3. **Auftrag an T-14:** Die Anleitung darf nicht behaupten, jedes Bild ergebe bei fehlender Texterkennung M-24. Sie
+     sagt: „Fehlt die Texterkennung, meldet das Programm das bei jedem lesbaren Bild.“
+  4. **Auftrag an T-11 und T-12:** Tests zu M-24 und M-25 über Sitzung und zweite JVM benutzen ein Bild, das sich
+     dekodieren lässt.
+- **N-101 Faden, Frist und hängende Erkennung, wie umgesetzt (D-24, G-116).**
+  - Bei Zeitablauf (Frist plus 2 s Nachlauf) und bei Unterbrechung des Aufrufers bricht die Fassade den Auftrag mit
+    `aufgabe.cancel(true)` ab und merkt den Faden als hängend. Ein spät zurückkehrender Faden legt kein Ergebnis mehr
+    ab.
+  - `Frist.Abgelaufen`, `OutOfMemoryError` und `CancellationException` werden M-21.
+  - `MAX_HAENGENDE = 1`: Erst wenn zwei Fäden hängen, wird jedes weitere Bild sofort mit M-21 abgelehnt.
+  - **Gleichzeitige Aufrufer werden nicht gezählt** und nicht begrenzt. Daraus folgt die Bedingung in N-102.
+- **N-102 Bilder werden nacheinander gelesen; die Dateibytes werden überschrieben (Bedingung der security).**
+  1. **T-10 (verbindlich):** Der öffentliche Einstieg `BildDatei.lesen(byte[], Dateiformat, Texterkennung)` (N-61)
+     nimmt vor der Arbeit eine feste Sperre (`ReentrantLock`, fair). Er gibt sie erst frei, wenn die Fassade
+     zurückkehrt, also mit Ergebnis, Ablehnung oder M-21 nach Fristablauf.
+     - Die Frist von 60 s beginnt **nach** dem Erhalt der Sperre.
+     - Ein hängender Faden hält die Sperre nicht; für ihn gilt weiter `MAX_HAENGENDE`.
+     - Der paketinterne Einstieg bleibt nur für Tests im Paket `bild`. Ein Wächter verbietet seinen Aufruf aus
+       Hauptquellen außerhalb von `BildDatei.java`.
+  2. **T-10, Nachweis (Test `BildNacheinanderTest`, io):** Zwei Fäden rufen den öffentlichen Einstieg gleichzeitig auf.
+     Die Erkennung ist eine verlangsamte `FesteTexterkennung` mit Riegel und zählt, wie viele Aufrufe gleichzeitig in
+     `erkennen` sind. Soll: höchstens 1, beide Bilder geladen, das zweite erst nach dem ersten. Gegenprobe ohne Sperre
+     über eine Testnaht: 2, damit der Test nachweislich anschlagen kann.
+  3. **T-10, Dateibytes:** `Dateien.laden` überschreibt die gelesenen Bytes einer Bilddatei im `finally` mit 0, bei
+     Ergebnis, Ablehnung und M-21. Test: Nach `laden` enthält das Feld nur Nullen (über eine paketinterne Naht in
+     `Dateien`, nur für Tests). Ein hängender Faden liest die Dateibytes danach höchstens als Nullen; das ergibt M-7,
+     kein Leck.
+  4. **T-11:** Die Sitzung startet wie bisher nur einen Dateiauftrag zur Zeit (vorhandenes Verhalten). Ein Test in
+     `SitzungBildTest` zeigt: Ein zweites Laden während eines laufenden Bildauftrags folgt dem vorhandenen Verhalten der
+     Sitzung, und der Rückruf des ersten Auftrags wird nicht als Ergebnis des zweiten übernommen. Die Sperre aus Nr. 1
+     bleibt die eigentliche Sicherung.
+- **N-103 `DateiGrenzenVollstaendigTest` und eine Lehre (Kap. 11 Nr. 13, N-90).**
+  1. Der Test kennt jetzt das Paket `bild` (G-99 bis G-124), und G-104 ist Pflicht. Der Zwischenstand nach Kap. 11
+     Nr. 13 gilt damit ab T-9. Die Vollständigkeit aller Bild-Grenzen prüfen **T-13** (je Grenze ein
+     `bekannteGrenze…`-Test, soweit messbar) und **T-14** (je Grenze ein Abschnitt der Anleitung).
+  2. **Lehre für alle weiteren Tasks:** Vor der Abgabe lässt der engineer das **ganze Modul app** laufen, nicht nur
+     Wächter mit Namensmuster. Zusammen mit N-90 gilt: alle Wächter- und Siegeltests aller Module **und** das ganze
+     Modul app.
+- **N-104 M-26 (D-10, D-25).** Bestätigt: M-26 greift erst ab mindestens 10 Wörtern, wenn mehr als die Hälfte unsicher
+  ist. Unter 10 Wörtern gibt es kein M-26.
+- **N-105 Präzisierung von T-10 (Kap. 14 T-10, N-61, N-65, N-66, N-90, N-102).** Zusätzlich zu Kap. 14 gilt:
+  1. **Öffentlicher Einstieg:** `public static Ergebnis lesen(byte[] bytes, Dateiformat f, Texterkennung t)` in
+     `BildDatei`.
+     - Er bildet `PNG` → `Art.PNG` und `JPEG` → `Art.JPEG` ab; jedes andere Format ergibt `IllegalArgumentException`
+       mit festem Text.
+     - `bytes.length` > `Dateien.MAX_BILDDATEI` ergibt M-4.
+     - Dazu die Sperre nach N-102 Nr. 1.
+  2. **Bericht:** `Dateibericht.Bild` (9 Zahlen) und der Konstruktor mit `Optional<Bild>` bestehen seit T-9. T-10
+     baut daraus `GeladeneDatei.bild(Dateiformat, String, Dateibericht.Bild)` mit dem Format `PNG` oder `JPEG`. Am
+     Record selbst ändert sich nichts.
+  3. **`Dateien`:** `MAX_BILDDATEI`, `laden(q, t)`, `laden(q)` mit `standardTexterkennung()` (N-94 Nr. 1), Überschreiben
+     der Bytes (N-102 Nr. 3), Ausgabe UTF-8, M-22 beim Zurückübersetzen.
+  4. **Konstanten für M-23 (N-66 Nr. 4):** `Dateien.BILD_MIN_KANTE` und `BILD_MAX_KANTE` (`int`) sowie `BILD_MAX_PIXEL`
+     (**`long`**, A-T9-4) verweisen auf `BildDatei`. T-11 formatiert `BILD_MAX_PIXEL` als `long`.
+  5. **Bestandstests:** Kap. 11 Nr. 2 bis 6. `DateiformatTest:32` wird von 7 auf 9 Werte geändert (N-4). Vor der Abgabe
+     gilt N-103 Nr. 2.
+  6. **Tests:** zusätzlich `BildNacheinanderTest` (N-102 Nr. 2). Der Test zu M-24 über die Fassade benutzt ein Bild,
+     das sich dekodieren lässt (N-100 Nr. 4).
+- **N-106 Kann-Liste aus den Prüfungen von T-9 (nicht verpflichtend).**
+  - `assertNull` statt eines Umwegs.
+  - Doppelte Assertions entfernen.
+  - Einen Zeittest nicht an die Zahl der Frist-Abfragen koppeln.
+  - Steuerzeichen innerhalb einer Zeile durch Leerzeichen ersetzen statt sie zu entfernen. Das darf nur geschehen,
+    wenn die Korpus-Sätze danach fehlalarmfrei bleiben (AK-20); es ändert D-25 und braucht dann einen Nachtrag.
+
+  Erledigt das ein späterer Task, der die Dateien ohnehin ändert, nennt er es im Bericht.
+- **N-107 Offen und nicht geprüft nach T-9 (Kap. 17).**
+  - Der Standardweg am festen Ort: `jnidispatch.dll` fehlt weiter. Die Frist aus N-92 bleibt: spätestens vor der
+    Abnahme von T-12.
+  - Echte und hängende native Erkennung über die Fassade; bisher nur mit `FesteTexterkennung` (T-12, T-13).
+  - Gleichzeitige Aufrufe: bis T-10 nicht begrenzt (N-102).
+  - Lange native JPEG-Schritte gegen die Frist (G-116).
+  - dependency-check nicht ausgeführt.
+  - Die übrigen Punkte aus N-95.
+- **N-108 Vermutungen statt Messung in N-98 bis N-107.**
+  1. N-102 Nr. 3: dass ein hängender Faden nach dem Überschreiben der Dateibytes höchstens M-7 erzeugt. Das folgt aus
+     dem Ablauf (die Vorprüfung liest dann Nullen), ein Test dafür ist nicht vorgesehen.
+  2. N-102 Nr. 4: dass die Sitzung heute schon nur einen Dateiauftrag zur Zeit startet. T-11 belegt es mit dem Test.
+- **N-109 Nächster Task: T-10** mit Kap. 14 T-10 und N-105.
