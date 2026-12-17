@@ -2732,3 +2732,165 @@ Text davor vor, wo beide sich widersprechen.
   2. N-125 Nr. 3: dass der Prüf-PC keinen Start mit erhöhten Rechten ohne Zutun des Nutzers zulässt.
 - **N-130 Nächster Task: T-12a** nach N-125 Nr. 1 und N-126, sofern die Hauptsitzung der Teilung zustimmt. Sonst
   wartet T-12 als Ganzes auf `jnidispatch.dll` (N-92).
+
+
+**Nachtrag nach T-12a (17.12.2026).** Grundlage: der Testcode von T-12a (Commit `c214379`, Tag
+`bild-t12a-zweite-jvm`), der Bericht des engineers (A-T12a-1 bis A-T12a-3), die Prüfergebnisse und die lesende
+Messung der security am festen Ort nach dem Ablegen von `jnidispatch.dll`. Es gilt dieselbe Entscheidungsregel wie
+oben. N-131 bis N-140 gehen dem Text davor vor, wo beide sich widersprechen.
+
+- **N-131 T-12a abgenommen (N-125 Nr. 1, N-130).** Die Hauptsitzung hat der Teilung in T-12a und T-12b zugestimmt.
+  1. **Verlauf (2 Engineer-Durchläufe):**
+     - D1: reviewer FAIL (eine Javadoc-Zeile über 120 Zeichen in `BildNurBeiBedarfIT`), security PASS.
+     - D2: reviewer PASS, security PASS ohne Mangel, qa PASS.
+  2. **Voller Lauf der qa**, in Klammern übersprungen:
+     - core 8339, nur mit dem erlaubten Fehlschlag (einzeln grün);
+     - io 2572 (19), vault 360, ui 1361 (6), app 386 + 1, IT 99 (17).
+- **N-132 Neue Lage: `jnidispatch.dll` liegt am festen Ort (N-92 erfüllt).**
+  1. Der Nutzer hat die Datei nach `C:\Program Files\Tesseract-OCR\` gelegt. Die security hat nur lesend gemessen:
+     - 273 408 Byte, SHA-256 gleich dem Sollwert in `messung-t2.txt` (Abschnitt 6a);
+     - Besitzer ist die Gruppe der Administratoren, Benutzer haben nur Lesen und Ausführen;
+     - `OrtPruefung.festerOrt().pruefen()` meldet keinen Befund.
+  2. `TesseractAnbindungEchtTest.derStandardwegAmFestenOrt_erkenntDenProbetext` läuft und ist grün (qa). Die Frist aus
+     N-92 ist erfüllt.
+  3. Übersprungen ist jetzt `derFesteOrtOhneJnidispatch_istM24_mitDenEchtenRechten`, weil seine Voraussetzung (Datei
+     fehlt) nicht mehr gilt. Er zählt als „übersprungen (Umgebung)“, nie als bestanden. Die Systemeigenschaft
+     `skillshield.texterkennung.pflicht` (D-30) darf ihn nicht zum Fehlschlag machen; das prüft T-12b (N-136 Nr. 12).
+- **N-133 Umgesetzt in T-12a (nur Testcode; AK-33 Teil, AK-40 [L], AK-55, AK-57, AK-58, AK-62 Teil).**
+  1. **io:** Testbrücke `bild/BildProbeQuellen` samt Test. Sie macht Prüfstand und Zufallsbilder für app erreichbar.
+  2. **app, neue Hilfen:** `BildProbe`, `BildItHilfe`, `DateiProbeHilfeTest`.
+  3. **app, neue Tests:**
+     - `BildFestigkeitIT` [L]: Prüfstand mit 157 Dateien, 200 Zufallsbilder, AK-58, Gegenprobe Code 4; Ausnahme aus
+       N-64.
+     - `BildProtokollIT` [L]: AK-55, AK-57, AK-62 Teil, zwei Gegenproben.
+     - `BildNurBeiBedarfIT`, Teil Klassen von AK-33: Start und alle Formate außer Bild laden 0 Klassen aus
+       `com.sun.jna`.
+     - `BildLeserIT`: sechs JDK-Bildleser. Ein fremder Anbieter wird im `@TempDir` per `javax.tools` und
+       `--patch-module` übersetzt; er wird nie benutzt, und steht er allein da, ist das M-7.
+  4. **app, erweiterte Tests:**
+     - Bild-Fälle in `DateiProbe` und `SpurenfreiheitIT`: M-24 (nur über die Testerkennung), M-25 mit `zahl` 1 bis 3,
+       M-27, M-21 und ein unvorgesehener Fehler, alles über `FesteTexterkennung`.
+     - Die Listen in `BildBibliothekWaechterTest` sind erweitert.
+- **N-134 Abweichungen A-T12a-1 bis A-T12a-3.** Angenommen.
+  1. **A-T12a-1:** Folgendes ist nicht umgesetzt:
+     - M-24 auf dem echten Standardweg;
+     - die Fallen bis M-24;
+     - die Messung der JNA-Klassen beim Laden eines Bildes.
+
+     N-125 Nr. 1 ging vom Fehlen der Datei aus; mit der Datei am Ort darf kein Test vom Fehlen abhängen. M-24 ist nur
+     über `FesteTexterkennung.fehlt()` belegt. Eigene leere Ordner bräuchten die paketinterne Naht von `OrtPruefung`,
+     die aus app nicht erreichbar ist. **Bedingung der security:** für T-12a tragbar, in T-12b **zwingend** zu
+     schließen (N-136 Nr. 1 bis 4).
+  2. **A-T12a-2:** Die Brücke `BildProbeQuellen` im io-Testbaum ist nötig, weil Prüfstand und Zufallsbilder
+     paketintern sind.
+  3. **A-T12a-3:** `BildProbe` und `BildFestigkeitIT` laufen als [L]-Teil; der [T]-Teil folgt in T-12b.
+- **N-135 M-24 am echten festen Ort ist nicht mehr herstellbar.**
+  1. Auf dem Prüf-PC ist M-24 am echten festen Ort nur zu erzeugen, wenn man den Ort ändert. Das ist verboten.
+     Einordnung: **„nicht geprüft am echten Ort“**, mit Ersatzbeleg:
+     - `OrtPruefungTest` [L] mit allen Befunden in eigenen Ordnern;
+     - die Messung der security in T-8 (N-91) und die Messung in T-2 (fehlende Datei ergibt `UnsatisfiedLinkError`);
+     - der übersprungene Test aus N-132 Nr. 3, für Rechner ohne die Datei.
+
+     Das ist keine bekannte Grenze für den Anwender, weil sich sein Verhalten nicht ändert. Es ist eine Lücke im
+     Nachweis und steht in Kap. 17.
+  2. **Die Fallen** prüft T-12b nicht mehr „bis M-24“, sondern **mit echtem Laden** (N-136 Nr. 5). Das ist der
+     stärkere Beleg: Erkennung erfolgreich, kein Modul und kein Modell aus einem Fallenordner.
+- **N-136 Aufgabe T-12b: zweite JVM mit echter Erkennung (Kap. 14 T-12; N-21, N-92, N-94, N-125 Nr. 2, N-134).**
+  Voraussetzung: Die Hauptsitzung prüft vor dem Start nur lesend, dass Datei, Rechte und Besitzer wie in N-132 sind.
+  Weicht etwas ab: Halt. Alle Tests sind [T]. Eine fehlende Voraussetzung führt zu „übersprungen“, mit
+  `skillshield.texterkennung.pflicht=true` zum Fehlschlag (D-30).
+  1. **Standardweg über die JAR (Pflicht aus N-134 Nr. 1; AK-33, AK-34, AK-54).** `BildStandardwegIT` (neu): zweite
+     JVM mit `skillshield.jar`, Bild über `Dateien.laden(q)` **ohne** Attrappe.
+     - Text erkannt;
+     - JNA-Klassen erst beim ersten Bild geladen (`-Xlog:class+load`; Start und andere Formate 0);
+     - `libtesseract-5.dll` und `jnidispatch.dll` nur aus dem festen Ort (Modulliste des Prozesses);
+     - die fünf JNA-Eigenschaften im Kind gesetzt, mit festen Werten (N-88);
+     - `jnidispatch.path` zeigt auf den festen Ort;
+     - Temp-, Heim- und Arbeitsordner vor, während und nach dem Lauf leer (kein `jna--…`, keine `jna*.tmp`).
+  2. **Kein Entpacken und kein Ersatzweg (N-94 Nr. 3).** Belegt für den Erfolgsweg aus Nr. 1: keine Datei im Temp und
+     kein geladenes Modul außerhalb des festen Ortes und des Systems. Dass `extractFromResourcePath` beim **Scheitern**
+     des Ladens über den absoluten Pfad nicht betreten wird, ist ohne Änderung des Ortes nicht herstellbar und bleibt
+     „nicht geprüft“. Der Beleg dafür sind `jna.noclasspath=true` und die JAR ohne native Dateien
+     (`TexterkennungJarIT`).
+  3. **Erst beim ersten Bild (AK-33 vollständig).** `BildNurBeiBedarfIT` wird um den [T]-Teil erweitert: Beim Laden
+     eines Bildes werden JNA-Klassen geladen, vorher keine. Ein zweites Bild lädt die Bibliothek nicht noch einmal neu
+     (Zahl der geladenen Module gleich).
+  4. **M-24 und M-25 auf dem echten Weg** sind auf dem Prüf-PC nicht herstellbar (N-135). Der Test aus N-132 Nr. 3
+     bleibt für Rechner ohne die Datei.
+  5. **Fallen mit echtem Laden (AK-34; N-21 Nr. 1).** `BildLadeortIT`:
+     - Umgebungsvariablen `TESSDATA_PREFIX`, `TESSDATA`, `PATH`, `JNA_LIBRARY_PATH`, `OPENSSL_CONF`,
+       `OPENSSL_MODULES` und `OPENSSL_ENGINES` zeigen auf Fallenordner.
+     - Die Systemeigenschaften `jna.library.path`, `java.library.path`, `jna.boot.library.path`, `jna.tmpdir` und
+       `jna.prefix` sind von außen auf Fallen gesetzt.
+     - Im Arbeitsordner liegen Fallen-DLLs (`libtesseract-5.dll`, `libleptonica-6.dll`, `jnidispatch.dll`) und Fallen-
+       Modelle; alle Fallen enthalten nur Text.
+
+     Soll: Erkennung erfolgreich mit dem Probetext, kein Modul und kein Modell aus einem Fallenordner, Fallenordner
+     unverändert.
+  6. **Echte OpenSSL-Falle (N-21 Nr. 1).** Im `@TempDir` liegt eine `openssl.cnf`, die ein Provider- oder Engine-Modul
+     aus dem Fallenordner laden will; `OPENSSL_CONF` zeigt darauf. Soll: kein Modul aus dem Fallenordner, Erkennung
+     erfolgreich, keine Zeile auf den Fehlerströmen. Ob `libcrypto` die Datei **liest**, sieht kein Test; das bleibt
+     „nicht geprüft“. Wird ein Fallenmodul geladen: Halt und Meldung an die Hauptsitzung.
+  7. **Spuren, Ausgaben, Prozesse (AK-54, AK-55, AK-56).** `SpurenfreiheitIT` und `BildProtokollIT` bekommen je einen
+     [T]-Teil mit echter Erkennung: Laden, Scan, Speichern als `.txt`, Abbruch.
+     - Stdout und Stderr auf Prozessebene: 0 Zeilen außer den Marken des Tests; jede andere Zeile steht im Bericht
+       (AK-55).
+     - Kein neuer Kindprozess (`ProcessHandle`), keine Namensauflösung, kein neues Netzwerkmodul in der Modulliste
+       (AK-56 auf Java- und Modulebene).
+     - Native Verbindungen misst die security nur lesend mit einem Werkzeug des Betriebssystems während des Laufs,
+       sonst „nicht geprüft“.
+  8. **Festigkeit mit echter Erkennung (AK-40 [T]).** `BildFestigkeitIT`, [T]-Teil: Prüfstand und 200 Zufallsbilder
+     über das Produkt mit echter Erkennung.
+     - Kein Absturz und kein Hängen; jede Datei endet mit ihrem Sollwert oder „geladen“ (Ausnahme aus N-64).
+     - Gesamtzeit im Bericht.
+     - Eine Datei, die mit echter Erkennung anders endet als mit fester Ausgabe, ist ein Befund an die Hauptsitzung.
+  9. **Wiederholung nach fehlgeschlagenem Start (AK-31).** Ohne Änderung des Ortes lässt sich ein fehlgeschlagener
+     JNA-Start nicht erzeugen. Er bleibt mit der Attrappe aus T-8 belegt und mit echtem JNA „nicht geprüft“.
+  10. **WER-Absturzbericht (N-21 Nr. 2), nur soweit ohne Eingriff ins System prüfbar.**
+      - Ein erzwungener Absturz über die Testhilfe `TesseractProbe` mit einem manipulierten Modell als Kopie unter
+        `target` (wie T-2; das Produkt liest Modelle nur am festen Ort, der nicht geändert werden darf).
+      - Davor und danach werden nur **Namen und Anzahl** der Einträge gelesen, in den für das Konto lesbaren Ordnern
+        der Absturzberichte (Berichtsordner von Windows unter ProgramData und unter LocalAppData, `CrashDumps`), nie
+        der Inhalt.
+      - Kein Ordner ist lesbar: „nicht geprüft“. Ein neuer Eintrag ist ein Befund für die IT-Vorgabe in T-14.
+      - Keine Änderung an Einstellungen der Fehlerberichterstattung.
+  11. **Start mit erhöhten Rechten:** „nicht geprüft“ (N-125 Nr. 3), außer der Nutzer startet einmal selbst.
+  12. **Übersprungene Tests:** T-12b prüft, dass `derFesteOrtOhneJnidispatch_istM24_mitDenEchtenRechten` mit der
+      Pflicht-Eigenschaft nicht fehlschlägt. Seine Voraussetzung ist „Datei fehlt“, nicht „Tesseract fehlt“. Die
+      Zählung „übersprungen“ und „bestanden“ steht getrennt im Bericht.
+  13. **Regeln für jede zweite JVM:**
+      - eigener leerer Heim-, Temp- und Arbeitsordner unter `target` oder `@TempDir`; `USERPROFILE`, `LOCALAPPDATA`,
+        `APPDATA`, `TEMP` und `TMP` umgelenkt;
+      - Umgebung sonst leer außer `SystemRoot` und den gewollten Fallen;
+      - `-XX:ErrorFile=NUL`, `-XX:-CreateCoredumpOnCrash`, `-XX:-UsePerfData`, `java.awt.headless=true`, `-Xmx1g`;
+      - der Kindprozess wird im `finally` beendet;
+      - **nichts** wird nach `C:\Program Files` geschrieben. Der feste Ort wird nur gelesen (Attribute, Modulliste,
+        Prüfsumme durch die security);
+      - kein Bildschirm, kein Netz, kein Download;
+      - geschrieben wird nur unter `target` oder `@TempDir`.
+  14. **Vor der Abgabe (N-90, N-103, N-114, N-126):** `clean`; das ganze Modul app samt aller ITs über die
+      Surefire-Ausführungen; die Wächter- und Siegeltests aller Module. Neue Ausgabestellen gibt es nicht; falls doch,
+      gilt N-120 Nr. 3.
+  15. **AK:** 31 (Attrappe, N-136 Nr. 9), 33, 34, 40 [T], 54, 55 [T], 56 [T, Java- und Modulebene; nativ Prüfer],
+      62 (Teil; lesender Zugriff auf Fallen „nicht geprüft“).
+- **N-137 Hinweise aus den Prüfungen von T-12a (offen, kein Auftrag außer wo genannt).**
+  - reviewer: Der Haken von `BildProbe` am Wurzel-Logger sieht nur das Java-Protokollsystem. Native Ausgaben prüft
+    T-12b auf Prozessebene (N-136 Nr. 7).
+  - reviewer: Die feste Liste der sechs Leser in `BildLeserIT` gehört zu Temurin 21.0.13. Bei einem JDK-Wechsel wird
+    sie gepflegt; T-14 nennt das in der IT-Anleitung neben G-124.
+  - qa: ui zählt 1361 Tests, der engineer nannte 1360. Die Ursache ist nicht ermittelt; ein fehlender Test ist nicht
+    belegt. T-12b nennt die Zahlen je Modul aus dem Lauf, nicht aus dem Gedächtnis.
+- **N-138 Nicht geprüft nach T-12a (Kap. 17).**
+  - Alles mit echter Erkennung oder nativem Laden in der zweiten JVM (T-12b).
+  - M-24 am echten festen Ort (N-135).
+  - AK-62: ob auf eine Falle lesend zugegriffen wird.
+  - Bildschirm (AK-63, AK-66, Darstellung AK-64).
+  - Start mit erhöhten Rechten.
+  - dependency-check nicht ausgeführt.
+  - Die übrigen Punkte aus N-128.
+- **N-139 Vermutungen statt Messung in N-131 bis N-138.**
+  1. N-136 Nr. 10: dass die Berichtsordner von Windows für ein normales Konto lesbar sind und ein Bericht dort
+     erscheinen würde.
+  2. N-136 Nr. 6: dass `libcrypto` im Lauf überhaupt initialisiert wird. Lädt Tesseract es zwar (T-2), ruft es aber
+     nicht auf, prüft die Falle nur das Laden.
+- **N-140 Nächster Task: T-12b** nach N-136. Danach T-13, dann T-14.
