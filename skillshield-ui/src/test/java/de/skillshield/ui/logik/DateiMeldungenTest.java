@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import de.skillshield.io.Ablehnung;
 import de.skillshield.io.DateiAbgelehnt;
 import de.skillshield.io.Dateiformat;
+import de.skillshield.io.Dateien;
 import de.skillshield.io.Teilart;
 import de.skillshield.io.pdf.PdfBaukasten;
 import de.skillshield.ui.logik.Attrappen.TestZwischenablage;
@@ -189,6 +190,33 @@ class DateiMeldungenTest {
         }
     }
 
+    // Erweitert durch datei-import-screenshots T-11 (N-113 Nr. 5): die Zahlen kommen aus io, der Text bleibt gleich
+    @Test
+    void m23BildetDieZahlenAusDenKonstantenVonIo_derTextBleibtZeichengleich() {
+        assertEquals(20, Dateien.BILD_MIN_KANTE);
+        assertEquals(10_000, Dateien.BILD_MAX_KANTE);
+        assertEquals(25_000_000L, Dateien.BILD_MAX_PIXEL);
+        assertEquals("Die Maße des Bildes sind nicht zulässig: Breite und Höhe müssen je zwischen 20 und 10.000 "
+                + "Pixeln liegen, das ganze Bild darf höchstens 25.000.000 Pixel haben. Bitte nur den nötigen "
+                + "Ausschnitt aufnehmen oder das Bild verkleinern. Es wurde nichts geladen.",
+                Texte.ablehnung(new DateiAbgelehnt(Ablehnung.BILDMASSE)));
+    }
+
+    @Test
+    void dieNeuenFestenTexteDerBildOberflaecheHabenDenWortlautDesPlans() {
+        assertEquals("Texterkennung läuft …", Texte.TEXTERKENNUNG_LAEUFT);
+        assertEquals("Der Text stammt aus einer Texterkennung. Sie kann Text auslassen oder falsch lesen. "
+                + "Haben Sie das Ergebnis mit dem Bild verglichen? Fortfahren?", Rueckfrage.TEXTERKENNUNG.text());
+        assertTrue(Texte.HINWEIS_DATEIEN.endsWith("gescannte Seiten und Text in Bildern werden nicht geprüft. "
+                + "Bilder als PNG oder JPEG werden per Texterkennung gelesen und als Textdatei gespeichert. "
+                + "Die Texterkennung kann Text auslassen oder falsch lesen; den Text vor der Weitergabe mit dem "
+                + "Bild vergleichen. Grafiken und Metadaten werden nicht übernommen. "
+                + "Die Texterkennung läuft nur auf diesem Rechner."), Texte.HINWEIS_DATEIEN);
+        assertTrue(Texte.HINWEIS_DATEIEN.startsWith("Dateien werden nur als Text geprüft. Bilder, Kommentare, "
+                + "Änderungen und Formeln führen zur Ablehnung."), "die bisherigen Sätze bleiben");
+        assertTrue(Texte.HINWEIS_DATEIEN.contains("Text in Bildern"), "der Satz zu PDF bleibt");
+    }
+
     @Test
     void m25NenntDasSprachmodellMitSeinemFestenNamen_deuEngOderBeide() {
         String deu = Texte.ablehnung(new DateiAbgelehnt(Ablehnung.SPRACHMODELL_FEHLT, 1));
@@ -230,7 +258,10 @@ class DateiMeldungenTest {
         String drei = Texte.ablehnung(new DateiAbgelehnt(Ablehnung.SEITEN_OHNE_TEXT, 3));
         assertTrue(eine.startsWith("1 Seite ohne Text") && eine.contains("gescannt"), eine);
         assertTrue(drei.startsWith("3 Seiten ohne Text") && drei.contains("gescannt"), drei);
-        assertTrue(eine.contains("nichts geladen") && drei.contains("Texterkennung"), drei);
+        // Geändert durch datei-import-screenshots T-11 (N-113 Nr. 4, Kap. 11 Nr. 7): der Wegsatz nennt jetzt PNG
+        assertTrue(eine.contains("nichts geladen") && drei.contains("PNG"), drei);
+        assertTrue(drei.contains("Bitte die Seite als PNG-Bild speichern und diese Datei öffnen."), drei);
+        assertFalse(drei.contains("folgt später"), "der alte Wegsatz ist weg");
         String unlesbar = Texte.ablehnung(new DateiAbgelehnt(Ablehnung.TEXT_UNLESBAR, 2));
         assertTrue(unlesbar.contains("2 Seiten") && unlesbar.contains("nicht lesbar"), unlesbar);
         assertTrue(Texte.ablehnung(new DateiAbgelehnt(Ablehnung.TEXT_UNLESBAR, 1)).contains("1 Seite ist"));
@@ -240,6 +271,11 @@ class DateiMeldungenTest {
         assertTrue(aufwendig.contains("zu aufwendig") && aufwendig.contains("Zeit oder Speicher"), aufwendig);
         String zurueck = Texte.ablehnung(new DateiAbgelehnt(Ablehnung.PDF_NICHT_ZURUECK));
         assertTrue(zurueck.contains("Textdatei") && zurueck.contains("zurück") && zurueck.contains("PDF"), zurueck);
+        // Geändert durch datei-import-screenshots T-11 (N-113 Nr. 3): ein Text für PDF und Bild
+        assertEquals("Eine PDF-Datei oder ein Bild kann nicht zurückübersetzt werden. Bitte die pseudonymisierte "
+                + "Textdatei (.txt) wählen.", zurueck);
+        assertEquals(zurueck, Texte.ablehnung(new DateiAbgelehnt(Ablehnung.PDF_NICHT_ZURUECK), Dateiformat.PNG));
+        assertEquals(zurueck, Texte.ablehnung(new DateiAbgelehnt(Ablehnung.PDF_NICHT_ZURUECK), Dateiformat.PDF));
         assertTrue(Texte.ablehnung(new DateiAbgelehnt(Ablehnung.NICHT_GEPRUEFT, Teilart.FORMULARE_XFA))
                 .contains("Formulare (XFA)"));
     }

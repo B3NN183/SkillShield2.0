@@ -34,6 +34,12 @@ public enum Rueckfrage {
     PDF_NICHT_UEBERNOMMEN("Aus dieser PDF-Datei wird nur der Seitentext übernommen. Nicht übernommen sind Kommentare, "
             + "ausgefüllte Formularfelder, Anhänge und Seiten mit seitenfüllendem Bild. Fortfahren?"),
     /**
+     * Vor jedem Speichern und jedem Kopieren für die KI aus einem Bild, als erste Rückfrage, nicht abschaltbar
+     * (datei-import-screenshots D-11, D-28, AK-46). Der Text nennt weder Namen noch Inhalt.
+     */
+    TEXTERKENNUNG("Der Text stammt aus einer Texterkennung. Sie kann Text auslassen oder falsch lesen. "
+            + "Haben Sie das Ergebnis mit dem Bild verglichen? Fortfahren?"),
+    /**
      * Nur mit {@link Dialoge#erneutVersuchen(Rueckfrage)} zu stellen: "Erneut versuchen" (Standard) und
      * "Trotzdem beenden" statt "Ja" und "Abbrechen" (V-2).
      */

@@ -57,6 +57,17 @@ class SwingDialogeTest {
         }
     }
 
+    // datei-import-screenshots T-11 (AK-46): Ja und Abbrechen, Standard Abbrechen; Esc und Schließen bestätigen nie
+    @Test
+    void dieRueckfrageTexterkennungHatAbbrechenAlsStandardUndEscBestaetigtNie() {
+        Rueckfrage frage = Rueckfrage.TEXTERKENNUNG;
+        assertArrayEquals(new Object[] {"Ja", "Abbrechen"}, SwingDialoge.optionen(frage));
+        assertEquals("Abbrechen", SwingDialoge.standardOption(frage));
+        assertFalse(dialoge(JOptionPane.CLOSED_OPTION).bestaetigt(frage), "Esc und Schließen");
+        assertFalse(dialoge(1).bestaetigt(frage), "Abbrechen");
+        assertTrue(dialoge(0).bestaetigt(frage), "Ja");
+    }
+
     @Test
     void zwischenablageRueckfrageHatErneutVersuchenAlsStandard() {
         Rueckfrage frage = Rueckfrage.ZWISCHENABLAGE_NICHT_GELEERT;

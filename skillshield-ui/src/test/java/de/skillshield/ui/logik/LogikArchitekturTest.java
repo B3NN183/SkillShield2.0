@@ -49,7 +49,9 @@ class LogikArchitekturTest {
             "de.skillshield.io.Ausgabe", "de.skillshield.io.DateiAbgelehnt", "de.skillshield.io.Dateibericht",
             "de.skillshield.io.Dateien", "de.skillshield.io.Dateiformat", "de.skillshield.io.Dateiquelle",
             "de.skillshield.io.GeladeneDatei", "de.skillshield.io.Rueckgabe", "de.skillshield.io.Teilart",
-            "de.skillshield.io.Zeichensatz", "de.skillshield.io.Ziel");
+            "de.skillshield.io.Zeichensatz", "de.skillshield.io.Ziel",
+            // Erweitert durch datei-import-screenshots T-11 (N-113 Nr. 8): die Schnittstelle der Texterkennung
+            "de.skillshield.io.Texterkennung");
 
     private static final String IO_PRAEFIX = "de.skillshield.io.";
 
@@ -142,7 +144,7 @@ class LogikArchitekturTest {
         for (String typ : ERLAUBTE_IO_TYPEN) {
             assertTrue(verstoesse("A.java", "import " + typ + ";\nclass A { }").isEmpty(), typ);
         }
-        assertEquals(12, ERLAUBTE_IO_TYPEN.size());
+        assertEquals(13, ERLAUBTE_IO_TYPEN.size()); // zwölf, seit datei-import-screenshots T-11 plus Texterkennung
         for (String verboten : List.of("de.skillshield.io.*", "de.skillshield.io.TresorAblage",
                 "de.skillshield.io.ProfilDatei", "de.skillshield.io.TresorLesestelle",
                 "de.skillshield.io.Dateiname", "de.skillshield.io.text.Textdatei",

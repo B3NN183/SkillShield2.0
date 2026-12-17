@@ -10,6 +10,7 @@ import de.skillshield.io.Dateiquelle;
 import de.skillshield.io.Dateien;
 import de.skillshield.io.GeladeneDatei;
 import de.skillshield.io.Rueckgabe;
+import de.skillshield.io.Texterkennung;
 import de.skillshield.io.Ziel;
 import java.util.Arrays;
 import java.util.List;
@@ -46,10 +47,13 @@ public final class DateiAuftrag {
     private final boolean ersetzen;
     private final byte[] bytes;
     private final int stellen;
+    /** Nur beim Laden gesetzt (T-11): die Erkennung für Bilddateien; sonst {@code null}. */
+    private final Texterkennung texterkennung;
 
     private DateiAuftrag(Art art, Dateiquelle quelle, GeladeneDatei datei, String bereich3, List<Finding> angewaehlt,
             Set<String> abgewaehlteWerte, PlaceholderMapping zuordnung, Function<String, List<Finding>> scanner,
-            Ziel ziel, boolean ersetzen, byte[] bytes, int stellen) {
+            Ziel ziel, boolean ersetzen, byte[] bytes, int stellen, Texterkennung texterkennung) {
+        this.texterkennung = texterkennung;
         this.art = art;
         this.quelle = quelle;
         this.datei = datei;
@@ -64,10 +68,10 @@ public final class DateiAuftrag {
         this.stellen = stellen;
     }
 
-    /** Laden einer Datei. */
-    static DateiAuftrag laden(Dateiquelle quelle) {
+    /** Laden einer Datei; Bilder liest die übergebene Texterkennung. */
+    static DateiAuftrag laden(Dateiquelle quelle, Texterkennung texterkennung) {
         return new DateiAuftrag(Art.LADEN, Objects.requireNonNull(quelle, "quelle"), null, null, List.of(), Set.of(),
-                null, null, null, false, null, 0);
+                null, null, null, false, null, 0, Objects.requireNonNull(texterkennung, "texterkennung"));
     }
 
     /**
@@ -80,19 +84,19 @@ public final class DateiAuftrag {
         return new DateiAuftrag(Art.SPEICHERN, null, Objects.requireNonNull(datei, "datei"),
                 Objects.requireNonNull(bereich3, "bereich3"), List.copyOf(angewaehlt), Set.copyOf(abgewaehlteWerte),
                 Objects.requireNonNull(zuordnung, "zuordnung"), Objects.requireNonNull(scanner, "scanner"),
-                Objects.requireNonNull(ziel, "ziel"), ersetzen, null, 0);
+                Objects.requireNonNull(ziel, "ziel"), ersetzen, null, 0, null);
     }
 
     /** Laden einer Quelle und Zurückübersetzen mit der eingefrorenen Zuordnung. */
     static DateiAuftrag uebersetzen(Dateiquelle quelle, PlaceholderMapping zuordnung) {
         return new DateiAuftrag(Art.UEBERSETZEN, Objects.requireNonNull(quelle, "quelle"), null, null, List.of(),
-                Set.of(), Objects.requireNonNull(zuordnung, "zuordnung"), null, null, false, null, 0);
+                Set.of(), Objects.requireNonNull(zuordnung, "zuordnung"), null, null, false, null, 0, null);
     }
 
     /** Schreiben der fertigen Bytes einer zurückübersetzten Datei. */
     static DateiAuftrag schreiben(Ziel ziel, boolean ersetzen, byte[] bytes, int stellen) {
         return new DateiAuftrag(Art.SCHREIBEN, null, null, null, List.of(), Set.of(), null, null,
-                Objects.requireNonNull(ziel, "ziel"), ersetzen, Objects.requireNonNull(bytes, "bytes"), stellen);
+                Objects.requireNonNull(ziel, "ziel"), ersetzen, Objects.requireNonNull(bytes, "bytes"), stellen, null);
     }
 
     /** Die Art der Arbeit. */
@@ -109,7 +113,7 @@ public final class DateiAuftrag {
     public DateiErgebnis ausfuehren() throws DateiAbgelehnt {
         switch (art) {
             case LADEN:
-                return new DateiErgebnis(Dateien.laden(quelle), null, 0, 0);
+                return new DateiErgebnis(Dateien.laden(quelle, texterkennung), null, 0, 0);
             case SPEICHERN:
                 Ausgabe ausgabe = Dateien.pseudonymisiert(datei, bereich3, angewaehlt, zuordnung, scanner,
                         abgewaehlteWerte);

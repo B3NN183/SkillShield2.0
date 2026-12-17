@@ -74,7 +74,7 @@ class DateiAuswahlTest {
     }
 
     @Test
-    void oeffnenIstDeutschMitEinemFilterAufDieSiebenEndungenOhneAlleDateien() {
+    void oeffnenIstDeutschMitEinemFilterAufDieZehnEndungenOhneAlleDateien() {
         JFileChooser dialog = bauen(false, null, null);
 
         assertEquals(Locale.GERMANY, dialog.getLocale());
@@ -85,8 +85,14 @@ class DateiAuswahlTest {
         assertFalse(dialog.isAcceptAllFileFilterUsed(), "kein Filter 'Alle Dateien'");
         FileNameExtensionFilter filter = (FileNameExtensionFilter) dialog.getFileFilter();
         // Erweitert durch datei-import-pdf T-6 (AK-53, Kap. 11 Nr. 10): die sechs Endungen der Stufe 1 bleiben,
-        // pdf kommt dazu
-        assertEquals(List.of("txt", "md", "log", "csv", "docx", "xlsx", "pdf"), List.of(filter.getExtensions()));
+        // pdf kommt dazu. Erweitert durch datei-import-screenshots T-11 (N-113 Nr. 6): dazu png, jpg und jpeg, denn
+        // die Endung des Formats JPEG ist nur jpg, erlaubt sind aber beide Endungen
+        assertEquals(List.of("txt", "md", "log", "csv", "docx", "xlsx", "pdf", "png", "jpg", "jpeg"),
+                List.of(filter.getExtensions()));
+        assertEquals("jpg", Dateiformat.JPEG.endung());
+        assertTrue(filter.accept(new java.io.File("a.jpeg")) && filter.accept(new java.io.File("a.JPG"))
+                && filter.accept(new java.io.File("a.png")), "alle drei Bildendungen");
+        assertFalse(filter.accept(new java.io.File("a.gif")), "andere Bildformate bleiben draußen");
         assertEquals(Texte.FILTER_UNTERSTUETZT, filter.getDescription());
     }
 

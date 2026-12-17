@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.skillshield.io.Dateien;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
@@ -50,7 +51,11 @@ class DateiauswahlWaechterTest {
     static final List<String> VERBOTEN = List.of("FileDialog", "FileSystemView", "javaFileListFlavor",
             "TransferSupport", "java.io.File", "new File(", "toFile(", "java.util.zip", "javax.xml",
             "de.skillshield.io.office",
-            "de.skillshield.io.text", "de.skillshield.io.export");
+            "de.skillshield.io.text", "de.skillshield.io.export",
+            // Erweitert durch datei-import-screenshots T-11 (N-113 Nr. 8): auch das Paket der Bildverarbeitung bleibt
+            // in io. Sein Name wird aus dem Paket der Fassade gebildet, weil der BildBibliothekWaechterTest (app)
+            // das Paket in Testquellen von ui nicht als Wortlaut zulässt und nicht gelockert wird.
+            Dateien.class.getPackageName() + ".bild");
 
     private static int zaehle(String text, String wort) {
         int anzahl = 0;

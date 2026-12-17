@@ -81,6 +81,8 @@ class SitzungLebenszyklusTest {
             Map.entry("dialoge", "Konstruktorargument, kein Zustand"),
             Map.entry("pseudonymizer", "zustandsloser Kern-Baustein ohne Gedaechtnis zwischen Aufrufen"),
             Map.entry("restore", "Konstruktorargument, kein Zustand"),
+            // Erweitert durch datei-import-screenshots T-11 (N-113 Nr. 1): wie scanner und restore
+            Map.entry("texterkennung", "Konstruktorargument, kein Zustand und kein Klartext"),
             Map.entry("beobachter", "angemeldete Ansicht, Verdrahtung statt Zustand und ohne Klartext"),
             Map.entry("generation", "Zaehler, der absichtlich weiterlaeuft, damit alte Rueckrufe ungueltig bleiben"),
             Map.entry("meldung", "ohne Klartext, Wert je nach Zwischenablage; eigens geprueft"),

@@ -117,7 +117,7 @@ Was das Programm nicht prüfen kann, lehnt es meist ab. Die Ausnahmen stehen im 
 - „3 Seiten ohne Text (gescannt oder nur Bild).“ Die Zahl nennt die betroffenen Seiten. Das Programm kann Bilder noch nicht lesen. Die Texterkennung folgt später. Erzeugen Sie die Datei, wenn möglich, noch einmal als PDF mit Text.
 - „Bei 3 Seiten ist der Text nicht lesbar (Schrift ohne Zuordnung).“ Das Programm kann die Schrift nicht in Text umsetzen. Erzeugen Sie die PDF-Datei neu, zum Beispiel mit der Funktion Drucken als PDF.
 - „Die Bearbeitung der Datei ist zu aufwendig (Zeit oder Speicher überschritten).“ Die Datei ist zu groß oder zu verwickelt. Erzeugen Sie sie neu oder teilen Sie sie. Lehnt das Programm danach jede PDF-Datei so ab, starten Sie es neu.
-- „Eine PDF-Datei kann nicht zurückübersetzt werden.“ Wählen Sie beim Zurückübersetzen die Textdatei (.txt), die das Programm gespeichert hat.
+- „Eine PDF-Datei oder ein Bild kann nicht zurückübersetzt werden.“ Wählen Sie beim Zurückübersetzen die Textdatei (.txt), die das Programm gespeichert hat.
 
 ## Was das Programm entfernt und was es nicht prüft
 

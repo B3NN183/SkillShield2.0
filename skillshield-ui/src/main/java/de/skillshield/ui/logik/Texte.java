@@ -6,6 +6,7 @@ import de.skillshield.io.Ablehnung;
 import de.skillshield.io.DateiAbgelehnt;
 import de.skillshield.io.Dateibericht;
 import de.skillshield.io.Dateiformat;
+import de.skillshield.io.Dateien;
 import de.skillshield.io.Teilart;
 import de.skillshield.io.Zeichensatz;
 import java.util.ArrayList;
@@ -456,11 +457,16 @@ public final class Texte {
             + "und Formeln führen zur Ablehnung. Eigenschaften wie der Autor werden entfernt. Zahlen in "
             + "Excel-Zellen und Dateinamen werden nicht geprüft. Die Zuordnung gilt nur, solange das Programm "
             + "geöffnet ist. PDF-Dateien werden nur als Text gelesen und als Textdatei gespeichert; gescannte Seiten "
-            + "und Text in Bildern werden nicht geprüft.";
+            + "und Text in Bildern werden nicht geprüft. Bilder als PNG oder JPEG werden per Texterkennung gelesen "
+            + "und als Textdatei gespeichert. Die Texterkennung kann Text auslassen oder falsch lesen; den Text vor "
+            + "der Weitergabe mit dem Bild vergleichen. Grafiken und Metadaten werden nicht übernommen. Die "
+            + "Texterkennung läuft nur auf diesem Rechner.";
     /** Statusmeldung, während eine Datei geladen und geprüft wird (AK-10). */
     public static final String DATEI_WIRD_GEPRUEFT = "Datei wird geprüft …";
     /** Statusmeldung, während eine PDF-Datei gelesen wird (datei-import-pdf AK-56); nur bei PDF. */
     public static final String DATEI_WIRD_GELESEN = "Datei wird gelesen …";
+    /** Statusmeldung, während ein Bild gelesen wird (datei-import-screenshots D-28); nur bei Bildern. */
+    public static final String TEXTERKENNUNG_LAEUFT = "Texterkennung läuft …";
     /** Statusmeldung, während eine Datei gespeichert wird (AK-10). */
     public static final String DATEI_WIRD_GESPEICHERT = "Datei wird gespeichert …";
     /** Sperrgrund, solange eine Dateiarbeit im Hintergrund läuft. */
@@ -688,17 +694,6 @@ public final class Texte {
                 + "Spaltenaufbau der CSV-Datei prüfen. Fortfahren?";
     }
 
-    /**
-     * Erweitert durch datei-import-screenshots T-6 (D-26): die Grenzen aus M-23 (Anforderung D-4, Plan Kap. 8.1). Sie
-     * stehen hier als Zahlen für den Text; die Prüfung selbst liegt in {@code skillshield-io}. Beide Seiten sind nicht
-     * gekoppelt: {@code KernbildTest} (io) prüft die Konstanten dort, {@code DateiMeldungenTest} (ui) den Text, je
-     * gegen eigene Zahlen.
-     */
-    static final int BILD_MIN_KANTE = 20;
-    /** Größte Breite und Höhe in M-23. */
-    static final int BILD_MAX_KANTE = 10_000;
-    /** Größte Pixelzahl in M-23. */
-    static final int BILD_MAX_PIXEL = 25_000_000;
     /** Ablehnung M-25: Wert 1 der Zahl heißt {@code deu}, 2 {@code eng}, 3 beide (Plan D-26). */
     private static final int SPRACHMODELL_DEUTSCH = 1;
     private static final int SPRACHMODELL_ENGLISCH = 2;
@@ -792,18 +787,18 @@ public final class Texte {
                     + "gespeichert.";
             // Erweitert durch datei-import-pdf T-4 (Teil a): M-19 bis M-22
             case SEITEN_OHNE_TEXT -> (zahl <= 0 ? "Seiten" : seitenZahl(zahl)) + " ohne Text (gescannt oder nur "
-                    + "Bild). Die Texterkennung folgt später. Es wurde nichts geladen.";
+                    + "Bild). Bitte die Seite als PNG-Bild speichern und diese Datei öffnen. Es wurde nichts geladen.";
             case TEXT_UNLESBAR -> (zahl <= 0 ? "Der Text" : "Bei " + seitenZahl(zahl) + " ist der Text")
                     + " nicht lesbar (Schrift ohne Zuordnung). Es wurde nichts geladen.";
             case ZU_AUFWENDIG -> "Die Bearbeitung der Datei ist zu aufwendig (Zeit oder Speicher überschritten). "
                     + "Es wurde nichts geladen.";
-            case PDF_NICHT_ZURUECK -> "Eine PDF-Datei kann nicht zurückübersetzt werden. Bitte die "
+            case PDF_NICHT_ZURUECK -> "Eine PDF-Datei oder ein Bild kann nicht zurückübersetzt werden. Bitte die "
                     + "pseudonymisierte Textdatei (.txt) wählen.";
             // Erweitert durch datei-import-screenshots T-6 (D-26): M-23 bis M-27, nur feste Texte und Zahlen
             case BILDMASSE -> String.format(Locale.GERMANY, "Die Maße des Bildes sind nicht zulässig: Breite und "
                     + "Höhe müssen je zwischen %,d und %,d Pixeln liegen, das ganze Bild darf höchstens %,d Pixel "
                     + "haben. Bitte nur den nötigen Ausschnitt aufnehmen oder das Bild verkleinern. Es wurde "
-                    + "nichts geladen.", BILD_MIN_KANTE, BILD_MAX_KANTE, BILD_MAX_PIXEL);
+                    + "nichts geladen.", Dateien.BILD_MIN_KANTE, Dateien.BILD_MAX_KANTE, Dateien.BILD_MAX_PIXEL);
             case TEXTERKENNUNG_FEHLT -> "Die Texterkennung ist nicht verfügbar: Sie ist nicht vollständig oder "
                     + "nicht geschützt eingerichtet. Bitte an die IT wenden. Es wurde nichts geladen.";
             case SPRACHMODELL_FEHLT -> sprachmodellText(zahl) + " der Texterkennung nicht vollständig oder nicht "

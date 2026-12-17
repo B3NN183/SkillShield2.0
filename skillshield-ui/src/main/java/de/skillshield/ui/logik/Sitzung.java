@@ -21,6 +21,7 @@ import de.skillshield.io.Dateien;
 import de.skillshield.io.Dateiquelle;
 import de.skillshield.io.GeladeneDatei;
 import de.skillshield.io.Rueckgabe;
+import de.skillshield.io.Texterkennung;
 import de.skillshield.io.Ziel;
 import de.skillshield.vault.Tresor;
 import de.skillshield.vault.TresorErgebnis;
@@ -122,6 +123,8 @@ public final class Sitzung {
     private final Function<String, List<Finding>> scanner;
     private final ZwischenablageRegel zwischenablage;
     private final Dialoge dialoge;
+    /** Die Texterkennung für Bilddateien; wird nur an {@link DateiAuftrag#laden} weitergereicht (T-11). */
+    private final Texterkennung texterkennung;
     private final Pseudonymizer pseudonymizer = new Pseudonymizer();
     /** Rückübersetzung; im Test austauschbar, im Programm der {@link Reidentifier} des Kerns. */
     private final BiFunction<String, PlaceholderMapping, ReidentificationResult> restore;
@@ -182,18 +185,30 @@ public final class Sitzung {
      * @param dialoge        Rückfragen und Fehlerdialog
      */
     public Sitzung(Function<String, List<Finding>> scanner, Zwischenablage zwischenablage, Dialoge dialoge) {
-        this(scanner, zwischenablage, dialoge, new Reidentifier()::restore);
+        this(scanner, zwischenablage, dialoge, Dateien.standardTexterkennung());
+    }
+
+    /**
+     * Wie der Konstruktor mit drei Argumenten, mit der Texterkennung für Bilddateien (datei-import-screenshots T-11,
+     * N-113 Nr. 1); Tests übergeben eine feste Ausgabe. Die Sitzung reicht sie nur an das Laden weiter.
+     */
+    public Sitzung(Function<String, List<Finding>> scanner, Zwischenablage zwischenablage, Dialoge dialoge,
+            Texterkennung texterkennung) {
+        this(scanner, zwischenablage, dialoge, new Reidentifier()::restore, ProfilZustand.keinProfil(),
+                Tresor.ohneDatei(), false, texterkennung);
     }
 
     /** Wie der öffentliche Konstruktor, mit austauschbarer Rückübersetzung (für Tests des Fehlerzweigs). */
     Sitzung(Function<String, List<Finding>> scanner, Zwischenablage zwischenablage, Dialoge dialoge,
             BiFunction<String, PlaceholderMapping, ReidentificationResult> restore) {
-        this(scanner, zwischenablage, dialoge, restore, ProfilZustand.keinProfil(), Tresor.ohneDatei(), false);
+        this(scanner, zwischenablage, dialoge, restore, ProfilZustand.keinProfil(), Tresor.ohneDatei(), false,
+                Dateien.standardTexterkennung());
     }
 
     private Sitzung(Function<String, List<Finding>> scanner, Zwischenablage zwischenablage, Dialoge dialoge,
             BiFunction<String, PlaceholderMapping, ReidentificationResult> restore, ProfilZustand profil,
-            Tresor tresor, boolean begriffeAngebunden) {
+            Tresor tresor, boolean begriffeAngebunden, Texterkennung texterkennung) {
+        this.texterkennung = Objects.requireNonNull(texterkennung, "texterkennung");
         this.tresorbedienung = new Tresorbedienung(Objects.requireNonNull(tresor, "tresor"));
         this.begriffe = new Begriffsbedienung(tresor);
         this.begriffeAngebunden = begriffeAngebunden;
@@ -247,7 +262,7 @@ public final class Sitzung {
                 ? new ProfilScanner(TextScanner.standard(), profil.erkenner())::scan
                 : TextScanner.standard()::scan;
         return new Sitzung(scanner, zwischenablage, dialoge, new Reidentifier()::restore, profil, tresor,
-                begriffeAngebunden);
+                begriffeAngebunden, Dateien.standardTexterkennung());
     }
 
     /** Meldet einen Beobachter an, der nach jeder Zustandsänderung aufgerufen wird. */
@@ -514,7 +529,8 @@ public final class Sitzung {
      * "Für KI kopieren": legt den ganzen Text aus Bereich 3 ({@link #textFuerKi()}) als reinen Text in die
      * Zwischenablage (AK-31) und friert die aktive Zuordnung auf dieses Ergebnis ein (A-2). Ohne gültigen Scan
      * geschieht nichts (AK-30). Ist kein Fund angewählt (auch bei null Funden), wird vorher mit
-     * {@link Rueckfrage#UNVERAENDERT_KOPIEREN} gefragt (AK-32); bei "Abbrechen" ändert sich nichts. Nimmt die
+     * {@link Rueckfrage#UNVERAENDERT_KOPIEREN} gefragt (AK-32); bei einem geladenen Bild kommt vorher immer
+     * {@link Rueckfrage#TEXTERKENNUNG}. Bei "Abbrechen" ändert sich nichts. Nimmt die
      * Zwischenablage den Text nicht an, meldet das Programm es und ändert nichts weiter. Die Rückfrage ist modal;
      * hat sich währenddessen der Text für die KI geändert, wird nicht kopiert.
      */
@@ -524,13 +540,16 @@ public final class Sitzung {
         }
         String kopiertText = textFuerKi();
         boolean unveraendert = keinFundAngewaehlt();
-        if (unveraendert) {
-            if (!dialoge.bestaetigt(Rueckfrage.UNVERAENDERT_KOPIEREN)) {
-                return;
-            }
-            if (zustand != ScanZustand.GUELTIG || !kopiertText.equals(textFuerKi())) {
-                return;
-            }
+        // datei-import-screenshots T-11 (D-11, S-7): auch der Weg über die Zwischenablage fragt bei einem Bild zuerst
+        boolean bild = datei.datei().filter(d -> d.format().istBild()).isPresent();
+        if (bild && !dialoge.bestaetigt(Rueckfrage.TEXTERKENNUNG)) {
+            return;
+        }
+        if (unveraendert && !dialoge.bestaetigt(Rueckfrage.UNVERAENDERT_KOPIEREN)) {
+            return;
+        }
+        if ((bild || unveraendert) && (zustand != ScanZustand.GUELTIG || !kopiertText.equals(textFuerKi()))) {
+            return;
         }
         int ersetzt = angewaehlteZahl();
         if (!ablegen(kopiertText)) {
@@ -1160,9 +1179,15 @@ public final class Sitzung {
         if (!bedienzustand().istAktiv(Funktion.DATEI_OEFFNEN)) {
             return Optional.empty();
         }
-        // Erweitert durch datei-import-pdf T-6 (AK-56): bei PDF "Datei wird gelesen"
-        return dateiAuftragStarten(DateiAuftrag.laden(quelle),
-                quelle.format() == Dateiformat.PDF ? Texte.DATEI_WIRD_GELESEN : Texte.DATEI_WIRD_GEPRUEFT);
+        return dateiAuftragStarten(DateiAuftrag.laden(quelle, texterkennung), ladeStatus(quelle.format()));
+    }
+
+    /** Der Status beim Laden: bei PDF "Datei wird gelesen" (pdf AK-56), bei einem Bild "Texterkennung läuft". */
+    private static String ladeStatus(Dateiformat format) {
+        if (format.istBild()) {
+            return Texte.TEXTERKENNUNG_LAEUFT;
+        }
+        return format == Dateiformat.PDF ? Texte.DATEI_WIRD_GELESEN : Texte.DATEI_WIRD_GEPRUEFT;
     }
 
     /**
@@ -1170,7 +1195,8 @@ public final class Sitzung {
      * ausschliesslich der Text aus Bereich 3 ({@link #textFuerKi()}) des gültigen Scans und die dazu angewählten
      * Funde, nie der Text aus Bereich 1 und nie ein veralteter Stand; nach jeder Zustandsänderung, die den Scan
      * ungültig macht (Text geändert, neue Datei, Zurücksetzen, Beenden), ist die Funktion gesperrt, bis wieder ein
-     * gültiger Scan vorliegt. Die Reihenfolge der Rückfragen: ohne angewählten Fund
+     * gültiger Scan vorliegt. Die Reihenfolge der Rückfragen: bei einem Bild immer zuerst
+     * {@link Rueckfrage#TEXTERKENNUNG} (datei-import-screenshots D-11), dann ohne angewählten Fund
      * {@link Rueckfrage#OHNE_ERSETZUNG_SPEICHERN}, bei CSV mit Trennzeichen in Funden {@link Rueckfrage#CSV_AUFBAU},
      * bei einer PDF-Datei mit nicht Übernommenem {@link Rueckfrage#PDF_NICHT_UEBERNOMMEN} (pdf AK-28), dann der
      * Dialog für das Ziel (bei PDF mit dem Format {@code .txt}, {@link Dateiformat#ausgabe()}), die Prüfung des
@@ -1185,6 +1211,10 @@ public final class Sitzung {
         }
         GeladeneDatei geladen = datei.datei().orElseThrow();
         Live stand = live;
+        // datei-import-screenshots T-11 (D-11, D-28, AK-46): bei einem Bild immer zuerst, nicht abschaltbar
+        if (geladen.format().istBild() && !dialoge.bestaetigt(Rueckfrage.TEXTERKENNUNG)) {
+            return Optional.empty();
+        }
         List<Finding> gewaehlt = angewaehlteFunde();
         if (gewaehlt.isEmpty() && !dialoge.bestaetigt(Rueckfrage.OHNE_ERSETZUNG_SPEICHERN)) {
             return Optional.empty();
@@ -1245,9 +1275,10 @@ public final class Sitzung {
             dateiAbgelehntMelden(e);
             return Optional.empty();
         }
-        // Erweitert durch datei-import-pdf T-6 (D-22, AK-43): eine PDF-Datei ist nie Quelle der Rückübersetzung;
-        // M-22, bevor ein Auftrag entsteht, der Zustand bleibt (auch die Quelle der Rückübersetzung)
-        if (quelle.format() == Dateiformat.PDF) {
+        // Erweitert durch datei-import-pdf T-6 (D-22, AK-43) und screenshots T-11 (AK-48): eine PDF-Datei und ein
+        // Bild sind nie Quelle der Rückübersetzung; M-22, bevor ein Auftrag entsteht (die Texterkennung läuft nicht),
+        // der Zustand bleibt (auch die Quelle der Rückübersetzung)
+        if (quelle.format() == Dateiformat.PDF || quelle.format().istBild()) {
             dateiAbgelehntMelden(new DateiAbgelehnt(Ablehnung.PDF_NICHT_ZURUECK), null);
             return Optional.empty();
         }

@@ -11,6 +11,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import de.skillshield.core.recognizer.TextScanner;
 import de.skillshield.io.DateiAbgelehnt;
 import de.skillshield.io.Dateiformat;
+import de.skillshield.io.FesteTexterkennung;
+import de.skillshield.io.Texterkennung;
+import de.skillshield.ui.logik.BildSitzungHilfe;
 import de.skillshield.ui.logik.DateiAuftrag;
 import de.skillshield.ui.logik.Dialoge;
 import de.skillshield.ui.logik.Funktion;
@@ -57,11 +60,13 @@ class DateiAblaufTest {
         final List<Rueckfrage> fragen = new ArrayList<>();
         final List<String> fehler = new ArrayList<>();
         int auswahlAufrufe;
+        /** Die Rückfrage, die mit "Abbrechen" beantwortet wird; {@code null}: alle mit "Ja". */
+        Rueckfrage abbrechenBei;
 
         @Override
         public boolean bestaetigt(Rueckfrage frage) {
             fragen.add(frage);
-            return true;
+            return frage != abbrechenBei;
         }
 
         @Override
@@ -112,8 +117,13 @@ class DateiAblaufTest {
         }
 
         Aufbau(DateiStarter starter) {
+            this(starter, FesteTexterkennung.leer());
+        }
+
+        /** Mit fester Texterkennung für Bilddateien (datei-import-screenshots T-11); nie die echte. */
+        Aufbau(DateiStarter starter, Texterkennung erkennung) {
             Object[] teile = edt(() -> {
-                Sitzung s = new Sitzung(TextScanner.standard()::scan, ablage, dialoge);
+                Sitzung s = new Sitzung(TextScanner.standard()::scan, ablage, dialoge, erkennung);
                 HauptPanel p = new HauptPanel(s, ablage, dialoge, () -> { }, SwingAttrappen.synchron(), starter);
                 return new Object[] {s, p};
             });
@@ -441,7 +451,12 @@ class DateiAblaufTest {
                     "Eigenschaften", "Autor", "Zahlen", "Dateinamen", "Zuordnung", "geöffnet",
                     // Erweitert durch datei-import-pdf T-6 (AK-54, Kap. 11 Nr. 10)
                     "PDF-Dateien", "nur als Text gelesen", "als Textdatei gespeichert", "gescannte Seiten",
-                    "Text in Bildern")) {
+                    "Text in Bildern",
+                    // Erweitert durch datei-import-screenshots T-11 (AK-64, N-113 Nr. 6): Bilder
+                    "Bilder als PNG oder JPEG", "per Texterkennung gelesen", "mit dem Bild vergleichen",
+                    // Durchlauf 2 (AK-64): alle fünf Aussagen (a) bis (e)
+                    "gelesen und als Textdatei gespeichert", "kann Text auslassen oder falsch lesen",
+                    "Grafiken und Metadaten werden nicht übernommen", "läuft nur auf diesem Rechner")) {
                 assertTrue(hinweis.getText().contains(stichwort), stichwort);
             }
             assertFalse(hinweis.isFocusable());
@@ -511,6 +526,65 @@ class DateiAblaufTest {
             a.panel.zuruecksetzen();
             assertFalse(a.panel.eingabeBereich().dateibericht().isVisible(), "verworfen: kein Bericht mehr");
         });
+    }
+
+    // ------------------------------------------------------------------ Bilder (datei-import-screenshots T-11)
+
+    private static final String BILD_TEXT = "Melder " + MAIL + " meldet Fehler im Dienst";
+
+    private Path bild(String name) throws IOException {
+        return Files.write(ordner.resolve(name), BildSitzungHilfe.png());
+    }
+
+    @Test
+    void waehrendDieTexterkennungLaeuftZeigtDieStatuszeileDenStatusUndOeffnenUndScannenSindGesperrt()
+            throws IOException {
+        List<DateiAuftrag> gestartet = new ArrayList<>();
+        Aufbau a = new Aufbau((sitzung, auftrag) -> gestartet.add(auftrag), FesteTexterkennung.fest(BILD_TEXT));
+
+        a.oeffnen(bild("a.png"));
+
+        assertEquals(1, gestartet.size(), "der Auftrag läuft im Hintergrund (der Starter), nicht im Klick");
+        edt(() -> {
+            assertEquals("Texterkennung läuft …", a.statusmeldung());
+            assertFalse(a.panel.eingabeBereich().oeffnen().isEnabled(), "Datei öffnen gesperrt");
+            assertFalse(a.panel.eingabeBereich().scannen().isEnabled(), "Scannen gesperrt");
+            assertEquals(Texte.DATEI_ARBEIT_LAEUFT, a.panel.eingabeBereich().oeffnen().getToolTipText());
+            int aufrufe = a.dialoge.auswahlAufrufe;
+            a.panel.eingabeBereich().oeffnen().doClick();
+            assertEquals(aufrufe, a.dialoge.auswahlAufrufe, "kein zweiter Auswahldialog");
+        });
+        assertEquals(1, gestartet.size(), "kein zweiter Auftrag");
+
+        synchron().starte(a.sitzung, gestartet.get(0));
+        edt(() -> {
+            assertEquals("Datei geladen: Bild (PNG), 40 × 30 Pixel, 6 Wörter", a.statusmeldung());
+            assertTrue(a.panel.eingabeBereich().oeffnen().isEnabled(), "danach wieder frei");
+            assertTrue(a.panel.eingabeBereich().dateibericht().getText().startsWith("Format: Bild (PNG)."));
+        });
+    }
+
+    @Test
+    void dasSpeichernEinesBildesFragtZuerstNachDerTexterkennungUndAbbrechenSchreibtNichts() throws IOException {
+        Aufbau a = new Aufbau(synchron(), FesteTexterkennung.fest(BILD_TEXT));
+        a.oeffnen(bild("a.png"));
+        a.scannen();
+        Path ziel = ordner.resolve("aus.txt");
+        a.dialoge.abbrechenBei = Rueckfrage.TEXTERKENNUNG;
+
+        a.speichern(ziel);
+
+        assertEquals(List.of(Rueckfrage.TEXTERKENNUNG), a.dialoge.fragen);
+        assertFalse(Files.exists(ziel), "bei Abbrechen und Esc wird nichts geschrieben");
+        assertEquals(1, a.dialoge.speichernPfade.size(), "der Zieldialog hat den Pfad nicht abgeholt");
+
+        a.dialoge.abbrechenBei = null;
+        a.dialoge.speichernPfade.clear();
+        a.speichern(ziel);
+
+        assertEquals(Rueckfrage.TEXTERKENNUNG, a.dialoge.fragen.get(1), "bei jedem Speichern wieder zuerst");
+        assertEquals(a.sitzung.textFuerKi(), Files.readString(ziel, StandardCharsets.UTF_8));
+        assertFalse(Files.readString(ziel, StandardCharsets.UTF_8).contains(MAIL));
     }
 
     @Test
