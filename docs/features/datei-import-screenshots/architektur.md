@@ -2604,3 +2604,131 @@ dieselbe Entscheidungsregel wie oben. N-110 bis N-118 gehen dem Text davor vor, 
      in `Texte`, nicht für Bildaufträge gemessen; der Test in T-11 belegt es.
   2. N-113 Nr. 3: dass ein gemeinsamer Text für M-22 genügt, weil die Sitzung M-22 ohne Angabe der Quelle meldet.
 - **N-118 Nächster Task: T-11** mit Kap. 14 T-11 und N-113.
+
+
+**Nachtrag nach T-11 (17.12.2026).** Grundlage: der Code von T-11 (Commit `c01274a`, Tag `bild-t11-oberflaeche`),
+der Bericht des engineers (A-T11-1 bis A-T11-4), die Prüfergebnisse der drei Durchläufe und die Prüfung des festen
+Ortes durch die Hauptsitzung am 17.12.2026. Es gilt dieselbe Entscheidungsregel wie oben. N-119 bis N-130 gehen dem
+Text davor vor, wo beide sich widersprechen.
+
+- **N-119 T-11 abgenommen (Kap. 14 T-11).** 3 Engineer-Durchläufe.
+  1. **Verlauf:**
+     - D1: security FAIL (mittel): `Sitzung.fuerKiKopieren` legte Bildtext ohne `Rueckfrage.TEXTERKENNUNG` in die
+       Zwischenablage. reviewer FAIL: AK-64 nicht erfüllt (der Hinweis enthielt nur einen Teil der fünf Aussagen).
+     - D2: reviewer FAIL: Der neue Zweig „Zustand ändert sich während der Rückfrage → nicht kopieren“ hatte keinen Test.
+     - D3: reviewer PASS, security PASS ohne Mangel, qa PASS.
+  2. **Voller Lauf der qa**, in Klammern übersprungen:
+     - core 8339, nur mit dem erlaubten Fehlschlag `LaufzeitUnterLastTest` (einzeln grün);
+     - io 2564 (19), vault 360, ui 1361 (6), app 381 + 1, IT 89 (17).
+- **N-120 Rückfrage auch vor „Für KI kopieren“ (ergänzt D-11, D-28, AK-46).**
+  1. Ist ein Bild geladen, kommt `Rueckfrage.TEXTERKENNUNG` **vor jeder Ausgabe** des Textes, also vor dem Speichern
+     und vor „Für KI kopieren“.
+  2. Nach der Rückfrage wird erneut geprüft. Ist `(bild || unveraendert) && (zustand != GUELTIG ||
+     !kopiertText.equals(textFuerKi()))`, wird **nicht** kopiert: Hat sich der Zustand während der Rückfrage geändert,
+     geht nichts in die Zwischenablage.
+  3. **Wächter:** `SitzungBildTest.jedeAusgabestelleDerHauptquellenIstBekanntUndBeiBildernHinterDerRueckfrage`
+     (Konstante `AUFRUFE_ABLEGEN` = 3). **Regel für alle weiteren Tasks:** Jede neue Stelle, die Text ausgibt oder in
+     die Zwischenablage legt, wird dort eingetragen und bei Bildern hinter die Rückfrage gelegt.
+- **N-121 Strg+C auf markiertem Text bleibt ohne Rückfrage; neue bekannte Grenze G-125.**
+  1. `textKopieren` (Strg+C auf einem markierten Ausschnitt der Eingabe) fragt bewusst nicht nach. Das ist das
+     gewohnte Kopieren des Betriebssystems und gilt für alle Formate gleich; die security sieht darin keinen Mangel,
+     weil es außerhalb von T-11 liegt.
+  2. **G-125 Kopieren markierter Textteile:** „Wer im geladenen Text einen Ausschnitt markiert und mit Strg+C kopiert,
+     bekommt den markierten Originaltext ohne Rückfrage, auch bei Bildern. Für die Weitergabe an eine KI ist ‚Für KI
+     kopieren‘ zu benutzen.“
+  3. Der `bekannteGrenze…`-Test und der Abschnitt in der Anleitung kommen in **T-14**. `DateiGrenzenVollstaendigTest`
+     umfasst dann G-99 bis G-125.
+- **N-122 Hinweistext (AK-64).** Entscheidung der Hauptsitzung: AK-64 geht dem Beispielsatz aus N-113 Nr. 6 vor; der
+  Satz ist ersetzt. Der Wortlaut von `HINWEIS_DATEIEN` steht in
+  `skillshield-ui/src/main/java/de/skillshield/ui/logik/Texte.java` und enthält alle fünf Aussagen von AK-64. A-T11-4
+  entfällt damit.
+- **N-123 Abweichungen und Umsetzung (Kap. 6.3, 9, 14 T-11; N-113).**
+  1. **Abweichungen, alle angenommen:**
+     - **A-T11-1:** Der Verbotseintrag in `DateiauswahlWaechterTest` wird als `Dateien.class.getPackageName() + ".bild"`
+       gebildet. In `LogikArchitekturTest` entfällt eine Zusatzbehauptung; die Positivliste wächst von 12 auf 13
+       Einträge (`Texterkennung`).
+     - **A-T11-2:** Die Testhilfe `BildSitzungHilfe` benutzt `javax.imageio`, um Prüfbilder zu schreiben. Sie gehört
+       in die Liste der Testquellen mit `javax.imageio` (N-10 Nr. 2).
+     - **A-T11-3:** Ein abgelöster Auftrag lässt sich nur als später oder doppelter Rückruf prüfen. N-113 Nr. 7 ist so
+       erfüllt.
+  2. **Umgesetzt wie N-113:**
+     - Konstruktor `Sitzung(scanner, zwischenablage, dialoge, Texterkennung)`; der alte nutzt
+       `Dateien.standardTexterkennung()`.
+     - `DateiAuftrag.laden(quelle, texterkennung)`.
+     - Status `TEXTERKENNUNG_LAEUFT`.
+     - `dateiZurueckuebersetzenAnfordern` lehnt PDF und Bild sofort mit M-22 ab.
+     - `DateiAuswahl` mit `png`, `jpg`, `jpeg` (zehn Endungen).
+     - Wegsatz von M-19, ein gemeinsamer Text M-22 für PDF und Bild, M-23 mit den Zahlen aus `Dateien.BILD_*`.
+- **N-124 Aufträge aus T-11 an T-13 und T-14.**
+  1. **T-14:** In `docs/betrieb/dateien-anleitung.md` sind die Zeilen 74 und 117 („Die Texterkennung folgt später.“)
+     überholt. T-14 ersetzt sie nach dem neuen Wegsatz von M-19. Zeile 120 (Zitat von M-22) ist schon in T-11
+     angepasst. Dazu kommen G-125 (N-121) und die Rückfrage vor „Für KI kopieren“ (N-120).
+  2. **T-13 (Hinweis der qa):** Die Bildtests zu AK-5 starten mit leerem Zustand. Dass ein abgelehntes Bild einen
+     **vorher geladenen** Stand unverändert lässt, ist für Bilder nur über den gemeinsamen Pfad belegt. T-13 ergänzt
+     einen Test: erst eine Textdatei laden, dann ein Bild mit M-7, M-23, M-24 und M-26. Danach sind Text, Bericht,
+     Funde und Zuordnung unverändert.
+- **N-125 Was von T-12 ohne `jnidispatch.dll` geht (N-92; Kap. 14 T-12).** Stand 17.12.2026: Die Datei liegt
+   weiterhin **nicht** im festen Ort. Ohne sie lädt das Produkt keine native Bibliothek und meldet M-24 nach der
+   Prüfung durch `OrtPruefung`.
+  1. **Ohne die Datei umsetzbar und prüfbar (T-12a):**
+     - `SpurenfreiheitIT` und `DateiProbe` mit Bild-Fällen über `FesteTexterkennung`: Laden, Scan, Speichern, Abbruch,
+       Zeitüberschreitung, M-25 und M-27 über die Testerkennung.
+     - **M-24 auf dem echten Weg:** Standardweg ohne die Datei ergibt M-24. Dabei bleiben Temp-, Heim- und
+       Arbeitsordner leer, und es entstehen kein Kindprozess und keine Verbindung.
+     - `BildProtokollIT` [L] mit fester Ausgabe (AK-55, AK-57).
+     - `BildNurBeiBedarfIT` (AK-33, Teil Klassen): Start und andere Formate laden keine Klasse aus `com.sun.jna`. Ob
+       beim Laden eines Bildes bis zur Ablehnung M-24 eine JNA-Klasse geladen wird, wird gemessen und berichtet.
+     - Die Liste der JDK-Bildleser und die Ablehnung eines fremden Leser-Pakets (N-72, N-80 Nr. 3).
+     - AK-58: Lauf ohne Bildschirm mit `FesteTexterkennung`.
+     - AK-62: Verweise in Metadaten, keine Verbindung.
+     - `BildFestigkeitIT` als [L]-Teil: Prüfstand und 200 Zufallsbilder über das Produkt mit `FesteTexterkennung`,
+       mit der Ausnahme aus N-64.
+     - Fallen aus T-2 (Umgebung, Eigenschaften, Arbeitsordner) bis zur Ablehnung M-24: Aus keinem Fallenordner wird
+       etwas geladen. Das ist ein Teilbeleg, weil nichts Natives geladen wird.
+  2. **Nur mit der Datei am festen Ort (T-12b):**
+     - `BildLadeortIT` [T] (AK-34 mit echtem Laden) und der Standardweg in `TesseractAnbindungEchtTest` (N-92 Nr. 2,
+       samt Messung von Besitzer, Rechten und SHA-256 durch die security).
+     - Die echte OpenSSL-Falle und alle Fallen mit nativem Laden (N-21 Nr. 1).
+     - Der WER-Absturzbericht nach erzwungenem Absturz (N-21 Nr. 2).
+     - Der Ersatzweg von JNA und `jna.nounpack` (N-94 Nr. 3).
+     - Die Wiederholung nach fehlgeschlagenem JNA-Start mit echtem JNA (AK-31).
+     - AK-33 vollständig (Laden erst beim ersten Bild), AK-40 [T], AK-54, AK-55 und AK-56 [T] mit echter Erkennung.
+     - `BildProtokollIT` [T].
+  3. **Nicht in dieser Umgebung prüfbar:** Start mit erhöhten Rechten (erwartet M-24, N-40 Nr. 5). Das bleibt „nicht
+     geprüft“, außer der Nutzer startet einmal selbst mit erhöhten Rechten.
+  4. **Empfehlung:**
+     - T-12 wird geteilt. **T-12a** (Nr. 1) kann jetzt beginnen und durchläuft den vollen Ablauf (engineer,
+       reviewer + security, qa).
+     - **T-12b** (Nr. 2) ist ein eigener Task. Er beginnt erst, wenn der Nutzer `jnidispatch.dll` abgelegt hat und die
+       Hauptsitzung den Ort nur lesend geprüft hat.
+     - Die Frist aus N-92 gilt für T-12b. **T-13** braucht ebenfalls die echte Erkennung und folgt erst nach T-12b.
+     - **T-14** braucht die Ergebnisse von T-13 und kommt danach.
+     - Liegt die Datei nach T-12a nicht vor: Halt und Frage an den Nutzer.
+- **N-126 Präzisierung von T-12 aus den Lehren (N-90, N-103, N-114).**
+  - Die ITs in app laufen über die Surefire-Ausführungen `paket-bauen` und `jar-tests`, nicht über failsafe. Vor einem
+    erneuten `verify` kommt `clean` (doppelte Lizenzdatei im Shade-Schritt).
+  - Vor der Abgabe laufen das ganze Modul app, alle ITs und die Wächter- und Siegeltests aller Module.
+  - In `SpurenfreiheitIT` und `DateiProbe` ist `.png` jetzt ein **angenommenes** Format. Abgelehnte Formate prüft
+    `.gif` (A-T10-5). Neue Bild-Fälle benutzen `.png` und `.jpg`.
+  - Tests zu M-24 und M-25 benutzen ein Bild, das sich dekodieren lässt (N-100 Nr. 4).
+  - Jede neue Ausgabestelle kommt in den Wächter aus N-120 Nr. 3.
+- **N-127 Offene niedrige Hinweise (nicht verpflichtend).**
+  - Ein Leerzeichen vor `=` in `SitzungBildTest.java:49`.
+  - Der Ausgabestellen-Wächter prüft den Quelltext und ist darum spröde (N-120 Nr. 3). Er bleibt; Änderungen an den
+    Ausgabestellen erfordern seine Pflege.
+  - Im Temp-Ordner des Nutzers liegt noch ein alter JNA-Ordner `jna--<Zahl>` aus der Messung ohne Einstellungen in
+    T-2. Er gehört nicht zum Produkt. Löschen nur mit Zustimmung des Nutzers. Die Spurentests vergleichen umgelenkte,
+    leere Ordner und sind davon nicht betroffen.
+- **N-128 Nicht geprüft nach T-11 (Kap. 17).**
+  - AK-63 und AK-66 sowie die Darstellung von AK-64 bei 900 px Breite (Bildschirm).
+  - AK-47 [T] mit echter Erkennung.
+  - AK-3 mit einem Link auf eine Bilddatei.
+  - Der Standardweg der Texterkennung am festen Ort (Test übersprungen, N-92).
+  - dependency-check nicht ausgeführt.
+  - Die übrigen Punkte aus N-116.
+- **N-129 Vermutungen statt Messung in N-119 bis N-128.**
+  1. N-125 Nr. 1: dass das Produkt ohne `jnidispatch.dll` vor jedem nativen Laden mit M-24 abbricht. Gemessen ist M-24
+     am Standardweg (N-92); ob dabei schon JNA-Klassen geladen werden, misst T-12a.
+  2. N-125 Nr. 3: dass der Prüf-PC keinen Start mit erhöhten Rechten ohne Zutun des Nutzers zulässt.
+- **N-130 Nächster Task: T-12a** nach N-125 Nr. 1 und N-126, sofern die Hauptsitzung der Teilung zustimmt. Sonst
+  wartet T-12 als Ganzes auf `jnidispatch.dll` (N-92).
