@@ -2894,3 +2894,174 @@ oben. N-131 bis N-140 gehen dem Text davor vor, wo beide sich widersprechen.
   2. N-136 Nr. 6: dass `libcrypto` im Lauf überhaupt initialisiert wird. Lädt Tesseract es zwar (T-2), ruft es aber
      nicht auf, prüft die Falle nur das Laden.
 - **N-140 Nächster Task: T-12b** nach N-136. Danach T-13, dann T-14.
+
+
+**Nachtrag nach T-12b (17.12.2026).** Grundlage: der Testcode von T-12b (Commit `1da0ab6`, Tag
+`bild-t12b-standardweg`), der Bericht des engineers (A-T12b-1 bis A-T12b-5), die Prüfergebnisse und die Entscheidung
+der Hauptsitzung zu N-136 Nr. 10. Es gilt dieselbe Entscheidungsregel wie oben. N-141 bis N-150 gehen dem Text davor
+vor, wo beide sich widersprechen.
+
+- **N-141 T-12b abgenommen (N-136).** 2 Engineer-Durchläufe.
+  1. **Verlauf:**
+     - D1: reviewer FAIL (Toleranz in `BildFestigkeitIT` zu weit; N-136 Nr. 12 fehlte). security PASS mit zwei
+       niedrigen Hinweisen: Die Fallen waren nur Textdateien, und `ImageIO.write` in `BildEchtHilfe` lief ohne
+       `setUseCache(false)`.
+     - D2: reviewer PASS, security PASS ohne Mangel, qa PASS.
+  2. **Voller Lauf der qa**, in Klammern übersprungen:
+     - core 8339, nur mit dem erlaubten Fehlschlag (einzeln grün);
+     - io 2572 (19), vault 360, ui 1361 (6), app 390 + 1, IT 109 (17, kein Bild-IT übersprungen).
+- **N-142 Umsetzung und Messwerte (AK-33, AK-34, AK-40 [T], AK-54, AK-55, AK-56 Java- und Modulebene).** Nur Testcode
+  in app:
+  - neu: `BildEchtProbe`, `BildEchtHilfe`, `BildStandardwegIT`, `BildLadeortIT`, `BildEchtVoraussetzungTest`,
+    `ZweiteJvm.starteEcht`;
+  - [T]-Teile in `BildNurBeiBedarfIT`, `BildProtokollIT`, `SpurenfreiheitIT`, `BildFestigkeitIT`.
+
+  Die Messwerte stimmen bei engineer, security und qa überein:
+  1. **Standardweg (N-134 Nr. 1, Bedingung der security erfüllt):**
+     - der Probetext wird erkannt;
+     - 79 Module, davon 27 am festen Ort, 0 außerhalb von festem Ort, Windows und JDK;
+     - `jnidispatch.path` zeigt auf den festen Ort;
+     - die fünf JNA-Eigenschaften sind vorher nicht gesetzt und nachher fest;
+     - Temp-, Heim- und Arbeitsordner bleiben leer.
+  2. **Laden bei Bedarf:** vor dem ersten Bild 0 JNA-Klassen, beim ersten Bild 61. Die Module sind nach Bild 1 und
+     Bild 2 gleich. AK-33 ist vollständig belegt.
+  3. **Fallen (AK-34, N-21 Nr. 1):**
+     - acht Fallenordner und ein Arbeitsordner mit elf echten DLL-Kopien;
+     - eine `openssl.cnf` mit Provider und Engine (Kopien von `libpng16-16.dll`);
+     - `eng.traineddata` als `deu.traineddata` im Fallen-`TESSDATA_PREFIX`.
+
+     Ergebnis: 0 Module aus Fallen, Fallen byte-gleich, ein von außen gesetztes `jna.boot.library.path` wird
+     überschrieben, der Umlaut-Probetext wird erkannt. Das ist ein Teilbeleg ohne Gegenprobe für das Modell.
+  4. **Festigkeit mit echter Erkennung (AK-40 [T]):**
+     - Prüfstand: M-21 1, M-23 14, M-3 45, M-4 1, M-7 96;
+     - Zufallsbilder: M-3 19, M-7 181;
+     - rund 75 s, kein Absturz, kein Hängen.
+- **N-143 Abweichungen A-T12b-1 bis A-T12b-5.** Angenommen.
+  1. **A-T12b-1:** Der Kindprozess `conhost.exe` ist vorher und nachher derselbe; verglichen wird die Liste. Kein neuer
+     Kindprozess.
+  2. **A-T12b-2:** 0 Protokolleinträge ab INFO. Es gibt 8 FINE-Einträge von `com.sun.jna.*` mit Bibliothekspfaden,
+     ohne erkannten Text und ohne Benutzerpfade. Laut security kein Verstoß. Regel: Ändert sich das, etwa durch Text
+     oder Benutzerpfade in einem Eintrag, ist das ein Befund.
+  3. **A-T12b-3:** 62 gültige Bilder ohne lesbaren Text enden mit echter Erkennung mit M-3 statt „geladen“. Das ist nur
+     bei Sollwert `GELADEN` zulässig und durch einen Selbsttest abgesichert. Der Prüfstand bleibt unverändert.
+  4. **A-T12b-4:** `BildProbe` ist innerhalb der Testquellen sichtbarer, ohne Folge für Hauptquellen.
+  5. **A-T12b-5:** N-136 Nr. 12 ist als gemessener Lauf belegt, nicht als Testcode: 14 Tests, 13 bestanden, 1
+     übersprungen, 0 Fehler mit `skillshield.texterkennung.pflicht=true`.
+- **N-144 Windows-Absturzberichte (N-136 Nr. 10; G-113; Pflicht für T-14).**
+  1. **Entscheidung der Hauptsitzung:** Der absichtliche Absturz mit Blick in die Berichtsordner wird **nicht**
+     ausgeführt. Windows kann dabei Dateien außerhalb des Projekts anlegen, und die Prüfung müsste im Benutzerprofil
+     lesen. Die Rückfrage an den Nutzer ist gestellt, aber noch unbeantwortet. Stand: „nicht geprüft“.
+  2. **Einschätzung der security:**
+     - Das Produkt startet mit `-XX:ErrorFile=NUL -XX:-CreateCoredumpOnCrash` (`SkillShield.cmd`).
+     - Die Fehlerberichterstattung von Windows kann trotzdem einen Minidump im Benutzerprofil anlegen, mit Stapel und
+       Speicherteilen. Im ungünstigen Fall enthält er Grauwerte oder erkannten Text.
+     - Der Eintritt ist unwahrscheinlich; er setzt einen Absturz voraus (G-113).
+  3. **G-113, Ergänzung (für T-14):** „Stürzt die Texterkennung ab, kann Windows einen Absturzbericht mit
+     Speicherinhalt im Benutzerprofil ablegen. Die IT sollte das für das Programm abschalten.“
+  4. **Pflicht für T-14 (IT-Anleitung):**
+     - lokale Speicherabbilder für `javaw.exe` per Richtlinie abschalten;
+     - das Hochladen von Berichten der Windows-Fehlerberichterstattung deaktivieren;
+     - der Hinweis, dass Absturzberichte Klartext enthalten können.
+  5. Antwortet der Nutzer mit „ja“ auf die Rückfrage, wird die Messung als eigener kleiner Auftrag nachgeholt. Sie
+     ändert dann nur die Einordnung von „nicht geprüft“, nicht den Auftrag an T-14.
+- **N-145 Offene Hinweise aus T-12b.**
+  1. **reviewer, optional:**
+     - `BildLadeortIT.java:104-105`: Die Meldung der Assertion behauptet „deutsches Modell benutzt“; belegt ist nur
+       „Umlaute erkannt“.
+     - `BildLadeortIT.java:106`: Nach einem Komma fehlt ein Leerzeichen.
+     - `BildStandardwegIT.java:70`: Ein ausdrückliches `assertFalse(isEmpty())` wäre klarer.
+
+     **Festlegung:** T-13 erledigt sie, falls der engineer diese Dateien ohnehin anfasst; sonst bleiben sie offen, ohne
+     Auftrag.
+  2. **Hinweise zum Beleg:**
+     - `BildLadeortIT` kopiert je Lauf rund 1 GB DLLs in den `@TempDir` im Temp des Benutzers und löscht sie danach.
+       Das ist hingenommen; bei Platzmangel ist das zuerst zu prüfen.
+     - Benannte Grenze des Belegs: Eine Falle, die geladen und sofort wieder entladen würde, bliebe in der Modulliste
+       unsichtbar.
+  3. **Testzahl ui:** ui zählt 1361 Tests, von der qa zweimal bestätigt. Die Angabe 1360 des engineers war falsch; die
+     Ursache ist nicht geklärt, und kein fehlender Test ist belegt.
+- **N-146 Aufgabe T-13: Gesamtprüfung mit echter Erkennung (Kap. 14 T-13; N-27, N-30, N-32, N-37, N-45, N-54, N-63,
+  N-80, N-103, N-124).**
+  - **Rahmen:**
+    - T-13 ändert **keinen Produktcode**. Erlaubt sind nur Tests, Testhilfen, Messberichte (`messung-t13.txt`) und
+      die Pflege von Testlisten.
+    - Ein Befund am Produkt führt zu Halt und Meldung an die Hauptsitzung. Sie entscheidet über einen
+      Korrekturauftrag an den Task, der die Ursache trägt, oder an einen eigenen kleinen Task.
+    - Alle Tests mit echter Erkennung sind [T]; mit `skillshield.texterkennung.pflicht=true` wird eine fehlende
+      Voraussetzung zum Fehlschlag (D-30).
+    - Die volle Messung läuft nur mit Systemeigenschaft (wie A-T5-2); im normalen Build läuft eine feste kleine
+      Teilmenge. Die qa führt die volle Messung einmal aus.
+    - Kein Testergebnis gibt Fundwerte oder erkannten Text aus (N-30 Nr. 1).
+  - **Prüfungen:**
+  1. **Gütemessung mit dem Produkt (AK-17, AK-18, AK-71, AK-72; `BildGueteTest`):** dieselben 251 Prüfbilder wie T-5,
+     gelesen über `BildDatei`, also über `Graustufen` und `BildBereinigung` statt der Messhilfen.
+     - Zählregeln und Schwellen bleiben unverändert über `GuetemessungAuswertung` (N-45 Nr. 1).
+     - Vergleichswerte: `messung-t5.txt` Abschnitt 5, nach T-5b unverändert (N-54).
+     - Jede Abweichung steht mit Ursache im Bericht (N-37 Nr. 7).
+  2. **Fehlalarme (AK-69, AK-70; `BildFehlalarmTest`):** Funde je 1 000 Wörter und M-26 im Fehlalarmkorpus; die Liste
+     „muss stehen bleiben“. Getrennt ausgewiesen werden:
+     - die Lage „KV-Kontextwort am Zeilenende“ (N-32 Nr. 3, N-45 Nr. 3);
+     - Ablehnungen durch die JFIF-Regel (N-63 Nr. 4).
+  3. **KV-Lage mit eigenen Bildern (N-45 Nr. 3):** eigene Bilder in der Testklasse, nicht im Prüfstand: Tabellenansicht,
+     Kontextwort am Zeilenende, kurze Telefon-, IP- oder Change-Angabe in der Folgezeile. Die Zahl der Fehlalarme und
+     der Typabweichungen wird getrennt ausgewiesen. Keine Kernänderung (N-28 Nr. 3).
+  4. **Referenz-Ticket (AK-73; `ReferenzTicketBildTest`):** Fassungen A, B, C ohne und mit Beispielprofil.
+     - Lückenliste nach Typ und Ursache, nie nach Wert.
+     - Der Rohbericht nennt je Pflichtwert die Nummer des bedeckenden Fundes, nur als Zahl und Typ (N-37 Nr. 14).
+
+     Das ist die Abnahme am Referenz-Ticket.
+  5. **Bilder ohne Text (AK-26 [T]; `BilderOhneTextTest`):** 20 von 20 mit M-3 oder M-26.
+  6. **Wiederholbarkeit (AK-23; `BildWiederholbarkeitTest`):** zweite JVM, dieselben 11 Bilder wie T-5, zeichengleich.
+  7. **Laufzeit (AK-74; `BildLaufzeitTest`):**
+     - Full HD höchstens 15 s; 25 MP dünn beschrieben höchstens 60 s.
+     - 25 MP dicht beschrieben über das Produkt: M-21 nach der Frist (60 s plus Nachlauf), kein Absturz, kein
+       `OutOfMemoryError`. Das belegt G-123 und den nativen Abbruch über den Monitor.
+     - Zeiten einzeln auf dem leeren Prüf-PC.
+  8. **Grundfall, sehr kurzer Text, Transparenz (AK-15, AK-27, AK-13 [T]).**
+  9. **Rückübersetzung mit echter Erkennung (AK-47 [T]; `BildRoundtripEchtTest`):** Bild laden, scannen, als `.txt`
+     speichern, zurückübersetzen. Das Ergebnis gleicht dem **gelieferten** Text zeichengleich.
+  10. **Lecktest gesamt (AK-61; `BildLecktestGesamtTest`):**
+      - alle 43 Leckstellen (Metadaten 1 bis 33, Pixel 101 bis 110), dazu Datei-, Ordner- und Zielname mit Marke;
+      - über die Sitzung mit echter Erkennung;
+      - geprüft werden Bericht-, Status-, Dialog- und Meldungstexte, die Zwischenablage und die gespeicherte Datei;
+      - gesucht wird der Kern der Marke; entstellte Reste werden gezählt.
+  11. **Vorher geladener Stand (AK-5; N-124 Nr. 2, Pflicht):** erst eine Textdatei laden, dann ein Bild mit M-7, M-23,
+      M-24 (über `FesteTexterkennung`) und M-26. Danach sind Text, Bericht, Funde und Zuordnung unverändert.
+  12. **Vergleich alt gegen neu (AK-68):** Alle Siegel aus T-1 (`MeldungenSiegelPdfTest`, `PdfAusgabeSiegelTest`) und
+      die übrigen Siegeltests sind unverändert grün; `ReferenzTicketStand` (app) ist unverändert.
+  13. **Bekannte Grenzen (N-103 Nr. 1):** `DateiGrenzenVollstaendigTest` zeigt, welche von G-99 bis G-125 noch keinen
+      `bekannteGrenze…`-Test haben.
+      - T-13 schreibt die Tests, die eine echte Erkennung oder eine Messung brauchen. Darunter sind **G-121, G-122,
+        G-123** mit der in T-13 gemessenen Zahl im Bericht; das ändert N-39, wo diese Tests bei T-14 standen.
+      - Die übrigen Tests schreibt T-14 (unter anderem G-124, G-125), zusammen mit dem Abschnitt der Anleitung je
+        Grenze.
+  14. **Bewertung (Entscheidungen vom 16.12.2026, N-36):**
+      - Verfehlte Gütevorgaben bleiben bestehen und werden als bekannte Grenze mit der in T-13 gemessenen Zahl geführt
+        (G-121 bis G-123). Kleine Schrift und 25 MP dicht sind angenommene Grenzen.
+      - **Halt** und Frage an die Hauptsitzung, wenn eine bisher **erreichte** Vorgabe verfehlt wird: Fehlalarme > 0,
+        AK-70, Bilder ohne Text, Tabelle, Umlaute, Wiederholbarkeit, Full HD, Referenz-Ticket B.
+      - Ebenso Halt, wenn eine Fassung oder ein Ticket mehr als 2 Marken bzw. Pflichtwerte unter dem Wert von T-5
+        liegt.
+  15. **Bericht `messung-t13.txt`:** nur Zahlen und feste Ursachen; Umgebung, JDK und Schriftabdruck (N-27 Nr. 6); die
+      neuen Zahlen für G-121 bis G-123.
+  16. **Vor der Abgabe (N-90, N-103, N-114, N-126):** `clean`; das ganze Modul app samt aller ITs; die Wächter- und
+      Siegeltests aller Module. Neue Ausgabestellen gibt es nicht (N-120 Nr. 3).
+  17. **Nicht prüfbar, bleibt „nicht geprüft“:** AK-3 mit einem Link auf eine Bilddatei (auf dem Prüf-PC lassen sich
+      keine Links anlegen); eine echt hängende native Erkennung (G-116; die Frist bricht nativ ab).
+  18. **AK:** 5 (Zusatz), 13 [T], 15, 17, 18, 23, 26 [T], 27, 47 [T], 61, 68, 69, 70, 71, 72, 73, 74.
+- **N-147 Nicht geprüft nach T-12b (Kap. 17).**
+  - N-136 Nr. 4 (M-24 und M-25 am echten Weg), Nr. 9 (AK-31 mit echtem JNA), Nr. 10 (WER, N-144), Nr. 11 (erhöhte
+    Rechte).
+  - Native Netzverbindungen (AK-56, nativer Teil).
+  - Ob `libcrypto` die `openssl.cnf` liest.
+  - Der Ersatzweg von JNA im Fehlerweg.
+  - AK-62: ob auf eine Falle lesend zugegriffen wird.
+  - Bildschirm (AK-63, AK-66, Darstellung AK-64).
+  - dependency-check nicht ausgeführt.
+- **N-148 Vermutungen statt Messung in N-141 bis N-147.**
+  1. N-144 Nr. 2: dass ein Minidump von Windows Grauwerte oder erkannten Text enthalten kann. Das ist die Einschätzung
+     der security, nicht gemessen.
+  2. N-146 Nr. 7: dass 25 MP dicht über das Produkt nach der Frist mit M-21 endet. In T-5 ist nur die Erkennungszeit
+     gemessen, nicht der Abbruch über das Produkt.
+- **N-149 Rückfrage an den Nutzer offen:** Messung der Absturzberichte (N-144 Nr. 5). Sie hält T-13 nicht auf.
+- **N-150 Nächster Task: T-13** nach N-146, danach T-14.
