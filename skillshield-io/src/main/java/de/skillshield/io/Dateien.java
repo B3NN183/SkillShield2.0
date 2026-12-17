@@ -5,6 +5,7 @@ import de.skillshield.core.pseudonymize.PlaceholderMapping;
 import de.skillshield.core.pseudonymize.PlaceholderSyntax;
 import de.skillshield.core.reidentify.ReidentificationResult;
 import de.skillshield.core.reidentify.Reidentifier;
+import de.skillshield.io.bild.BildDatei;
 import de.skillshield.io.bild.TesseractAnbindung;
 import de.skillshield.io.export.Ersetzung;
 import de.skillshield.io.export.Ersetzungsplan;
@@ -19,6 +20,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 
@@ -47,6 +49,12 @@ import java.util.function.Function;
  * aus Bereich 3 als UTF-8 ohne Kennung, das Ziel endet auf {@code .txt} ({@link Dateiformat#ausgabe()}); eine
  * Rueckuebersetzung einer PDF-Datei ist M-22.
  *
+ * <p><b>Bilder (datei-import-screenshots T-10):</b> {@code .png}, {@code .jpg} und {@code .jpeg} werden mit einem
+ * Limit von {@value #MAX_BILDDATEI} Byte gelesen und ueber {@link BildDatei} zu Text und Zahlen (die Texterkennung
+ * gibt der Aufrufer, {@link #laden(Dateiquelle, Texterkennung)}); die Bytes werden im {@code finally} mit 0
+ * ueberschrieben. Die Ausgabe ist der Text aus Bereich 3 als UTF-8 ohne Kennung, das Ziel endet auf {@code .txt}; eine
+ * Rueckuebersetzung eines Bildes ist M-22.
+ *
  * <p>Alle Ausnahmen sind {@link DateiAbgelehnt} mit festem Wert, nie mit Inhalt, Pfad oder Ausnahmetext (D-27).
  */
 public final class Dateien {
@@ -59,6 +67,18 @@ public final class Dateien {
 
     /** Groesste PDF-Datei in Byte (datei-import-pdf, M-4), geprueft vor dem Oeffnen und beim begrenzten Lesen. */
     public static final int MAX_PDFDATEI = 10_485_760;
+
+    /** Groesste Bilddatei in Byte (datei-import-screenshots D-4, M-4), geprueft vor dem Oeffnen und beim Lesen. */
+    public static final int MAX_BILDDATEI = 10_485_760;
+
+    /** Kleinste Breite und Hoehe eines Bildes in Pixeln (M-23); der Wert steht nur in {@code bild/Kernbild}. */
+    public static final int BILD_MIN_KANTE = BildDatei.MIN_KANTE;
+
+    /** Groesste Breite und Hoehe eines Bildes in Pixeln (M-23). */
+    public static final int BILD_MAX_KANTE = BildDatei.MAX_KANTE;
+
+    /** Groesste Pixelzahl eines Bildes, Breite mal Hoehe (M-23); {@code long} wie in {@code BildDatei} (A-T9-4). */
+    public static final long BILD_MAX_PIXEL = BildDatei.MAX_PIXEL;
 
     /** Groesster Text einer Datei in Zeichen (UTF-16-Einheiten) inklusive Trennern (D-5, M-5). */
     public static final int MAX_ZEICHEN = 1_000_000;
@@ -76,20 +96,80 @@ public final class Dateien {
     }
 
     /**
-     * Laedt die Datei und dekodiert sie.
+     * Laedt die Datei und dekodiert sie; ein Bild liest die Texterkennung des Produkts ({@link
+     * #standardTexterkennung()}).
      *
      * @param q die vom Anwender gewaehlte Quelle (nach {@link Dateiquelle#aus})
-     * @throws DateiAbgelehnt M-1 bis M-6
+     * @throws DateiAbgelehnt M-1 bis M-7 und die Ablehnungen der anderen Formate, bei Bildern auch M-21, M-23 bis M-27
      */
     public static GeladeneDatei laden(Dateiquelle q) throws DateiAbgelehnt {
+        return laden(q, standardTexterkennung());
+    }
+
+    /**
+     * Laedt die Datei und dekodiert sie, mit der gegebenen Texterkennung fuer Bilder (datei-import-screenshots N-105
+     * Nr. 3); sie wird nur bei {@code .png}, {@code .jpg} und {@code .jpeg} gebraucht, fuer jedes andere Format
+     * bleibt sie ungenutzt. Die gelesenen Bytes einer Bilddatei werden danach mit 0 ueberschrieben (N-102 Nr. 3).
+     *
+     * @param q die vom Anwender gewaehlte Quelle (nach {@link Dateiquelle#aus})
+     * @param t die Texterkennung fuer Bilder; nicht {@code null}
+     * @throws DateiAbgelehnt M-1 bis M-7 und die Ablehnungen der anderen Formate, bei Bildern auch M-21, M-23 bis M-27
+     */
+    public static GeladeneDatei laden(Dateiquelle q, Texterkennung t) throws DateiAbgelehnt {
+        Objects.requireNonNull(t, "t");
         Dateiformat format = q.format();
-        int grenze = format.istText() ? MAX_TEXTDATEI : format == Dateiformat.PDF ? MAX_PDFDATEI : MAX_OFFICEDATEI;
+        int grenze = format.istText() ? MAX_TEXTDATEI : format == Dateiformat.PDF ? MAX_PDFDATEI
+                : format.istBild() ? MAX_BILDDATEI : MAX_OFFICEDATEI;
         // genau ein Aufruf der Lesestelle (LeseStellenTest)
         byte[] bytes = AnwenderdateiLesestelle.lesen(q.pfad(), grenze);
         if (format == Dateiformat.PDF) {
             return pdfAusBytes(bytes);
         }
+        if (format.istBild()) {
+            return bildAusBytes(format, bytes, t);
+        }
         return format.istText() ? textAusBytes(format, bytes) : officeAusBytes(format, bytes);
+    }
+
+    /**
+     * Laedt eine {@code .png}, {@code .jpg} oder {@code .jpeg} aus den gelesenen Bytes (datei-import-screenshots D-24,
+     * N-102 Nr. 3): 0 Byte M-3, dann {@link BildDatei#lesen}. Jede Ablehnung bleibt, ein Speichermangel wird M-21 und
+     * jeder andere Fehler M-7, nie mit Text oder Ursache. Die gelesenen Bytes werden im {@code finally} mit 0
+     * ueberschrieben, bei Ergebnis, Ablehnung und M-21; nach dem Laden haelt die Datei nur Text und Zahlen (AK-6).
+     */
+    static GeladeneDatei bildAusBytes(Dateiformat format, byte[] bytes, Texterkennung t) throws DateiAbgelehnt {
+        return bildAbgesichert(bytes, b -> {
+            BildDatei.Ergebnis e = BildDatei.lesen(b, format, t);
+            return GeladeneDatei.bild(format, e.text(), e.bericht());
+        });
+    }
+
+    /** Das Lesen eines Bildes aus seinen Bytes (der Teil, der abgesichert wird). */
+    @FunctionalInterface
+    interface BildLaden {
+        GeladeneDatei laden(byte[] bytes) throws DateiAbgelehnt;
+    }
+
+    /**
+     * Laedt mit dem gegebenen Lesen und bildet jeden Fehler, der keine Ablehnung ist, auf einen festen Wert ohne Text
+     * ab: 0 Byte M-3, ein Speichermangel M-21, jedes andere {@link Throwable} M-7. Die Bytes werden in jedem Fall mit
+     * 0 ueberschrieben.
+     */
+    static GeladeneDatei bildAbgesichert(byte[] bytes, BildLaden laden) throws DateiAbgelehnt {
+        try {
+            if (bytes.length == 0) {
+                throw new DateiAbgelehnt(Ablehnung.KEIN_TEXT);
+            }
+            return laden.laden(bytes);
+        } catch (DateiAbgelehnt e) {
+            throw e;
+        } catch (OutOfMemoryError e) {
+            throw new DateiAbgelehnt(Ablehnung.ZU_AUFWENDIG);
+        } catch (Throwable e) {
+            throw new DateiAbgelehnt(Ablehnung.UNGUELTIG);
+        } finally {
+            Arrays.fill(bytes, (byte) 0);
+        }
     }
 
     /**
@@ -194,10 +274,10 @@ public final class Dateien {
         if (d.auszug() != null) {
             return officeAusgabe(d, bereich3, angewaehlt, zuordnung, scanner, abgewaehlteWerte);
         }
-        if (!d.format().istText() && d.format() != Dateiformat.PDF) {
+        if (!d.format().istText() && d.format() != Dateiformat.PDF && !d.format().istBild()) {
             throw new DateiAbgelehnt(Ablehnung.FORMAT);
         }
-        // eine PDF-Datei wird wie Text ausgegeben: genau Bereich 3, UTF-8 ohne Kennung (D-22)
+        // eine PDF-Datei und ein Bild werden wie Text ausgegeben: genau Bereich 3, UTF-8 ohne Kennung (D-22, D-27)
         byte[] bytes;
         try {
             bytes = Textdatei.kodieren(bereich3, d.zeichensatz());
@@ -217,8 +297,8 @@ public final class Dateien {
         if (d.auszug() != null) {
             return officeRueckgabe(d, zuordnung);
         }
-        if (d.format() == Dateiformat.PDF) {
-            throw new DateiAbgelehnt(Ablehnung.PDF_NICHT_ZURUECK); // zweite Sicherung zu Sitzung (D-22)
+        if (d.format() == Dateiformat.PDF || d.format().istBild()) {
+            throw new DateiAbgelehnt(Ablehnung.PDF_NICHT_ZURUECK); // zweite Sicherung zu Sitzung (D-22, D-27)
         }
         if (!d.format().istText()) {
             throw new DateiAbgelehnt(Ablehnung.FORMAT);

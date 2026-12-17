@@ -257,7 +257,9 @@ class SpurenfreiheitIT {
                 .getBytes(java.nio.charset.StandardCharsets.UTF_8));
         // datei-import-pdf T-6 (Kap. 11 Nr. 9): die bisherige "PDF"-Quelle (nur der Kopf %PDF-1.4) ist jetzt der Fall
         // "abgelehntes Format" und heisst .png; die PDF-Faelle folgen unten
-        quellen.put("e-" + NAMENS_MARKE + ".png", "%PDF-1.4".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        // Erweitert durch datei-import-screenshots T-10 (aus T-12 vorgezogen, A-T10-5): .png ist ein Format, es ist
+        // jetzt eine .gif
+        quellen.put("e-" + NAMENS_MARKE + ".gif", "%PDF-1.4".getBytes(java.nio.charset.StandardCharsets.UTF_8));
         // Erweitert durch datei-import-stufe1 T-7 (AK-56, AK-69): Office-Dateien mit der Marke in Zelle, Hyperlink-Ziel
         // und Pfadangabe (absPath, werden ersetzt), in Kopfzeile und Hyperlink einer .docx (werden ersetzt) und in
         // Blattname, definiertem Namen und Kopfzeile der Druckansicht (Rest: Speichern gesperrt, M-14)

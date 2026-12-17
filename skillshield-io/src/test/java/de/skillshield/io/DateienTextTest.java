@@ -570,7 +570,8 @@ class DateienTextTest {
             assertEquals(e.grund().name(), e.getMessage());
         }
         // Namen: Format, Ziel
-        DateiAbgelehnt format = assertThrows(DateiAbgelehnt.class, () -> Dateiquelle.aus("lecktest-ordner/x.png"));
+        // Erweitert durch datei-import-screenshots T-10 (Kap. 11 Nr. 3): .png ist angenommen, .gif uebernimmt die Rolle
+        DateiAbgelehnt format = assertThrows(DateiAbgelehnt.class, () -> Dateiquelle.aus("lecktest-ordner/x.gif"));
         assertFalse(TextDateiHilfe.sichtbar(format).contains("lecktest"));
         DateiAbgelehnt ziel = assertThrows(DateiAbgelehnt.class,
                 () -> Dateien.zielPruefen(ordner.resolve("lecktest-ziel.md").toString(), Dateiformat.TXT, List.of()));

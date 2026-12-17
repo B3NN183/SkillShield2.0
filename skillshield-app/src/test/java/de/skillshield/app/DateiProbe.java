@@ -35,7 +35,8 @@ import javax.swing.SwingUtilities;
  * (Code 3 oder 4), nie eine Marke.
  *
  * <p>Argumente: Quellordner (mit den Quelldateien {@code *.txt}, {@code *.md}, {@code *.log}, {@code *.csv} und einer
- * Datei {@code *.png} als abgelehntem Format), Zielordner, die Marke im Inhalt. Erweitert durch datei-import-stufe1
+ * Datei {@code *.gif} als abgelehntem Format; Erweitert durch datei-import-screenshots T-10 (aus T-12 vorgezogen,
+ * A-T10-5): vorher {@code *.png}), Zielordner, die Marke im Inhalt. Erweitert durch datei-import-stufe1
  * T-7: Der Quellordner darf auch {@code *.docx} und {@code *.xlsx} enthalten; eine Datei mit dem Vorsatz
  * {@link #VORSATZ_GESPERRT} trägt die Marke an nicht ersetzbarer Stelle und wird nicht gespeichert (M-14), die
  * übrigen Office-Dateien werden gespeichert und zurückübersetzt (gleiche Einheitentexte).
@@ -46,7 +47,7 @@ import javax.swing.SwingUtilities;
  * {@code .txt} ({@link #zielName}), Ersetzen-Abbruch, Rückfrage-Abbruch (bei nicht Übernommenem), die Ablehnung als
  * Quelle der Rückübersetzung (M-22) und die Rückübersetzung der {@code .txt}, die den Text der PDF-Datei byte-gleich
  * ergibt. Dateien mit dem Vorsatz {@link #VORSATZ_DEFEKT} sind defekte PDF-Dateien und werden abgelehnt (M-7), wie
- * die {@code *.png}. Mit dem vierten Argument {@code netz} prüft die Probe zusätzlich, dass der Namenshaken
+ * die {@code *.gif}. Mit dem vierten Argument {@code netz} prüft die Probe zusätzlich, dass der Namenshaken
  * {@link NetzHaken} registriert ist, die Selbsttests ihn auslösen, und dass der ganze Ablauf keine Namensauflösung,
  * keine Verbindung (Proxy-Auswahl) und keinen neuen Kindprozess auslöst.
  */
@@ -77,7 +78,9 @@ public final class DateiProbe {
 
     /** {@code true}, wenn die Quelle mit einer Ablehnung endet (abgelehntes Format oder defekte PDF-Datei). */
     static boolean abgelehnt(String name) {
-        return name.endsWith(".png") || name.startsWith(VORSATZ_DEFEKT);
+        // Erweitert durch datei-import-screenshots T-10 (aus T-12 vorgezogen, A-T10-5): .png ist ein Format, das
+        // abgelehnte Format ist jetzt .gif
+        return name.endsWith(".gif") || name.startsWith(VORSATZ_DEFEKT);
     }
 
     /** Dialoge mit festen Antworten und Warteschlangen für die Pfade; zeigt nie etwas an. */

@@ -3,6 +3,8 @@ package de.skillshield.io.bild;
 import de.skillshield.io.Ablehnung;
 import de.skillshield.io.DateiAbgelehnt;
 import de.skillshield.io.Dateibericht;
+import de.skillshield.io.Dateien;
+import de.skillshield.io.Dateiformat;
 import de.skillshield.io.Texterkennung;
 import java.awt.image.BufferedImage;
 import java.util.Set;
@@ -12,6 +14,8 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.Supplier;
 
 /**
  * Die Fassade des Pakets {@code de.skillshield.io.bild} (datei-import-screenshots D-24, D-25, N-61, N-73, N-74;
@@ -38,10 +42,9 @@ import java.util.concurrent.TimeoutException;
  * Unterbrechung wird der Auftrag abgebrochen ({@code cancel(true)}); ein spaeter zurueckkehrender Faden legt sein
  * Ergebnis dann nicht mehr ab.
  *
- * <p>Die Bilder muessen nacheinander gelesen werden: {@link #MAX_HAENGENDE} zaehlt nur die haengenden Faeden, nicht
- * die gleichzeitig laufenden Aufrufe; parallele Aufrufer sind nicht begrenzt (wird mit T-10 und T-11 festgehalten).
- *
- * <p>Der oeffentliche Einstieg mit {@code Dateiformat} und der Grenze von 10 MiB kommt mit T-10 (N-61).
+ * <p>Die Bilder werden nacheinander gelesen (N-102): {@link #MAX_HAENGENDE} zaehlt nur die haengenden Faeden, nicht die
+ * gleichzeitig laufenden Aufrufe; darum nimmt der oeffentliche Einstieg {@link #lesen(byte[], Dateiformat,
+ * Texterkennung)} eine feste faire Sperre, und ein zweiter Aufrufer wartet, bis der erste fertig ist.
  */
 public final class BildDatei {
 
@@ -60,6 +63,9 @@ public final class BildDatei {
     private static final long NACHLAUF_NANOS = TimeUnit.SECONDS.toNanos(2);
 
     private static final Object SPERRE = new Object();
+
+    /** Die feste faire Sperre: Bilder werden nacheinander gelesen (N-102 Nr. 1). */
+    private static final ReentrantLock NACHEINANDER = new ReentrantLock(true);
 
     /** Die haengenden Faeden (G-116), solange sie leben. */
     private static final Set<Thread> HAENGENDE = ConcurrentHashMap.newKeySet();
@@ -83,8 +89,56 @@ public final class BildDatei {
     }
 
     /**
-     * Liest das Bild mit der Frist von 60 Sekunden ab dem Aufruf (N-61: paketinterner Einstieg; der oeffentliche mit
-     * {@code Dateiformat} kommt mit T-10).
+     * Der oeffentliche Einstieg (N-61, N-102, N-105 Nr. 1): bildet {@code PNG} und {@code JPEG} auf die Art ab (jedes
+     * andere Format ist ein Programmfehler), lehnt mehr als {@link Dateien#MAX_BILDDATEI} Byte mit M-4 ab (zweite
+     * Sicherung zur Lesestelle) und liest die Bilder dann <b>nacheinander</b>: Eine feste faire Sperre wird vor der
+     * Arbeit genommen und erst frei gegeben, wenn die Fassade zurueckkehrt (Ergebnis, Ablehnung oder M-21 nach
+     * Fristablauf). Die Frist von 60 Sekunden beginnt erst <b>nach</b> dem Erhalt der Sperre; ein haengender Faden
+     * haelt die Sperre nicht (er zaehlt nur fuer {@link #MAX_HAENGENDE}). Wer an der Sperre wartet, wartet ohne
+     * Grenze; wird er dabei unterbrochen, ist das M-21 und sein Unterbrechungszeichen bleibt gesetzt.
+     *
+     * @param bytes die Bytes der Datei; sie gehoeren dem Aufrufer und werden hier nicht veraendert
+     * @param f     {@code PNG} oder {@code JPEG}
+     * @throws IllegalArgumentException bei jedem anderen Format (fester Text, nichts aus der Datei)
+     * @throws DateiAbgelehnt M-4, M-7, M-21, M-23 bis M-27, M-3 oder M-5 (nie mit Text)
+     */
+    public static Ergebnis lesen(byte[] bytes, Dateiformat f, Texterkennung t) throws DateiAbgelehnt {
+        Kernbild.Art art = f == Dateiformat.PNG ? Kernbild.Art.PNG : f == Dateiformat.JPEG ? Kernbild.Art.JPEG : null;
+        if (art == null) {
+            throw new IllegalArgumentException("kein Bildformat");
+        }
+        if (bytes.length > Dateien.MAX_BILDDATEI) {
+            throw new DateiAbgelehnt(Ablehnung.ZU_GROSS);
+        }
+        return gesperrt(bytes, art, t, () -> Frist.ab(TimeUnit.SECONDS.toNanos(MAX_DAUER_SEKUNDEN)));
+    }
+
+    /**
+     * Nimmt die Sperre, legt <b>danach</b> die Frist an und liest (N-102 Nr. 1). Paketintern, damit Tests die
+     * Reihenfolge und eine kurze Frist pruefen koennen; ein Waechter verbietet den Aufruf aus Hauptquellen ausser
+     * dieser Datei.
+     *
+     * @param frist legt die Frist an; wird erst nach dem Erhalt der Sperre gerufen
+     */
+    static Ergebnis gesperrt(byte[] bytes, Kernbild.Art art, Texterkennung t, Supplier<Frist> frist)
+            throws DateiAbgelehnt {
+        try {
+            NACHEINANDER.lockInterruptibly();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new DateiAbgelehnt(Ablehnung.ZU_AUFWENDIG);
+        }
+        try {
+            return lesen(bytes, art, t, frist.get());
+        } finally {
+            NACHEINANDER.unlock();
+        }
+    }
+
+    /**
+     * Liest das Bild mit der Frist von 60 Sekunden ab dem Aufruf, <b>ohne</b> die Sperre des oeffentlichen Einstiegs
+     * (N-61: paketinterner Einstieg nur fuer Tests im Paket; ein Waechter verbietet den Aufruf aus Hauptquellen
+     * ausser dieser Datei, N-102).
      *
      * @throws DateiAbgelehnt M-7, M-21, M-23 bis M-27, M-3 oder M-5 (nie mit Text)
      */

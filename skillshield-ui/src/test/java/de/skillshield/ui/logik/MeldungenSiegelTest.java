@@ -18,7 +18,8 @@ import org.junit.jupiter.api.Test;
  * ueber den Text von {@code Texte.ablehnung(DateiAbgelehnt)} fuer jede Teilart (keine und die sieben der Stufe 1)
  * und die Zahlen 0, 1 und 2. Eingefroren am Bezugsstand von T-1, vor jedem Produktcode des Features; ab Abnahme
  * von T-1 nicht mehr aendern. Die einzige erlaubte Aenderung ist die Endungsliste in M-1: Im Text von M-1 steht
- * sie als Platzhalter, und die Liste selbst muss bis auf einen Eintrag {@code .pdf} die alte sein. Neue
+ * sie als Platzhalter, und die Liste selbst muss bis auf die Eintraege {@code .pdf} und (seit datei-import-screenshots
+ * T-10) {@code .png}, {@code .jpg} und {@code .jpeg} die alte sein. Neue
  * Aufzaehlungswerte ({@code Ablehnung} ab M-19, {@code Teilart} ab {@code FORMULARE_XFA}) sind nicht Teil des
  * Siegels; ihre Texte pruefen die Tests der Tasks, die sie einfuehren. Die Texte sind feste Saetze ohne Inhalt; die
  * Meldungen dieses Tests nennen nur Nummern.
@@ -79,8 +80,9 @@ class MeldungenSiegelTest {
         return b.toString();
     }
 
+    /** Erweitert durch datei-import-screenshots T-10 (Kap. 11 Nr. 6): zusaetzlich {@code .png, .jpg, .jpeg}. */
     private static String ohneNeueEndung(String liste) {
-        return liste.replace(", .pdf", "").replace(".pdf, ", "");
+        return liste.replace(", .pdf", "").replace(".pdf, ", "").replace(", .png, .jpg, .jpeg", "");
     }
 
     private static Map<Integer, String> berechne() {
@@ -109,9 +111,9 @@ class MeldungenSiegelTest {
     }
 
     @Test
-    void endungslisteVonM1_istDieAlteHoechstensMitPdf() {
+    void endungslisteVonM1_istDieAlteHoechstensMitPdfUndBildern() {
         assertEquals(ALTE_ENDUNGEN, ohneNeueEndung(Texte.ERLAUBTE_ENDUNGEN),
-                "M-1: nur die Endungsliste darf sich aendern, und nur um .pdf");
+                "M-1: nur die Endungsliste darf sich aendern, und nur um .pdf, .png, .jpg und .jpeg");
     }
 
     @Test

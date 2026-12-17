@@ -17,6 +17,7 @@ import de.skillshield.io.Dateiquelle;
 import de.skillshield.io.GeladeneDatei;
 import de.skillshield.io.Rueckgabe;
 import de.skillshield.io.Teilart;
+import de.skillshield.io.Texterkennung;
 import java.io.IOException;
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
@@ -183,19 +184,25 @@ class DateiBekannteGrenzenTest {
     }
 
     @Test
-    void bekannteGrenzeG14_bilderWerdenAlsFormatAbgelehnt() {
+    void bekannteGrenzeG14_andereBildformateWerdenAbgelehnt() {
         // Erweitert durch datei-import-pdf T-5 (Kap. 11 Nr. 4): PDF ist seit dieser Stufe ein unterstuetztes Format
-        for (String name : List.of("a.png", "a.jpg", "a.jpeg", "a.tif")) {
+        // Erweitert durch datei-import-screenshots T-10 (Kap. 11 Nr. 4): PNG und JPEG sind angenommen; alle anderen
+        // Bildformate bleiben abgelehnt (umbenannt, die alte Absicht bleibt)
+        for (String name : List.of("a.gif", "a.bmp", "a.tif", "a.webp")) {
             assertEquals(Optional.empty(), Dateiformat.ausDateiname(name), name);
         }
     }
 
     @Test
     void bekannteGrenzeG15_dasLadenHatKeinenAbbruchUndKeinenFortschritt() {
+        // Erweitert durch datei-import-screenshots T-10 (N-105 Nr. 3): zweite Form mit der Texterkennung (kein
+        // Abbruchzeichen, kein Rueckruf: die Texterkennung liefert nur Text); die alte Absicht bleibt
         List<Method> laden = Stream.of(Dateien.class.getMethods()).filter(m -> m.getName().equals("laden")).toList();
-        assertEquals(1, laden.size());
-        assertEquals(List.of(Dateiquelle.class), List.of(laden.get(0).getParameterTypes()),
-                "laden bekommt nur die Quelle: kein Abbruchzeichen, kein Rueckruf");
+        assertEquals(2, laden.size());
+        List<List<Class<?>>> formen = laden.stream().map(m -> List.<Class<?>>of(m.getParameterTypes()))
+                .sorted(java.util.Comparator.comparingInt(List::size)).toList();
+        assertEquals(List.of(List.of(Dateiquelle.class), List.of(Dateiquelle.class, Texterkennung.class)), formen,
+                "laden bekommt nur die Quelle und die Texterkennung: kein Abbruchzeichen, kein Rueckruf");
         assertTrue(Stream.of(Dateien.class.getMethods()).noneMatch(m -> m.getName().toLowerCase().contains("abbr")
                 || m.getName().toLowerCase().contains("cancel")));
     }

@@ -106,7 +106,9 @@ class DateiMeldungenTest {
     void m1NenntDieErlaubtenEndungenUndM4DieGrenzenInMib() {
         String m1 = Texte.ablehnung(new DateiAbgelehnt(Ablehnung.FORMAT));
         // Erweitert durch datei-import-pdf T-6 (Kap. 11 Nr. 7): M-1 nennt auch .pdf
-        for (String endung : List.of(".txt", ".md", ".log", ".csv", ".docx", ".xlsx", ".pdf")) {
+        // Erweitert durch datei-import-screenshots T-10 (AK-1): und .png, .jpg, .jpeg
+        for (String endung : List.of(".txt", ".md", ".log", ".csv", ".docx", ".xlsx", ".pdf", ".png", ".jpg",
+                ".jpeg")) {
             assertTrue(m1.contains(endung), endung);
         }
         String m4 = Texte.ablehnung(new DateiAbgelehnt(Ablehnung.ZU_GROSS));
@@ -285,7 +287,8 @@ class DateiMeldungenTest {
     @Test
     void m1UeberDieSitzung() throws IOException {
         // Erweitert durch datei-import-pdf T-5 (Kap. 11 Nr. 5): .pdf wird angenommen, abgelehnt wird jetzt .png
-        assertTrue(ueberDieSitzung("datei-" + MARKE + ".png", "%PDF-1.4".getBytes(StandardCharsets.UTF_8))
+        // Erweitert durch datei-import-screenshots T-10 (Kap. 11 Nr. 5): .png ist angenommen, abgelehnt wird jetzt .gif
+        assertTrue(ueberDieSitzung("datei-" + MARKE + ".gif", "%PDF-1.4".getBytes(StandardCharsets.UTF_8))
                 .contains("Format"));
     }
 
@@ -514,7 +517,8 @@ class DateiMeldungenTest {
     @Test
     void pdfMeldungenUeberDieSitzungMitMarkenInNameOrdnerMetadatenSchriftUndText() throws IOException {
         // M-1: Endung nicht unterstuetzt, mit Marke im Namen (die Endungsliste nennt .pdf)
-        assertTrue(ueberDieSitzung("datei-" + PDF_MARKE + ".png", mitMarken().bytes()).contains(".pdf"));
+        // Erweitert durch datei-import-screenshots T-10 (Kap. 11 Nr. 5): .png ist angenommen, es ist jetzt eine .gif
+        assertTrue(ueberDieSitzung("datei-" + PDF_MARKE + ".gif", mitMarken().bytes()).contains(".pdf"));
 
         // M-3: eine Seite ohne jeden Inhalt
         PdfBaukasten leer = PdfBaukasten.neu().info("/Title (" + PDF_MARKE + ")");
@@ -648,7 +652,8 @@ class DateiMeldungenTest {
                 String alt = Texte.ablehnung(a);
                 assertEquals(alt, Texte.ablehnung(a, null), grund + ": ohne Quellformat");
                 for (Dateiformat quelle : Dateiformat.values()) {
-                    if (quelle != Dateiformat.PDF) {
+                    // Erweitert durch datei-import-screenshots T-10: Bilder haben eigene Fassungen (eigener Test)
+                    if (quelle != Dateiformat.PDF && !quelle.istBild()) {
                         assertEquals(alt, Texte.ablehnung(a, quelle), grund + ": Stufe-1-Text bei " + quelle);
                     }
                 }

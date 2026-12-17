@@ -310,10 +310,14 @@ class DateiAnleitungTest {
                 "selben Zeichensatz", "nicht waehlen"));
         // Erweitert durch datei-import-pdf T-7 (Plan Kap. 11 Nr. 11, N-30): PDF ist das siebte Format; der
         // Stolperdraht values().length == 7 ist erfuellt, die Anleitung nennt jede Endung.
+        // Erweitert durch datei-import-screenshots T-10 (Kap. 11 Nr. 13, Zwischenstand): Es gibt neun Formate; die
+        // Anleitung nennt bis T-14 nur die ersten sieben (Begrenzung, Stolperdraht: der naechste Test)
         for (Dateiformat f : Dateiformat.values()) {
-            stichworte.add("`." + f.name().toLowerCase(Locale.ROOT) + "`");
+            if (!f.istBild()) {
+                stichworte.add("`." + f.name().toLowerCase(Locale.ROOT) + "`");
+            }
         }
-        assertEquals(7, Dateiformat.values().length, "sieben Formate: sechs der Stufe 1 und PDF");
+        assertEquals(9, Dateiformat.values().length, "neun Formate: sechs der Stufe 1, PDF und zwei Bildformate");
         assertEquals(List.of(), ErsteSchritteTest.fehlende(abschnitt, stichworte), "Formate");
         assertEquals(4, Dateien.MAX_TEXTDATEI / (1024 * 1024));
         assertEquals(10, Dateien.MAX_OFFICEDATEI / (1024 * 1024));
@@ -367,6 +371,29 @@ class DateiAnleitungTest {
                     .substring(0, ANFANG_ZEICHEN);
             assertFalse(text.contains(anfang), "M-" + g.nummer() + " steht schon in der Anleitung: die Begrenzung von "
                     + "gruende() auf M-1 bis M-22 ist aufzuheben");
+        }
+    }
+
+    /**
+     * Stolperdraht zum Zwischenstand (datei-import-screenshots T-10, Plan Kap. 11 Nr. 13): Solange die Anleitung die
+     * Bildformate nicht nennt, bleibt {@link #dieFormateUndZahlenSindDieDesProgramms()} auf die ersten sieben Formate
+     * begrenzt. Nennt der Abschnitt "Welche Dateien gehen" {@code .png} oder {@code .jpg}, schlaegt dieser Test an und
+     * die Begrenzung ist aufzuheben (T-14).
+     */
+    @Test
+    void dieBegrenzungAufSiebenFormateEndetMitT14_sobaldDieAnleitungDieBildendungenNennt() throws IOException {
+        String abschnitt = ErsteSchritteTest.abschnitt(anleitung(), "Welche Dateien gehen");
+        // alle Endungen der Bildformate: png, jpg (endung() von JPEG) und jpeg (die zweite Endung von JPEG)
+        List<String> endungen = new ArrayList<>(List.of("jpeg"));
+        for (Dateiformat f : Dateiformat.values()) {
+            if (f.istBild()) {
+                endungen.add(f.endung());
+            }
+        }
+        assertEquals(List.of("jpeg", "png", "jpg"), endungen);
+        for (String endung : endungen) {
+            assertFalse(abschnitt.contains("`." + endung + "`"),
+                    "." + endung + " steht schon in der Anleitung: die Begrenzung auf sieben Formate ist aufzuheben");
         }
     }
 

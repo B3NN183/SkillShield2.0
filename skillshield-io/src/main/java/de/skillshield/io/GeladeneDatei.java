@@ -61,6 +61,21 @@ public final class GeladeneDatei {
                 new Dateibericht(Dateiformat.PDF, Optional.empty(), 1, 0, 0, 0, 0, Optional.of(zahlen)));
     }
 
+    /**
+     * Eine geladene Bilddatei (datei-import-screenshots D-27, N-105 Nr. 2): eine Einheit, der Text aus der
+     * Texterkennung, die Zahlen im Bericht. Die Ausgabe ist UTF-8 ohne Kennung; der Bericht nennt keinen Zeichensatz.
+     * Die Datei haelt weder Bytes noch Pixel (AK-6).
+     *
+     * @throws IllegalArgumentException wenn {@code format} kein Bildformat ist (Programmfehler, fester Text)
+     */
+    static GeladeneDatei bild(Dateiformat format, String text, Dateibericht.Bild zahlen) {
+        if (format == null || !format.istBild()) {
+            throw new IllegalArgumentException("kein Bildformat");
+        }
+        return new GeladeneDatei(format, text, Zeichensatz.UTF8, null,
+                new Dateibericht(format, Optional.empty(), 1, 0, 0, 0, 0, Optional.empty(), Optional.of(zahlen)));
+    }
+
     /** Das Format. */
     public Dateiformat format() {
         return format;

@@ -222,7 +222,9 @@ class DateiAblaufTest {
         Aufbau a = new Aufbau();
         edt(() -> a.panel.eingabeBereich().eingabe().setText("eigener Text"));
 
-        a.oeffnen(a.datei("x.png", "%PDF")); // Erweitert durch datei-import-pdf T-5: .pdf wird jetzt angenommen
+        // Erweitert durch datei-import-pdf T-5: .pdf wird jetzt angenommen; durch datei-import-screenshots T-10
+        // (Kap. 11 Nr. 5): .png ebenso, die abgelehnte Endung ist jetzt .gif
+        a.oeffnen(a.datei("x.gif", "%PDF"));
 
         edt(() -> {
             assertEquals("eigener Text", a.panel.eingabeBereich().eingabe().getText());

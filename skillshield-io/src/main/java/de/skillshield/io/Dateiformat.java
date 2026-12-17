@@ -3,27 +3,40 @@ package de.skillshield.io;
 import java.util.Optional;
 
 /**
- * Die sieben Formate: die sechs der Stufe 1 (datei-import-stufe1 D-1, D-2) und seit datei-import-pdf T-5 {@code PDF}
- * (D-22). Das Format bestimmt allein die Endung (D-17); es wird nie aus dem Inhalt erraten. Nicht dabei sind Bilder
- * (Grenze G-14, Stufe 3) und die alten Binaerformate und makrofaehigen Endungen (D-7). Eine PDF-Datei wird gelesen,
- * aber als Textdatei ausgegeben ({@link #ausgabe()}).
+ * Die neun Formate: die sechs der Stufe 1 (datei-import-stufe1 D-1, D-2), seit datei-import-pdf T-5 {@code PDF}
+ * (D-22) und seit datei-import-screenshots T-10 {@code PNG} und {@code JPEG} (D-27). Das Format bestimmt allein die
+ * Endung (D-17); es wird nie aus dem Inhalt erraten. Nicht dabei sind andere Bildformate (Grenze G-14) und die alten
+ * Binaerformate und makrofaehigen Endungen (D-7). Eine PDF-Datei und ein Bild werden gelesen, aber als Textdatei
+ * ausgegeben ({@link #ausgabe()}).
  */
 public enum Dateiformat {
-    TXT("txt", true), MD("md", true), LOG("log", true), CSV("csv", true), DOCX("docx", false), XLSX("xlsx", false),
+    TXT("txt", "", true), MD("md", "", true), LOG("log", "", true), CSV("csv", "", true), DOCX("docx", "", false),
+    XLSX("xlsx", "", false),
     /** PDF-Dokument (datei-import-pdf): kein Text- und kein Office-Format, Ausgabe als {@code .txt}. */
-    PDF("pdf", false);
+    PDF("pdf", "", false),
+    /** PNG-Bild (datei-import-screenshots D-27): Text aus der Texterkennung, Ausgabe als {@code .txt}. */
+    PNG("png", "", false),
+    /** JPEG-Bild (datei-import-screenshots D-27): die Endungen {@code jpg} und {@code jpeg}, Ausgabe {@code .txt}. */
+    JPEG("jpg", "jpeg", false);
 
     private final String endung;
+    private final String zweiteEndung;
     private final boolean text;
 
-    Dateiformat(String endung, boolean text) {
+    Dateiformat(String endung, String zweiteEndung, boolean text) {
         this.endung = endung;
+        this.zweiteEndung = zweiteEndung;
         this.text = text;
     }
 
-    /** Die Endung in Kleinbuchstaben ohne Punkt. */
+    /** Die Endung in Kleinbuchstaben ohne Punkt; bei {@link #JPEG} {@code jpg} ({@code jpeg} gilt auch). */
     public String endung() {
         return endung;
+    }
+
+    /** {@code true} fuer {@link #PNG} und {@link #JPEG} (datei-import-screenshots D-27). */
+    public boolean istBild() {
+        return this == PNG || this == JPEG;
     }
 
     /** {@code true} fuer die Textformate ({@code txt}, {@code md}, {@code log}, {@code csv}). */
@@ -36,9 +49,9 @@ public enum Dateiformat {
         return this == DOCX || this == XLSX;
     }
 
-    /** Das Format der Ausgabedatei (D-22): bei {@code PDF} {@link #TXT}, sonst das Format selbst. */
+    /** Das Format der Ausgabedatei (D-22, D-27): bei {@code PDF} und Bildern {@link #TXT}, sonst das Format selbst. */
     public Dateiformat ausgabe() {
-        return this == PDF ? TXT : this;
+        return this == PDF || istBild() ? TXT : this;
     }
 
     /**
@@ -60,7 +73,7 @@ public enum Dateiformat {
         }
         String endung = kleinAscii(letzter.substring(punkt + 1));
         for (Dateiformat f : values()) {
-            if (f.endung.equals(endung)) {
+            if (f.endung.equals(endung) || (!f.zweiteEndung.isEmpty() && f.zweiteEndung.equals(endung))) {
                 return Optional.of(f);
             }
         }

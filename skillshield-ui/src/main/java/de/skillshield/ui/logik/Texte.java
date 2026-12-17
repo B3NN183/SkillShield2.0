@@ -501,6 +501,8 @@ public final class Texte {
             case DOCX -> "Word-Dokument";
             case XLSX -> "Excel-Tabelle";
             case PDF -> "PDF-Dokument"; // Erweitert durch datei-import-pdf T-5 (Plan Kap. 6.3)
+            case PNG -> "Bild (PNG)"; // Erweitert durch datei-import-screenshots T-10 (Plan Kap. 6.3)
+            case JPEG -> "Bild (JPEG)";
         };
     }
 
@@ -514,6 +516,11 @@ public final class Texte {
      * ("Datei geladen: PDF-Dokument, 12 Seiten"), sonst wie {@link #dateiGeladen(Dateiformat, int)}.
      */
     public static String dateiGeladen(Dateibericht bericht, int einheiten) {
+        if (bericht.bild().isPresent()) { // datei-import-screenshots T-10 (D-28): Maße und Wörter, nie Text
+            Dateibericht.Bild b = bericht.bild().get();
+            return "Datei geladen: " + formatName(bericht.format()) + ", " + b.breite() + MAL + b.hoehe()
+                    + " Pixel, " + (b.woerter() == 1 ? "1 Wort" : b.woerter() + " Wörter");
+        }
         if (bericht.pdf().isEmpty()) {
             return dateiGeladen(bericht.format(), einheiten);
         }
@@ -553,6 +560,9 @@ public final class Texte {
         StringBuilder text = new StringBuilder("Format: ").append(formatName(bericht.format())).append('.');
         if (bericht.pdf().isPresent()) { // datei-import-pdf T-6 (AK-7): die Zahlen der PDF-Datei statt der Einheiten
             return pdfBericht(text, bericht.pdf().get());
+        }
+        if (bericht.bild().isPresent()) { // datei-import-screenshots T-10 (AK-7): die Zahlen des Bildes
+            return bildBericht(text, bericht.bild().get());
         }
         bericht.zeichensatz().ifPresent(z -> text.append(" Zeichensatz: ").append(zeichensatzName(z)).append('.'));
         text.append(" Einheiten: ").append(bericht.einheiten()).append('.');
@@ -598,6 +608,31 @@ public final class Texte {
                 .append(". Nicht lesbare Zeichen: ").append(p.unlesbareZeichen())
                 .append(". Zeilen mit Bindestrich am Ende: ").append(p.zeilenMitTrennstrich())
                 .append(". ").append(PDF_BERICHT_SATZ).toString();
+    }
+
+    /** Die festen Sätze am Ende des Bildberichts (datei-import-screenshots AK-7). */
+    public static final String BILD_BERICHT_SATZ = "Der Text stammt aus einer Texterkennung. Sie kann Text auslassen "
+            + "oder falsch lesen. Vergleichen Sie das Ergebnis mit dem Bild. Metadaten, Grafiken und Text, den die "
+            + "Texterkennung nicht liest, werden nicht übernommen.";
+
+    /** Das Mal-Zeichen zwischen Breite und Höhe, mit Leerzeichen. */
+    public static final String MAL = " × ";
+
+    /**
+     * Der Bericht einer Bilddatei (datei-import-screenshots AK-7, D-25): nur feste Wörter und Zahlen, nie Inhalt, Name,
+     * Pfad oder Metadaten. Der Anteil der unsicheren Wörter ist auf ganze Prozent gerundet (ohne Wörter 0 %).
+     */
+    private static String bildBericht(StringBuilder text, Dateibericht.Bild b) {
+        long prozent = b.woerter() <= 0 ? 0 : ((long) b.unsichereWoerter() * PROZENT + b.woerter() / 2) / b.woerter();
+        return text.append(" Breite mal Höhe: ").append(b.breite()).append(MAL).append(b.hoehe())
+                .append(" Pixel. Zeilen: ").append(b.zeilen())
+                .append(". Wörter: ").append(b.woerter())
+                .append(". Unsichere Wörter: ").append(b.unsichereWoerter()).append(" (").append(prozent)
+                .append(" %). Zeilen mit unsicheren Wörtern: ").append(b.zeilenMitUnsicheren())
+                .append(". Zeilen mit Bindestrich am Ende: ").append(b.zeilenMitTrennstrich())
+                .append(". Aufgelöste Zeichen: ").append(b.aufgeloesteZeichen())
+                .append(". Entfernte Zeichen: ").append(b.entfernteZeichen())
+                .append(". Sprachen: deu, eng. ").append(BILD_BERICHT_SATZ).toString();
     }
 
     /**
@@ -671,7 +706,7 @@ public final class Texte {
     private static final int PROZENT = 100;
 
     /** Erlaubte Endungen für M-1, wie im Auswahldialog. */
-    public static final String ERLAUBTE_ENDUNGEN = ".txt, .md, .log, .csv, .docx, .xlsx, .pdf";
+    public static final String ERLAUBTE_ENDUNGEN = ".txt, .md, .log, .csv, .docx, .xlsx, .pdf, .png, .jpg, .jpeg";
 
     /**
      * Der feste Text zu einer Ablehnung (D-13, D-27, AK-68): nur aus dem Aufzählungswert, der Teilart und der Zahl,
@@ -687,6 +722,9 @@ public final class Texte {
      * anderen Grund ist der Text der von {@link #ablehnung(DateiAbgelehnt)}, die Stufe-1-Texte bleiben wortgleich.
      */
     public static String ablehnung(DateiAbgelehnt abgelehnt, Dateiformat quelle) {
+        if (quelle != null && quelle.istBild()) {
+            return bildAblehnung(abgelehnt); // Erweitert durch datei-import-screenshots T-10 (D-26)
+        }
         if (quelle != Dateiformat.PDF) {
             return ablehnung(abgelehnt);
         }
@@ -696,6 +734,22 @@ public final class Texte {
                     + "PDF drucken).";
             case ARCHIVGRENZEN -> "Die PDF-Datei hat zu viele Seiten oder zu große Inhalte (höchstens 200 Seiten).";
             case ZIEL -> ablehnung(abgelehnt) + " Bei PDF-Dateien wird als Textdatei (.txt) gespeichert.";
+            default -> ablehnung(abgelehnt);
+        };
+    }
+
+    /**
+     * Die Fassungen für die Quelle Bild (datei-import-screenshots D-26): M-3 (nichts erkannt), M-4 (Bilddatei zu
+     * groß), M-7 (Weg: neu als PNG speichern) und M-16 (Bilder werden als Textdatei gespeichert); jeder andere Grund
+     * hat den Text von {@link #ablehnung(DateiAbgelehnt)}.
+     */
+    private static String bildAblehnung(DateiAbgelehnt abgelehnt) {
+        return switch (abgelehnt.grund()) {
+            case KEIN_TEXT -> "Die Bilddatei ist leer oder im Bild wurde kein Text erkannt: kein Text zum Prüfen.";
+            case ZU_GROSS -> "Die Bilddatei ist zu groß (höchstens 10 MiB). Bitte nur den nötigen Ausschnitt "
+                    + "aufnehmen oder das Bild verkleinern.";
+            case UNGUELTIG -> ablehnung(abgelehnt) + " Bitte das Bild neu als PNG speichern.";
+            case ZIEL -> ablehnung(abgelehnt) + " Bei Bildern wird als Textdatei (.txt) gespeichert.";
             default -> ablehnung(abgelehnt);
         };
     }

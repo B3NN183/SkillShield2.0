@@ -101,12 +101,16 @@ class DateibedienungTest {
     @Test
     void derVorschlagNenntNurEndungUndAllgemeinenNamen() {
         for (Dateiformat format : Dateiformat.values()) {
-            if (format == Dateiformat.PDF) {
-                continue; // Erweitert durch datei-import-pdf T-6 (N-49, AK-40): der Vorschlag nennt die Ausgabe .txt
+            if (format == Dateiformat.PDF || format.istBild()) {
+                // Erweitert durch datei-import-pdf T-6 (N-49, AK-40): der Vorschlag nennt die Ausgabe .txt;
+                // durch datei-import-screenshots T-10 (AK-44) ebenso bei Bildern
+                continue;
             }
             assertEquals("pseudonymisiert." + format.endung(), Dateibedienung.vorschlag(format, Texte.VORSCHLAG_NAME));
         }
         assertEquals("pseudonymisiert.txt", Dateibedienung.vorschlag(Dateiformat.PDF, Texte.VORSCHLAG_NAME));
+        assertEquals("pseudonymisiert.txt", Dateibedienung.vorschlag(Dateiformat.PNG, Texte.VORSCHLAG_NAME));
+        assertEquals("pseudonymisiert.txt", Dateibedienung.vorschlag(Dateiformat.JPEG, Texte.VORSCHLAG_NAME));
         assertEquals("rueckuebersetzt.csv", Dateibedienung.vorschlag(Dateiformat.CSV, Texte.VORSCHLAG_NAME_RUECK));
     }
 
