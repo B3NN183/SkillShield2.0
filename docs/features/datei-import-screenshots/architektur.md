@@ -3248,3 +3248,75 @@ widersprechen.
      Änderung.
 - **N-160 Nächster Task: T-14** nach N-157. Danach schreibt der architect den Abschlussnachtrag, und die Hauptsitzung
   berichtet dem Nutzer.
+
+
+**Abschlussnachtrag nach T-14 (18.12.2026).** Grundlage: `messung-t14.txt` (Stand je AK, A-T14-1 bis A-T14-4), die
+Prüfergebnisse von T-14 und der Verlauf aller Tasks. Es gilt dieselbe Entscheidungsregel wie oben. N-161 bis N-166
+gehen dem Text davor vor, wo beide sich widersprechen.
+
+- **N-161 T-14 abgenommen (N-157).** Commit `3de3a54`, Tag `bild-t14-dokumente`, 2 Engineer-Durchläufe. In
+  Hauptquellen ist nur Javadoc geändert.
+  1. **Verlauf:**
+     - D1: reviewer FAIL. Der Test zu G-124 belegte die Gruppen-Erkennung nicht gegen das echte JDK, und in der
+       IT-Anleitung stand ein unbelegter Satz zum Besitzer.
+     - D1: security PASS mit drei niedrigen Hinweisen: der Rat zu G-113 war zu schwach; „ohne Übertragung“ in der README
+       ist nicht gemessen; AK-34 stand ohne Einschränkung als „erfüllt“.
+     - D2: reviewer PASS, security PASS ohne Mangel, qa PASS.
+  2. **Voller Lauf der qa**, in Klammern übersprungen:
+     - core 8339, nur mit dem erlaubten Fehlschlag (einzeln grün);
+     - io 2627 (21), vault 360, ui 1368 (6), app 411 + 1, IT 109 (17).
+
+     Bei ui stimmen Maven-Zusammenfassung und Berichte bei der qa überein. `messung-t14.txt` nennt noch 1367
+     („ungeklärt“); der Bericht bleibt unverändert, maßgeblich ist der Lauf.
+- **N-162 Geliefert in T-14 (AK-64 Text, AK-79 bis AK-84).**
+  - **Dokumente:**
+    - Anwender-Anleitung mit dem Abschnitt „Bilder und Screenshots“ und G-99 bis G-125;
+    - die neue IT-Anleitung `docs/betrieb/texterkennung-it-anleitung.md`, nicht im Auslieferungsordner;
+    - `erste-schritte.md` mit genau 900 Wörtern;
+    - README, ein Nachtrag in `anforderung.md` und `messung-t14.txt`.
+  - **Grenztests:** G-99 bis G-125 vollständig. Der neue Test zu G-124 liest nur lesend den echten Besitzer von
+    `jnidispatch.dll` am festen Ort; er wird übersprungen, wenn die Datei fehlt oder der Besitzer keine Gruppe ist.
+  - **Abweichungen, angenommen:**
+    - A-T14-1: Die README nennt JNA und Tesseract statt Tess4J (N-157 Nr. 4).
+    - A-T14-2: `uebersicht-it-infrastruktur.md` führt keinen Stand je Feature und bleibt unverändert; N-159 Nr. 2 ist
+      damit widerlegt.
+    - A-T14-3: Punkt 7 der ersten Schritte hat 13 Wörter wie vorher.
+    - A-T14-4: Die Anleitung gibt keine ungemessenen Empfehlungen zu Anzeigegröße oder Zuschnitt.
+- **N-163 Feature abgeschlossen.** T-1 bis T-14 sind alle PASS: T-5b eingeschoben, T-12 geteilt in T-12a und T-12b,
+  T-9 mit einem vierten Durchlauf, den der Nutzer genehmigt hat. Den Stand je AK führt `messung-t14.txt`. Den Push mit
+  Tags macht die Hauptsitzung.
+- **N-164 Offen für später.**
+  1. **Rückfrage an den Nutzer** zur Messung der Absturzberichte (N-144, N-149): unbeantwortet. Die
+     Windows-Absturzberichte bleiben „nicht geprüft“; der Rat steht in der IT-Anleitung.
+  2. **Produkttext, missverständlich:** Der Dauerhinweis in `Texte.java:456-457` („Bilder … führen zur Ablehnung“)
+     meint Bilder in Word- und Excel-Dateien, liest sich aber wie Bilddateien. Die Korrektur braucht einen eigenen
+     kleinen Auftrag, weil sie Produkttext und Siegel berührt.
+  3. **Nicht geprüft:**
+     - die Darstellung am Bildschirm (AK-63, AK-66, AK-64 [U]);
+     - AK-3 mit einem Link auf eine Bilddatei;
+     - eine echt hängende native Erkennung (G-116);
+     - native Netzverbindungen;
+     - der Ersatzweg von JNA im Fehlerweg;
+     - der Start mit erhöhten Rechten;
+     - echte Bildschirmfotos (Probelauf B-2);
+     - von Hand markierte Werte beim Referenz-Ticket;
+     - die Wirkung der Richtlinien und Befehle aus der IT-Anleitung;
+     - dependency-check (nicht ausgeführt);
+     - die Lizenzen der weiteren Tesseract-DLLs.
+  4. **Bekannte Grenzen mit Zahl oder Vorkehrung:**
+     - G-121: sauber 73,5 %, dunkel 65,5 %, Ticket A und C unter der Vorgabe;
+     - G-122: klein 24,0 %, 13 von 44 Bildern abgelehnt;
+     - G-123: 25 MP dicht, M-21 nach rund 60 s;
+     - dazu G-113, G-116, G-120, G-124 und G-125.
+  5. **Optionale Hinweise ohne Auftrag:**
+     - N-145 (`BildLadeortIT.java:104-106`, `BildStandardwegIT.java:70`);
+     - der Test zu G-114 ist schwach;
+     - der Test zu G-124 könnte an `skillshield.texterkennung.pflicht` gekoppelt werden. Laut security würde er dann
+       rot, wenn SYSTEM oder TrustedInstaller als Gruppe Besitzer wäre;
+     - `BildLadeortIT` kopiert je Lauf rund 1 GB;
+     - der alte Ordner `jna--<Zahl>` im Temp des Nutzers; löschen nur mit dessen Zustimmung;
+     - der normale Build prüft nur 54 der 251 Prüfbilder.
+- **N-165 Vermutungen.** Keine neuen. Offene Vermutungen aus früheren Nachträgen, die bis zum Abschluss nicht gemessen
+  wurden, stehen unter „nicht geprüft“ in N-164 Nr. 3.
+- **N-166 Kein weiterer Task.** Weitere Arbeit, zum Beispiel N-164 Nr. 2, der Probelauf B-2 oder eine Kernänderung zur
+  KV-Lage (N-28), beginnt nur auf ausdrücklichen Auftrag des Nutzers.
