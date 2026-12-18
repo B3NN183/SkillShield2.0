@@ -3065,3 +3065,186 @@ vor, wo beide sich widersprechen.
      gemessen, nicht der Abbruch über das Produkt.
 - **N-149 Rückfrage an den Nutzer offen:** Messung der Absturzberichte (N-144 Nr. 5). Sie hält T-13 nicht auf.
 - **N-150 Nächster Task: T-13** nach N-146, danach T-14.
+
+
+**Nachtrag nach T-13 (18.12.2026).** Grundlage: `messung-t13.txt` (Messwerte, A-T13-1 bis A-T13-11), der Testcode von
+T-13 (Commit `b716d35`, Tag `bild-t13-guetemessung`), die Prüfergebnisse und die Entscheidung der Hauptsitzung zur
+Halt-Regel. Es gilt dieselbe Entscheidungsregel wie oben. N-151 bis N-160 gehen dem Text davor vor, wo beide sich
+widersprechen.
+
+- **N-151 T-13 abgenommen (N-146).** 2 Engineer-Durchläufe; **kein Produktcode geändert**.
+  1. **Verlauf:**
+     - D1: reviewer FAIL (G-122 trug die gemessene Zahl nicht im Test). security PASS mit einem niedrigen Hinweis
+       (`BildKindStart` ohne eigenes `user.home`).
+     - D2: reviewer PASS, security PASS ohne Mangel, qa PASS.
+  2. **Voller Lauf der qa**, in Klammern übersprungen:
+     - core 8339, nur mit dem erlaubten Fehlschlag (einzeln grün);
+     - io 2606 (21), vault 360, ui 1367 (6), app 390 + 1, IT 109 (17).
+  3. **Voller Messlauf** (`-Dskillshield.guete.voll=true`): 56 Tests, 0 Fehler, 0 übersprungen. Im normalen Build läuft
+     eine feste Teilmenge von 54 der 251 Bilder. Nur im vollen Lauf laufen die Zahlen zu G-122, die Halt-Regel gegen
+     T-5, die JPEG-Vorgabe und 25 MP.
+- **N-152 Halt-Regel bei „klein“ und Entscheidung (N-146 Nr. 14; ändert N-39, N-54).**
+  1. **Befund:** Die Regel griff bei der Fassung „klein“: 48 von 200 Marken (24,0 %) statt 58 in T-5. Die Ursache ist
+     das Produkt selbst: Es lehnt 13 der 44 kleinen Bilder mit M-26 ab (mehr als die Hälfte der Wörter unsicher). Die
+     Messung in T-5 kannte die Einordnung des Produkts noch nicht.
+  2. **Entscheidung der Hauptsitzung, von der security geteilt:** Das ist die sichere Richtung (ablehnen statt
+     unsicheren Text ausgeben), kein Produktfehler, kein Halt.
+  3. **Bewusste Abweichung von N-39 und N-54:**
+     - G-122 wird mit der Zahl des Produkts geführt.
+     - Die Zahl steht **im Test**: `G122_GEFUNDEN` = 48, `G122_ABGELEHNT_M26` = 13, `TOLERANZ_MARKEN` = 2, nur im vollen
+       Messlauf.
+     - Die Halt-Regel gegen T-5 gilt weiter für sauber, dunkel und JPEG (A-T13-3).
+- **N-153 Endgültige Messwerte (von der qa nachgemessen, Abweichung zum Bericht 0).**
+  1. **Wiederfinden:** sauber 147 von 200 (73,5 %), dunkel 131 (65,5 %), klein 48 (24,0 %), JPEG 145 (72,5 %).
+  2. **Zeichenfehlerrate:** sauber 0,5 %; klein 37,6 %, auf den geladenen Bildern allein 5,1 %. Umlaute 0,0 %.
+  3. **Tabelle und Fehlalarme:** Tabelle 20 von 20. Fehlalarme: 0 in 4 361 Wörtern. „Muss stehen bleiben“: 390
+     Vorkommen, 0 erfasst.
+  4. **Referenz-Ticket** (ohne bzw. mit Profil): A 9 von 11 und 16 von 20, B 9 von 11 und 16 von 20, C 7 von 11 und
+     14 von 20.
+  5. **Weitere Prüfungen:**
+     - Bilder ohne Text: 20 von 20 mit M-3.
+     - Wiederholbarkeit: 0 Abweichungen.
+     - Laufzeit: Full HD 1,4 s; 25 MP dünn 3,4 s; 25 MP dicht M-21 nach 60,6 s.
+     - Rundreise: 23 von 23.
+  6. **Lecktest (AK-61):** 43 Stellen, 0 Verstöße; 9 geladen, 34 abgelehnt. Von 6 Marken im Pixeltext sind 5 richtig
+     gelesen und ersetzt; 1 entstellter Rest blieb unersetzt, ohne Marke und ohne deren Kern (G-100, G-101, G-121).
+  7. **Endgültige Zahlen der Grenzen:**
+     - G-121: unverändert wie N-54.
+     - G-122: 48 von 200 (24,0 %), dabei 13 von 44 kleinen Bildern mit M-26 abgelehnt.
+     - G-123: Abbruch mit M-21 nach rund 61 s, gemessen über das Produkt.
+- **N-154 Abweichungen A-T13-1 bis A-T13-11.** Alle angenommen.
+  1. **A-T13-1:** öffentlicher Testzugang `BildPruefbilder` im io-Testbaum; er reicht nur Bytes und Kennungen weiter.
+     Die Wächterlisten sind ergänzt.
+  2. **A-T13-2:** Die ui-Tests mit echter Erkennung laufen im Prozess des Tests. Zweite JVMs gibt es nur für
+     Wiederholbarkeit und 25 MP.
+  3. **A-T13-3:** siehe N-152.
+  4. **A-T13-4:** `GuetemessungLauf.Bild` trägt die Bytes der Datei, damit das Produkt selbst liest. Zählregeln,
+     Schwellen und Prüfstand sind unverändert.
+  5. **A-T13-5:** Neue Testhelfer schreiben PNG mit dem Schreiber des Malers; keine neue Testquelle mit
+     `javax.imageio`.
+  6. **A-T13-6:** `DateiGrenzenVollstaendigTest` reicht im Paket `bild` jetzt bis G-125. Er verlangt G-121 bis G-123
+     und nennt die offene Liste für T-14.
+  7. **A-T13-7:** Die Hinweise aus N-145 Nr. 1 bleiben offen; die Dateien wurden nicht angefasst.
+  8. **A-T13-8:** Die zweite JVM in io startet über `BildKindStart` nach dem Muster von `GuetemessungKind`.
+  9. **A-T13-9:** Im Lecktest sind die Dateien der Stellen 108 bis 110 ein lesbares Bild. Das gilt nur im Testzugang;
+     der Prüfstand ist unverändert.
+  10. **A-T13-10:** Ein versehentliches `sleep 1` in der Shell, ohne Wirkung.
+  11. **A-T13-11:** Das Kind bekommt eigene Heim-, Temp- und Profilordner unter `target`; ErrorFile und Coredump sind
+      abgeschaltet. Damit ist der Hinweis der security aus D1 erledigt.
+- **N-155 Teilbelege (Kap. 15, 17).**
+  - **AK-27:** Die Rückfrage ist nur [L] belegt.
+  - **AK-61:** Die 33 Metadaten-Stellen sind nur mit fester Ausgabe belegt; die Pixel-Stellen mit echter Erkennung.
+  - **AK-15:** Pfad und Servername werden nur bei großer Schrift vollständig erkannt (G-121).
+- **N-156 Offene Hinweise (optional, kein Auftrag außer wo genannt).**
+  - Aus N-145 Nr. 1: `BildLadeortIT.java:104-106` und `BildStandardwegIT.java:70`.
+  - reviewer: eine sehr lange Zeile in `messung-t13.txt:280-281` und schwache Assertions in
+    `BildGueteTest.java:105-106`.
+
+  T-14 erledigt sie nur, wenn es die Dateien ohnehin anfasst. `messung-t13.txt` bleibt unverändert; es ist ein
+  Messbericht.
+- **N-157 Aufgabe T-14: Dokumente, restliche Grenztests, Abschluss (Kap. 14 T-14; AK-64 Text, AK-79 bis AK-84; Bericht
+  zu AK-51, AK-52).**
+  - **Rahmen:**
+    - T-14 ändert **keinen Produktcode**. Erlaubt sind:
+      - Dokumente unter `docs/` und `README.md`;
+      - Tests;
+      - Javadoc-Kommentare in Hauptquellen (AK-83, N-66 Nr. 2), ohne eine Zeile ausführbaren Codes.
+    - Verlangt ein Dokumententest einen geänderten Text im Programm: Halt und Meldung an die Hauptsitzung.
+    - `architektur.md` und `Plan.md` ändert T-14 nicht. Die Abweichungen von `Plan.md` stehen in Kap. 18; den
+      Abschlussnachtrag schreibt der architect nach T-14.
+  - **Aufgaben:**
+  1. **Anwender-Anleitung `docs/betrieb/dateien-anleitung.md` (AK-79, AK-64 Text).** Abschnitt „Bilder und Screenshots“
+     in einfacher Sprache, ohne Wörter der Verbotsliste:
+     - die fünf Schritte; Bild als PNG speichern, nicht aus der Zwischenablage (G-111);
+     - `.png`, `.jpg`, `.jpeg` werden angenommen; die Ausgabe ist **immer** eine Textdatei (`.txt`), nie ein Bild
+       (G-99);
+     - die Rückfrage kommt vor dem Speichern **und** vor „Für KI kopieren“ (N-120);
+     - deutlich hervorgehoben: „Den Text vor der Weitergabe mit dem Bild vergleichen.“ Die Texterkennung macht Fehler
+       und lässt aus (G-100, G-101);
+     - schwache Wertarten mit den Zahlen aus N-153: Pfade, Hostnamen, Webadressen, Datenbank-Verbindungen, Tokens
+       (G-121);
+     - kleine Schrift: wird oft schlecht gelesen, ein Teil wird abgelehnt (M-26); vorher die Ansicht vergrößern
+       (G-122);
+     - große, dicht beschriebene Bilder werden nach 60 s abgelehnt; nur den Ausschnitt aufnehmen (G-123);
+     - Strg+C auf einem markierten Ausschnitt kopiert ohne Rückfrage (G-125);
+     - M-23 bis M-27 mit Weg. **Nicht** behaupten „jedes Bild ergibt M-24“, sondern: „Fehlt die Texterkennung, meldet
+       das Programm das bei jedem lesbaren Bild.“ (N-100 Nr. 3);
+     - die Zeilen 74 und 117 („Die Texterkennung folgt später.“) nach dem neuen Wegsatz von M-19 neu fassen
+       (N-124 Nr. 1);
+     - „Welche Dateien gehen“ um Bilder ergänzen; G-14 und G-53 neu gefasst;
+     - G-99 bis G-125 in einfachen Worten, darunter G-115 mit JFIF und Farbkennzeichnung (N-62 Nr. 5, N-63 Nr. 3) und
+       G-119 im Wortlaut von N-76 Nr. 3;
+     - Mindest-Heap 1 GiB.
+  2. **IT-Anleitung `docs/betrieb/texterkennung-it-anleitung.md` (neu; AK-80).** Sie bleibt im Repository; der
+     Auslieferungsordner bleibt bei zehn Dateien (AK-81, `PaketInhaltIT` unverändert). Inhalt:
+     - Tesseract v5.4.0 am festen Ort `C:\Program Files\Tesseract-OCR\`, Herkunft, Sprachmodelle `deu` und `eng`
+       („Standard“);
+     - `jnidispatch.dll`: Herkunft aus `jna-5.19.1.jar`, Größe 273 408 Byte, Prüfsummen mit Verweis auf
+       `messung-t2.txt` (Abschnitte 2 und 6a; keine Prüfsumme im Text);
+     - Besitzer und Rechte: Besitzer ist SYSTEM, TrustedInstaller oder die Gruppe der Administratoren; Benutzer nur
+       Lesen und Ausführen; Prüfbefehl mit `icacls`; Hinweis auf ERSTELLER-BESITZER beim Ablegen (N-40, N-46, N-85,
+       N-91; G-120, G-124);
+     - bei jedem Wechsel der Java-Fassung vor dem Ausrollen die Tests laufen lassen (G-124; die Leserliste in
+       `BildLeserIT` ist an Temurin 21.0.13 gebunden, N-137);
+     - G-113 mit Ergänzung N-144 Nr. 3: lokale Speicherabbilder für `javaw.exe` und das Hochladen von
+       Windows-Fehlerberichten per Richtlinie abschalten, weil sie Klartext enthalten können;
+     - Ablauf „läuft die Texterkennung?“ ohne echte Daten; Verhalten bei fehlender Installation (M-24, M-25);
+       Wirkung eines Versionswechsels (G-114).
+  3. **`docs/betrieb/erste-schritte.md` (AK-81):** Punkt 7 nennt Bilder „per Texterkennung, siehe Anleitung“, mit nicht
+     mehr Wörtern als bisher; höchstens 900 Wörter insgesamt.
+  4. **`README.md` (AK-82):**
+     - Bilder (PNG, JPEG) als Format mit Ausgabe `.txt`;
+     - Fremdkomponenten: **JNA 5.19.1 (Apache-2.0)** und Tesseract 5.4.0 samt Sprachmodellen, mit Version und Lizenz;
+     - die Texterkennung ist ein lokales Erkennungsmodell;
+     - die Grenzen;
+     - widersprüchliche Stellen („Screenshots werden nicht bearbeitet“) sind angepasst.
+
+     **Abweichung von AK-82:** Tess4J wird nicht genannt, weil es nicht im Produkt ist (Weg B, N-14, N-89).
+  5. **`anforderung.md`:** Nachtrag zur Zuordnung der Nummern G-71 bis G-86 → G-99 bis G-114 (Einleitung dieses Plans)
+     und die neuen Grenzen G-115 bis G-125 mit einem Satz je Grenze.
+  6. **Restliche Grenztests (AK-83).** Je ein `bekannteGrenze…`-Test für **G-99 bis G-103, G-105 bis G-120, G-124,
+     G-125** (offene Liste aus `DateiGrenzenVollstaendigTest`):
+     - [L], wo möglich; [T], wo die Grenze die Erkennung betrifft (zum Beispiel G-101, G-106, G-107, G-117).
+     - Lässt sich eine Grenze nicht als Verhalten testen (G-113 Absturz), prüft der Test die dokumentierte
+       Vorkehrung, etwa die Startoptionen in `SkillShield.cmd`, und den Abschnitt der Anleitung.
+     - Danach verlangt `DateiGrenzenVollstaendigTest` G-99 bis G-125 vollständig im Abgleich mit Anforderung,
+       Architektur, Anleitung und README; die offene Liste ist leer.
+  7. **Javadoc (AK-83):** Die neuen Klassen in `bild` und `Texterkennung` nennen die Entscheidungen D-n und die
+     Grenzen G-n. Dazu die Begründung in `JpegPruefung.jfifMehrdeutig()` mit der Unterabtastung (N-66 Nr. 2). Nur
+     Kommentare.
+  8. **Übersicht:** `docs/features/uebersicht-it-infrastruktur.md` führt den Stand des Features (Bilder per
+     Texterkennung umgesetzt, Grenzen G-121 bis G-125 in einem Satz), soweit die Datei einen Stand führt. `Plan.md`
+     wird nicht geändert.
+  9. **Dokumententests:**
+     - `DateiAnleitungTest`: Stolperdraht für `.png/.jpg/.jpeg` auflösen, alle neun Formate, Meldungen bis M-27
+       (Kap. 11 Nr. 13, N-65, A-T10-3);
+     - `ErsteSchritteTest` (Punkt 7, Wortzahl);
+     - `DokumenteWiderspruchsfreiTest` („Screenshots werden nicht bearbeitet“, „Keine Bilder“);
+     - `PdfDokumenteTest` (Wegsatz M-19, Mindest-Heap);
+     - `DateiGrenzenVollstaendigTest`;
+     - neu `TexterkennungAnleitungTest` (AK-80): Pflichtabschnitte der IT-Anleitung vorhanden, keine Prüfsumme im
+       Text, Verweis auf `messung-t2.txt`, keine echten Daten.
+
+     Bestandstests nur nach AK-84 und Kap. 11.
+  10. **Abschlussbericht `messung-t14.txt`:** je AK 1 bis 84 der Stand als „erfüllt“, „Teil“, „Grenze G-n mit Zahl“ oder
+      „nicht geprüft“, mit Verweis auf Test oder Nachtrag. Bericht zu AK-51 (Bibliotheken, Lizenzen) und AK-52
+      (dependency-check: „nicht geprüft“).
+  11. **Vor der Abgabe (N-90, N-103, N-114):** `clean`; das ganze Modul app samt aller ITs; die Wächter- und
+      Siegeltests aller Module. Die Zeilenlänge wird in Zeichen gezählt.
+- **N-158 Nicht geprüft nach T-13 (Kap. 17).**
+  - AK-3 mit einem Link auf eine Bilddatei.
+  - Eine echt hängende native Erkennung (G-116).
+  - Windows-Absturzberichte (N-144; die Rückfrage an den Nutzer ist weiter offen).
+  - Echte Bildschirmfotos (Probelauf B-2).
+  - Von Hand markierte Werte beim Referenz-Ticket (AK-73).
+  - Bildschirm (AK-63, AK-66, Darstellung AK-64).
+  - Start mit erhöhten Rechten.
+  - Native Netzverbindungen.
+  - dependency-check nicht ausgeführt.
+- **N-159 Vermutungen statt Messung in N-151 bis N-158.**
+  1. N-152 Nr. 1: dass der Unterschied bei „klein“ allein aus den Ablehnungen mit M-26 kommt. Der Bericht belegt 13
+     Ablehnungen; die Zuordnung jeder fehlenden Marke ist nicht einzeln gezeigt.
+  2. N-157 Nr. 8: dass `uebersicht-it-infrastruktur.md` einen Stand je Feature führt. Der engineer prüft das vor der
+     Änderung.
+- **N-160 Nächster Task: T-14** nach N-157. Danach schreibt der architect den Abschlussnachtrag, und die Hauptsitzung
+  berichtet dem Nutzer.
