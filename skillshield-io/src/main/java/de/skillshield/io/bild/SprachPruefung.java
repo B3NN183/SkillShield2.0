@@ -6,6 +6,8 @@ import java.util.List;
  * Der Abgleich der geladenen Sprachmodelle (datei-import-screenshots N-15 Nr. 4, D-7, AK-32): Tesseract meldet beim
  * Initialisieren mit {@code deu+eng} auch dann 0, wenn ein Modell fehlt (gemessen: es laedt dann nur das andere). Darum
  * muss die Liste der wirklich geladenen Sprachen genau {@code deu} und {@code eng} sein. Rein, ohne Bibliothek.
+ * Grenzen: G-107 (nur diese beiden Sprachen, nur lateinische Schrift) und G-114 (das Ergebnis haengt von den Modellen
+ * ab).
  */
 final class SprachPruefung {
 

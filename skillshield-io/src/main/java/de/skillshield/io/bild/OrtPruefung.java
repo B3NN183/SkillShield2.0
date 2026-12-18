@@ -29,7 +29,9 @@ import java.nio.file.attribute.UserPrincipal;
  * abgelehnt, nie durchgelassen. Ein Benutzerkonto ist keine Gruppe; der Hash allein reicht nicht. Die Erkennung der
  * Administratorengruppe beruht also auf dem {@code hashCode()} des JDK. Eine Gleichheit des Hashs laesst sich nur mit
  * Administratorrechten herbeifuehren (die Gruppe muss schon Besitzer sein oder zum Besitzer gemacht werden), und alles
- * Unklare (Ausnahme, kein Ergebnis, keine Gruppe, anderer Hash) wird abgelehnt.
+ * Unklare (Ausnahme, kein Ergebnis, keine Gruppe, anderer Hash) wird abgelehnt. Grenzen: G-124 (die Erkennung der
+ * Administratorengruppe beruht auf einem Verhalten des JDK, das nicht zugesichert ist) und G-120 (geprueft werden nur
+ * die benannten Dateien, nicht die weiteren DLLs des Ortes).
  */
 final class OrtPruefung {
 

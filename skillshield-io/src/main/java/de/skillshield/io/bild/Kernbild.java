@@ -11,7 +11,8 @@ import java.util.Arrays;
  *
  * <p>Hier stehen auch die Massgrenzen (D-26, Kap. 8.1; je ein Test an der Grenze und an der Grenze plus eins): Breite
  * und Hoehe je mindestens {@link #MIN_KANTE} und hoechstens {@link #MAX_KANTE}, das ganze Bild hoechstens
- * {@link #MAX_PIXEL} Pixel (M-23, vor jedem Entpacken und Dekodieren). Gerechnet wird in {@code long}.
+ * {@link #MAX_PIXEL} Pixel (M-23, vor jedem Entpacken und Dekodieren; Grenze G-108). Gerechnet wird in {@code long}.
+ * Die Kernbytes lassen Metadaten weg (Grenze G-109) und Farbangaben (Grenze G-119).
  *
  * @param art PNG oder JPEG
  * @param breite Breite in Pixeln, innerhalb der Grenzen

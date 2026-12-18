@@ -1,6 +1,6 @@
 # Dateien bearbeiten: Anleitung für Anwenderinnen und Anwender
 
-Mit SkillShield können Sie nicht nur einen eingefügten Text, sondern auch eine ganze Datei prüfen und ersetzen lassen. Die Datei wird pseudonymisiert im selben Format gespeichert. Nur bei PDF-Dateien ist das Ergebnis eine Textdatei. Danach geben Sie sie an eine KI (künstliche Intelligenz). Die Antwort können Sie als Datei zurückübersetzen. Alle Beispiele sind erfunden.
+Mit SkillShield können Sie nicht nur einen eingefügten Text, sondern auch eine ganze Datei prüfen und ersetzen lassen. Die Datei wird pseudonymisiert im selben Format gespeichert. Nur bei PDF-Dateien und bei Bildern ist das Ergebnis eine Textdatei. Danach geben Sie sie an eine KI (künstliche Intelligenz). Die Antwort können Sie als Datei zurückübersetzen. Alle Beispiele sind erfunden.
 
 Diese Anleitung ergänzt die Datei `Erste-Schritte.txt`. Dort stehen die Grundlagen: Erkennung, Scan, Prüfliste. Hier steht, was bei Dateien anders ist.
 
@@ -46,10 +46,11 @@ Das Programm liest diese Endungen, in jeder Schreibweise (groß oder klein):
 - `.docx`: Word-Dokumente.
 - `.xlsx`: Excel-Tabellen.
 - `.pdf`: PDF-Dokumente. Das Programm liest nur den Text und speichert eine Textdatei. Mehr steht im Abschnitt über PDF-Dateien.
+- `.png`, `.jpg` und `.jpeg`: Bilder und Screenshots (Bildschirmfotos). Das Programm liest den Text im Bild mit einer Texterkennung und speichert immer eine Textdatei. Die Texterkennung macht Fehler. Mehr steht im Abschnitt über Bilder und Screenshots.
 
-Alles andere lehnt das Programm ab, zum Beispiel Bilder, `.doc`, `.xls`, `.docm` und `.xlsm`. Screenshots folgen später. Eine alte Word- oder Excel-Datei speichern Sie vorher als `.docx` oder `.xlsx`.
+Alles andere lehnt das Programm ab, zum Beispiel `.gif`, `.bmp`, `.doc`, `.xls`, `.docm` und `.xlsm`. Eine alte Word- oder Excel-Datei speichern Sie vorher als `.docx` oder `.xlsx`.
 
-Grenzen für die Größe: Eine Textdatei darf höchstens 4 MiB groß sein (ungefähr 4 Megabyte). Eine Word-, Excel- oder PDF-Datei darf höchstens 10 MiB groß sein. Eine PDF-Datei darf außerdem höchstens 200 Seiten haben. Der Text einer Datei darf höchstens 1.000.000 Zeichen haben. Das Programm schneidet nie etwas ab.
+Grenzen für die Größe: Eine Textdatei darf höchstens 4 MiB groß sein (ungefähr 4 Megabyte). Eine Word-, Excel- oder PDF-Datei darf höchstens 10 MiB groß sein. Eine PDF-Datei darf außerdem höchstens 200 Seiten haben. Eine Bilddatei darf höchstens 10 MiB groß sein. Der Text einer Datei darf höchstens 1.000.000 Zeichen haben. Das Programm schneidet nie etwas ab.
 
 Bei Textdateien liest das Programm die Zeichensätze UTF-8 (mit und ohne Kennung am Dateianfang) und Windows-1252. Es speichert im selben Zeichensatz und mit denselben Zeilenenden. Den Zeichensatz können Sie nicht wählen.
 
@@ -71,7 +72,7 @@ Gibt es Kommentare, ausgefüllte Formularfelder, Anhänge oder Seiten mit seiten
 - „Die PDF-Datei hat zu viele Seiten oder zu große Inhalte (höchstens 200 Seiten).“ Teilen Sie das Dokument in kleinere Teile.
 - „Das ist kein gültiges Dokument: Der Aufbau oder die Endung passt nicht, oder die Datei ist defekt. Bitte die PDF-Datei neu erzeugen (als PDF speichern oder als PDF drucken).“ Erzeugen Sie die Datei am Ursprung neu.
 
-Eine Datei mit Kennwortschutz lehnt das Programm ab. Entfernen Sie den Schutz und speichern Sie die Datei neu. Gescannte Seiten lehnt es ebenfalls ab. Die Texterkennung folgt später.
+Eine Datei mit Kennwortschutz lehnt das Programm ab. Entfernen Sie den Schutz und speichern Sie die Datei neu. Gescannte Seiten lehnt es ebenfalls ab. Speichern Sie die Seite als PNG-Bild und öffnen Sie diese Datei. Dafür gilt der Abschnitt über Bilder und Screenshots.
 
 **Zeilenumbrüche.** Ein Wert, der im PDF über ein Zeilenende reicht, wird nicht erkannt. Das gilt für Pfade, E-Mail-Adressen und Servernamen. Markieren Sie einen solchen Wert von Hand. Der Bericht nennt die Zahl der Zeilen mit Bindestrich am Ende.
 
@@ -84,6 +85,47 @@ Eine Datei mit Kennwortschutz lehnt das Programm ab. Entfernen Sie den Schutz un
 **PDF-Dateien aus unbekannter Quelle können das Programm zum Absturz bringen.** Starten Sie es dann neu. Es gelangt dabei kein Inhalt nach außen. Öffnen Sie nur PDF-Dateien, denen Sie vertrauen. Die Einzelheiten stehen bei G-94.
 
 **Was nicht geprüft ist.** Das Verhalten wurde nur mit erfundenen PDF-Dateien getestet. Echte PDF-Dateien aus Ticketsystem, Wiki oder Word wurden noch nicht gemessen. Dort kann das Ergebnis abweichen, etwa bei der Reihenfolge der Spalten. Prüfen Sie darum jede Textdatei vor dem Weitergeben selbst.
+
+## Bilder und Screenshots
+
+Das Programm liest auch Bilder, zum Beispiel einen Screenshot (ein Bildschirmfoto). Es liest den Text im Bild mit einer **Texterkennung**. Die Texterkennung ist ein Erkennungsmodell. Es läuft nur auf diesem Rechner und braucht kein Netz.
+
+**Die Texterkennung macht Fehler. Sie übersieht Text und liest falsch. Vergleichen Sie den Text vor der Weitergabe immer mit dem Bild.** Übersehener Text fehlt in der Ausgabe. Ein falsch gelesener Wert wird eventuell nicht erkannt und bleibt dann stehen. Das Programm merkt beides nicht.
+
+**Die Ausgabe ist immer eine Textdatei (`.txt`), nie ein Bild.** Farben, Layout und Grafiken gehen verloren. Auch die Rückübersetzung liefert eine Textdatei. Das Programm schwärzt nichts im Bild. Geben Sie das Originalbild nicht an eine KI weiter.
+
+Der Ablauf hat fünf Schritte:
+
+1. Bild speichern: Speichern Sie das Bild als PNG-Datei (ein gängiges Bildformat). Das Programm nimmt kein Bild aus der Zwischenablage. Es zeigt keine Vorschau, und Ziehen und Ablegen geht nicht.
+2. Datei öffnen: Wählen Sie „Datei öffnen …“ (Strg+O). Während des Lesens zeigt die Statuszeile „Texterkennung läuft …“. Das kann bis zu einer Minute dauern. Es gibt keine Abbruchtaste.
+3. Bericht lesen: Das Eingabefeld zeigt den gelesenen Text. Der Bericht nennt Format, Größe in Pixeln, Zeilen und Wörter. Er nennt auch die unsicheren Wörter mit ihrem Anteil in Prozent, die Zeilen mit unsicheren Wörtern und die Zeilen mit Bindestrich am Ende. Das Programm markiert die unsicheren Wörter nicht im Text.
+4. Scannen und prüfen: Wählen Sie „Scannen“ (Strg+Enter). Prüfen Sie die Funde wie bei einem eingefügten Text. Fehlt eine Stelle oder wurde ein Wert falsch gelesen, markieren Sie ihn von Hand.
+5. Speichern oder kopieren: Wählen Sie „Datei speichern …“ (Strg+S) oder „Für KI kopieren“. Vorher fragt das Programm: „Der Text stammt aus einer Texterkennung. Sie kann Text auslassen oder falsch lesen. Haben Sie das Ergebnis mit dem Bild verglichen? Fortfahren?“ Vergleichen Sie erst, dann fahren Sie fort.
+
+Die Rückfrage kommt vor dem Speichern und vor „Für KI kopieren“. Wählen Sie im Eingabefeld einen Ausschnitt und drücken Strg+C, kommt sie nicht (siehe G-125). Benutzen Sie für die Weitergabe an eine KI „Für KI kopieren“.
+
+Ein von Hand markierter, falsch gelesener Wert fehlt danach in der Ausgabe. Die Rückübersetzung liefert aber den gelesenen Wert, nicht den, der auf dem Bild steht. Das Programm korrigiert nichts.
+
+Eine Antwort der KI übersetzen Sie über die gespeicherte Textdatei zurück, nicht über das Bild. Eine gescannte PDF-Seite lehnt das Programm ab. Speichern Sie die Seite als PNG-Bild und öffnen Sie diese Datei.
+
+**Wie gut ist die Texterkennung?** Das wurde nur mit erfundenen Bildern gemessen, die das Programm selbst gezeichnet hat. Erkannt heißt hier: Der erfundene Wert wurde vollständig als Fund gefunden. Die wichtigsten Zahlen:
+
+- Saubere Screenshots (dunkle Schrift auf hellem Grund, Schriftgröße 13): 147 von 200 Werten, das sind 73,5 %. Das Ziel von 90 % wurde verfehlt.
+- Heller Text auf dunklem Grund: 131 von 200 Werten (65,5 %). Das Ziel von 80 % wurde verfehlt.
+- Kleine Schrift (Größe 8 bis 9): nur 48 von 200 Werten (24,0 %). Das Programm lehnt dazu einen Teil dieser Bilder ab: 13 von 44 kleinen Testbildern. Stellen Sie die Ansicht vor dem Screenshot größer ein.
+- Am schwächsten sind bei sauberen Bildern diese Wertarten: Servernamen (33,3 %), Namen von Datenbankdiensten (30,8 %), Pfade (35,7 %), Webadressen (35,7 %) und Tokens (69,2 %). Meist ist ein einzelnes Zeichen falsch gelesen.
+- Bei einem erfundenen Beispiel-Ticket als Bild wurden 7 bis 9 von 11 Pflichtwerten ersetzt, mit Profil 14 bis 16 von 20.
+- Bei sauberen Bildern ist etwa jedes 200. Zeichen falsch gelesen (0,5 %). Bei 4.361 Wörtern ohne geheime Werte wurde nichts zu Unrecht ersetzt.
+
+Größere Schrift wird also besser gelesen. JPEG-Bilder werden auch gelesen. Mit JPEG (Qualität 75) war das Ergebnis fast gleich (72,5 % gegen 73,5 %). Weitere Empfehlungen sind nicht gemessen und stehen darum nicht hier.
+
+**Große, dicht beschriebene Bilder** werden nach 60 Sekunden abgelehnt. Eine volle Seite in 25 Millionen Pixeln brauchte im Test rund 61 Sekunden bis zur Ablehnung. Nehmen Sie darum nur den nötigen Ausschnitt auf. Dünn beschriebene Bilder gleicher Größe brauchten rund 3 Sekunden.
+
+**Arbeitsspeicher.** Wie bei PDF-Dateien braucht das Programm mindestens 1 GiB Arbeitsspeicher für Java. Ändern Sie die Startdatei `SkillShield.cmd` nicht.
+
+**Was nicht geprüft ist.** Echte Bildschirmfotos wurden nicht gemessen, auch nicht mit anderen Schriften, anderer Skalierung, dunkler Darstellung oder Menüs im Bild. Auch ein Foto vom Bildschirm ist nicht geprüft. Prüfen Sie darum jede Textdatei vor dem Weitergeben selbst.
+
+**Wenn etwas abgelehnt wird,** steht der Weg im nächsten Abschnitt. Manche Meldungen zur Texterkennung nennen die IT als Weg. Die IT hat dafür eine eigene Anleitung.
 
 ## Was abgelehnt wird und was Sie dann tun
 
@@ -114,10 +156,18 @@ Was das Programm nicht prüfen kann, lehnt es meist ab. Die Ausnahmen stehen im 
 - „Die Datei wurde nicht gespeichert (Schreibfehler).“ Prüfen Sie Platz und Rechte im Zielordner und speichern Sie erneut.
 - „Ein Zeichen ist im Zielformat nicht darstellbar. Es wurde nichts gespeichert.“ Das betrifft nur das Zurückübersetzen. Ein Originalwert passt nicht in die Datei.
 - „Die Datei enthält nicht geprüften Inhalt: Formulare (XFA). Bitte entfernen und erneut laden.“ Das gilt nur für PDF-Dateien. Erzeugen Sie die PDF-Datei ohne diese Formulare neu, zum Beispiel mit der Funktion Drucken als PDF.
-- „3 Seiten ohne Text (gescannt oder nur Bild).“ Die Zahl nennt die betroffenen Seiten. Das Programm kann Bilder noch nicht lesen. Die Texterkennung folgt später. Erzeugen Sie die Datei, wenn möglich, noch einmal als PDF mit Text.
+- „3 Seiten ohne Text (gescannt oder nur Bild).“ Die Zahl nennt die betroffenen Seiten. Das Programm liest solche Seiten nicht als PDF. Erzeugen Sie die Datei, wenn möglich, noch einmal als PDF mit Text. Oder speichern Sie die Seite als PNG-Bild und öffnen Sie diese Datei.
 - „Bei 3 Seiten ist der Text nicht lesbar (Schrift ohne Zuordnung).“ Das Programm kann die Schrift nicht in Text umsetzen. Erzeugen Sie die PDF-Datei neu, zum Beispiel mit der Funktion Drucken als PDF.
-- „Die Bearbeitung der Datei ist zu aufwendig (Zeit oder Speicher überschritten).“ Die Datei ist zu groß oder zu verwickelt. Erzeugen Sie sie neu oder teilen Sie sie. Lehnt das Programm danach jede PDF-Datei so ab, starten Sie es neu.
+- „Die Bearbeitung der Datei ist zu aufwendig (Zeit oder Speicher überschritten).“ Die Datei ist zu groß oder zu verwickelt. Erzeugen Sie sie neu oder teilen Sie sie. Lehnt das Programm danach jede PDF-Datei so ab, starten Sie es neu. Bei einem Bild nehmen Sie nur den nötigen Ausschnitt auf. Lehnt das Programm danach jedes Bild so ab, starten Sie es auch neu.
 - „Eine PDF-Datei oder ein Bild kann nicht zurückübersetzt werden.“ Wählen Sie beim Zurückübersetzen die Textdatei (.txt), die das Programm gespeichert hat.
+- „Die Bilddatei ist leer oder im Bild wurde kein Text erkannt“: Das Bild enthält keinen Text, den die Texterkennung lesen kann. Prüfen Sie, ob Sie das richtige Bild gewählt haben. Weiße Schrift auf durchsichtigem Grund sieht das Programm nicht.
+- „Die Bilddatei ist zu groß (höchstens 10 MiB).“ Nehmen Sie nur den nötigen Ausschnitt auf oder verkleinern Sie das Bild.
+- „Das ist kein gültiges Dokument: Der Aufbau oder die Endung passt nicht, oder die Datei ist defekt. Bitte das Bild neu als PNG speichern.“ Das gilt für Bilder. Speichern Sie das Bild neu als PNG. Ein Bild, dessen Aufbau das Programm nicht sicher deuten kann, lehnt es auch ab (siehe G-115).
+- „Die Maße des Bildes sind nicht zulässig“: Breite und Höhe müssen je zwischen 20 und 10.000 Pixeln liegen. Das ganze Bild darf höchstens 25 Millionen Pixel haben. Nehmen Sie nur den nötigen Ausschnitt auf oder verkleinern Sie das Bild.
+- „Die Texterkennung ist nicht verfügbar“: Wenden Sie sich an die IT. Die Texterkennung ist nicht vollständig oder nicht geschützt eingerichtet. Fehlt sie, meldet das Programm das bei jedem lesbaren Bild. Ein Bild, das sich nicht lesen lässt, lehnt es schon vorher als kein gültiges Dokument ab.
+- „Das Sprachmodell deu ist der Texterkennung nicht vollständig oder nicht geschützt eingerichtet“: Wenden Sie sich an die IT. Fehlt das Modell für Englisch, steht „Das Sprachmodell eng ist“ am Anfang. Fehlen beide, steht „Die Sprachmodelle deu und eng sind“ am Anfang.
+- „Der Text im Bild ist nicht sicher lesbar“: Mehr als die Hälfte der erkannten Wörter ist unsicher. Die Meldung nennt die Zahlen. Stellen Sie das Bild größer dar, nehmen Sie nur den Textbereich auf und speichern Sie es als PNG. Bei kleiner Schrift kommt das vor: 13 von 44 kleinen Testbildern wurden so abgelehnt.
+- „Die Texterkennung ist fehlgeschlagen“: Der Fehler lag in der Erkennung selbst, nicht an der Zeit und nicht an der Einrichtung. Versuchen Sie es noch einmal. Tritt der Fehler wieder auf, wenden Sie sich an die IT.
 
 ## Was das Programm entfernt und was es nicht prüft
 
@@ -201,7 +251,7 @@ Das Programm ist kein Rundumschutz. Diese Grenzen sind Absicht oder unvermeidlic
 
 **G-13 Dateisystemangaben.** Die neue Datei trägt den Zeitpunkt des Speicherns. Mehr Angaben der Quelldatei prüft und übernimmt das Programm nicht.
 
-**G-14 Keine Bilder.** Bilddateien und Screenshots folgen später. PDF-Dateien gehen seit der PDF-Stufe (siehe die Grenzen ab G-52).
+**G-14 Nur zwei Bildformate.** Bilder gehen nur als PNG und JPEG und nur über die Texterkennung (siehe die Grenzen ab G-99). Andere Bildformate wie `.gif` lehnt das Programm ab. PDF-Dateien gehen seit der PDF-Stufe (siehe die Grenzen ab G-52).
 
 **G-15 Kein Abbruch beim Laden.** Das Laden lässt sich nicht abbrechen. Die Größengrenzen halten die Dauer klein.
 
@@ -281,7 +331,7 @@ Die folgenden Grenzen G-52 bis G-98 betreffen PDF-Dateien.
 
 **G-52 Nur Text, nie wieder PDF.** Layout, Schriften, Bilder und Tabellenform gehen verloren. Auch die Rückübersetzung liefert eine Textdatei.
 
-**G-53 Keine Texterkennung für Bilder.** Gescannte Seiten und Seiten nur aus Bildern werden abgelehnt. Eine Seite mit einem kurzen Text, zum Beispiel nur einer Seitenzahl über einem Scan, gilt als Seite mit Text. Ihr Bildinhalt fehlt dann in der Ausgabe.
+**G-53 Keine Texterkennung innerhalb einer PDF-Datei.** Gescannte Seiten und Seiten nur aus Bildern werden abgelehnt. Der Weg: die Seite als PNG-Bild speichern und diese Datei öffnen (siehe G-112). Eine Seite mit einem kurzen Text, zum Beispiel nur einer Seitenzahl über einem Scan, gilt als Seite mit Text. Ihr Bildinhalt fehlt dann in der Ausgabe.
 
 **G-54 Text in Bildern wird weder geprüft noch ausgegeben.** Das gilt für Bildschirmfotos, Logos und Schaubilder. Der Bericht nennt die Zahl der Bilder.
 
@@ -372,6 +422,62 @@ Die folgenden Grenzen G-52 bis G-98 betreffen PDF-Dateien.
 **G-97 Die Schwelle von 10 Prozent unlesbarer Zeichen ist umgehbar.** Mit lesbaren Füllzeichen lässt sie sich unterschreiten. Unlesbare Zeichen werden trotzdem nie ausgegeben.
 
 **G-98 Formularfelder und Anmerkungen.** Ein Feld, das zweimal im Feldbaum steht, und eine Anmerkungsliste einer Seite, die keine Liste ist, lehnen die Datei ab.
+
+Die folgenden Grenzen G-99 bis G-125 betreffen Bilder und Screenshots. Die Zahlen stammen aus Messungen mit erfundenen, vom Programm selbst gezeichneten Bildern auf einem Rechner.
+
+**G-99 Nur Text, nie ein Bild.** Die Ausgabe ist immer eine Textdatei (`.txt`). Farben, Layout, Logos, Grafiken, Diagramme, Symbole und Hintergründe gehen verloren. Auch die Rückübersetzung liefert eine Textdatei.
+
+**G-100 Die Texterkennung irrt.** Sie verwechselt Zeichen (`0` und `O`, `1`, `l` und `I`, `rn` und `m`, `5` und `S`), lässt Zeichen aus oder fügt welche ein. Ein falsch gelesener Wert wird eventuell nicht erkannt und bleibt stehen. Markieren Sie ihn von Hand. Dann fehlt er in der Ausgabe, aber die Rückübersetzung liefert den gelesenen Wert, nicht den auf dem Bild. Das Programm korrigiert nichts.
+
+**G-101 Die Texterkennung kann Text auslassen**, ohne dass das Programm es merkt. Das gilt für kleine oder blasse Schrift, geringen Kontrast, Schrift auf Mustern oder Fotos, hellen Text auf dunklem Grund, Hinweisfenster, Text über Bildkanten, Text in Grafiken und Text hinter Überlagerungen. Der Bericht kann Fehlendes nicht zählen. Der Text fehlt dann in der Ausgabe. Vergleichen Sie mit dem Bild.
+
+**G-102 Schwellen.** Ein Wort gilt als unsicher, wenn die Texterkennung ihm weniger als 60 von 100 Punkten gibt. Sind bei mindestens 10 Wörtern mehr als die Hälfte unsicher, lehnt das Programm das Bild ab. Beides sind Festlegungen. Unsichere Wörter werden gezählt, aber nicht im Eingabefeld markiert. Ein falsch gelesenes Wort kann mit hoher Sicherheit gelesen sein.
+
+**G-103 Leserichtung und Spalten.** Mehrspaltige Seiten, Menüs neben dem Inhalt, Tabellen mit mehrzeiligen Zellen, Registerkarten und überlappende Fenster können in anderer Reihenfolge oder vermischt ausgegeben werden. Ein Stichwort kann dann von seinem Wert getrennt sein. Zugesichert ist nur einspaltiger Text, Zeile für Zeile.
+
+**G-104 Zeilenumbruch und Silbentrennung.** Ein Wert über ein Zeilenende wird nicht erkannt. Das Programm löst keine Trennung auf. Der Bericht nennt die Zahl der Zeilen mit Bindestrich am Ende. Markieren Sie den Wert von Hand. Auch ein Umbruch, den ein schmales Fenster erzeugt, wirkt wie ein Umbruch im Text.
+
+**G-105 Keine Abbruchtaste.** Das Erkennen lässt sich nicht abbrechen. Nach höchstens 60 Sekunden meldet das Programm „Die Bearbeitung der Datei ist zu aufwendig“. Bei sehr großen Bildern kann das Laden bis zu einer Minute dauern.
+
+**G-106 Gedrehte, gespiegelte und verzerrte Bilder und Fotos vom Bildschirm.** Das Programm dreht ein Bild nie, auch nicht nach einer Drehangabe in der Datei. Schräge, gedrehte oder durch Spiegelungen gestörte Bilder werden schlecht oder gar nicht gelesen. Zugesichert ist nur der Screenshot. Fotos vom Bildschirm sind nicht ausgeschlossen, aber nicht zugesichert und nicht gemessen.
+
+**G-107 Nur lateinische Schrift in Deutsch und Englisch.** Andere Schriftsysteme (kyrillisch, griechisch, chinesisch), Handschrift, Noten, Formeln und Strichcodes oder QR-Codes werden falsch oder nicht gelesen. Der Inhalt eines QR-Codes wird nicht gelesen und nicht ausgegeben.
+
+**G-108 Formate und Bilder je Datei.** Es gehen nur PNG und JPEG, mit einem Bild je Datei. Durchsichtige Stellen werden auf Weiß gelegt. Weiße Schrift auf durchsichtigem Grund ist danach unsichtbar. Abgelehnt werden Bilder mit einer Kante unter 20 oder über 10.000 Pixeln, mit mehr als 25 Millionen Pixeln und über 10 MiB.
+
+**G-109 Metadaten werden weder geprüft noch ausgegeben.** Das Original behält zum Beispiel EXIF (Zusatzangaben eines Fotos, auch der Aufnahmeort), Kameradaten, Kommentare und angehängte Daten unverändert. Geben Sie es darum nicht weiter. Die Ausgabe enthält diese Angaben nicht.
+
+**G-110 Kein Schwärzen im Bild.** Das Programm erzeugt kein geschwärztes Bild. Wer ein Bild an eine KI geben will, muss es selbst schwärzen. Das Programm prüft es nicht.
+
+**G-111 Kein Einfügen aus der Zwischenablage, keine Vorschau, kein Ziehen und Ablegen.** Das Bild muss als Datei vorliegen (siehe auch G-23).
+
+**G-112 Gescannte PDF-Seiten werden nicht gelesen.** Das Programm lehnt sie ab. Der Weg: die Seite als PNG-Bild speichern und diese Datei öffnen.
+
+**G-113 Absturz der Texterkennung.** Fällt der Teil der Texterkennung aus, der nicht in Java geschrieben ist, endet das Programm. Solche Fehler lassen sich in Java nicht abfangen. Die Zuordnung der Sitzung geht dann verloren (siehe G-6). Speichern Sie die pseudonymisierte Datei, bevor Sie weitere Bilder laden. Windows kann nach einem Absturz einen Bericht mit Speicherinhalt ablegen, im Benutzerprofil und unter ProgramData. Die IT sollte das für das Programm per Richtlinie abschalten und die Berichtsordner wie Originaldaten behandeln. Ob und was Windows dabei ablegt, wurde nicht geprüft.
+
+**G-114 Das Ergebnis hängt von Version und Modellen ab.** Ein anderes Tesseract (so heißt die Texterkennung), andere Sprachmodelle, eine andere Auflösung des Bildes oder eine andere Zahl von Rechenkernen kann den Text ändern. Die Messwerte gelten nur für die getestete Auswahl: Tesseract 5.4.0, die Modelle `deu` und `eng`, ein Rechner. Nach jedem Wechsel ist die Messung zu wiederholen (siehe die Anleitung für die IT). Im Test blieb der Text bei 11 Bildern gleich, auch mit verschiedener Zahl von Rechenkernen.
+
+**G-115 Strenger Bildaufbau.** Das Programm lehnt Bilder ab, deren Aufbau es nicht sicher deuten kann, auch wenn ein nachsichtiges Programm sie zeigen würde. Das sind zum Beispiel eine falsche Prüfsumme eines Blocks, abweichende Längen, unbekannte Pflichtblöcke, eine unterbrochene Datenfolge, sehr viele Blöcke, zu große Nebendaten und ein fehlendes Dateiende. Bei JPEG gehören dazu verlustfreie, hierarchische und arithmetisch kodierte Dateien, 12 Bit, die Farbräume CMYK und YCCK sowie zu viele Durchgänge oder Abschnitte. Dazu kommen JPEG-Dateien mit ungewöhnlicher Farbkennzeichnung: Sie haben einen JFIF-Kopf und Kennungen der Farbteile, die nicht 1, 2, 3 sind, oder zusätzlich eine Adobe-Angabe. Das Programm lehnt sie ab, weil ein anderer Leser die Farben anders deuten könnte. Es lehnt sie auch ab, wenn der JFIF-Kopf erst nach dem Bild steht und der Leser ihn ignoriert hätte. Das ist eine Ablehnung zu viel, kein Leck. Wie oft das bei echten JPEG-Dateien vorkommt, ist nicht gemessen. Bei den 44 gezeichneten JPEG-Prüfbildern kam es nicht vor. Die Meldung ist „Das ist kein gültiges Dokument“.
+
+**G-116 Hängende Erkennung.** Kehrt die Texterkennung nach der Frist nicht zurück, meldet das Programm die Meldung zu aufwendig. Die Erkennung läuft im Hintergrund weiter und hält die Grauwerte des Bildes im Arbeitsspeicher. Ein weiteres Bild geht. Hängen zwei, lehnt das Programm jedes weitere Bild ab, bis sie enden. Starten Sie es dann neu. Das wurde nur mit einer Attrappe geprüft, nicht mit einer echt hängenden Erkennung.
+
+**G-117 Graustufen.** Das Programm wandelt jedes Bild vor dem Lesen in Grautöne. Farbiger Text, der so hell ist wie sein Hintergrund (zum Beispiel Rot auf Grün), wird nicht gelesen.
+
+**G-118 Vergrößerung nur bis zur Pixelgrenze.** Kleine Bilder werden vor dem Lesen auf das Doppelte vergrößert. Große Bilder nur so weit, dass 25 Millionen Pixel nicht überschritten werden. Kleiner Text in sehr großen Bildern wird schlechter gelesen.
+
+**G-119 Farbprofile werden nicht angewandt.** Bei PNG-Bildern ändert das in der Messung nichts. Bei JPEG-Bildern mit eingebettetem Farbprofil kann die Helligkeit deutlich abweichen (gemessen bis zu 56 von 255 Stufen). Text kann dann schlechter erkannt werden.
+
+**G-120 Programmbibliothek, Modelle und abhängige DLLs.** Das Programm prüft Rechte und Besitzer nur für den festen Ort, die Programmbibliothek der Texterkennung, die Datei `jnidispatch.dll` und die Modelle. Die rund 25 weiteren DLLs im Ordner prüft es nicht. Ihr Schutz ist Sache der IT.
+
+**G-121 Wertarten, die oft nicht vollständig erkannt werden.** Bei sauberen Bildern wurden 73,5 % der erfundenen Werte vollständig erkannt (Ziel 90 %), bei hellem Text auf dunklem Grund 65,5 % (Ziel 80 %). Am schwächsten sind Servernamen (33,3 %), Namen von Datenbankdiensten (30,8 %), Pfade (35,7 %), Webadressen (35,7 %) und Tokens (69,2 %). Beim erfundenen Beispiel-Ticket A waren es 9 von 11 Pflichtwerten ohne und 16 von 20 mit Profil (Ziel 90 %), bei Ticket C 7 von 11 und 14 von 20 (Ziel 80 %). Die Ursache ist meist ein einzelnes falsch gelesenes Zeichen. Das Gegenmittel ist der Vergleich mit dem Bild.
+
+**G-122 Kleine Schrift.** Bei Schriftgröße 8 bis 9 wurden nur 24,0 % der erfundenen Werte vollständig erkannt (Ziel 70 %). Das Programm lehnt einen Teil dieser Bilder mit „Der Text im Bild ist nicht sicher lesbar“ ab: 13 von 44 kleinen Testbildern. Stellen Sie die Ansicht vorher größer ein.
+
+**G-123 Große, dicht beschriebene Bilder.** Eine volle Seite in 25 Millionen Pixeln lehnt das Programm nach der Frist von 60 Sekunden ab. Im Test dauerte das rund 61 Sekunden. Ein dünn beschriebenes Bild gleicher Größe war nach rund 3 Sekunden fertig. Nehmen Sie darum nur den Ausschnitt auf.
+
+**G-124 Erkennen der Administratoren-Gruppe.** Das Programm erkennt die Gruppe der Administratoren als Besitzer über ein Verhalten von Java, das nicht zugesichert ist. Ändert eine neue Java-Fassung dieses Verhalten, lehnt das Programm Bilder mit „Die Texterkennung ist nicht verfügbar“ oder „Das Sprachmodell“ ab, bis es angepasst ist. Ein Leck entsteht dadurch nicht. Die IT lässt vor jedem Wechsel der Java-Fassung die Tests laufen.
+
+**G-125 Kopieren markierter Textteile.** Wer im geladenen Text einen Ausschnitt markiert und mit Strg+C kopiert, bekommt den markierten Originaltext ohne Rückfrage, auch bei Bildern. Für die Weitergabe an eine KI ist „Für KI kopieren“ zu benutzen.
 
 ## Fragen
 

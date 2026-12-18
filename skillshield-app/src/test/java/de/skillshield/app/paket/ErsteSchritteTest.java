@@ -350,8 +350,11 @@ class ErsteSchritteTest {
             // jetzt; die neue Anleitung wird genannt. Umgestellt durch datei-import-pdf T-7 (Plan Kap. 11 Nr. 11,
             // AK-67): PDF geht jetzt, nur als Text ("nur Text", siehe Anleitung); Screenshots bleiben nicht
             // unterstuetzt. Jede alte Stichwort-Erwartung bleibt (PDF, Screenshots, Anleitung-Dateien.txt), dazu
-            // "nur Text".
-            7, List.of("PDF", "Screenshots", "Anleitung-Dateien.txt", "nur Text", "werden nicht bearbeitet"),
+            // "nur Text". Umgestellt durch datei-import-screenshots T-14 (Plan Kap. 11 Nr. 13, AK-81, AK-84):
+            // Bilder gehen jetzt per Texterkennung, mit Fehlern. "werden nicht bearbeitet" entfaellt (veraltet);
+            // "Texterkennung" und "mit Fehlern" kommen hinzu. PDF, Screenshots, Anleitung-Dateien.txt und nur Text
+            // bleiben, Punkt 7 hat nicht mehr Woerter als vorher.
+            7, List.of("PDF", "Screenshots", "Anleitung-Dateien.txt", "nur Text", "Texterkennung", "mit Fehlern"),
             8, List.of("Win+V", "sperrt nicht von selbst"),
             9, List.of("Nur Windows"));
 

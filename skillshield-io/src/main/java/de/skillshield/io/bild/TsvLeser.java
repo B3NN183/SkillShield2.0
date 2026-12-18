@@ -14,7 +14,8 @@ import java.util.Arrays;
  * <p>Die Sicherheit steht als Kommazahl mit Punkt ({@code 59.99}); sie wird abgerundet, damit {@code 59.99} unsicher
  * (unter 60) und {@code 60.00} sicher bleibt. Ein negativer Wert zaehlt als 0 (zur sicheren Seite). Die Zeilennummer
  * ist laufend: Sie steigt, wenn sich Block, Absatz oder Zeile gegenueber dem Wort davor aendern (die Zeilenspalte
- * allein ist nur je Absatz eindeutig; A-T8-3).
+ * allein ist nur je Absatz eindeutig; A-T8-3). Grenzen: G-102 (die Schwelle 60 ist eine Festlegung; ein falsch
+ * gelesenes Wort kann mit hoher Sicherheit gelesen sein) und G-103 (die Reihenfolge der Woerter folgt der Erkennung).
  */
 final class TsvLeser {
 

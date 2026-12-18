@@ -4,6 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.skillshield.io.Ablehnung;
+import de.skillshield.io.DateiAbgelehnt;
+import de.skillshield.ui.logik.Texte;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -141,6 +144,69 @@ class PdfDokumenteTest {
         }
         assertTrue(klassen >= 12, "Klassen des Pakets: " + klassen);
         assertEquals(List.of(), ohne, "Javadoc ohne D-n oder G-n");
+    }
+
+    // ------------------------------------------------------------------ datei-import-screenshots T-14 (AK-79, AK-83)
+
+    private static final Path IO_PAKET = Path.of("..", "skillshield-io", "src", "main", "java", "de", "skillshield",
+            "io");
+
+    @Test
+    void dieAnleitungNenntDenWegsatzVonM19UndDenMindestHeapAuchFuerBilder() throws IOException {
+        String text = lesen(ANLEITUNG);
+        String bilder = ErsteSchritteTest.ascii(ErsteSchritteTest.abschnitt(text, "Bilder und Screenshots"))
+                .replaceAll("\\s+", " ");
+        assertEquals(List.of(), ErsteSchritteTest.fehlende(bilder, List.of("mindestens 1 GiB Arbeitsspeicher fuer Java",
+                "Aendern Sie die Startdatei `SkillShield.cmd` nicht")), "Mindest-Heap fuer Bilder");
+        // Wegsatz von M-19: Programm und Anleitung nennen dieselbe Seite als PNG-Bild; "folgt spaeter" ist weg
+        String m19 = Texte.ablehnung(new DateiAbgelehnt(Ablehnung.SEITEN_OHNE_TEXT, 3));
+        assertTrue(m19.contains("Bitte die Seite als PNG-Bild speichern und diese Datei " + (char) 0xF6 + "ffnen."),
+                "Wegsatz des Programms");
+        assertFalse(m19.contains("folgt sp" + (char) 0xE4 + "ter"), "der alte Wegsatz ist weg");
+        String pdf = ErsteSchritteTest.ascii(ErsteSchritteTest.abschnitt(text, "PDF-Dateien"));
+        assertTrue(pdf.contains("Speichern Sie die Seite als PNG-Bild und oeffnen Sie diese Datei"), "PDF-Abschnitt");
+        assertFalse(ErsteSchritteTest.ascii(text).contains("Texterkennung folgt spaeter"), "alte Aussage");
+    }
+
+    /**
+     * AK-83: Das Javadoc jeder Klasse des Pakets {@code bild} und der Schnittstelle {@code Texterkennung} nennt
+     * Entscheidungen (D-n) und Grenzen (G-n) des Features.
+     */
+    @Test
+    void dasJavadocJederKlasseDesBildPaketsNenntEntscheidungenUndGrenzen() throws IOException {
+        List<Path> dateien = new ArrayList<>();
+        try (Stream<Path> s = Files.list(IO_PAKET.resolve("bild"))) {
+            s.filter(p -> p.toString().endsWith(".java")).sorted().forEach(dateien::add);
+        }
+        dateien.add(IO_PAKET.resolve("Texterkennung.java"));
+        List<String> ohne = new ArrayList<>();
+        int klassen = 0;
+        for (Path datei : dateien) {
+            String name = datei.getFileName().toString();
+            if (name.equals("package-info.java")) {
+                continue;
+            }
+            klassen++;
+            String doc = klassenJavadoc(lesen(datei));
+            if (!Pattern.compile("\\bD-\\d+").matcher(doc).find()) {
+                ohne.add(name + ": keine Entscheidung D-n");
+            }
+            if (!Pattern.compile("\\bG-\\d+").matcher(doc).find()) {
+                ohne.add(name + ": keine Grenze G-n");
+            }
+        }
+        assertTrue(klassen >= 15, "Klassen des Pakets bild und Texterkennung: " + klassen);
+        assertEquals(List.of(), ohne, "Javadoc ohne D-n oder G-n");
+    }
+
+    @Test
+    void dieBegruendungVonJfifMehrdeutigNenntDieUnterabtastung() throws IOException {
+        String text = lesen(IO_PAKET.resolve("bild").resolve("JpegPruefung.java"));
+        int start = text.indexOf("boolean jfifMehrdeutig()");
+        assertTrue(start > 0, "die Methode steht da");
+        String javadoc = text.substring(text.lastIndexOf("/**", start), start);
+        assertTrue(javadoc.contains("Unterabtastung") && javadoc.contains("4:2:0") && javadoc.contains("1x1"),
+                "Javadoc von jfifMehrdeutig nennt die Unterabtastung (N-66 Nr. 2)");
     }
 
     @Test

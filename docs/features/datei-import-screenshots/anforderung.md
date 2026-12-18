@@ -503,3 +503,30 @@ Zur Kenntnis (kein Beschluss nötig): Die Ausgabe ist Text (D-1); die Rückfrage
 - **S-5 Speicher und Zeit:** Dekompressionsbomben in PNG (Bilddaten, Farbprofil, Textblöcke), JPEG mit extremen Maßen und Fortschrittsstufen, sehr viele Blöcke; Abbruch eines nativen Aufrufs; verspätetes Ergebnis nach Zeitüberschreitung (AK-37).
 - **S-6 Der Text lebt bis zum Verwerfen im Arbeitsspeicher (AK-6); die Pixeldaten und die Bytes des Bildes werden nach der Erkennung nicht gehalten.** Gibt es Zwischenspeicher der Bibliothek (Bildpuffer, Seitenpuffer), die Bildinhalte länger halten (nativer Speicher, der nicht freigegeben wird)?
 - **S-7 Falsch positives Vertrauen:** Fehlt der Hinweis, dass die Texterkennung Text auslässt, oder lässt sich die Rückfrage (D-11) umgehen (zum Beispiel über eine Tastenfolge oder einen Pfad, der die Rückfrage nicht auslöst)?
+
+## Nachtrag T-14 (18.12.2026): Nummern der bekannten Grenzen
+
+Dieser Nachtrag geht dem Text davor vor, wo beide sich widersprechen. Im Code, in den Tests und in den Dokumenten heißen die
+Grenzen dieses Features **G-99 bis G-125**, nicht G-71 bis G-86 (Abweichung A-7 der Architektur).
+
+**Zuordnung der Nummern.** Die Grenzen G-71 bis G-86 der Anforderung heißen G-99 bis G-114, in derselben Reihenfolge und mit
+demselben Inhalt: G-71 ist G-99, G-72 ist G-100, G-73 ist G-101, G-74 ist G-102, G-75 ist G-103, G-76 ist G-104, G-77 ist
+G-105, G-78 ist G-106, G-79 ist G-107, G-80 ist G-108, G-81 ist G-109, G-82 ist G-110, G-83 ist G-111, G-84 ist G-112,
+G-85 ist G-113 und G-86 ist G-114. Wo der Text davor „G-71“ bis „G-86“ nennt, sind die neuen Nummern gemeint.
+
+**Neue Grenzen G-115 bis G-125** (Entstehung in der Architektur: Kap. 16, N-39, N-76, N-85, N-121):
+
+- **G-115 Strenger Bildaufbau.** Ein Bild mit nicht sicher deutbarem Aufbau (falsche Prüfsumme, abweichende Längen, unbekannter Pflichtblock, fehlendes Ende, nicht unterstützte JPEG-Art, JPEG mit ungewöhnlicher Farbkennzeichnung) wird mit M-7 abgelehnt, auch wenn ein nachsichtiges Programm es zeigt.
+- **G-116 Hängende Erkennung.** Kehrt die Texterkennung nach der Frist nicht zurück, meldet das Programm M-21; sie läuft im Hintergrund weiter, ein weiteres Bild geht, bei zwei hängenden wird jedes weitere Bild mit M-21 abgelehnt.
+- **G-117 Graustufen.** Farbiger Text, der so hell ist wie sein Hintergrund (zum Beispiel Rot auf Grün), wird nicht gelesen.
+- **G-118 Vergrößerung nur bis zur Pixelgrenze.** Kleine Bilder werden auf das Doppelte vergrößert, große nur so weit, dass 25 Millionen Pixel nicht überschritten werden; kleiner Text in sehr großen Bildern wird schlechter gelesen.
+- **G-119 Farbprofile werden nicht angewandt.** Bei PNG ändert das nichts; bei JPEG mit eingebettetem Profil kann die Helligkeit abweichen (gemessen bis zu 56 von 255 Stufen).
+- **G-120 Programmbibliothek, Modelle und abhängige DLLs.** Rechte und Besitzer werden nur für die Dateien des festen Ortes geprüft, nicht für die rund 25 weiteren DLLs; deren Schutz ist Sache der IT.
+- **G-121 Wertarten, die oft nicht vollständig erkannt werden.** Gemessen bei sauberen Bildern: 73,5 % statt 90 %, dunkel 65,5 % statt 80 %; Servernamen, Datenbankdienste, Pfade, Webadressen und Tokens am schwächsten.
+- **G-122 Kleine Schrift.** Bei Schriftgröße 8 bis 9 wurden 24,0 % statt 70 % wiedergefunden; 13 von 44 kleinen Bildern lehnt das Produkt mit M-26 ab.
+- **G-123 Große, dicht beschriebene Bilder.** Eine volle Seite in 25 Megapixeln wird nach der Frist von 60 Sekunden mit M-21 abgelehnt (gemessen rund 61 Sekunden); dünn beschriebene Bilder brauchen rund 3 Sekunden.
+- **G-124 Erkennen der Administratoren-Gruppe.** Die Besitzer-Prüfung erkennt die Gruppe über ein Verhalten von Java, das nicht zugesichert ist; ändert es sich, lehnt das Programm Bilder mit M-24 oder M-25 ab, bis es angepasst ist (kein Leck).
+- **G-125 Kopieren markierter Textteile.** Strg+C auf einem markierten Ausschnitt des geladenen Textes kopiert den Originaltext ohne Rückfrage, auch bei Bildern; für die Weitergabe an eine KI gilt „Für KI kopieren“.
+
+**Abweichung von AK-82.** Die README nennt JNA 5.19.1 (Apache-2.0) statt Tess4J, weil Tess4J nicht im Produkt ist (Weg B). Der Hinweis „Tesseract = lokales neuronales Netz“ steht im README und in der Anleitung für die IT.
+

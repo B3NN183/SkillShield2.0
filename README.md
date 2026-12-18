@@ -27,8 +27,10 @@ Agentensteuerung: [CLAUDE.md](CLAUDE.md)). Diese Datei beschreibt, was zum Bauen
   an einer zweiten Stelle ohne Kontext, ein Geheimnis in einer Option vor dem Anmeldenamen bei `sqlplus` ohne
   Anführung und mit höchstens zwei Optionen (zum Beispiel `sqlplus --pwd=… scott/…`, offene Lücke B-8; die Zeile vor
   dem Weitergeben selbst prüfen), Benutzerkennungen in Verbindungen, Konten, Rollen, Gruppen und
-  Datenbankobjekte ohne Profil, Screenshots und Text in Bildern (Word, Excel und Textdateien gehen seit dem
-  13.12.2026, PDF-Dateien als reiner Text seit dem 15.12.2026, siehe den Absatz „Dateien“ weiter unten). Die Liste für Anwender
+  Datenbankobjekte ohne Profil, Screenshots nur teilweise (Bilder gehen seit dem 18.12.2026 per Texterkennung, die Text
+  übersieht und falsch liest; siehe den Absatz „Bilder“ weiter unten) und Text in Bildern innerhalb von Word-, Excel- und
+  PDF-Dateien (Word, Excel und Textdateien gehen seit dem 13.12.2026, PDF-Dateien als reiner Text seit dem 15.12.2026,
+  siehe den Absatz „Dateien“ weiter unten). Die Liste für Anwender
   steht in `docs/betrieb/erste-schritte.md` (Abschnitt „Was das Programm nicht für Sie erledigt“), die für
   Administratoren in `docs/betrieb/profil-anleitung.md`. Die Grenzen bei Oracle-Aufrufen (`sqlplus` und ähnliche)
   stehen nur in der Profil-Anleitung, Punkt „Oracle-Aufrufe“; auch diese Liste nennt nur die bekannten Grenzen und muss
@@ -170,8 +172,9 @@ das lässt sich in der Oberfläche nicht abfangen, deshalb ist Linux nicht unter
 Das Programm liest eine vom Anwender gewählte Datei, prüft sie mit denselben Erkennern wie eingefügten Text, speichert sie
 pseudonymisiert im selben Format und übersetzt eine Datei mit der Zuordnung der laufenden Sitzung zurück. **Formate:**
 `.txt`, `.md`, `.log`, `.csv` (UTF-8 mit und ohne Kennung, Windows-1252), `.docx` und `.xlsx` (nur mit JDK-Bordmitteln für
-ZIP und XML, ohne Apache POI; Abweichung von Plan Kap. 4) und `.pdf` (siehe den Absatz „PDF-Dateien“ unten). Abgelehnt
-werden unter anderem Bilder, `.doc`, `.xls` und alle makrofähigen Endungen. Für Word und Excel gilt eine Positivliste: Alles, was nicht geprüft werden kann (Bilder,
+ZIP und XML, ohne Apache POI; Abweichung von Plan Kap. 4), `.pdf` (siehe den Absatz „PDF-Dateien“ unten) und `.png`, `.jpg`,
+`.jpeg` (siehe den Absatz „Bilder“ unten). Abgelehnt
+werden unter anderem andere Bildformate, `.doc`, `.xls` und alle makrofähigen Endungen. Für Word und Excel gilt eine Positivliste: Alles, was nicht geprüft werden kann (Bilder in der Datei,
 Kommentare, Änderungsverfolgung, Diagramme und Objekte, Formeln, externe Verweise, unbekannte Teile), lehnt die Datei ab;
 Eigenschaften (Autor, Titel, Firma) werden entfernt; der übrige Text der Datei wird mit demselben Scanner durchsucht, ein
 Fund dort sperrt das Speichern. Ein Fund über zwei Absätze oder Zellen ist nicht ersetzbar.
@@ -184,8 +187,8 @@ stehen nie in Meldungen.
 **Bekannte Grenzen** (G-1 bis G-51; je ein Test `bekannteGrenze…` oder ein benannter gleichwertiger Test, Zuordnung in
 `DateiGrenzenVollstaendigTest`): Zahlen und Datumswerte in Excel-Zellen werden nicht geprüft; Dateinamen werden nicht
 geprüft (Windows kann sie in „Zuletzt verwendet“ merken); die Zuordnung gilt nur, solange das Programm läuft; jede Excel-
-Formel lehnt die Datei ab; höchstens 1.000.000 Zeichen, 4 MiB (Text) beziehungsweise 10 MiB (Office); keine Bilder,
-kein Ziehen und Ablegen; Netzlaufwerke bedient das Betriebssystem. Die vollständige Liste mit dem Weg zu jeder
+Formel lehnt die Datei ab; höchstens 1.000.000 Zeichen, 4 MiB (Text) beziehungsweise 10 MiB (Office); Bilder nur per
+Texterkennung (siehe unten), kein Ziehen und Ablegen; Netzlaufwerke bedient das Betriebssystem. Die vollständige Liste mit dem Weg zu jeder
 Ablehnung steht in `docs/betrieb/dateien-anleitung.md` (im Paket `Anleitung-Dateien.txt`) und in
 `docs/features/datei-import-stufe1/anforderung.md` und `architektur.md`.
 
@@ -223,6 +226,48 @@ Absturz bringen; dann neu starten.** Öffnen Sie nur PDF-Dateien, denen Sie vert
 Stichprobe in einem echten PDF-Betrachter (AK-65), die Sichtprüfung am Fenster (AK-53, AK-56), die
 Schwachstellenprüfung von PDFBox gegen eine aktuelle Datenbank (AK-46, braucht Netzzugriff) und ein Lauf mit zweiter JVM
 und kleinem Heap.
+
+### Bilder (Stand 18.12.2026, Feature `datei-import-screenshots`)
+
+Bilder (PNG und JPEG, Endungen `.png`, `.jpg`, `.jpeg`) gehen per **Texterkennung**. Das Programm liest den Text im Bild
+und speichert eine **Textdatei (`.txt`)**, nie ein Bild; Farben, Layout und Grafiken gehen verloren, die Rückübersetzung
+läuft über die gespeicherte Textdatei. Vor dem Speichern und vor „Für KI kopieren“ fragt das Programm, ob der Anwender
+den Text mit dem Bild verglichen hat. Metadaten des Bildes werden weder geprüft noch ausgegeben, das Original wird nie
+verändert, und das Programm schwärzt nichts im Bild.
+
+**Die Texterkennung ist ein lokales Erkennungsmodell** (Tesseract ist ein lokales neuronales Netz). Das Programm
+hat keinen Netzcode. Ob der native Teil der Texterkennung Verbindungen aufbaut, ist nicht geprüft. Sie macht Fehler: Sie übersieht Text und liest Zeichen falsch. Der
+Anwender muss den Text vor der Weitergabe mit dem Bild vergleichen.
+
+**Fremdkomponenten.**
+
+- **JNA 5.19.1** (Apache-2.0) ruft die Texterkennung aus Java auf. JNA wird nur in der Klasse `TesseractAnbindung`
+  benutzt. In der startbaren JAR liegen nur die Klassen und die Lizenztexte (`META-INF/lizenzen/jna/`), keine native
+  Datei. Die native Datei `jnidispatch.dll` legt die IT an den festen Ort. **Tess4J wird nicht benutzt** (Abweichung
+  von der Anforderung AK-82, die es nannte): Seine Lader-Klasse entpackt native Dateien und verlangt weitere
+  Bibliotheken, darum steht es nicht im Produkt (Weg B, `docs/features/datei-import-screenshots/architektur.md`).
+- **Tesseract 5.4.0** (Apache-2.0) mit den Sprachmodellen **`deu` und `eng`** (Apache-2.0) liegt **nicht** im Paket. Die
+  IT installiert beides am festen Ort `C:\Program Files\Tesseract-OCR\`. Das Programm prüft vor dem Laden Rechte und
+  Besitzer und lehnt sonst ab. Die Lizenzen der weiteren DLLs des Installers (zum Beispiel Leptonica) sind nicht
+  geprüft. Einzelheiten stehen in `docs/betrieb/texterkennung-it-anleitung.md` (nicht im Auslieferungsordner, der
+  bei zehn Dateien bleibt).
+
+**Mindest-Heap:** Wie bei PDF-Dateien gilt mindestens 1 GiB Arbeitsspeicher für Java (`SkillShield.cmd` setzt kein
+`-Xmx` darunter).
+
+**Bekannte Grenzen G-99 bis G-125** (je ein Test `bekannteGrenze…`, Zuordnung in `DateiGrenzenVollstaendigTest`;
+Beschreibung in `docs/features/datei-import-screenshots/anforderung.md` und `architektur.md` und in
+`docs/betrieb/dateien-anleitung.md`). Gemessen mit erfundenen, vom Programm gezeichneten Bildern auf einem Rechner: Bei
+sauberen Bildschirmbildern wurden 73,5 % der erfundenen Werte vollständig erkannt (Vorgabe 90 %), bei hellem Text auf
+dunklem Grund 65,5 % (Vorgabe 80 %), bei kleiner Schrift 24,0 % (Vorgabe 70 %; 13 von 44 kleinen Bildern lehnt das
+Programm ab). Pfade, Servernamen, Webadressen, Namen von Datenbankdiensten und Tokens werden am schlechtesten erkannt
+(G-121, G-122). Sehr große, dicht beschriebene Bilder werden nach 60 Sekunden abgelehnt (G-123). Ein Absturz des nativen
+Teils beendet das Programm (G-113); Windows kann dabei einen Absturzbericht mit Klartext anlegen, den die IT abschalten
+sollte. Strg+C auf einem markierten Ausschnitt kopiert ohne Rückfrage (G-125).
+
+**Nicht geprüft:** echte Bildschirmfotos (alle Messbilder sind gezeichnet), Windows-Absturzberichte, ein Link auf eine
+Bilddatei, eine echt hängende native Erkennung, der Start mit erhöhten Rechten, Netzverbindungen des nativen Teils, die
+Schwachstellenprüfung der Abhängigkeiten (dependency-check wurde nicht ausgeführt) und die Darstellung am Bildschirm.
 
 ### Anleitung für Anwender
 
@@ -399,6 +444,8 @@ lesen, also auch den Klartext. Schalten Sie sie nur ein, wenn Sie das brauchen u
 |------------|---------|--------|------------|
 | FlatLaf (`com.formdev:flatlaf`) | 3.6.1 | Apache License 2.0 | Look-and-Feel der Oberfläche, nur Laufzeit von `skillshield-app` |
 | JUnit 5 | 5.14.4 | Eclipse Public License 2.0 | nur Tests |
+| JNA (`net.java.dev.jna:jna`) | 5.19.1 | Apache License 2.0 (wahlweise LGPL 2.1; gewählt ist Apache) | Aufruf der Texterkennung, nur Klassen in der JAR |
+| Tesseract mit `deu` und `eng` | 5.4.0 | Apache License 2.0 | Texterkennung, nicht im Paket, von der IT am festen Ort installiert |
 
 Apache 2.0 verlangt bei Weitergabe die Lizenz- und NOTICE-Datei: Die startbare JAR enthält `META-INF/LICENSE` (Lizenztext
 von FlatLaf). FlatLaf 3.6.1 liefert keine NOTICE-Datei, also gibt es auch keine zusammenzuführen. FlatLaf wird ohne seine nativen

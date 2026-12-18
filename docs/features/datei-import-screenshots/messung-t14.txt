@@ -1,0 +1,310 @@
+Abschlussbericht T-14: datei-import-screenshots (Dokumente, restliche Grenztests, Abschluss)
+=============================================================================================
+
+Stand 18.12.2026. T-14 ändert keinen Produktcode. Geändert sind Dokumente, Tests und Javadoc-Kommentare in Hauptquellen
+(nur Kommentare, keine ausführbare Zeile). Dieser Bericht trägt je Akzeptanzkriterium (AK) den Stand in vier Werten:
+
+  erfüllt        Das Kriterium ist durch Test oder Messung belegt (Verweis dabei).
+  Teil           Ein Teil ist belegt, ein benannter Teil nicht oder nur schwächer (was fehlt, steht dabei).
+  Grenze G-n     Eine Vorgabe ist verfehlt und als bekannte Grenze mit der gemessenen Zahl geführt.
+  nicht geprüft  Es wurde nichts geprüft; das ist nie "unbedenklich".
+
+Quellen der Zahlen: messung-t13.txt (endgültig, von der qa nachgemessen), messung-t5.txt, messung-t2.txt. T-14 hat die
+Messungen nicht wiederholt; die Güte-Zahlen sind die von T-13. "[L]" ist mit fester Ausgabe der Texterkennung belegt,
+"[T]" mit der echten Texterkennung auf dem Prüf-PC, nur mit gezeichneten, erfundenen Bildern.
+
+
+1. ZAHLEN DER LÄUFE (T-14)
+--------------------------
+
+  Siehe Abschnitt 6 (Befehle und Testzahlen je Modul).
+
+
+2. ERGEBNIS JE AKZEPTANZKRITERIUM
+---------------------------------
+
+  A. Dateien und Zustand
+  AK-1   Endung                                  erfüllt [L]      DateiAnleitungTest.dieAnleitungNenntJedeEndungDesProgramms_*;
+                                                                   Tests aus T-10 (Dateiformat, Dateiquelle)
+  AK-2   Dateikopf passt zur Endung              erfüllt [L]      T-6, T-10 (Vorprüfung, M-7)
+  AK-3   nur lesen, normale Datei                Teil             [L] belegt; mit einem Link auf eine Bilddatei: nicht geprüft
+                                                                   (auf dem Prüf-PC lassen sich keine Links anlegen)
+  AK-4   Dateimodus                              erfüllt [L]      T-11 (SitzungBildTest)
+  AK-5   jeder Fehler lässt den Zustand gleich   erfüllt [L]      T-11, T-13 (BildVorherGeladenTest: M-7, M-23, M-24, M-26)
+  AK-6   nur der Text wird gehalten              erfüllt [L]      T-10 (Bytes werden überschrieben), T-11
+  AK-7   Bedienung wie bei Text, Bericht         erfüllt [L]      T-11 (Statuszeile, Bericht)
+
+  B. Bild prüfen und dekodieren
+  AK-8   Maße vor dem Dekodieren                 erfüllt [L]      T-6, T-7
+  AK-9   Maß- und Pixelgrenzen                   erfüllt [L]      T-6; Grenztest G-108 (BildBekannteGrenzenTest)
+  AK-10  Dateigröße                              erfüllt [L]      T-10; G-108 (M-4 über 10 MiB)
+  AK-11  strenges Dekodieren                     erfüllt [L]      T-7 (BildDekodierer), G-115
+  AK-12  nicht unterstützte Varianten            erfüllt [L]      T-6, T-7, G-115
+  AK-13  Transparenz und Drehung                 erfüllt [L/T]    T-7 (EXIF-Drehung nie angewandt), T-13 (BildGrundfaelleTest:
+                                                                   Transparenz); G-108, G-106
+  AK-14  Daten nach dem Bildende, Standardbild   erfüllt [L]      T-6, T-7
+
+  C. Texterkennung und Einordnung
+  AK-15  Grundfall                               Teil [T]         Mit großer Schrift: 5 von 5 Marken, richtige Reihenfolge. Mit
+                                                                   Bildschirmschrift werden Pfade und Servernamen oft nicht
+                                                                   vollständig erkannt (G-121).
+  AK-16  feste Sprachen deu und eng              erfüllt [L]      T-8 (SprachPruefung, TesseractAnbindung)
+  AK-17  Umlaute                                 erfüllt [T]      Zeichenfehlerrate 0,0 % bei allen drei Umlaut-Bildern
+  AK-18  Tabellenzeile                           erfüllt [T]      20 von 20 (100 %)
+  AK-19  Bereinigung                             erfüllt [L]      T-9 (BildBereinigungTest)
+  AK-20  Bereinigung ohne Fehlalarm              erfüllt [L]      T-9 (BildBereinigungFehlalarmTest)
+  AK-21  Zeilen, Silbentrennung                  erfüllt [L]      T-9; Grenztest G-104 (BildEinordnungTest)
+  AK-22  keine Nachkorrektur                     erfüllt [L]      T-9; G-100 (BildBekannteGrenzenTest)
+  AK-23  Wiederholbarkeit                        erfüllt [T]      0 abweichende Zeichen je 1.000 (11 Bilder, drei Läufe)
+  AK-24  unsichere Wörter, Zählung               erfüllt [L]      T-9; G-102
+  AK-25  Ablehnung bei überwiegend unsicher      erfüllt [L]      T-9; G-102 (genau die Hälfte geht, mehr als die Hälfte M-26)
+  AK-26  Bild ohne Text                          erfüllt [L/T]    20 von 20 mit M-3 (BilderOhneTextTest)
+  AK-27  sehr kurzer Text                        Teil             1 Wort wird geladen [T]; die Rückfrage nach D-11 ist nur [L]
+                                                                   belegt (N-155)
+  AK-28  Text zu lang                            erfüllt [L]      T-9 (M-5)
+  AK-29  Fundgleichheit mit eingefügtem Text     erfüllt [L]      T-9 (BildFundgleichheitTest)
+
+  D. Verfügbarkeit, Ort, Grenzen, Festigkeit
+  AK-30  Tesseract nicht vorhanden               erfüllt [L]      T-8 (OrtPruefungTest, M-24); am echten Ort nicht herstellbar
+                                                                   (N-135), darum nur im nachgestellten Ort
+  AK-31  Programmbibliothek nicht ladbar         erfüllt [L]      T-8, T-12b (zweite JVM mit echter Bibliothek)
+  AK-32  Sprachmodell fehlt                      erfüllt [L]      T-8 (M-25 mit deu, eng, beide)
+  AK-33  Prüfung nur bei Bedarf                  Teil             Start und andere Formate laden keine Klasse von JNA
+                                                                   (BildNurBeiBedarfIT, BildStandardwegIT); native Netzverbindungen
+                                                                   siehe AK-56
+  AK-34  fester Ort                              Teil [L/T]       T-8, T-12a, T-12b (BildLadeortIT: Fallen, Modulliste) für den
+                                                                   Erfolgsweg; der Ersatzweg von JNA beim Scheitern des Ladens
+                                                                   (Entpacken) ist nicht geprüft
+  AK-35  Grenzen                                 erfüllt [L]      T-6, T-9, T-10
+  AK-36  Dekompressionsbombe                     erfüllt [L]      T-6 (PngPruefung, M-7)
+  AK-37  Zeitgrenze                              Teil             [L] mit verlangsamter und hängender Attrappe (G-105, G-116);
+                                                                   eine echt hängende native Erkennung: nicht geprüft
+  AK-38  böswillig gebaute Dateien               erfüllt [L]      T-6, T-9, T-12 (BildFestigkeitIT, 157 Dateien)
+  AK-39  Speicher                                erfüllt          25 MP dünn: Heap-Spitze 149 MiB, 25 MP dicht: 158 MiB von
+                                                                   1.024 MiB (messung-t13.txt, Abschnitt 8)
+  AK-40  Festigkeit der Texterkennung            erfüllt [T]      T-12b (BildFestigkeitIT, 200 Zufallsbilder, Gegenprobe)
+  AK-41  Meldungen ohne Inhalt                   erfüllt [L]      T-9, T-13 (BildMeldungenOhneMarkeTest)
+
+  E. Ausgabe und Rückübersetzung
+  AK-42  Ausgabe                                 erfüllt [L]      T-10, T-11; G-99, G-110 (nur Text, nie ein Bild)
+  AK-43  Endung und Namen                        erfüllt [L]      T-10, T-11; G-99 (Ziel nur .txt)
+  AK-44  Vorschlag                               erfüllt [L]      T-11
+  AK-45  Voraussetzungen und Schreiben           erfüllt [L]      T-11
+  AK-46  Rückfrage Texterkennung, immer          erfüllt [L]      T-11 (vor Speichern und vor "Für KI kopieren", N-120);
+                                                                   Strg+C ohne Rückfrage ist G-125
+  AK-47  Roundtrip                               erfüllt [L/T]    23 von 23 byte-gleich zum gelieferten Text (T-13)
+  AK-48  Bild ist keine Quelle der Rückübersetzung erfüllt [L]    T-11 (M-22); G-99
+  AK-49  falsch gelesener Wert, von Hand         erfüllt [L]      T-11; G-100
+  AK-50  ohne Zuordnung                          erfüllt [L]      T-11
+
+  F. Bibliotheken, Spuren, Netz
+  AK-51  nur freigegebene Bibliotheken           erfüllt          Bericht siehe Abschnitt 3
+  AK-52  Version und Schwachstellen              nicht geprüft    dependency-check wurde nicht ausgeführt (siehe Abschnitt 3)
+  AK-53  Wächter                                 erfüllt [L]      BildBibliothekWaechterTest, DateiWaechterTest, LeseStellenTest
+  AK-54  Spuren                                  erfüllt [L/T]    SpurenfreiheitIT, BildStandardwegIT (Heim, Temp, Arbeitsordner
+                                                                   des Kindes leer), TexterkennungSpurenMessungIT
+  AK-55  keine Ausgabe der Bibliotheken          erfüllt [L/T]    BildProtokollIT; 0 Einträge ab INFO, 8 FINE-Einträge von JNA mit
+                                                                   Bibliothekspfaden, ohne Text (A-T12b-2)
+  AK-56  kein Netz, kein Nachladen, kein Prozess Teil             Java-Ebene gemessen (keine Namensauflösung, keine Proxy-Auswahl,
+                                                                   kein neuer Kindprozess); native Netzverbindungen: nicht geprüft
+  AK-57  kein Klartext in Zuständen und Strömen  erfüllt [L/T]    BildProtokollIT, BildLecktestGesamtTest
+  AK-58  ohne Bildschirm                         erfüllt [L]      alle Tests laufen ohne Bildschirm (headless)
+  AK-59  Manipulationsschutz Bibliothek, Modelle erfüllt [L/Prüfer] T-8: Rechte- und Besitzerprüfung vor jedem Laden (keine
+                                                                   Prüfsumme im Programm, F-6); Grenzen G-120 und G-124
+  AK-60  Meldungen vollständig                   erfüllt [L]      M-1 bis M-27 in der Anleitung, DateiAnleitungTest
+  AK-61  Lecktest über alle Stellen              Teil             43 Stellen, 0 Verstöße. Die 33 Metadaten-Stellen sind nur mit
+                                                                   fester Ausgabe belegt; bei den 6 Pixeltext-Stellen waren 5
+                                                                   richtig gelesen und ersetzt, 1 entstellter Rest blieb ohne
+                                                                   Marke und ohne Kern (G-100, G-101, G-121)
+  AK-62  Aktionen und externe Verweise           Teil             [L] belegt (T-12a); ob auf eine Falle lesend zugegriffen
+                                                                   wird: nicht geprüft (N-147)
+
+  G. Oberfläche
+  AK-63  Auswahldialog                           nicht geprüft    [U] Bildschirm
+  AK-64  Hinweistext                             Teil             [L] erfüllt: HINWEIS_DATEIEN (T-11) und der Anleitungstext
+                                                                   (T-14); die Darstellung am Fenster [U]: nicht geprüft
+  AK-65  Statuszeile                             erfüllt [L]      T-11
+  AK-66  Fenster friert nicht ein                nicht geprüft    [U] Bildschirm
+  AK-67  Bedienelemente unverändert              erfüllt [L]      T-11
+
+  H. Bestand, Güte, Prüfstand
+  AK-68  Bestehendes unverändert                 erfüllt [L]      Siegeltests aller Module unverändert grün (Abschnitt 6)
+  AK-69  Fehlalarm-Messung                       erfüllt [T]      0 Funde in 4.361 Wörtern (Vorgabe höchstens 1 je 1.000)
+  AK-70  Muss stehen bleiben                     erfüllt [T]      390 Vorkommen, 0 von einem Fund erfasst
+  AK-71  Erkennungsgüte, Wiederfinden            Grenze G-121     sauber 147 von 200 (73,5 %, Vorgabe 90 %), dunkel 131 von 200
+                                                 Grenze G-122     (65,5 %, Vorgabe 80 %), klein 48 von 200 (24,0 %, Vorgabe 70 %;
+                                                                   13 von 44 kleinen Bildern lehnt das Produkt mit M-26 ab).
+                                                                   JPEG 75: 145 von 200 (72,5 %) erreicht.
+  AK-72  Zeichenfehler                           erfüllt [T]      sauber 0,5 % (Vorgabe höchstens 3 %); klein siehe G-122
+                                                                   (37,6 % mit Ablehnungen, 5,1 % bei den geladenen Bildern)
+  AK-73  Abnahme am Referenz-Ticket              Grenze G-121     ohne/mit Profil: A 9 von 11 und 16 von 20, B 9 von 11 und
+                                                                   16 von 20, C 7 von 11 und 14 von 20. B erreicht, A und C
+                                                                   verfehlt. Von Hand markierte Werte: nicht geprüft.
+  AK-74  Laufzeit                                Teil             Full HD 1,4 s und 25 MP dünn 3,3 s erreicht; 25 MP dicht:
+                                                 Grenze G-123     Abbruch mit M-21 nach rund 61 s (Vorgabe 60 s)
+  AK-75  Vorgaben vor dem Produktcode gemessen   erfüllt [Prüfer] messung-t5.txt (T-5)
+  AK-76  Prüfdateien                             erfüllt [L]      Prüfstand mit Siegel (BildPruefstandSiegelTest)
+  AK-77  Aufbau der Prüfbilder aus Bytes         erfüllt [L]      BildBaukasten, BildBaukastenSelbstpruefungTest
+  AK-78  Prüfbilder ohne das Bildpaket des JDK   erfüllt [L]      BildDekodiererWaechterTest, BildKorpusSelbstpruefungTest
+
+  I. Dokumentation und Bestand (T-14)
+  AK-79  Anleitung für Anwender                  erfüllt [L]      Abschnitt "Bilder und Screenshots" und G-99 bis G-125 in
+                                                                   docs/betrieb/dateien-anleitung.md; DateiAnleitungTest. Ob die
+                                                                   Sprache verständlich ist, beurteilt kein Test (Urteil eines
+                                                                   Menschen). Jede Zahl steht in messung-t13.txt.
+  AK-80  Anleitung für die IT                    erfüllt [L]      docs/betrieb/texterkennung-it-anleitung.md; im Repository, nicht
+                                                                   im Auslieferungsordner; TexterkennungAnleitungTest
+  AK-81  Erste Schritte                          erfüllt [L]      Punkt 7 mit 13 Wörtern (wie vorher), 900 Wörter insgesamt
+                                                                   (höchstens 900); ErsteSchritteTest
+  AK-82  README                                  Teil             Alles erfüllt, aber mit JNA 5.19.1 (Apache-2.0) statt Tess4J:
+                                                                   Tess4J ist nicht im Produkt (Abweichung A-T14-1)
+  AK-83  Grenzen und Javadoc                     erfüllt [L]      je Grenze G-99 bis G-125 ein Test bekannteGrenze...
+                                                                   (DateiGrenzenVollstaendigTest, Abschnitt 4); Javadoc nennt D-n
+                                                                   und G-n (PdfDokumenteTest)
+  AK-84  Bestandstests                           erfüllt [L]      geänderte Bestandstests einzeln in Abschnitt 5; alle Siegel
+                                                                   unverändert
+
+
+3. BERICHT ZU AK-51 UND AK-52 (BIBLIOTHEKEN, LIZENZEN, SCHWACHSTELLEN)
+----------------------------------------------------------------------
+
+  Neue Bibliothek im Produkt: JNA 5.19.1 (net.java.dev.jna:jna), Lizenz Apache-2.0 (wahlweise LGPL-2.1-or-later, gewählt
+  ist Apache), nur Klassen in skillshield.jar (125 Klassen), keine native Datei, Lizenztexte unter META-INF/lizenzen/jna/
+  (JarLizenzenIT, TexterkennungJarIT). Prüfsumme des JAR und Herkunft: messung-t2.txt, Abschnitt 1.
+  Tess4J 5.22.0 ist nicht im Produkt (Weg B; seit T-8 entfernt). Die README nennt es darum nicht als Komponente.
+  Außerhalb des Programms: Tesseract v5.4.0 mit den Modellen deu und eng (Apache-2.0), am festen Ort von der IT
+  installiert, nicht im Auslieferungsordner (zehn Dateien, PaketInhaltIT unverändert). jnidispatch.dll aus jna-5.19.1.jar
+  liegt am selben Ort (Größe und Prüfsumme: messung-t2.txt, Abschnitt 6a).
+  Nicht geprüft: die Lizenzen aller weiteren DLLs des Tesseract-Installers (zum Beispiel Leptonica und die übrigen rund
+  25 abhängigen DLLs; V-9, Sache der IT und der security).
+  AK-52: Eine Prüfung der bekannten Sicherheitslücken von JNA, Tesseract und der abhängigen DLLs wurde NICHT ausgeführt
+  (dependency-check wurde nicht ausgeführt; die Prüfung nativer Teile ist mit den vorhandenen Mitteln nicht möglich). Stand
+  "nicht geprüft", nicht "unbedenklich".
+
+
+4. BEKANNTE GRENZEN G-99 BIS G-125: JE EIN TEST (AK-83)
+-------------------------------------------------------
+
+  Art des Belegs: [L] fester Ausgabe der Texterkennung, [T] echte Texterkennung (Gegenprobe jeweils im Test), Q Quelltext,
+  D Dokument oder Startoption. Neu in T-14 sind alle außer G-104 (T-9) und G-121 bis G-123 (T-13).
+
+  G-99   Nur Text, nie ein Bild                 [L]  BildBekannteGrenzenTest
+  G-100  Die Erkennung irrt                     [L]  BildBekannteGrenzenTest
+  G-101  Text wird ausgelassen                  [T]  BildBekannteGrenzenEchtTest
+  G-102  Schwellen                              [L]  BildBekannteGrenzenTest
+  G-103  Leserichtung und Spalten               [T]  BildBekannteGrenzenEchtTest
+  G-104  Zeilenumbruch und Silbentrennung       [L]  BildEinordnungTest (T-9)
+  G-105  Keine Abbruchtaste                     [L]  BildBekannteGrenzenTest
+  G-106  Gedreht, gespiegelt, Fotos             [T]  BildBekannteGrenzenEchtTest (gedreht und gespiegelt; Fotos vom Bildschirm
+                                                     nicht gemessen)
+  G-107  Nur lateinische Schrift                [T]  BildBekannteGrenzenEchtTest (Kyrillisch; Griechisch, Handschrift, QR-Codes
+                                                     nicht gezeichnet und nicht geprüft)
+  G-108  Formate, Maße, Transparenz             [L]  BildBekannteGrenzenTest
+  G-109  Metadaten                              [L]  BildBekannteGrenzenTest (COM, XMP, IPTC, tEXt; EXIF mit Ortsangabe: nur im
+                                                     Lecktest BildLecktestIoTest)
+  G-110  Kein Schwärzen                         [L]  BildBekannteGrenzenTest
+  G-111  Keine Zwischenablage, Vorschau, Ziehen Q+D  BildGrenzenDokumenteTest (app)
+  G-112  Gescannte PDF-Seiten                   [L]  BildBekannteGrenzenTest (M-19, Weg PNG)
+  G-113  Absturz des nativen Teils              D    BildGrenzenDokumenteTest (app): Startoptionen und Anleitungen; ein Absturz
+                                                     wird absichtlich nicht ausgelöst
+  G-114  Version, Modelle, Auflösung            [T]  BildBekannteGrenzenEchtTest
+  G-115  Strenger Bildaufbau                    [L]  BildBekannteGrenzenTest (PNG und JPEG, JFIF mit fremden Kennungen)
+  G-116  Hängende Erkennung                     [L]  BildBekannteGrenzenTest (Attrappe; echt hängend: nicht geprüft)
+  G-117  Graustufen                             [L+T] BildBekannteGrenzenEchtTest
+  G-118  Vergrößerung bis zur Pixelgrenze       [L]  BildBekannteGrenzenTest
+  G-119  Farbprofile                            [L]  BildBekannteGrenzenTest
+  G-120  Weitere DLLs nicht geprüft             [L]  BildOrtGrenzenTest
+  G-121  Wertarten, oft nicht vollständig       [T]  BildGueteTest (T-13)
+  G-122  Kleine Schrift                         [T]  BildGueteTest (T-13; Zahl im Testcode)
+  G-123  Große, dichte Bilder                   [T]  BildLaufzeitTest (T-13; nur im vollen Lauf)
+  G-124  Administratoren-Gruppe                 [L]  BildOrtGrenzenTest (Attrappe) und lesender Stolperdraht: Besitzer von jnidispatch.dll am festen
+                                                     Ort, nur wenn er eine Gruppe ist (auf dem Prüf-PC die Administratoren),
+                                                     sonst mit Begründung übersprungen und dann nur mit Attrappe belegt
+  G-125  Strg+C ohne Rückfrage                  [L]  SitzungBildTest (ui)
+
+  DateiGrenzenVollstaendigTest verlangt G-99 bis G-125 vollständig im Abgleich mit Anforderung (Nachtrag), Architektur,
+  Anleitung und README; die offene Liste von T-13 ist leer.
+
+
+5. GEÄNDERTE BESTANDSTESTS (AK-84, Kap. 11 Nr. 13; jede Änderung nur nach der Umstellregel)
+------------------------------------------------------------------------------------------
+
+  DateiAnleitungTest            Begrenzung auf M-1 bis M-22 und Stolperdraht entfallen (alle 27 Meldungen werden zitiert
+                                und auf Weg geprüft); Begrenzung auf sieben Formate und Stolperdraht entfallen (alle neun
+                                Endungen); neue Überschrift; Zitate der Bild-Fassungen kommen in die Liste der
+                                Programmtexte. Nichts gelockert: Die Prüfungen sind strenger geworden.
+  ErsteSchritteTest             Stichworte von Punkt 7: "werden nicht bearbeitet" entfällt (die Aussage stimmt nicht mehr),
+                                "Texterkennung" und "mit Fehlern" kommen hinzu; Wortzahl von Punkt 7 weiter höchstens 13.
+  DokumenteWiderspruchsfreiTest nur ergänzt (alte Aussagen über Bilder, README-Inhalt zu Bildern).
+  PdfDokumenteTest              nur ergänzt (Wegsatz von M-19, Mindest-Heap für Bilder, Javadoc, Begründung in
+                                JpegPruefung.jfifMehrdeutig()).
+  DateiGrenzenVollstaendigTest  Nummern G-99 bis G-125 vollständig (statt offener Liste); Anleitung nennt G-1 bis G-125.
+  SitzungBildTest               nur ein neuer Test (G-125).
+  Alle Siegeltests (core, io, ui) unverändert und grün; kein Prüfstand, Korpus oder Referenzwert wurde angefasst.
+
+
+6. BEFEHLE UND TESTZAHLEN
+-------------------------
+
+  Umgebung: Prüf-PC wie in messung-t13.txt (Windows 11, Temurin 21.0.13, ohne Bildschirm, ohne Netz, Maven nur mit -o).
+  Vor dem Lauf von app: mvn -B -o -pl skillshield-app clean. Danach je Modul ein Lauf mit
+  mvn -B -o -pl skillshield-<modul> -am verify -Dsurefire.excludesFile=<Datei unter skillshield-app/target>, die die
+  Tests der anderen Module ausschließt (nur die eigenen Tests des Moduls laufen). Core selbst: die Wächter- und
+  Siegeltests einzeln (-Dtest='*Waechter*,*Siegel*,...'), nicht der volle Lauf.
+
+  Modul   Tests    Fehler   Übersprungen   Bemerkung
+  io      2.627    0        21             vorher 2.606 (21): 21 neue Tests (12 + 6 + 3); der lesende Stolperdraht zu G-124
+                                           lief (nicht übersprungen)
+  vault   360      0        0              unverändert
+  ui      1.367    0        6              Zusammenfassung von Maven. Selbst gezählt: 96 Berichte, zusammen 1.368 Tests
+                                           (1.368 testcase-Einträge, 6 übersprungen). Die Differenz von 1 zwischen der
+                                           Zusammenfassung von Maven und den Einzelberichten ist ungeklärt. Der Bezugswert
+                                           1.367 aus N-151 stammt vermutlich aus der Maven-Zusammenfassung; mit dem neuen
+                                           Test G-125 wäre dann 1.368 zu erwarten gewesen. Auch das ist ungeklärt
+                                           (siehe N-145 Nr. 3); ein fehlender Test ist nicht belegt.
+  app     411 + 1  0        0              Unit-Tests (zwei Läufe, wie vorher 390 + 1); 21 Tests mehr
+  app IT  109      0        17             wie vorher (109 (17)); übersprungen sind die bekannten ITs (Umgebung, kein
+                                           Bildschirm), nie als bestanden gezählt
+  core    210      0        0              nur Wächter, Siegel, Testdaten, Zeilenlänge, Anleitungs- und Dokumententests
+                                           (*Waechter*, *Siegel*, TestdatenSynthetischTest, ZeilenlaengeTest, *Anleitung*Test,
+                                           *Dokumente*Test); der volle Lauf von core war nicht verlangt (bekannter einzelner
+                                           Fehlschlag LaufzeitUnterLastTest unter Last)
+
+  Die Tests mit echter Erkennung [T] liefen in io mit (BildBekannteGrenzenEchtTest 6 von 6, 0 übersprungen).
+  Die vollständige Messung (-Dskillshield.guete.voll=true) wurde in T-14 nicht wiederholt; es gelten die Zahlen von T-13.
+
+
+7. NICHT GEPRÜFT (Kap. 17, N-158)
+---------------------------------
+
+  - AK-3 mit einem Link auf eine Bilddatei.
+  - Eine echt hängende native Erkennung (G-116); belegt ist die Frist mit einer Attrappe und der native Abbruch bei 25 MP
+    dicht.
+  - Windows-Absturzberichte nach einem Absturz der Erkennung (N-144; die Rückfrage an den Nutzer ist offen). Es wurde
+    absichtlich kein Absturz ausgelöst und kein Berichtsordner gelesen.
+  - Echte Bildschirmfotos (Probelauf B-2), auch Fotos vom Bildschirm; alle Zahlen gelten nur für gezeichnete, erfundene
+    Bilder auf diesem Prüf-PC.
+  - Von Hand markierte Werte beim Referenz-Ticket (AK-73).
+  - Der Ersatzweg von JNA, wenn das Laden scheitert (Entpacken): nur der Erfolgsweg ist geprüft (AK-34).
+  - Dateien, die ein Administrator mit erhöhten Rechten am festen Ort ablegt: Besitzer nicht gemessen.
+  - Bildschirm: AK-63, AK-66 und die Darstellung von AK-64 [U].
+  - Start mit erhöhten Rechten.
+  - Native Netzverbindungen von Tesseract und den abhängigen DLLs (AK-56, nativer Teil).
+  - dependency-check (AK-52): nicht ausgeführt.
+  - Lizenzen der weiteren DLLs des Tesseract-Installers.
+  - Ob die Anwender-Anleitung verständlich ist (Urteil eines Menschen).
+  - Die Befehle zur Rechtepflege in der IT-Anleitung (icacls, Get-Acl) und die Einstellungen der Windows-
+    Fehlerberichterstattung wurden im Projekt nicht ausgeführt.
+
+
+8. ABWEICHUNGEN VOM PLAN (A-T14-n)
+----------------------------------
+
+  A-T14-1  AK-82: Die README nennt JNA 5.19.1 (Apache-2.0) und Tesseract 5.4.0 statt Tess4J (nicht im Produkt).
+  A-T14-2  N-157 Nr. 8: uebersicht-it-infrastruktur.md führt keinen Stand je Feature und nennt die Datei-Import-Features
+           nicht; sie wurde darum nicht geändert (die Vermutung in N-159 Nr. 2 ist damit widerlegt).
+  A-T14-3  N-157 Nr. 3: Punkt 7 von erste-schritte.md nennt Bilder, PDF, Word und Excel (13 Wörter wie vorher, 900 Wörter
+           insgesamt, die Grenze). "Text" entfiel als eigenes Wort.
+  A-T14-4  Die Anleitung der Anwender nennt keine Empfehlung zu Anzeigegröße in Prozent, zum Zuschneiden oder zur
+           Bildschirmeinstellung, weil sie nicht gemessen ist (AK-79). Belegt sind nur: größere Schrift wird besser gelesen
+           (73,5 % bei Größe 13, 24,0 % bei Größe 8 bis 9, 5 von 5 bei Größe 40 in einem Bild) und JPEG 75 fast gleich gut.

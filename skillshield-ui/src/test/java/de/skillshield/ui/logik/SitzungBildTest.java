@@ -582,6 +582,26 @@ class SitzungBildTest {
         assertEquals(3, ablage.gesetzt.size(), "ohne Datei, txt und csv");
     }
 
+    // ------------------------------------------------------------------ G-125 (T-14, N-121)
+
+    @Test
+    void bekannteGrenzeG125_strgCAufMarkiertemTextKopiertOhneRueckfrage_auchBeiBildern_FuerKiKopierenFragt()
+            throws IOException {
+        Sitzung s = bildMitScan();
+        String ausschnitt = MAIL;
+        assertTrue(TEXT.contains(ausschnitt), "Vorbedingung: der markierte Ausschnitt steht im Originaltext");
+
+        assertTrue(s.textKopieren(ausschnitt), "das Kopieren des markierten Ausschnitts gelingt");
+
+        assertEquals(List.of(ausschnitt), ablage.gesetzt, "der markierte Originaltext liegt in der Zwischenablage");
+        assertEquals(List.of(), dialoge.fragen, "G-125: ohne Rueckfrage, auch bei einem Bild");
+        // Gegenprobe: der Weg fuer die Weitergabe, "Fuer KI kopieren", fragt bei einem Bild immer
+        s.fuerKiKopieren();
+        assertEquals(List.of(Rueckfrage.TEXTERKENNUNG), dialoge.fragen, "Fuer KI kopieren fragt");
+        assertEquals(List.of(ausschnitt, s.textFuerKi()), ablage.gesetzt);
+        assertFalse(s.textFuerKi().contains(ausschnitt), "dort steht der Wert nicht mehr im Klartext");
+    }
+
     // ------------------------------------------------------------------ Bild-Fassungen über die Sitzung
 
     @Test

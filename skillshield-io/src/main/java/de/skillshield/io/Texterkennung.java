@@ -6,7 +6,8 @@ package de.skillshield.io;
  * {@link Dateien#standardTexterkennung()}; Tests geben eigene Umsetzungen. Eine Umsetzung wirft nur die Ablehnungen
  * M-21 ({@link Ablehnung#ZU_AUFWENDIG}), M-24 ({@link Ablehnung#TEXTERKENNUNG_FEHLT}), M-25
  * ({@link Ablehnung#SPRACHMODELL_FEHLT}) und M-27 ({@link Ablehnung#TEXTERKENNUNG_FEHLER}). Es gibt keinen Schalter
- * und keine Einstellung, die die Umsetzung waehlt.
+ * und keine Einstellung, die die Umsetzung waehlt. Grenzen: G-105 (keine Abbruchtaste; nur die Frist der Fassade
+ * beendet das Erkennen), G-113 (ein Absturz des nativen Teils beendet das Programm) und G-116 (haengende Erkennung).
  */
 public interface Texterkennung {
 

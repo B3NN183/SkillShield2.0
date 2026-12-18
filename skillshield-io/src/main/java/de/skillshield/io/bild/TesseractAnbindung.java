@@ -21,7 +21,9 @@ import java.util.function.Supplier;
  * {@link #erkennen}; ein Fehlschlag wird nicht gemerkt, das naechste Bild versucht es erneut (AK-31). Die Sprachen sind
  * genau {@value #SPRACHEN} (AK-16); es gibt keine Einstellung dafuer. Das uebergebene Graufeld bleibt unveraendert
  * (N-74 Nr. 2); der native Puffer wird vor der Freigabe mit Nullen ueberschrieben (N-15 Nr. 7). Alle Ausnahmen
- * werden zu {@link DateiAbgelehnt} (M-21, M-24, M-25, M-27), nie mit Text der Bibliothek.
+ * werden zu {@link DateiAbgelehnt} (M-21, M-24, M-25, M-27), nie mit Text der Bibliothek. Grenzen: G-113 (ein
+ * Absturz des nativen Teils beendet das Programm), G-114 (das Ergebnis haengt von Version und Modellen ab), G-116
+ * (haengende Erkennung) und G-120 (nur die benannten Dateien des Ortes werden geprueft).
  */
 public final class TesseractAnbindung implements Texterkennung {
 

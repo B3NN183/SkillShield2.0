@@ -11,6 +11,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
@@ -26,8 +27,9 @@ import org.junit.jupiter.api.Test;
  * der Reihenfolge) und die README muessen sie nennen, und die Liste hier muss genau diese Nummern enthalten. Die
  * Nummern gelten nur in diesem Feature; die Tests anderer Features (Tresor, Profil, Begriffe) zaehlen nicht. Der Test
  * liest nur Quelltext und Dokumente. Seit datei-import-screenshots T-9 duerfen Tests im Paket {@code bild} Grenzen G-99
- * bis G-125 dieses Features nennen. Seit T-13 haben G-104 und G-121 bis G-123 einen Test; fuer die uebrigen Nummern
- * nennt der Test die noch offene Liste (Auftrag T-14, zusammen mit dem Abschnitt der Anleitung je Grenze).
+ * bis G-125 dieses Features nennen. Seit T-14 hat <b>jede</b> Grenze G-99 bis G-125 einen vorhandenen Test
+ * {@code bekannteGrenze...} (Liste {@link #BILD_GRENZEN}, die offene Liste von T-13 ist leer), und die Nummern stimmen
+ * mit Anforderung (Nachtrag), Architektur, Anleitung und README ueberein (AK-83).
  */
 class DateiGrenzenVollstaendigTest {
 
@@ -42,29 +44,15 @@ class DateiGrenzenVollstaendigTest {
      */
     private static final int BILD_ANFANG = PDF_ENDE + 1;
     private static final int BILD_ENDE = 125;
-    /** Die Grenze, deren Test AK-21 schon in T-9 verlangt (Zeilenumbruch). */
+    /** Die Grenzen, deren Test AK-21 schon in T-9 verlangt (Zeilenumbruch), und die von T-13 (G-121 bis G-123). */
     private static final int BILD_ERSTE_TESTGRENZE = 104;
-    /**
-     * Die Grenzen G-121, G-122 und G-123, deren Tests T-13 mit der Messung des Produkts schreibt (N-146 Nr. 13; die
-     * gemessene Zahl steht im Bericht {@code messung-t13.txt}, nicht im Testcode).
-     */
     private static final List<Integer> BILD_GRENZTESTS_T13 = List.of(121, 122, 123);
-    /**
-     * Die Grenzen von G-99 bis G-125, die nach T-13 noch keinen Test {@code bekannteGrenze...} im Paket bild haben:
-     * Der Auftrag liegt bei T-14 (unter anderem G-124 und G-125, zusammen mit dem Abschnitt der Anleitung je Grenze).
-     * T-14 verkleinert diese Liste, bis sie leer ist.
-     */
-    private static final List<Integer> BILD_OFFEN_FUER_T14 = offeneBildGrenzen();
-
-    private static List<Integer> offeneBildGrenzen() {
-        List<Integer> l = new ArrayList<>();
-        for (int n = PDF_ENDE + 1; n <= BILD_ENDE; n++) {
-            if (n != BILD_ERSTE_TESTGRENZE && !BILD_GRENZTESTS_T13.contains(n)) {
-                l.add(n);
-            }
-        }
-        return l;
-    }
+    /** Die Module, in denen die Tests der Grenzen G-99 bis G-125 liegen. */
+    private static final String IO = "io";
+    private static final String APP = "app";
+    private static final String UI = "ui";
+    /** Die Nummern der Grenzen, deren Test nicht im Paket {@code bild} von skillshield-io liegt. */
+    private static final List<Integer> BILD_AUSSERHALB_IO = List.of(111, 113, 125);
     private static final Path PDF_ANFORDERUNG = Path.of("..", "docs", "features", "datei-import-pdf",
             "anforderung.md");
     private static final Path PDF_ARCHITEKTUR = Path.of("..", "docs", "features", "datei-import-pdf",
@@ -76,6 +64,14 @@ class DateiGrenzenVollstaendigTest {
             "architektur.md"));
     private static final Path ANLEITUNG = WURZEL.resolve(Path.of("docs", "betrieb", "dateien-anleitung.md"));
     private static final Path README = WURZEL.resolve("README.md");
+    private static final Path BILD_ANFORDERUNG = WURZEL.resolve(Path.of("docs", "features",
+            "datei-import-screenshots", "anforderung.md"));
+    private static final Path BILD_ARCHITEKTUR = WURZEL.resolve(Path.of("docs", "features",
+            "datei-import-screenshots", "architektur.md"));
+    private static final Path IT_ANLEITUNG = WURZEL.resolve(Path.of("docs", "betrieb",
+            "texterkennung-it-anleitung.md"));
+    /** Die Nummern G-71 bis G-86 der Anforderung heissen im Code G-99 bis G-114 (Abweichung A-7 der Architektur). */
+    private static final int NUMMERNVERSATZ = 28;
 
     /** Eine Grenze und ihr Test: Modul, Datei unter {@code src/test/java/de/skillshield}, Methodenname. */
     record Eintrag(String modul, String datei, String methode) {
@@ -171,6 +167,53 @@ class DateiGrenzenVollstaendigTest {
 
     /** Die Grenzen, deren Test im Bestand schon unter einem anderen Namen als {@code bekannteGrenze...} stand. */
     private static final List<Integer> GLEICHWERTIG = List.of(6, 9, 12, 13, 17);
+
+    /** Die Grenzen G-99 bis G-125 des Features datei-import-screenshots und ihre Tests (T-14, AK-83). */
+    private static final Map<Integer, Eintrag> BILD_GRENZEN = new TreeMap<>();
+
+    private static void b(int nummer, String modul, String datei, String methode) {
+        assertTrue(BILD_GRENZEN.put(nummer, new Eintrag(modul, datei, methode)) == null, "doppelt: G-" + nummer);
+    }
+
+    static {
+        String l = "io/bild/BildBekannteGrenzenTest.java";
+        String t = "io/bild/BildBekannteGrenzenEchtTest.java";
+        String ort = "io/bild/BildOrtGrenzenTest.java";
+        String doku = "app/paket/BildGrenzenDokumenteTest.java";
+        b(99, IO, l, "bekannteGrenzeG99_nurTextNieEinBild_auchDieRueckuebersetzungLiefertKeinBild");
+        b(100, IO, l, "bekannteGrenzeG100_dieErkennungIrrt_einFalschGelesenerWertWirdNichtKorrigiert");
+        b(101, IO, t, "bekannteGrenzeG101_blasseSchriftWirdAusgelassen_ohneDassDasProgrammEsMerktOderZaehlt");
+        b(102, IO, l, "bekannteGrenzeG102_dieSchwellenSindFestlegungen_unsichereWoerterWerdenNurGezaehlt");
+        b(103, IO, t, "bekannteGrenzeG103_zweiSpaltenWerdenZeileFuerZeileVermischt_dieSpaltenFolgenNichtNacheinander");
+        b(104, IO, "io/bild/BildEinordnungTest.java",
+                "bekannteGrenzeG104_einWertUeberEinZeilenendeWirdNichtErkannt_eineMarkierungVonHandErsetztIhn");
+        b(105, IO, l, "bekannteGrenzeG105_keineAbbruchtaste_nurDieFristBeendetDasErkennen");
+        b(106, IO, t, "bekannteGrenzeG106_gedrehteUndGespiegelteBilderWerdenNichtGelesen_dasProgrammDrehtNichts");
+        b(107, IO, t, "bekannteGrenzeG107_nurLateinischeSchrift_KyrillischWirdNichtGelesen");
+        b(108, IO, l, "bekannteGrenzeG108_nurPngUndJpeg_MasseUndGroesseBegrenzt_DurchsichtigesLiegtAufWeiss");
+        b(109, IO, l, "bekannteGrenzeG109_metadatenWerdenWederGeprueftNochAusgegeben_dasOriginalBehaeltSie");
+        b(110, IO, l, "bekannteGrenzeG110_keinSchwaerzenImBild_dasOriginalBleibtUndEsEntstehtNurText");
+        b(111, APP, doku, "bekannteGrenzeG111_keinEinfuegenAusDerZwischenablage_keineVorschau_keinZiehenUndAblegen");
+        b(112, IO, l, "bekannteGrenzeG112_gescanntePdfSeitenWerdenNichtGelesen_derWegIstEinPngBild");
+        b(113, APP, doku, "bekannteGrenzeG113_einAbsturzDesNativenTeilsBeendetDasProgramm_dieVorkehrungenSind"
+                + "DokumentiertUndGesetzt");
+        b(114, IO, t, "bekannteGrenzeG114_dasErgebnisHaengtVonDerEingabeAb_dieMessungGiltNurFuerDieGetesteAuswahl");
+        b(115, IO, l, "bekannteGrenzeG115_nichtSicherDeutbarerAufbauWirdAbgelehnt_AuchWennEinLeserEsZeigt");
+        b(116, IO, l, "bekannteGrenzeG116_haengendeErkennung_M21_einBildGehtZweiSperrenAlleWeiteren");
+        b(117, IO, t, "bekannteGrenzeG117_graustufen_FarbigerTextSoHellWieDerGrundWirdNichtGelesen");
+        b(118, IO, l, "bekannteGrenzeG118_kleineBilderWerdenVerdoppelt_grosseNurBisZurPixelgrenze");
+        b(119, IO, l, "bekannteGrenzeG119_farbprofileWerdenNichtAngewandt_beiJpegKannDieHelligkeitAbweichen");
+        b(120, IO, ort, "bekannteGrenzeG120_nurDieBenanntenDateienWerdenGeprueft_dieWeiterenDllsNicht");
+        b(121, IO, "io/bild/BildGueteTest.java",
+                "bekannteGrenzeG121_wertartenWieHostPfadUrlDbdienstTokenWerdenOftNichtVollstaendigErkannt");
+        b(122, IO, "io/bild/BildGueteTest.java",
+                "bekannteGrenzeG122_kleineSchriftWirdNurZumTeilVollstaendigErkannt_ZahlDesProdukts");
+        b(123, IO, "io/bild/BildLaufzeitTest.java",
+                "bekannteGrenzeG123_eineVolleSeiteIn25MegapixelnWirdNachDerFristMitM21Abgelehnt");
+        b(124, IO, ort, "bekannteGrenzeG124_dieAdministratorenGruppeWirdUeberDenHashDesJdkErkannt_AllesAndereLehntAb");
+        b(125, UI, "ui/logik/SitzungBildTest.java",
+                "bekannteGrenzeG125_strgCAufMarkiertemTextKopiertOhneRueckfrage_auchBeiBildern_FuerKiKopierenFragt");
+    }
 
     // ------------------------------------------------------------------ Hilfen (rein, an Gegenproben geprueft)
 
@@ -287,8 +330,12 @@ class DateiGrenzenVollstaendigTest {
         // Erwartung G-1 bis G-51 je einmal in Reihenfolge bleibt als Anfang der Liste erhalten.
         assertEquals(bereich(1, ANZAHL), nummern(grenzen).subList(0, ANZAHL),
                 "G-1 bis G-" + ANZAHL + ", je einmal, in Reihenfolge");
-        assertEquals(bereich(1, PDF_ENDE), nummern(grenzen), "G-1 bis G-98, je einmal, in Reihenfolge");
-        assertEquals(bereich(1, PDF_ENDE), nummern(anleitung), "keine Grenze ausserhalb des Abschnitts");
+        // Erweitert durch datei-import-screenshots T-14 (AK-79, AK-83): die Anleitung nennt jetzt G-1 bis G-125, je
+        // einmal in Reihenfolge; die Erwartung G-1 bis G-98 bleibt als Anfang der Liste erhalten.
+        assertEquals(bereich(1, PDF_ENDE), nummern(grenzen).subList(0, PDF_ENDE),
+                "G-1 bis G-98, je einmal, in Reihenfolge");
+        assertEquals(bereich(1, BILD_ENDE), nummern(grenzen), "G-1 bis G-125, je einmal, in Reihenfolge");
+        assertEquals(bereich(1, BILD_ENDE), nummern(anleitung), "keine Grenze ausserhalb des Abschnitts");
     }
 
     @Test
@@ -338,16 +385,84 @@ class DateiGrenzenVollstaendigTest {
         // vollstaendig ab, keine Nummer fehlt und keine liegt ausserhalb.
         assertEquals(bereich(PDF_ANFANG, PDF_ENDE), new ArrayList<>(pdf),
                 "Grenztests im Paket pdf fuer G-52 bis G-98: " + pdf);
-        // datei-import-screenshots: Grenztests im Paket bild nur im Bereich G-99 bis G-125. T-13 hat die Tests mit
-        // echter Erkennung oder Messung geschrieben (G-121 bis G-123); fuer die uebrigen Grenzen verlangt dieser
-        // Test genau die Liste der noch offenen Nummern (T-14 schreibt sie und verkleinert die Liste).
+        // datei-import-screenshots: Grenztests im Paket bild nur im Bereich G-99 bis G-125. Umgestellt durch T-14: Die
+        // offene Liste ist leer; jede Grenze hat einen Test. Im Paket bild von skillshield-io liegen alle ausser G-111
+        // und G-113 (Quelltext und Dokumente, app) und G-125 (Sitzung, ui).
         assertTrue(bild.contains(BILD_ERSTE_TESTGRENZE), "der Test fuer G-104 (AK-21) wurde gefunden: " + bild);
         assertTrue(bild.containsAll(BILD_GRENZTESTS_T13), "die Tests fuer G-121 bis G-123 (T-13): " + bild);
         assertTrue(bild.first() >= BILD_ANFANG, "die niedrigste Nummer im Paket bild: G-" + bild.first());
         assertTrue(bild.last() <= BILD_ENDE, "die hoechste Nummer im Paket bild: G-" + bild.last());
         List<Integer> ohneTest = new ArrayList<>(bereich(BILD_ANFANG, BILD_ENDE));
         ohneTest.removeAll(bild);
-        assertEquals(BILD_OFFEN_FUER_T14, ohneTest, "Grenzen G-99 bis G-125 ohne Test bekannteGrenze: Auftrag T-14");
+        assertEquals(BILD_AUSSERHALB_IO, ohneTest, "Grenzen G-99 bis G-125 ohne Test im Paket bild (liegen anderswo)");
+    }
+
+    // ------------------------------------------------------------------ datei-import-screenshots T-14: G-99 bis G-125
+
+    @Test
+    void jedeGrenzeG99BisG125HatEinenVorhandenenTestBekannteGrenze() throws IOException {
+        assertEquals(bereich(BILD_ANFANG, BILD_ENDE), new ArrayList<>(BILD_GRENZEN.keySet()),
+                "die Liste nennt G-99 bis G-125");
+        List<String> fehlt = new ArrayList<>();
+        for (Map.Entry<Integer, Eintrag> e : BILD_GRENZEN.entrySet()) {
+            int n = e.getKey();
+            Eintrag eintrag = e.getValue();
+            String quelltext = lesen(testdatei(eintrag));
+            if (!eintrag.methode().startsWith("bekannteGrenzeG" + n + "_") || !hatTest(quelltext, eintrag.methode())) {
+                fehlt.add("G-" + n + ": " + eintrag.methode());
+            }
+            boolean ausserhalb = !eintrag.modul().equals(IO);
+            assertEquals(BILD_AUSSERHALB_IO.contains(n), ausserhalb, "Modul von G-" + n);
+        }
+        assertEquals(List.of(), fehlt, "Grenzen ohne vorhandenen Test bekannteGrenze (AK-83)");
+        // die Tests im Paket bild sind genau die benannten (kein Test ohne Eintrag in der Liste)
+        Set<String> inListe = new TreeSet<>();
+        BILD_GRENZEN.values().forEach(e -> inListe.add(e.methode()));
+        Pattern methode = Pattern.compile("void\\s+(bekannteGrenze\\w*)\\s*\\(");
+        Set<String> imPaket = new TreeSet<>();
+        Path bildTests = WURZEL.resolve(Path.of("skillshield-io", "src", "test", "java", "de", "skillshield", "io",
+                "bild"));
+        try (Stream<Path> s = Files.walk(bildTests)) {
+            for (Path datei : s.filter(p -> p.toString().endsWith(".java")).toList()) {
+                Matcher m = methode.matcher(lesen(datei));
+                while (m.find()) {
+                    imPaket.add(m.group(1));
+                }
+            }
+        }
+        assertTrue(inListe.containsAll(imPaket), "jeder Grenztest im Paket bild steht in der Liste: " + imPaket);
+    }
+
+    @Test
+    void dieNummernG99BisG125SindDieDerDokumente() throws IOException {
+        // Anforderung (Nachtrag T-14): die Zuordnung G-71 bis G-86 zu G-99 bis G-114 und je ein Satz zu G-115 bis G-125
+        String nachtrag = abschnitt(lesen(BILD_ANFORDERUNG), "## Nachtrag T-14");
+        assertFalse(nachtrag.isEmpty(), "der Nachtrag steht in der Anforderung");
+        String flach = nachtrag.replaceAll("\\s+", " ");
+        assertTrue(flach.contains("G-71 bis G-86") && flach.contains("G-99 bis G-114"), "Zuordnung der Nummern");
+        for (int n = 71; n <= 86; n++) {
+            assertTrue(flach.contains("G-" + n + " ist G-" + (n + NUMMERNVERSATZ)), "Zuordnung G-" + n);
+        }
+        // fett steht ausserdem der Bereich G-99 bis G-125 der Einleitung; je mit einem Satz sind G-115 bis G-125
+        assertEquals(bereich(115, BILD_ENDE), nummern(nachtrag).stream().filter(n -> n >= 115).toList(),
+                "Anforderung (Nachtrag): G-115 bis G-125, je einmal, in Reihenfolge");
+        // Architektur: jede Grenze G-99 bis G-125 steht dort (Kap. 16 und die Nachtraege N-39, N-76, N-85, N-121)
+        String architektur = lesen(BILD_ARCHITEKTUR);
+        for (int n = BILD_ANFANG; n <= BILD_ENDE; n++) {
+            assertTrue(Pattern.compile("G-" + n + "(?!\\d)").matcher(architektur).find(), "Architektur nennt G-" + n);
+        }
+        // Anleitung der Anwender: die Grenzen G-99 bis G-125 als Absaetze, in Reihenfolge, je einmal
+        String grenzen = abschnitt(lesen(ANLEITUNG), "## Bekannte Grenzen");
+        assertEquals(bereich(BILD_ANFANG, BILD_ENDE), nummern(grenzen).subList(PDF_ENDE, BILD_ENDE),
+                "Anleitung: G-99 bis G-125, je einmal, in Reihenfolge");
+        assertTrue(grenzen.contains("Die folgenden Grenzen G-99 bis G-125 betreffen Bilder und Screenshots."));
+        // README und Anleitung fuer die IT
+        String readme = lesen(README).replaceAll("\\s+", " ");
+        assertTrue(readme.contains("G-99 bis G-125"), "README nennt G-99 bis G-125");
+        String it = lesen(IT_ANLEITUNG);
+        for (String grenze : List.of("G-113", "G-114", "G-116", "G-120", "G-124")) {
+            assertTrue(it.contains(grenze), "die Anleitung fuer die IT nennt " + grenze);
+        }
     }
 
     // ------------------------------------------------------------------ datei-import-pdf T-7: G-52 bis G-98

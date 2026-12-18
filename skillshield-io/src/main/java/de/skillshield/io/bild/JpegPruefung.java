@@ -149,6 +149,15 @@ final class JpegPruefung {
      * Wo er die Deutung aendern koennte, wird abgelehnt (D-20): JFIF zusammen mit einem Adobe-APP14 oder mit anderen
      * Komponentenkennungen als 1, 2, 3 (gemessen am JDK-Leser: Nur bei 1, 2, 3 liest er mit und ohne JFIF YCbCr; bei
      * allen anderen Kennungen ohne JFIF als RGB, mit JFIF als YCbCr).
+     *
+     * <p><b>Begruendung mit der Unterabtastung</b> (N-63 Nr. 2, N-66 Nr. 2, G-115): Zwei Messungen am Leser waren
+     * scheinbar verschieden und stimmen beide. Mit der Abtastung 1x1 (keine Unterabtastung) liest der Leser ohne JFIF
+     * alle Kennungen ausser 1, 2, 3 als RGB. Mit der Abtastung 4:2:0 liest er ohne JFIF nur die Kennungen R, G und B
+     * als RGB. Die Deutung haengt also von der Unterabtastung ab. Darum genuegt es nicht, nur die Kennungen zu
+     * vergleichen: Wo JFIF vorkommt und die Kennungen nicht 1, 2, 3 sind, wird abgelehnt, auch wenn ein JFIF-Kopf erst
+     * nach dem Scan steht und der Leser ihn ignoriert (eine Ablehnung zu viel, kein Leck). Gemessen wurden 144
+     * Faelle: Keine angenommene Datei wird aus dem Original und aus den Kernbytes verschieden gelesen. Wie oft die
+     * Regel echte Dateien trifft, ist nicht gemessen (Probelauf B-2).
      */
     private boolean jfifMehrdeutig() {
         return jfif && (umwandlung >= 0 || !Arrays.equals(kennungen, KENNUNG_YCBCR));

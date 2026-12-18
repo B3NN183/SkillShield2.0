@@ -20,7 +20,8 @@ import javax.imageio.stream.MemoryCacheImageInputStream;
 /**
  * Dekodiert die Kernbytes der Vorpruefung mit dem Leser des JDK, streng und nur im Arbeitsspeicher
  * (datei-import-screenshots D-21, N-7, A-2; AK-8, AK-11 bis AK-14, AK-36, AK-39). Die einzige Datei des Produkts
- * mit dem Bildpaket des JDK (D-19).
+ * mit dem Bildpaket des JDK (D-19). Grenzen: G-115 (strenger Aufbau: jede Warnung des Lesers ist M-7), G-119
+ * (Farbprofile werden nicht angewandt) und G-106 (die Drehung nach EXIF wird nie angewandt).
  *
  * <p>Regeln: Der Leser wird nach der Klasse seines Anbieters gewaehlt ({@link #ANBIETER_PNG}, {@link #ANBIETER_JPEG})
  * aus der Anbieterliste des JDK (statt ueber die Suche nach Formatnamen, die der Waechter {@code LeseStellenTest} als

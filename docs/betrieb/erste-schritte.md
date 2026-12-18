@@ -59,7 +59,7 @@ Das Programm erkennt nicht alles. Diese Dinge bleiben stehen, wenn Sie sie nicht
    Beispiel: `Passwort: Kaffeetasse47! Später wieder Kaffeetasse47! eingegeben.` → `Passwort: [[PASSWORT_1]] Später wieder Kaffeetasse47! eingegeben.`
 6. **Konten, Rollen, Gruppen, Datenbankobjekte und Servernamen** ohne internes Suffix: nur mit Profil oder gemerkten Begriffen. Ein Profil ist eine Textdatei Ihres Administrators. Benutzerkennungen in Verbindungen (`User Id=`) werden ohne Profil nie ersetzt.
    Beispiel: `Verbindung: Server=db01.kvbsp.local;Database=Demo;User Id=svc_demo` → `Verbindung: Server=[[HOST_1]];Database=[[DBDIENST_2]];User Id=svc_demo`
-7. **Screenshots** werden nicht bearbeitet. Text, Word, Excel, PDF (nur Text): siehe `Anleitung-Dateien.txt`.
+7. **Screenshots** (per Texterkennung, mit Fehlern), PDF (nur Text), Word, Excel: siehe `Anleitung-Dateien.txt`.
 8. **Der Zwischenablageverlauf von Windows (Win+V)** wird nicht geleert. Der Tresor sperrt nicht von selbst.
 9. **Nur Windows.**
 

@@ -89,6 +89,59 @@ class DokumenteWiderspruchsfreiTest {
         assertFalse(erkannt.contains("Personennamen"), "Personennamen stehen nicht unter dem Erkannten");
     }
 
+    // ------------------------------------------------------------------ Bilder (datei-import-screenshots T-14)
+
+    /** Alte Aussagen ueber Bilder (gefaltet), die nach dem Feature nirgends mehr stehen duerfen (AK-82, AK-84). */
+    static final List<String> ALTE_BILD_AUSSAGEN = List.of("Screenshots werden nicht bearbeitet", "Keine Bilder",
+            "keine Bilder", "Abgelehnt werden unter anderem Bilder", "Screenshots folgen spaeter");
+
+    /** Die alten Aussagen ueber Bilder, die der Text noch enthaelt (Leerraum gleich); leer, wenn keine vorkommt. */
+    static List<String> alteBildAussagen(String text) {
+        String t = text.replaceAll("\\s+", " ");
+        List<String> treffer = new ArrayList<>();
+        for (String alt : ALTE_BILD_AUSSAGEN) {
+            if (t.contains(alt)) {
+                treffer.add(alt);
+            }
+        }
+        return treffer;
+    }
+
+    /**
+     * Keine ausgelieferte Anleitung, keine README und keine Datei unter docs/betrieb sagt noch, dass Bilder abgelehnt
+     * oder Screenshots nicht bearbeitet werden (AK-82, AK-84, N-124 Nr. 1).
+     */
+    @Test
+    void bilder_keinDokumentSagtNochDassScreenshotsNichtBearbeitetWerden() throws IOException {
+        List<Path> dateien = new ArrayList<>(List.of(README, ANLEITUNG));
+        try (var s = Files.list(BETRIEB)) {
+            s.filter(p -> p.toString().endsWith(".md") || p.toString().endsWith(".txt")).sorted()
+                    .forEach(dateien::add);
+        }
+        assertTrue(dateien.size() >= 7, "Zahl der gelesenen Dateien: " + dateien.size());
+        for (Path datei : dateien) {
+            assertEquals(List.of(), alteBildAussagen(lesen(datei)), datei.getFileName().toString());
+        }
+        assertEquals(List.of("Screenshots werden nicht bearbeitet"),
+                alteBildAussagen("Screenshots werden nicht\nbearbeitet."), "schlaegt an einem alten Text an");
+        assertEquals(List.of(), alteBildAussagen("Screenshots werden per Texterkennung gelesen."));
+    }
+
+    @Test
+    void bilder_dieReadmeNenntFormateAusgabeKomponentenLizenzenUndGrenzen() throws IOException {
+        String readme = lesen(README).replaceAll("\\s+", " ");
+        assertEquals(List.of(), ErsteSchritteTest.fehlende(readme, List.of("`.png`, `.jpg`", "`.jpeg`",
+                "Textdatei (`.txt`)**, nie ein Bild", "lokales Erkennungsmodell", "lokales neuronales Netz",
+                "JNA 5.19.1** (Apache-2.0)", "Tess4J wird nicht benutzt", "Tesseract 5.4.0** (Apache-2.0)",
+                "`deu` und `eng`", "G-99 bis G-125", "DateiGrenzenVollstaendigTest", "G-113", "G-121",
+                "G-125", "docs/betrieb/texterkennung-it-anleitung.md", "mindestens 1 GiB Arbeitsspeicher",
+                "Nicht geprueft", "echte Bildschirmfotos", "dependency-check wurde nicht ausgefuehrt")), "README");
+        assertFalse(readme.contains("Tess4J (Apache"), "Tess4J ist nicht im Produkt und steht nicht als Komponente da");
+        String nicht = ab(lesen(README), "- **Was noch nicht erkannt wird", "- **");
+        assertEquals(List.of(), ErsteSchritteTest.fehlende(nicht, List.of("Screenshots", "Texterkennung")),
+                "Screenshots stehen bei den Grenzen, mit der Texterkennung");
+    }
+
     // ------------------------------------------------------------------ (b) Plan.md (nur gelesen)
 
     @Test
