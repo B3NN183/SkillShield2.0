@@ -26,8 +26,8 @@ import org.junit.jupiter.api.Test;
  * der Reihenfolge) und die README muessen sie nennen, und die Liste hier muss genau diese Nummern enthalten. Die
  * Nummern gelten nur in diesem Feature; die Tests anderer Features (Tresor, Profil, Begriffe) zaehlen nicht. Der Test
  * liest nur Quelltext und Dokumente. Seit datei-import-screenshots T-9 duerfen Tests im Paket {@code bild} Grenzen G-99
- * bis G-124 dieses Features nennen; verlangt wird dort noch nicht, dass jede Grenze einen Test hat oder in der
- * Anleitung steht (das folgt in T-13 und T-14), nur dass keine Nummer ausserhalb des Bereichs vorkommt.
+ * bis G-125 dieses Features nennen. Seit T-13 haben G-104 und G-121 bis G-123 einen Test; fuer die uebrigen Nummern
+ * nennt der Test die noch offene Liste (Auftrag T-14, zusammen mit dem Abschnitt der Anleitung je Grenze).
  */
 class DateiGrenzenVollstaendigTest {
 
@@ -38,12 +38,33 @@ class DateiGrenzenVollstaendigTest {
     /**
      * Erweitert durch datei-import-screenshots T-9: die Grenzen dieses Features gehen von G-99 (Architektur Kap. 16)
      * bis G-124 (Nachtrag N-85); die Quellen sind {@code docs/features/datei-import-screenshots/architektur.md}
-     * Kap. 16 und die Nachtraege N-54 (G-120 bis G-123) und N-85 (G-124).
+     * Kap. 16 und die Nachtraege N-54 (G-120 bis G-123) und N-85 (G-124). Erweitert durch T-13 um G-125 (N-121 Nr. 2).
      */
     private static final int BILD_ANFANG = PDF_ENDE + 1;
-    private static final int BILD_ENDE = 124;
+    private static final int BILD_ENDE = 125;
     /** Die Grenze, deren Test AK-21 schon in T-9 verlangt (Zeilenumbruch). */
     private static final int BILD_ERSTE_TESTGRENZE = 104;
+    /**
+     * Die Grenzen G-121, G-122 und G-123, deren Tests T-13 mit der Messung des Produkts schreibt (N-146 Nr. 13; die
+     * gemessene Zahl steht im Bericht {@code messung-t13.txt}, nicht im Testcode).
+     */
+    private static final List<Integer> BILD_GRENZTESTS_T13 = List.of(121, 122, 123);
+    /**
+     * Die Grenzen von G-99 bis G-125, die nach T-13 noch keinen Test {@code bekannteGrenze...} im Paket bild haben:
+     * Der Auftrag liegt bei T-14 (unter anderem G-124 und G-125, zusammen mit dem Abschnitt der Anleitung je Grenze).
+     * T-14 verkleinert diese Liste, bis sie leer ist.
+     */
+    private static final List<Integer> BILD_OFFEN_FUER_T14 = offeneBildGrenzen();
+
+    private static List<Integer> offeneBildGrenzen() {
+        List<Integer> l = new ArrayList<>();
+        for (int n = PDF_ENDE + 1; n <= BILD_ENDE; n++) {
+            if (n != BILD_ERSTE_TESTGRENZE && !BILD_GRENZTESTS_T13.contains(n)) {
+                l.add(n);
+            }
+        }
+        return l;
+    }
     private static final Path PDF_ANFORDERUNG = Path.of("..", "docs", "features", "datei-import-pdf",
             "anforderung.md");
     private static final Path PDF_ARCHITEKTUR = Path.of("..", "docs", "features", "datei-import-pdf",
@@ -317,11 +338,16 @@ class DateiGrenzenVollstaendigTest {
         // vollstaendig ab, keine Nummer fehlt und keine liegt ausserhalb.
         assertEquals(bereich(PDF_ANFANG, PDF_ENDE), new ArrayList<>(pdf),
                 "Grenztests im Paket pdf fuer G-52 bis G-98: " + pdf);
-        // datei-import-screenshots: Grenztests im Paket bild nur im Bereich G-99 bis G-124; dass jede Grenze dieses
-        // Bereichs schon einen Test hat, wird hier nicht verlangt (die Vollstaendigkeit folgt in T-13 und T-14)
+        // datei-import-screenshots: Grenztests im Paket bild nur im Bereich G-99 bis G-125. T-13 hat die Tests mit
+        // echter Erkennung oder Messung geschrieben (G-121 bis G-123); fuer die uebrigen Grenzen verlangt dieser
+        // Test genau die Liste der noch offenen Nummern (T-14 schreibt sie und verkleinert die Liste).
         assertTrue(bild.contains(BILD_ERSTE_TESTGRENZE), "der Test fuer G-104 (AK-21) wurde gefunden: " + bild);
+        assertTrue(bild.containsAll(BILD_GRENZTESTS_T13), "die Tests fuer G-121 bis G-123 (T-13): " + bild);
         assertTrue(bild.first() >= BILD_ANFANG, "die niedrigste Nummer im Paket bild: G-" + bild.first());
         assertTrue(bild.last() <= BILD_ENDE, "die hoechste Nummer im Paket bild: G-" + bild.last());
+        List<Integer> ohneTest = new ArrayList<>(bereich(BILD_ANFANG, BILD_ENDE));
+        ohneTest.removeAll(bild);
+        assertEquals(BILD_OFFEN_FUER_T14, ohneTest, "Grenzen G-99 bis G-125 ohne Test bekannteGrenze: Auftrag T-14");
     }
 
     // ------------------------------------------------------------------ datei-import-pdf T-7: G-52 bis G-98

@@ -1,0 +1,351 @@
+Messung T-13: datei-import-screenshots (Gesamtprüfung und Gütemessung mit dem Produkt)
+=====================================================================================
+
+Gemessen am 17.12.2026 auf dem Prüf-PC (Intel Core i5-12400F, 6 Kerne / 12 Threads, 64 GB RAM, Windows 11 Pro 10.0.26300,
+Temurin 21.0.13, ohne Bildschirm, ohne Netz, Maven nur mit -o). Bezugsstand: Commit 8fa68d7 plus die Testquellen von T-13
+(nur Testcode, kein Produktcode, keine pom, keine Prüfbilder, Korpora, Siegel oder Zählregeln geändert). Die Rohwerte
+stehen nach dem Lauf in (nur Zahlen, Typen und feste Ursachen, nie erkannter Text, nie ein Fundwert, N-30 Nr. 1; nicht
+versioniert, verschwinden mit "clean"):
+
+  skillshield-io/target/datei-messung/t13/   produkt-voll.txt, produkt-klein.txt, fehlalarm-voll.txt, referenzticket.txt,
+                                             bilder-ohne-text.txt, wiederholbarkeit.txt, laufzeit-fullhd.txt,
+                                             laufzeit-25mp-duenn.txt, laufzeit-25mp-dicht.txt, lage-kv.txt,
+                                             grundfaelle.txt, kind/ (zweite JVM)
+  skillshield-ui/target/datei-messung/       t13-roundtrip-echt.txt, t13-lecktest-gesamt.txt
+
+Die gezeichneten Bilder und damit alle Werte gelten nur für diesen Prüf-PC (R-9). Schriftabdruck
+Dialog:Dialog.plain:124 Monospaced:Monospaced.plain:126 (PruefbildMaler.schriftabdruck(); wie in T-5). Tesseract v5.4.0
+(Ausgabe vom 06.06.2024, nur JNA), Modelle deu.traineddata rund 15,4 MB und eng.traineddata rund 4,1 MB, am festen Ort
+C:\Program Files\Tesseract-OCR (nur gelesen, nichts dorthin geschrieben); jnidispatch.dll am festen Ort.
+
+Wie gemessen wurde: Die Prüfbilder aus T-4 (251 Bilder) werden als Datei über BildDatei.lesen mit der Texterkennung des
+Produkts (TesseractAnbindung, fester Ort, feste Einstellungen psm 4, Faktor 2, oem 1, Wörterbücher aus, 150 dpi) gelesen,
+also über Vorprüfung, Dekodieren, Graustufen, Vergrößerung, Erkennung, BildBereinigung und Einordnung (M-3, M-26). Die
+Rechnung ist die von T-5 (GuetemessungAuswertung, Schwellen 0,5 / 0,34 / 0,8 / 0,6 unverändert, kein Code kopiert). Eine
+Ablehnung durch das Produkt geht so in die Rechnung ein: M-3 als leerer Text, M-26 als nicht lesbarer Text (die Marken des
+Bildes gelten als nicht gefunden), M-7 bei einem JPEG als leerer Text (kam nicht vor). Jede andere Ablehnung wäre ein
+Fehlschlag der Messung (kam nicht vor). Der normale Lauf misst eine feste Teilmenge (54 Bilder), die volle Messung läuft
+mit -Dskillshield.guete.voll=true (alle 251 Bilder, dazu 25 MP und die Läufe in der zweiten JVM).
+
+
+0. ERGEBNIS IN KÜRZE
+--------------------
+
+  - Halt-Regel (N-146 Nr. 14) gegriffen und von der Hauptsitzung entschieden: Die Fassung "klein" des Positivkorpus liegt
+    10 Marken unter T-5 (48 von 200 = 24,0 % gegen 58 von 200 = 29,0 %; Toleranz 2). Ursache gemessen: Das Produkt lehnt
+    13 der 44 Bilder der Fassung klein mit M-26 ab (Text nicht sicher lesbar, D-25); ihre Marken zählen als nicht
+    gefunden. Die Messhilfen aus T-5 kannten diese Ablehnung nicht. Bewertung der Hauptsitzung: kein Produktfehler,
+    sondern die sichere Richtung; kein Halt. G-122 wird mit der Zahl des Produkts geführt und im Test festgehalten (das
+    weicht bewusst von N-39 und N-54 ab, wonach die Zahl nur in der Anleitung steht). Die Vorgabe "klein mindestens
+    70 %" war schon in T-5 verfehlt; keine bisher erreichte Vorgabe ist verfehlt. Am Produkt und an keiner Schwelle wurde
+    nichts geändert.
+  - Alle anderen Zahlen stimmen mit T-5 überein, Marke für Marke: sauber 147, dunkel 131, JPEG 145 von 200; Referenz-Ticket
+    A, B, C ohne und mit Profil gleich; Umlaute, Tabelle, Fehlalarme, Muss-stehen-bleiben, Bilder ohne Text,
+    Wiederholbarkeit, Full HD erreicht (Abschnitte 2 bis 9).
+  - Bekannte Grenzen mit der in T-13 gemessenen Zahl: G-121, G-122, G-123 (Abschnitt 11). Tests bekannteGrenzeG121_,
+    bekannteGrenzeG122_, bekannteGrenzeG123_ (io, Paket bild).
+  - Nicht geprüft (Abschnitt 14): Absturzberichte von Windows (N-144), echte Bildschirmfotos, AK-3 mit Link, eine echt
+    hängende native Erkennung.
+
+
+1. UMGEBUNG (N-27 Nr. 6)
+------------------------
+
+  Betriebssystem  Windows 11 10.0 amd64 (Windows 11 Pro, Build 26300)
+  JDK             Eclipse Adoptium (Temurin) 21.0.13
+  Prozessor       12th Gen Intel Core i5-12400F, 6 Kerne, 12 logische Prozessoren, die JVM sieht 12
+  Arbeitsspeicher 64 GB; die zweite JVM läuft mit -Xmx1g (der Standard des Programms)
+  Schriftabdruck  Dialog:Dialog.plain:124 Monospaced:Monospaced.plain:126
+
+
+2. GÜTE MIT DEM PRODUKT GEGEN T-5 (AK-17, AK-18, AK-71, AK-72; BildGueteTest)
+-----------------------------------------------------------------------------
+
+  Kennzahl                          Vorgabe        T-5            T-13           Urteil
+  Wiederfinden sauber               mind. 90 %     147/200 73,5   147/200 73,5   verfehlt, G-121 (wie T-5)
+  Wiederfinden sauber, je Typ       mind. 80 %     5 von 14 <80   5 von 14 <80   verfehlt, G-121 (wie T-5)
+  Wiederfinden dunkel               mind. 80 %     131/200 65,5   131/200 65,5   verfehlt, G-121 (wie T-5)
+  Wiederfinden klein                mind. 70 %     58/200 29,0    48/200 24,0    verfehlt, G-122; 10 Marken unter T-5
+  Wiederfinden JPEG 75              mind. 70 %     145/200 72,5   145/200 72,5   erreicht
+  Zeichenfehlerrate sauber          höchstens 3 %  0,5 %          0,5 %          erreicht
+  Zeichenfehlerrate dunkel / JPEG   -              0,9 / 0,6 %    0,9 / 0,6 %    gleich
+  Zeichenfehlerrate klein           -              13,9 %         37,6 % (*)     siehe unten
+  AK-17 Umlaut-Bilder               höchstens 5 %  0,0 % (alle 3) 0,0 % (alle 3) erreicht
+  AK-18 Tabellenbild                mind. 90 %     20/20 = 100 %  20/20 = 100 %  erreicht
+
+  (*) Eine Ablehnung zählt in der Rechnung als Totalfehler (der Text der Datei wird nicht geliefert). Nur über die
+  geladenen Bilder der Fassung klein: 5,1 % (31 von 44 Bildern). Die anderen Fassungen: sauber 0,5 %, dunkel 0,9 %,
+  JPEG 0,6 % (alle 44 Bilder geladen).
+
+  Je Typ (sauber), wie in T-5: BSNR 13/13, DBDIENST 4/13 (30,8 %), EMAIL 12/14 (85,7 %), HOST 9/27 (33,3 %), IK 12/13,
+  IP 14/14, KVNR 13/13, LANR 13/13, NAME 13/13, PASSWORT 12/13, PFAD 5/14 (35,7 %), TELEFON 13/13, TOKEN 9/13 (69,2 %),
+  URL 5/14 (35,7 %).
+
+  Abweichung zu T-5, Ursache (N-37 Nr. 7): Nur die Fassung klein weicht ab. 13 von 44 Bildern der Fassung klein lehnt das
+  Produkt mit M-26 ab (mehr als die Hälfte der Wörter mit Sicherheit unter 60). Die Ursachenzählung der Marken zeigt das
+  als "Zeile fehlt" 65 (T-5: 8). In den Fassungen sauber, dunkel und JPEG gab es keine M-26-Ablehnung; dort ist jede Zahl
+  gleich T-5. Dass die Bereinigung des Produkts (BildBereinigung) statt der Testbereinigung rechnet, ändert keine Zahl.
+  Ausgang des Produkts über alle 251 Bilder: geladen 218, M-3 20 (die Bilder ohne Text), M-26 13 (alle Fassung klein),
+  M-7 bei JPEG 0.
+  Zeit über alle 251 Bilder: 192,2 s, 766 ms je Bild (einschließlich Dekodieren; nicht lastfrei verglichen mit T-5).
+
+
+3. FEHLALARME UND "MUSS STEHEN BLEIBEN" (AK-69, AK-70; BildFehlalarmTest)
+--------------------------------------------------------------------------
+
+  Fehlalarmkorpus: 48 Bilder, 4 361 Wörter, 34 220 Zeichen (Summe der Zeilenlängen).
+    Funde 0 (0,00 je 1 000 Wörter; Vorgabe höchstens 1), Ablehnungen M-26 0 (Vorgabe höchstens 5), M-3 0.   erreicht
+  AK-70: 390 Vorkommen im Soll-Text, 362 richtig gelesen, 0 von einem Fund erfasst.   erreicht (wie T-5)
+    Nicht richtig gelesen (Zahlen wie T-5, Einträge der Liste nur mit Nummer, Nr. 1 bis 25 in der Reihenfolge von
+    GuetemessungLauf.MUSS_STEHEN_BLEIBEN): Nr. 3 0 von 6 gelesen, Nr. 15 17 von 18, Nr. 17 0 von 6, Nr. 18 2 von 9,
+    Nr. 19 7 von 14, Nr. 21 7 von 8; die Abweichung wird nicht zum Fund.
+  Getrennt ausgewiesen:
+    - Lage "KV-Kontextwort am Zeilenende" im Fehlalarmkorpus: 0 Kontextwörter, 0 am Zeilenende, 0 Fehlalarme mit dieser
+      Ursache (kein Wort dieser Art im Korpus).
+    - Ablehnungen von JPEG-Dateien durch das Produkt (JFIF-Regel, N-63 Nr. 4): 0 von 44 JPEG-Prüfbildern des Positivkorpus
+      und 0 im Fehlalarmkorpus (Soll 0). Die Zahl gilt nur für diese gezeichneten Bilder; echte JPEG-Dateien: Probelauf B-2.
+  Positivkorpus, alle Fassungen: 182 Kontextwörter, 0 am Zeilenende, 0 Folgezeilen mit Fund (T-5 bei oem 1: 194 Kontextwörter;
+  der Unterschied sind die 13 abgelehnten Bilder).
+
+
+4. LAGE "KV-KONTEXTWORT AM ZEILENENDE" AN EIGENEN BILDERN (N-45 Nr. 3; BildLageKvTest)
+-------------------------------------------------------------------------------------
+
+  13 eigene Bilder (kein Prüfstand, kein Siegel). Gruppen: zeilenende (Kontextwort am Ende der Zeile, Angabe in der
+  Folgezeile; 7 Bilder), tabelle (Tabellenansicht, Angabe in der Folgezeile; 3 Bilder), spalten (Kontextwort und Angabe in
+  einer Zeile der Tabelle, nicht die Lage, als Vergleich; 3 Bilder). Angaben: eine Telefonangabe mit Beschriftung, eine
+  Rufnummer ohne Beschriftung, eine IP-Adresse, eine Change-Nummer. Gezählt wird am Soll-Text (so steht der Text in einer
+  Textdatei) und am vom Produkt gelesenen Text:
+
+  Gruppe        Text         Kontextw.  am Zeilenende  Typabweichung  Fehlalarm  richtig ersetzt  ohne Fund
+  zeilenende    Soll-Text        7           7              2             2            2              0
+  zeilenende    Produkt          7           7              2             2            2              0
+  tabelle       Soll-Text        3           3              1             1            1              0
+  tabelle       Produkt          3           3              1             1            1              0
+  spalten       Soll-Text        3           0              1             1            1              0
+  spalten       Produkt          3           0              1             1            1              0
+
+  Befund: Alle Zahlen am gelesenen Text sind in jeder Gruppe gleich denen am Soll-Text (bei diesen kurzen Bildern liest die
+  Erkennung Kontextwort und Angabe in der richtigen Zeile); das Produkt zeigt dieselbe Lage wie der Kern am Soll-Text.
+  Die Typabweichung ist eine Telefonangabe mit Beschriftung, die als KV-Fund (IK, LANR, KVNR, BSNR) statt als Telefon
+  erkannt wird; der Fehlalarm ist eine Rufnummer ohne Beschriftung oder eine Change-Nummer, die ohne das Kontextwort
+  kein Fund wäre. Eine IP-Adresse bleibt eine IP-Adresse. Ersetzt wird der Wert in jedem Fall; es ist ein Fehlalarm im
+  Sinne von "zu viel ersetzt", kein Leck. Mit Seitenaufteilung 4 kommt die Lage in den Prüfbildern des Korpus nie vor
+  (0 von 182 Kontextwörtern am Zeilenende). Eine Kernänderung ist nicht Teil dieses Auftrags (N-28 Nr. 3); sie bleibt
+  ein eigener Auftrag des Nutzers.
+  Grenze der Aussage: 13 Bilder in einer Schrift (Dialog 13); echte Bildschirmfotos nicht gemessen (Probelauf B-2).
+
+
+5. REFERENZ-TICKET (AK-73; ReferenzTicketBildTest)
+--------------------------------------------------
+
+  Pflichtwerte: ohne Profil 11, mit Beispielprofil (profil-b) 20.
+
+  Fassung   ohne Profil T-5 / T-13        mit Profil T-5 / T-13        Vorgabe     Urteil
+  A         9 / 9 von 11 (81,8 %)         16 / 16 von 20 (80,0 %)      mind. 90 %  verfehlt, G-121 (wie T-5)
+  B         9 / 9 von 11 (81,8 %)         16 / 16 von 20 (80,0 %)      mind. 80 %  erreicht (wie T-5)
+  C         7 / 7 von 11 (63,6 %)         14 / 14 von 20 (70,0 %)      mind. 80 %  verfehlt, G-121 (wie T-5)
+
+  Lückenliste nach Typ und Ursache (nie nach Wert; Fassung, Variante: Typ Ursache), wie in T-5:
+    A ohne: PFAD falsch gelesen (Stelle von einem Fund bedeckt), PFAD falsch gelesen (nicht bedeckt)
+    A mit:  PFAD und HOST falsch gelesen (bedeckt), PFAD und TABELLE falsch gelesen (nicht bedeckt)
+    B ohne: HOST falsch gelesen, DBDIENST gelesen, nicht ersetzt (Umgebung falsch gelesen)
+    B mit:  HOST 3-mal falsch gelesen (bedeckt), DBDIENST gelesen, nicht ersetzt (Umgebung falsch gelesen)
+    C ohne: PFAD falsch gelesen (bedeckt), PFAD und HOST falsch gelesen, DBDIENST gelesen, nicht ersetzt
+    C mit:  PFAD und HOST 2-mal falsch gelesen (bedeckt), PFAD und TABELLE falsch gelesen, DBDIENST gelesen, nicht ersetzt
+  Zusätzliche Funde (Wert kein Pflichtwert): A 1 / 2, B 0 / 3, C 1 / 2 (ohne / mit Profil); jeder ist einem Pflichtwert
+  ähnlich (falsch gelesener Pflichtwert, der trotzdem gefunden wurde); ohne Ähnlichkeit 0; nach einem Kontextwort am
+  Zeilenende 0.
+  Klärung von A-T5-14 (N-37 Nr. 14): Der Rohbericht nennt je Pflichtwert die Nummer und den Typ des bedeckenden Fundes
+  und ob dessen Text selbst ein Pflichtwert ist. Kein Fund bedeckt mehr als einen Pflichtwert (0 Funde in allen sechs
+  Läufen). Bei Fassung C mit Profil sind 3 Pflichtwerte an einer falsch gelesenen Stelle bedeckt, aber 2 zusätzliche
+  Funde gezählt: Einer der drei bedeckenden Funde (Nr. 13, Typ HOST) ist laut Rohbericht selbst ein Pflichtwert (der
+  richtig gelesene Text eines benachbarten Pflichtwerts) und bedeckt zugleich die falsch gelesene Stelle von Pflichtwert
+  14; er zählt darum nicht als zusätzlicher Fund.
+  Die Zählung ist damit klar (zwei verschiedene Größen), nicht fehlerhaft.
+  Von Hand markierte Werte (AK-73): nicht geprüft (es gibt keine Markierungsfunktion im Messcode).
+
+
+6. BILDER OHNE TEXT (AK-26 [T]; BilderOhneTextTest)
+---------------------------------------------------
+
+  20 von 20 mit M-3, M-26 0, geladen 0.   erreicht (wie T-5). Die Gegenprobe (ein Bild mit Text wird geladen) ist im Test.
+
+
+7. WIEDERHOLBARKEIT (AK-23 [T]; BildWiederholbarkeitTest)
+---------------------------------------------------------
+
+  Dieselben 11 Bilder wie T-5 (sechs des Positivkorpus in sauber und dunkel, Ticket A, B, C, Umlaut-Bild gesamt,
+  Tabellenbild), Abdruck SHA-256 des Textes (nie der Text), Produkt mit BildDatei.lesen:
+    - im selben Prozess zweimal (11 Bilder): 0 abweichende Bilder
+    - Testprozess gegen zweite JVM (-Xmx1g, leere Umgebung): 0 abweichende Bilder
+    - zwei JVMs mit allen 12 Kernen: 0 abweichende Bilder
+    - ein Faden (OMP_THREAD_LIMIT=1) gegen alle Kerne: 0 abweichende Bilder
+    - Dauer des ganzen Prozesses mit 11 Bildern und JVM-Start (letzter Lauf): alle Kerne 11 120 ms, zweiter Lauf 11 364 ms,
+      ein Faden 10 867 ms (kein messbarer Gewinn durch mehrere Kerne, wie in T-5; im Lauf davor 10 729 / 10 822 / 10 829 ms)
+  Abweichende Zeichen je 1 000: 0.   erreicht. Grenze der Aussage wie in T-5: 11 Bilder, dieser Rechner (G-114).
+
+
+8. LAUFZEIT UND SPEICHER (AK-74, AK-39, G-123; BildLaufzeitTest)
+-----------------------------------------------------------------
+
+  Jeweils einzeln auf dem leeren Prüf-PC mit dem Produkt (BildDatei.lesen):
+
+  Bild                          Vorgabe        T-5 (Erkennen)   T-13 (ganzes Laden)            Urteil
+  Full HD 1 920 x 1 080         höchstens 15 s 1,4 s            1,39 s erster Aufruf mit Laden der Bibliothek,
+                                                                1,47 s zweiter Aufruf (240 erkannte Wörter,
+                                                                1 847 Zeichen)                 erreicht
+  25 MP dünn (5 000 x 5 000)    höchstens 60 s 3,1 s            3,3 s, geladen, 3 085 Zeichen,
+                                                                Heap-Spitze 149 MiB            erreicht
+  25 MP dicht (volle Seite)     höchstens 60 s 284,7 s          M-21 nach 60,6 s, kein Absturz,
+                                                                0 hängende Erkennungsfäden danach,
+                                                                Heap-Spitze 158 MiB von 1 024 MiB   verfehlt, G-123
+
+  Zu 25 MP dicht: Die Datei (3,6 MB PNG) liegt unter der Grenze von M-4. Das Produkt beendet das Lesen nach der Frist von
+  60 s (gemessen 60 603 ms, im Lauf davor 60 498 ms) mit M-21. Dass die native Erkennung über den Monitor abgebrochen wurde, zeigen zwei Zahlen:
+  Die Dauer liegt unter Frist plus Nachlauf von 2 s, und es hängt kein Faden (kehrt der Faden nicht zurück, merkt die
+  Fassade ihn und die Zahl wäre 1); der Erkennungsfaden ist also selbst zurückgekehrt. Kein OutOfMemoryError:
+  Die Spitze des Heaps liegt bei 158 MiB von 1 024 MiB; ein Speichermangel hätte ebenfalls M-21 ergeben, wird aber an
+  Dauer (die Frist wurde abgewartet) und Heap unterschieden. Damit ist N-148 Nr. 2 (die Vermutung, dass 25 MP dicht über
+  das Produkt nach der Frist mit M-21 endet) gemessen und bestätigt.
+  Ein echt hängender nativer Aufruf (G-116) ist nicht herstellbar: nicht geprüft.
+  Das Full-HD-Prüfbild aus T-5 trägt nach der Erkennung 240 Wörter (T-5 nennt "etwa 500 Wörter" für die Vorlage); das
+  Bild ist unverändert das aus T-5.
+
+
+9. GRUNDFALL, SEHR KURZER TEXT, TRANSPARENZ (AK-15, AK-27, AK-13 [T]; BildGrundfaelleTest)
+-------------------------------------------------------------------------------------------
+
+  AK-15: Ein Bild mit 5 Zeilen (E-Mail, IP-Adresse, Pfad, Servername mit Kontextwort, Kennwort mit Kontextwort) liefert
+  5 Zeilen mit Inhalt (dazwischen 2 Leerzeilen); jede der 5 Marken steht genau einmal im Text und ist ein Fund des
+  richtigen Typs, in der Reihenfolge des Bildes. Die Werte sind mit großer Schrift (40) gezeichnet; mit der Bildschirmschrift
+  der Prüfbilder (Größe 13) werden Pfade und Servernamen oft nicht vollständig gelesen (G-121). Dieser Grundfall ist
+  darum ein Teilbeleg für Pfad und Servername.
+  AK-27: Ein Bild mit einem einzigen Wort wird geladen, 1 Wort. Die Rückfrage nach D-11 prüft die Sitzung ([L],
+  SitzungBildTest in ui); sie gehört nicht zu diesem Test.
+  AK-13 [T]: Dunkle Schrift auf durchsichtigem Grund ergibt denselben Text (zeichengleich) wie dieselbe Schrift auf
+  weißem Grund. Gegenprobe: weiße Schrift auf durchsichtigem Grund ergibt M-3 (der Grund wird auf Weiß gelegt).
+
+
+10. ÜBER DIE SITZUNG MIT ECHTER ERKENNUNG (ui)
+----------------------------------------------
+
+  AK-47 [T] (BildRoundtripEchtTest): 23 Bilder (Referenz-Ticket A, B, C und 20 Bilder des Positivkorpus, sauber), jedes
+  über Sitzung.standard mit der Texterkennung des Produkts geladen, gescannt (alle Funde angewählt), als .txt gespeichert,
+  mit "Datei zurückübersetzen" gelesen und gespeichert: 23 mit Funden, 23 byte-gleich zum gelieferten Text (UTF-8 ohne
+  Kennung), 0 nicht gleich. Verglichen wird mit dem gelieferten Text, nicht mit dem Soll-Text des Bildes (G-72).
+  17 s für 23 Bilder.
+  AK-61 [T] (BildLecktestGesamtTest): Alle 43 Stellen (Metadaten 1 bis 33, Pixeltext, Vorschaubild, Datei-, Ordner- und
+  Zielname 101 bis 110) laufen als echte Dateien über die Sitzung mit der Texterkennung des Produkts: Laden, Scannen,
+  Speichern als .txt, "Für KI kopieren" (Zwischenablage als Attrappe im Speicher). Geprüft werden Statuszeile, Bericht,
+  Fenstertitel, Fehler-, Rückfrage- und Vorschlagstexte, Textdarstellungen, Zwischenablage, Text für die KI und die Bytes
+  der gespeicherten Datei (UTF-8, UTF-16 in beiden Reihenfolgen, Latin-1) auf die Marke und ihren Kern. Ergebnis: 0
+  Verstöße. 9 Stellen wurden geladen (6 Pixeltext, 3 mit der Marke nur im Namen), 34 wurden abgelehnt (die Metadaten-Dateien
+  und das Vorschaubild sind winzige leere Bilder, bei denen die echte Erkennung keinen Text findet; Stelle 32 ist ungültig
+  gebaut, M-7; die Ablehnungsnummern der 34 sind im Bericht nicht einzeln gezählt, der Test verlangt nur: genau eine
+  Meldung, in Dialog und Statuszeile gleich, ohne Marke und Kern). Pixeltext: bei 5 von 6 Stellen wurde die Marke
+  richtig gelesen und in allen 5 ersetzt; bei 1 Stelle wurde sie nicht richtig gelesen; entstellte Reste ("lecktest"
+  oder die Domain ohne den Kern) im Text für die KI: 1. Teilbeleg: Für die Metadaten-Stellen belegt der Lauf mit echter Erkennung nur, dass nichts aus den
+  Metadaten in Texte und Meldungen gelangt und dass die Datei abgelehnt wird; den Weg bis zur Ausgabe belegen
+  dort die Tests mit fester Ausgabe (BildLecktestIoTest, SitzungBildTest). Standardströme und Protokoll: nicht in diesem
+  Test (BildProtokollIT, BildStandardwegIT).
+  AK-5 Zusatz (BildVorherGeladenTest, [L] mit fester Ausgabe): erst eine Textdatei laden und scannen, dann ein Bild mit
+  M-7, M-23, M-24 und M-26: Text, Bericht, Funde (Lage, Typ, Auswahl, Platzhalter) und Zuordnung bleiben unverändert; je
+  Bild kommt genau eine Meldung. Gegenprobe: ein gültiges Bild ändert den Stand.
+
+
+11. BEKANNTE GRENZEN MIT DER IN T-13 GEMESSENEN ZAHL (N-146 Nr. 13, 14)
+-----------------------------------------------------------------------
+
+  G-121 Wertarten, die oft nicht vollständig erkannt werden (saubere Bildschirmbilder), mit dem Produkt gemessen:
+    - Wiederfinden je Typ (Vorgabe 80 %): HOST 9 von 27 (33,3 %), DBDIENST 4 von 13 (30,8 %), PFAD 5 von 14 (35,7 %),
+      URL 5 von 14 (35,7 %), TOKEN 9 von 13 (69,2 %). Gleich T-5.
+    - Insgesamt sauber 147 von 200 (73,5 %; Vorgabe 90 %), dunkel 131 von 200 (65,5 %; Vorgabe 80 %). Gleich T-5.
+    - Referenz-Ticket A: 9 von 11 (81,8 %) ohne, 16 von 20 (80,0 %) mit Profil (Vorgabe 90 %). Gleich T-5.
+    - Referenz-Ticket C: 7 von 11 (63,6 %) ohne, 14 von 20 (70,0 %) mit Profil (Vorgabe 80 %). Gleich T-5.
+    Test: bekannteGrenzeG121_wertartenWieHostPfadUrlDbdienstTokenWerdenOftNichtVollstaendigErkannt (BildGueteTest).
+  G-122 Kleine Schrift (Größe 8 bis 9): 48 von 200 (24,0 %; Vorgabe 70 %); in T-5 58 von 200 (29,0 %). 13 von 44
+    Bildern lehnt das Produkt mit M-26 ab (die Texterkennung liest die Schrift zu unsicher); bei den 31 geladenen Bildern
+    beträgt die Zeichenfehlerrate 5,1 %. Entscheidung der Hauptsitzung: G-122 wird mit der Zahl des Produkts geführt
+    (24,0 %, und "ein Teil der Bilder wird mit 'Text nicht sicher lesbar' abgelehnt"); ein Produktfehler ist das nicht,
+    die Ablehnung ist die sichere Richtung. Test: bekannteGrenzeG122_kleineSchriftWirdNurZumTeilVollstaendigErkannt_
+    ZahlDesProdukts (BildGueteTest). Im vollen Lauf verlangt er mindestens 46 wiedergefundene Marken (Konstante
+    G122_GEFUNDEN = 48 minus Toleranz 2) und höchstens 15 Ablehnungen M-26 (G122_ABGELEHNT_M26 = 13 plus Toleranz 2) von 44
+    Bildern; in der Teilmenge des Builds gilt nur "Vorgabe 70 % verfehlt". Eine Gegenprobe zeigt, dass die Prüfung bei
+    schlechteren Werten anschlägt.
+  G-123 Große, dicht beschriebene Bilder: 25 MP dicht: Abbruch mit M-21 nach 60,6 s (Vorgabe 60 s; in T-5 284,7 s für die
+    Erkennung allein); dünn beschrieben 3,3 s. Zeit gemessen vom Aufruf bis zur Ablehnung, in einer zweiten JVM mit
+    -Xmx1g. Test: bekannteGrenzeG123_eineVolleSeiteIn25MegapixelnWirdNachDerFristMitM21Abgelehnt (nur mit
+    -Dskillshield.guete.voll=true, sonst übersprungen mit Begründung).
+  Die Tests halten fest, dass die Vorgaben weiter verfehlt sind. Die Zahl steht hier und im Rohbericht; nur bei G-122
+  steht sie auch im Testcode (Entscheidung der Hauptsitzung, abweichend von N-39). Sie schlagen fehl, wenn eine Vorgabe erreicht wird: dann sind Grenze und Anleitung zu überarbeiten.
+  Noch ohne bekannteGrenze-Test (Auftrag T-14, DateiGrenzenVollstaendigTest führt die Liste): G-99 bis G-103, G-105 bis
+  G-120, G-124, G-125.
+
+
+12. BEWERTUNG NACH DEN REGELN VOM 16.12.2026 (N-146 Nr. 14)
+-----------------------------------------------------------
+
+  Eine bisher erreichte Vorgabe verfehlt (Fehlalarme > 0, AK-70, Bilder ohne Text, Tabelle, Umlaute, Wiederholbarkeit,
+  Full HD, Referenz-Ticket B): keine.
+  Eine Fassung oder ein Ticket mehr als 2 Marken beziehungsweise Pflichtwerte unter T-5: Fassung klein (-10 Marken).
+  Alle sechs Ticket-Läufe und die Fassungen sauber, dunkel und JPEG liegen genau auf dem Wert von T-5. Die Hauptsitzung
+  hat die Abweichung bewertet: M-26-Ablehnung durch das Produkt, kein Produktfehler, die sichere Richtung, kein Halt.
+  G-122 wird mit der Zahl des Produkts (24,0 %; 48 Marken; 13 von 44 Bildern mit M-26) geführt. Der Halt-Test für Fassungen
+  (BildGueteTest) prüft sauber, dunkel und JPEG gegen T-5; klein hat eine eigene Prüfung mit der Zahl des Produkts
+  (Abschnitt 11).
+
+  Was die Teilmenge im Build (54 von 251 Bildern) belegt und was nur der volle Lauf (-Dskillshield.guete.voll=true):
+  Die Teilmenge belegt Zeichenfehlerrate sauber, Umlaute, Tabellenbild, Fehlalarme, die Werte der drei Ticket-Fassungen
+  und dass die Vorgaben von G-121 und G-122 weiter verfehlt sind. Nur der volle Lauf belegt die Halt-Regel gegen T-5
+  (Marken je Fassung), die JPEG-Vorgabe, das Wiederfinden je Fassung, die Zahlen von G-122 und G-121 (dunkel), die
+  25-Megapixel-Läufe (G-123) und die zweite und dritte JVM der Wiederholbarkeit.
+
+
+13. ABWEICHUNGEN VOM PLAN (A-T13-n)
+-----------------------------------
+
+  A-T13-1  Neuer öffentlicher Zugang BildPruefbilder (io-Testbaum) für die Tests in ui, weil die Prüfbilder paketintern
+           sind; er reicht nur Bytes und Kennungen weiter, nie einen Soll-Text. BildRoundtripEchtTest und
+           BildLecktestGesamtTest (ui) stehen darum in BildBibliothekWaechterTest (BILD_PAKET_TESTQUELLEN); BildKindStart
+           (io) steht in JNA_TESTQUELLEN.
+  A-T13-2  Die Tests mit echter Erkennung in ui laufen im Prozess des Tests (nicht in einer zweiten JVM), über
+           Sitzung.standard und die Texterkennung des Produkts. Zweite JVMs gibt es nur für Wiederholbarkeit und die
+           25-MP-Läufe (BildKindStart, eigene Ordner unter target).
+  A-T13-3  Die Halt-Regel gegen T-5 prüft für Fassungen sauber, dunkel und JPEG. Klein hat eine eigene Prüfung mit der
+           Zahl des Produkts (Entscheidung der Hauptsitzung, Abschnitte 11 und 12); sie weicht bewusst von N-39 und N-54 ab.
+  A-T13-11 Das Kind der zweiten JVM (BildKindStart) bekommt user.home, TEMP, TMP, USERPROFILE, LOCALAPPDATA und APPDATA auf
+           Ordner unter target/datei-messung/t13/kind, dazu -XX:ErrorFile=NUL und -XX:-CreateCoredumpOnCrash. Die Tests
+           prüfen, dass der Heim-Ordner des Kindes nach dem Lauf leer ist.
+  A-T13-4  GuetemessungLauf.Bild trägt jetzt zusätzlich die Bytes der Bilddatei (ein Feld mehr; nur Testcode), damit das
+           Produkt die Datei selbst liest. Keine Zählregel, keine Schwelle und kein Prüfstand wurde geändert.
+  A-T13-5  PNG schreiben die neuen Testhelfer mit dem Schreiber des Malers (nur Speicher); javax.imageio steht in keiner
+           neuen Testquelle (BildDekodiererWaechterTest, BildKorpusSelbstpruefungTest).
+  A-T13-6  DateiGrenzenVollstaendigTest: Obergrenze der Nummern im Paket bild von G-124 auf G-125; verlangt jetzt G-121 bis
+           G-123 und nennt die noch offene Liste für T-14.
+  A-T13-7  Die optionalen Hinweise aus N-145 Nr. 1 (BildLadeortIT Zeilen 104 bis 106, BildStandardwegIT Zeile 70) bleiben
+           offen: die Dateien wurden nicht angefasst.
+  A-T13-8  Die zweite JVM der io-Tests (Wiederholbarkeit, 25 MP) startet BildKindStart nach dem Muster von
+           GuetemessungKind (ZweiteJvm gibt es nur im Modul app): eigener Prozess, -Xmx1g, leere Umgebung (nur SystemRoot),
+           eigener Temp-Ordner und eigene Ausgabedateien unter target/datei-messung/t13, Pfade außerhalb dieses Ordners lehnt
+           das Kind ab (Test). Das Kind wird nur beendet, wenn es nach der Frist noch lebt (der eigene Prozess).
+  A-T13-9  Im Lecktest der Sitzung (ui) sind die Dateien der drei Stellen mit der Marke im Namen (108 bis 110) ein
+           lesbares Bild statt der leeren 32 x 24 Pixel des Prüfstands, damit sie mit echter Erkennung bis zum Speichern
+           kommen. Der Prüfstand selbst ist unverändert (BildPruefbilder.leckstellen() ersetzt nur die Bytes dieser drei
+           Stellen im Zugang der Tests).
+  A-T13-10 Im Lauf wurde einmal versehentlich "sleep 1" in der Shell ausgeführt (eine Sekunde, ohne Wirkung auf Messung oder
+           Dateien); sonst keine Warteschleife, kein Timer, kein Monitor.
+
+
+14. NICHT GEPRÜFT
+-----------------
+
+  - Windows-Absturzberichte nach einem Absturz der Erkennung (N-144, Rückfrage an den Nutzer offen; absichtlich kein
+    Absturz ausgelöst, keine Berichtsordner gelesen).
+  - AK-3 mit einem Link auf eine Bilddatei (auf dem Prüf-PC lassen sich keine Links anlegen).
+  - Eine echt hängende native Erkennung (G-116); die Frist bricht nativ ab, das ist in Abschnitt 8 belegt.
+  - Echte Bildschirmfotos, andere Schriften, ein anderer Rechner, eine andere Modellfassung (R-9, A-T5-5).
+  - Von Hand markierte Werte beim Referenz-Ticket (AK-73).
+  - Standardströme und Protokoll mit dem Lecktest der Sitzung (AK-61 Teil): Sie prüfen BildProtokollIT und
+    BildStandardwegIT (T-12b); dependency-check nicht ausgeführt; Bildschirm (AK-63, AK-66, Darstellung AK-64).
+  - Start mit erhöhten Rechten (N-147).

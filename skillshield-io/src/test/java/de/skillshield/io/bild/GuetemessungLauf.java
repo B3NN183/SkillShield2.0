@@ -54,8 +54,9 @@ final class GuetemessungLauf {
      * @param name Kennung
      * @param grau die Grauwerte
      * @param soll der Soll-Text (leer bei Bildern ohne Text); fuer den Idealwerte-Test der Rechnung ohne Tesseract
+     * @param bytes die Bytes der Bilddatei (T-13: die Messung mit dem Produkt liest die Datei selbst)
      */
-    record Bild(String name, Grau grau, String soll) { }
+    record Bild(String name, Grau grau, String soll, byte[] bytes) { }
 
     /** Ergebnis einer Reihe: Kennzahlen (Name, Wert) und Zeilen zur Ansicht. */
     record Ergebnis(Einstellung einstellung, Umfang umfang, Map<String, Double> werte, List<String> zeilen) {
@@ -76,7 +77,7 @@ final class GuetemessungLauf {
     private GuetemessungLauf() { }
 
     private static Bild bild(String name, byte[] bytes, String soll) {
-        return new Bild(name, OcrMessHilfe.ausBytes(bytes), soll);
+        return new Bild(name, OcrMessHilfe.ausBytes(bytes), soll, bytes);
     }
 
     private static boolean dabei(Umfang u, int nr, int von, int schritt, int klein) {

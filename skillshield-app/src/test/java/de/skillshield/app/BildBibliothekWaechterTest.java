@@ -52,6 +52,7 @@ class BildBibliothekWaechterTest {
             "skillshield-io/de/skillshield/io/bild/TesseractVorabMessungTest.java",
             "skillshield-io/de/skillshield/io/bild/OcrMessHilfe.java",
             "skillshield-io/de/skillshield/io/bild/GuetemessungKind.java",
+            "skillshield-io/de/skillshield/io/bild/BildKindStart.java",
             "skillshield-io/de/skillshield/io/bild/ProzessModule.java",
             "skillshield-io/de/skillshield/io/bild/TessAttrappe.java",
             "skillshield-io/de/skillshield/io/bild/TesseractAnbindungEchtTest.java",
@@ -84,7 +85,11 @@ class BildBibliothekWaechterTest {
             "skillshield-app/de/skillshield/app/BildFestigkeitIT.java",
             "skillshield-app/de/skillshield/app/BildProtokollIT.java",
             "skillshield-app/de/skillshield/app/BildLeserIT.java",
-            "skillshield-app/de/skillshield/app/SpurenfreiheitIT.java");
+            "skillshield-app/de/skillshield/app/SpurenfreiheitIT.java",
+            // datei-import-screenshots T-13: die Tests mit echter Erkennung in ui holen die Pruefbilder ueber den
+            // oeffentlichen Zugang BildPruefbilder (Bytes und Kennungen, nie ein Soll-Text)
+            "skillshield-ui/de/skillshield/ui/logik/BildRoundtripEchtTest.java",
+            "skillshield-ui/de/skillshield/ui/logik/BildLecktestGesamtTest.java");
 
     /** Verstoesse einer Quelle: {@code pfad} ist {@code <modul>/<Pfad unter src/...>}, {@code haupt} Hauptquelle. */
     static List<String> verstoesse(String pfad, boolean haupt, String text) {
