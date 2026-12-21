@@ -441,42 +441,61 @@ class DateiAblaufTest {
 
     // ------------------------------------------------------------------ Hinweis (AK-74) und Funktionen (AK-73)
 
+    /** Umgestellt durch bedienung-aufraeumen T-1 (AK-2): Der Hinweis zur Datei erscheint nur im Dateimodus. */
     @Test
-    void derFesteHinweisZuDateienStehtImmerUndNenntDieStichworte() {
+    void derHinweisZurDateiErscheintNurImDateimodusUndNimmtImNormalzustandKeinenPlatz() throws IOException {
         Aufbau a = new Aufbau();
         edt(() -> {
             Hinweistext hinweis = (Hinweistext) a.panel.komponente("hinweisDateien");
-            assertEquals(Texte.HINWEIS_DATEIEN, hinweis.getText());
-            for (String stichwort : List.of("nur als Text", "Bilder", "Kommentare", "Änderungen", "Formeln",
-                    "Eigenschaften", "Autor", "Zahlen", "Dateinamen", "Zuordnung", "geöffnet",
-                    // Erweitert durch datei-import-pdf T-6 (AK-54, Kap. 11 Nr. 10)
-                    "PDF-Dateien", "nur als Text gelesen", "als Textdatei gespeichert", "gescannte Seiten",
-                    "Text in Bildern",
-                    // Erweitert durch datei-import-screenshots T-11 (AK-64, N-113 Nr. 6): Bilder
-                    "Bilder als PNG oder JPEG", "per Texterkennung gelesen", "mit dem Bild vergleichen",
-                    // Durchlauf 2 (AK-64): alle fünf Aussagen (a) bis (e)
-                    "gelesen und als Textdatei gespeichert", "kann Text auslassen oder falsch lesen",
-                    "Grafiken und Metadaten werden nicht übernommen", "läuft nur auf diesem Rechner")) {
-                assertTrue(hinweis.getText().contains(stichwort), stichwort);
-            }
+            assertFalse(hinweis.isVisible(), "ohne Datei unsichtbar");
+            assertEquals("", hinweis.getText());
+            Container unten = (Container) a.panel.komponente("untenEingabe");
+            assertEquals(0, unten.getPreferredSize().height, "V-1: unsichtbar heißt kein Platz im BoxLayout");
             assertFalse(hinweis.isFocusable());
             assertEquals(Texte.NAME_HINWEIS_DATEIEN, hinweis.getAccessibleContext().getAccessibleName());
+        });
+
+        a.oeffnen(a.datei("a.txt", TEXT));
+        edt(() -> {
+            Hinweistext hinweis = (Hinweistext) a.panel.komponente("hinweisDateien");
+            assertTrue(hinweis.isVisible(), "mit Datei sichtbar");
+            assertEquals(Texte.HINWEIS_DATEI_TEXT, hinweis.getText());
+            assertFalse(hinweis.isFocusable());
+        });
+
+        edt(() -> a.panel.zuruecksetzen());
+        edt(() -> {
+            Hinweistext hinweis = (Hinweistext) a.panel.komponente("hinweisDateien");
+            assertFalse(hinweis.isVisible(), "nach dem Zurücksetzen wieder unsichtbar");
+            assertEquals("", hinweis.getText());
         });
     }
 
     @Test
-    void derHinweisIstBeiDerMindestbreiteNichtAbgeschnitten() {
-        Aufbau a = new Aufbau();
-        edt(() -> {
-            a.panel.setSize(HauptPanel.MINDESTGROESSE);
-            layoutRekursiv(a.panel);
-            Hinweistext hinweis = (Hinweistext) a.panel.komponente("hinweisDateien");
-            assertTrue(hinweis.getHeight() >= hinweis.getPreferredSize().height,
-                    "Höhe " + hinweis.getHeight() + " gegen " + hinweis.getPreferredSize().height);
-            assertTrue(hinweis.getWidth() > 0 && hinweis.getWidth() <= HauptPanel.MINDESTGROESSE.width);
-            Container bereich1 = (Container) a.panel.komponente("bereich1");
-            assertTrue(hinweis.getY() + hinweis.getHeight() <= bereich1.getHeight(), "bleibt im Bereich 1");
-        });
+    void jederDateihinweisIstBeiDerMindestbreiteVollstaendigSichtbar() throws IOException {
+        Aufbau text = new Aufbau();
+        text.oeffnen(text.datei("a.txt", TEXT));
+        Aufbau pdf = new Aufbau();
+        pdf.oeffnen(Files.write(ordner.resolve("ticket.pdf"), pdfMitKommentar()));
+        Aufbau bild = new Aufbau(synchron(), FesteTexterkennung.fest(BILD_TEXT));
+        bild.oeffnen(bild("a.png"));
+        for (Object[] fall : new Object[][] {{text, Texte.HINWEIS_DATEI_TEXT}, {pdf, Texte.HINWEIS_DATEI_PDF},
+                {bild, Texte.HINWEIS_DATEI_BILD}}) {
+            Aufbau a = (Aufbau) fall[0];
+            String soll = (String) fall[1];
+            edt(() -> {
+                a.panel.setSize(HauptPanel.MINDESTGROESSE);
+                layoutRekursiv(a.panel);
+                Hinweistext hinweis = (Hinweistext) a.panel.komponente("hinweisDateien");
+                assertEquals(soll, hinweis.getText());
+                assertTrue(hinweis.getHeight() >= hinweis.getPreferredSize().height,
+                        "Höhe " + hinweis.getHeight() + " gegen " + hinweis.getPreferredSize().height);
+                assertTrue(hinweis.getWidth() > 0 && hinweis.getWidth() <= HauptPanel.MINDESTGROESSE.width);
+                Container bereich1 = (Container) a.panel.komponente("bereich1");
+                assertTrue(hinweis.getY() + hinweis.getHeight() <= bereich1.getHeight(), "bleibt im Bereich 1");
+                assertTrue(a.panel.eingabeBereich().eingabe().getHeight() > 0, "das Eingabefeld hat noch Platz");
+            });
+        }
     }
 
     // ------------------------------------------------------------------ PDF (datei-import-pdf T-6; AK-7, AK-28, AK-55)

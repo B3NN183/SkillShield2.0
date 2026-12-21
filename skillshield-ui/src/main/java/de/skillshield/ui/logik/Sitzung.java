@@ -1143,6 +1143,11 @@ public final class Sitzung {
         return datei.datei().map(d -> Texte.dateibericht(d.bericht()));
     }
 
+    /** Der Hinweis zum Format der geladenen Datei; leer, solange kein Dateimodus besteht (AK-2, AK-4). */
+    public Optional<String> dateihinweis() {
+        return datei.datei().map(d -> Texte.dateihinweis(d.format()));
+    }
+
     /** Der Zustand des Dateimodus für Tests: nur Zahlen und Wahrheitswerte. */
     public Dateibedienung dateibedienung() {
         return datei;

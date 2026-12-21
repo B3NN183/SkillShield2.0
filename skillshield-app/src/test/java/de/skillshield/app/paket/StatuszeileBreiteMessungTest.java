@@ -292,6 +292,9 @@ class StatuszeileBreiteMessungTest {
         }
     }
 
+    /** Gemessene Zeilenzahl des Hinweises in Bereich 3 bei 900 und 884 Pixeln (bedienung-aufraeumen T-1). */
+    private static final int ZEILEN_HINWEIS_BEREICH3 = 2;
+
     @Test
     void messungHinweisBereich3_V7() {
         // Umgestellt durch einsatzreife T-6: der Wortlaut kommt aus Texte statt als Textkopie
@@ -319,8 +322,11 @@ class StatuszeileBreiteMessungTest {
             // Nachgemessen durch personennamen-erkennung T-6 (neuer Wortlaut D-16, 166 statt 171 Zeichen): weiter drei
             // Zeilen bei 900 und bei 884 px (textPx 914), auch mit 16 px mehr Rand; die Erwartung ist die gemessene
             // Zeilenzahl und bleibt 3 (hoechstens drei). Am Bildschirm nicht geprueft.
-            assertEquals(3, zeilen, "Zeilen des Hinweises bei " + breite + " px");
-            assertEquals(3, zeilenKnapp, "Zeilen des Hinweises bei " + breite + " px mit 16 px mehr Rand");
+            // Nachgemessen durch bedienung-aufraeumen T-1 (neuer Wortlaut, ein Satz mit 112 Zeichen): die gemessene
+            // Zeilenzahl steht unten; der Hinweis ist nicht laenger als davor (hoechstens drei Zeilen).
+            assertEquals(ZEILEN_HINWEIS_BEREICH3, zeilen, "Zeilen des Hinweises bei " + breite + " px");
+            assertEquals(ZEILEN_HINWEIS_BEREICH3, zeilenKnapp,
+                    "Zeilen des Hinweises bei " + breite + " px mit 16 px mehr Rand");
         }
     }
 

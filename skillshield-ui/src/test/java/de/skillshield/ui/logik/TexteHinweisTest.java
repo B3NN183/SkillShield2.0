@@ -4,73 +4,161 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.skillshield.io.Dateiformat;
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 import org.junit.jupiter.api.Test;
 
 /**
- * Wortlaut der Hinweistexte nach dem Feature personennamen-erkennung (T-6; Anforderung D-16, AK-33 Nr. 1): Der
- * Dauerhinweis vor dem Kopieren sagt nicht mehr, dass Namen grundsaetzlich nicht erkannt werden, sondern nennt die
- * Einschraenkung (nur nach Anrede oder Stichwort); Telefonnummern nur nach Stichwort oder mit +49/0049. Er ist nicht
- * laenger als der Wortlaut davor (hoechstens 169 Zeichen). Der Hinweis zur Erkennung und der Leer-Text nach einem
- * Scan ohne Fund nennen dieselbe Einschraenkung fuer Namen. Die Umlaute stehen als {@code char} im Quelltext, damit
- * er ASCII bleibt.
+ * Wortlaut der Hinweistexte nach bedienung-aufraeumen T-1 (AK-1 bis AK-9; Pruefregeln aus Plan Abschnitt 6): Die
+ * Dauerhinweise der Bereiche 2 bis 4 sind je ein kurzer Satz und behalten ihre Schutzaussagen (nicht vollstaendig,
+ * pruefen; Namen, Telefon; nur solange geoeffnet, nicht gespeichert). Je Formatgruppe gibt es einen Dateihinweis mit
+ * seinen Pflichtaussagen und ohne die Aussagen der anderen Gruppen. Umlaute stehen als Unicode-Escape im Quelltext,
+ * damit er ASCII bleibt.
  */
 class TexteHinweisTest {
 
-    private static final String UE = String.valueOf((char) 0xFC);
-    private static final String AE = String.valueOf((char) 0xE4);
+    /** Ein Satz endet mit ".", "!" oder "?" und Leerzeichen oder Textende; Semikolon und Doppelpunkt trennen nicht. */
+    private static List<String> saetze(String text) {
+        List<String> liste = new ArrayList<>();
+        for (String s : text.split("(?<=[.!?])(\\s+|$)")) {
+            if (!s.isBlank()) {
+                liste.add(s);
+            }
+        }
+        return liste;
+    }
 
-    /** Der verbindliche Wortlaut aus D-16 und AK-33 Nr. 1. */
-    private static final String WORTLAUT = "Pr" + UE + "fen Sie den Text vor dem Kopieren. Namen werden nur nach "
-            + "Anrede oder Stichwort erkannt (Herr, Melder:), Telefonnummern nur nach Stichwort (Tel.) oder mit "
-            + "+49/0049.";
+    private static void hoechstens140ZeichenJeSatz(String text) {
+        for (String satz : saetze(text)) {
+            assertTrue(satz.length() <= 140, "Satz mit " + satz.length() + " Zeichen: " + satz);
+        }
+    }
 
-    /** Der Wortlaut davor (telefonnummern-erkennung D-13): Obergrenze fuer Zeichen und Breite. */
-    private static final String WORTLAUT_DAVOR = "Pr" + UE + "fen Sie den Text vor dem Kopieren. Namen werden nicht "
-            + "automatisch erkannt, Telefonnummern nur mit Stichwort davor (zum Beispiel Tel.) oder mit +49 "
-            + "beziehungsweise 0049.";
+    private static boolean enthaeltAlle(String text, String... stichworte) {
+        String klein = text.toLowerCase(Locale.GERMAN);
+        for (String s : stichworte) {
+            if (!klein.contains(s.toLowerCase(Locale.GERMAN))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    // ------------------------------------------------------------------ Dauerhinweise der Bereiche 2 bis 4
 
     @Test
-    void hinweisVorKopieren_hatGenauDenWortlautAusD16() {
-        assertEquals(WORTLAUT, Texte.HINWEIS_VOR_KOPIEREN);
+    void dauerhinweiseDerBereiche2Bis4_sindGenauEinSatzMitHoechstens140Zeichen() {
+        for (String hinweis : List.of(Texte.HINWEIS_ERKENNUNG, Texte.HINWEIS_VOR_KOPIEREN, Texte.HINWEIS_ZUORDNUNG)) {
+            assertEquals(1, saetze(hinweis).size(), hinweis);
+            hoechstens140ZeichenJeSatz(hinweis);
+        }
     }
 
     @Test
-    void hinweisVorKopieren_istNichtLaengerAlsDerWortlautDavor() {
-        // gezaehlt: 166 und 171 (die Anforderung nennt 167 und 169); verlangt ist "nicht laenger", hoechstens 169
-        assertEquals(166, Texte.HINWEIS_VOR_KOPIEREN.length());
-        assertEquals(171, WORTLAUT_DAVOR.length());
-        assertTrue(Texte.HINWEIS_VOR_KOPIEREN.length() <= 169);
-        assertTrue(Texte.HINWEIS_VOR_KOPIEREN.length() <= WORTLAUT_DAVOR.length());
+    void dauerhinweise_behaltenDieSchutzaussagen() {
+        assertTrue(enthaeltAlle(Texte.HINWEIS_ERKENNUNG, "nicht vollständig", "prüfen"));
+        assertTrue(enthaeltAlle(Texte.HINWEIS_VOR_KOPIEREN, "prüfen", "Namen", "Telefon"));
+        assertTrue(enthaeltAlle(Texte.HINWEIS_ZUORDNUNG, "geöffnet", "nicht gespeichert"));
     }
 
     @Test
-    void hinweisVorKopieren_nenntNamenUndTelefon_aberBehauptetNichtMehrDenAlten() {
-        String hinweis = Texte.HINWEIS_VOR_KOPIEREN;
-        assertTrue(hinweis.contains("Namen") && hinweis.contains("Telefon"));
-        assertFalse(hinweis.contains("Namen werden nicht automatisch erkannt"), "der alte Wortlaut ist weg");
-        assertFalse(hinweis.contains("Namen und Telefonnummern werden nicht automatisch erkannt"));
-        assertTrue(hinweis.contains("nur nach Anrede oder Stichwort"), "die Einschraenkung fuer Namen steht da");
-        assertTrue(hinweis.contains("Herr") && hinweis.contains("Melder:"), "beide Beispiele stehen da");
-        assertTrue(hinweis.contains("Telefonnummern nur nach Stichwort"), "die Einschraenkung fuer Telefon steht da");
-        assertTrue(hinweis.contains("+49/0049"), "beide Landesvorwahlen stehen da");
-        assertTrue(hinweis.startsWith("Pr" + UE + "fen Sie den Text vor dem Kopieren."));
+    void dauerhinweise_tragenKeineBeispielwoerterMehr_dieSindInDerAnleitung() {
+        assertFalse(Texte.HINWEIS_VOR_KOPIEREN.contains("Melder:"));
+        assertFalse(Texte.HINWEIS_VOR_KOPIEREN.contains("+49/0049"));
+        assertFalse(Texte.HINWEIS_ERKENNUNG.contains("Adressen noch nicht"));
+        assertFalse(Texte.HINWEIS_ZUORDNUNG.contains("kein neuer Scan"));
+    }
+
+    // ------------------------------------------------------------------ Dateihinweise je Formatgruppe
+
+    @Test
+    void dateihinweise_habenHoechstensDreiSaetzeMitJeHoechstens140Zeichen() {
+        for (String hinweis : List.of(Texte.HINWEIS_DATEI_TEXT, Texte.HINWEIS_DATEI_PDF, Texte.HINWEIS_DATEI_BILD)) {
+            assertTrue(saetze(hinweis).size() <= 3, hinweis);
+            hoechstens140ZeichenJeSatz(hinweis);
+        }
     }
 
     @Test
-    void hinweisErkennung_hatGenauDenWortlautAusD16_undNenntKeineTelefonnummern() {
-        assertEquals("Die Erkennung ist nicht vollst" + AE + "ndig. Namen werden nur nach Anrede oder Stichwort "
-                + "erkannt, Adressen noch nicht. Bitte pr" + UE + "fen Sie den Text und markieren Sie fehlende Stellen "
-                + "von Hand.", Texte.HINWEIS_ERKENNUNG);
-        assertFalse(Texte.HINWEIS_ERKENNUNG.contains("Telefon"));
-        assertFalse(Texte.HINWEIS_ERKENNUNG.contains("Namen und Adressen werden noch nicht erkannt"));
+    void dateihinweisTextUndOffice_nenntSeineGrenzen_aberWederPdfNochTexterkennung() {
+        String h = Texte.HINWEIS_DATEI_TEXT;
+        assertTrue(enthaeltAlle(h, "nur als Text", "Eigenschaften", "Autor", "entfernt", "Word- und Excel-Dateien",
+                "Bilder", "Kommentare", "Änderungen", "Formeln", "Ablehnung", "Zahlen in Excel-Zellen",
+                "Dateinamen", "nicht geprüft"), h);
+        assertFalse(h.contains("PDF"));
+        assertFalse(h.contains("Texterkennung"));
     }
+
+    @Test
+    void dateihinweisPdf_nenntSeineGrenzen_aberNichtDieDerAnderen() {
+        String h = Texte.HINWEIS_DATEI_PDF;
+        assertTrue(enthaeltAlle(h, "PDF", "nur als Text gelesen", "als Textdatei gespeichert", "Gescannte Seiten",
+                "Text in Bildern", "Dateinamen", "nicht geprüft"), h);
+        for (String verboten : List.of("Excel", "Formeln", "Kommentare", "Texterkennung")) {
+            assertFalse(h.contains(verboten), verboten);
+        }
+    }
+
+    @Test
+    void dateihinweisBild_nenntSeineGrenzen_aberNichtDieDerAnderen() {
+        String h = Texte.HINWEIS_DATEI_BILD;
+        assertTrue(enthaeltAlle(h, "Texterkennung", "als Textdatei gespeichert", "Grafiken und Metadaten",
+                "nicht übernommen", "auslassen oder falsch lesen", "Vergleichen Sie den Text", "mit dem Bild",
+                "Dateinamen", "nicht geprüft"), h);
+        for (String verboten : List.of("Excel", "Formeln", "Kommentare", "Ablehnung")) {
+            assertFalse(h.contains(verboten), verboten);
+        }
+    }
+
+    @Test
+    void dateihinweis_liefertFuerJedesFormatDenPassendenText() {
+        for (Dateiformat format : Dateiformat.values()) {
+            String soll = switch (format) {
+                case TXT, MD, LOG, CSV, DOCX, XLSX -> Texte.HINWEIS_DATEI_TEXT;
+                case PDF -> Texte.HINWEIS_DATEI_PDF;
+                case PNG, JPEG -> Texte.HINWEIS_DATEI_BILD;
+            };
+            assertEquals(soll, Texte.dateihinweis(format), format.name());
+        }
+    }
+
+    // ------------------------------------------------------------------ AK-9 ueber alle Konstanten
+
+    @Test
+    void ak9_keinTextNenntDieAblehnungOhneWordUndExcelImSelbenSatz_keinDateihinweisMischtBildUndAblehnung()
+            throws IllegalAccessException {
+        int geprueft = 0;
+        for (Field feld : Texte.class.getDeclaredFields()) {
+            if (Modifier.isStatic(feld.getModifiers()) && feld.getType() == String.class) {
+                feld.setAccessible(true);
+                String text = (String) feld.get(null);
+                geprueft++;
+                for (String satz : saetze(text)) {
+                    if (satz.contains("Bilder, Kommentare, Änderungen und Formeln führen zur Ablehnung")) {
+                        assertTrue(satz.contains("Word- und Excel-Dateien"), feld.getName());
+                    }
+                }
+            }
+        }
+        assertTrue(geprueft > 100, "alle String-Konstanten wurden gelesen");
+        for (String hinweis : List.of(Texte.HINWEIS_DATEI_PDF, Texte.HINWEIS_DATEI_BILD)) {
+            assertFalse(hinweis.contains("Ablehnung"));
+        }
+        assertFalse(Texte.HINWEIS_DATEI_BILD.contains("PNG") && Texte.HINWEIS_DATEI_BILD.contains("Ablehnung"));
+    }
+
+    // ------------------------------------------------------------------ unveraendert
 
     @Test
     void leerNachScan_nenntDieEinschraenkungFuerNamen_nichtMehrDenAlten() {
         // P-11 (Freigabepunkt 4): kein ausgelieferter Text sagt, dass Namen ohne Einschraenkung nicht erkannt werden
-        assertEquals("Keine Fundstelle erkannt. Das hei" + (char) 0xDF + "t nicht, dass der Text keine "
-                + "personenbezogenen Daten enth" + AE + "lt: Namen werden nur nach Anrede oder Stichwort erkannt, "
-                + "Adressen noch nicht. Bitte pr" + UE + "fen Sie den Text und markieren Sie fehlende Stellen von "
+        assertEquals("Keine Fundstelle erkannt. Das heißt nicht, dass der Text keine "
+                + "personenbezogenen Daten enthält: Namen werden nur nach Anrede oder Stichwort erkannt, "
+                + "Adressen noch nicht. Bitte prüfen Sie den Text und markieren Sie fehlende Stellen von "
                 + "Hand.", Texte.LEER_NACH_SCAN);
         assertFalse(Texte.LEER_NACH_SCAN.contains("Namen und Adressen werden noch nicht erkannt"));
     }

@@ -19,6 +19,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Enumeration;
 import java.util.List;
+import java.util.Optional;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import javax.xml.parsers.DocumentBuilderFactory;
@@ -142,6 +143,27 @@ class SitzungExcelTest {
         assertFalse(bericht.contains("Zeichensatz"));
         assertFalse(bericht.contains(MAIL) || sitzung.statusleiste().meldung().contains(NAMENSMARKE));
         assertFalse(sitzung.bedienzustand().istAktiv(Funktion.EINGABE_BEARBEITEN));
+    }
+
+    /** bedienung-aufraeumen T-1 (AK-2, AK-4, V-2): der Hinweis zur Datei folgt dem Lebenslauf des Dateiberichts. */
+    @Test
+    void derDateihinweisIstLeerVorLadenWaehrendDesAuftragsNachAblehnungUndNachZuruecksetzen() throws IOException {
+        assertTrue(sitzung.dateihinweis().isEmpty(), "vor dem Laden");
+
+        dialoge.oeffnenPfade.add(xlsx("a.xlsx", Minidokument.xlsxMitAusgeblendetemBlatt("Zelle", "Zelle zwei"))
+                .toString());
+        Optional<DateiAuftrag> auftrag = sitzung.dateiOeffnenAnfordern("");
+        assertTrue(auftrag.isPresent());
+        assertTrue(sitzung.dateihinweis().isEmpty(), "während des laufenden Ladeauftrags");
+        DateiAttrappen.ausfuehren(sitzung, auftrag);
+        assertEquals(Texte.HINWEIS_DATEI_TEXT, sitzung.dateihinweis().orElseThrow(), "mit geladener Datei");
+
+        assertTrue(sitzung.zuruecksetzenAnfordern());
+        assertTrue(sitzung.dateihinweis().isEmpty(), "nach dem Zurücksetzen");
+
+        laden(xlsx("kaputt.xlsx", new byte[] {1, 2, 3}));
+        assertTrue(sitzung.geladeneDatei().isEmpty(), "die kaputte Datei wurde abgelehnt");
+        assertTrue(sitzung.dateihinweis().isEmpty(), "nach der Ablehnung");
     }
 
     @Test

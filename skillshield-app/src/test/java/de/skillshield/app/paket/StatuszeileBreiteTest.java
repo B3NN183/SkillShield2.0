@@ -296,6 +296,42 @@ class StatuszeileBreiteTest {
     }
 
     /**
+     * bedienung-aufraeumen T-1 (AK-8, Teil 100 Prozent ohne Fenster): Die neuen Hinweise der Bereiche 2 und 4 und jeder
+     * der drei Dateihinweise im Bereich 1 sind bei 900 mal 640 und bei 884 mal 592 Pixeln vollstaendig. Der
+     * Dateihinweis wird hier ueber das Textfeld gesetzt (wie die Ansicht es bei geladener Datei tut); das echte Laden
+     * pruefen die Tests im Modul ui.
+     */
+    @Test
+    void dieNeuenHinweiseDerBereiche1Bis4SindBeiMindestbreiteVollstaendig() throws Exception {
+        edt(() -> {
+            for (Dimension groesse : GROESSEN) {
+                HauptPanel panel = panel();
+                Runnable anordnen = anordnen(panel, groesse);
+                anordnen.run();
+                String fall = " bei " + groesse.width + " Pixeln";
+                JTextComponent erkennung = Bedienung.suche(panel, "hinweisErkennung", JTextComponent.class);
+                assertEquals(List.of(), Statuszeilenpruefung.hinweisPruefen("erkennung", erkennung,
+                        Texte.HINWEIS_ERKENNUNG), "Bereich 2" + fall);
+                JTextComponent zuordnung = Bedienung.suche(panel, "hinweisZuordnung", JTextComponent.class);
+                assertEquals(List.of(), Statuszeilenpruefung.hinweisPruefen("zuordnung", zuordnung,
+                        Texte.HINWEIS_ZUORDNUNG), "Bereich 4" + fall);
+
+                JTextComponent datei = Bedienung.suche(panel, "hinweisDateien", JTextComponent.class);
+                assertNotNull(datei, "Hinweis zur Datei in Bereich 1");
+                assertFalse(datei.isVisible(), "ohne Datei unsichtbar" + fall);
+                for (String text : List.of(Texte.HINWEIS_DATEI_TEXT, Texte.HINWEIS_DATEI_PDF,
+                        Texte.HINWEIS_DATEI_BILD)) {
+                    datei.setText(text);
+                    datei.setVisible(true);
+                    anordnen.run();
+                    assertEquals(List.of(), Statuszeilenpruefung.hinweisPruefen("datei", datei, text),
+                            "Dateihinweis" + fall);
+                }
+            }
+        });
+    }
+
+    /**
      * Gegenprobe zur Messung umbrechender Texte: Reicht die zugeteilte Flaeche nicht (zu hoch bzw. zu schmal gelegt),
      * meldet die Messung abgeschnittene Zeichen und eine zu grosse bevorzugte Hoehe; reicht sie, meldet sie nichts.
      */

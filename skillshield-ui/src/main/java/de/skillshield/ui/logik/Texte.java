@@ -103,20 +103,20 @@ public final class Texte {
     public static final String LEER_NACH_SCAN = "Keine Fundstelle erkannt. Das heißt nicht, dass der Text keine "
             + "personenbezogenen Daten enthält: Namen werden nur nach Anrede oder Stichwort erkannt, Adressen noch "
             + "nicht. Bitte prüfen Sie den Text und markieren Sie fehlende Stellen von Hand.";
-    /** Dauerhinweis in Bereich 2 (AK-21; Wortlaut nach personennamen-erkennung D-16). */
-    public static final String HINWEIS_ERKENNUNG = "Die Erkennung ist nicht vollständig. Namen werden nur nach "
-            + "Anrede oder Stichwort erkannt, Adressen noch nicht. Bitte prüfen Sie den Text und markieren Sie "
-            + "fehlende Stellen von Hand.";
-    /** Dauerhinweis in Bereich 4 (AK-40, D-5). */
-    public static final String HINWEIS_ZUORDNUNG = "Die Rückübersetzung ist nur möglich, solange dieses Programm "
-            + "geöffnet ist und kein neuer Scan gestartet wurde. Die Zuordnung wird nicht gespeichert.";
     /**
-     * Dauerhinweis in Bereich 3 (einsatzreife AK-44): immer sichtbar, auch solange der Bereich leer ist. Nennt die
-     * Grenze der Erkennung, die die Anwenderin selbst prüfen muss.
+     * Dauerhinweis in Bereich 2 (bedienung-aufraeumen AK-1, AK-3): ein Satz; die Beispiele stehen in der Anleitung.
      */
-    public static final String HINWEIS_VOR_KOPIEREN = "Prüfen Sie den Text vor dem Kopieren. Namen werden nur nach "
-            + "Anrede oder Stichwort erkannt (Herr, Melder:), Telefonnummern nur nach Stichwort (Tel.) oder mit "
-            + "+49/0049.";
+    public static final String HINWEIS_ERKENNUNG = "Die Erkennung ist nicht vollständig: Prüfen Sie den Text und "
+            + "markieren Sie fehlende Stellen von Hand.";
+    /** Dauerhinweis in Bereich 4 (bedienung-aufraeumen AK-1, AK-3): ein Satz. */
+    public static final String HINWEIS_ZUORDNUNG = "Die Rückübersetzung gilt nur, solange das Programm geöffnet ist; "
+            + "die Zuordnung wird nicht gespeichert.";
+    /**
+     * Dauerhinweis in Bereich 3 (bedienung-aufraeumen AK-1, AK-3): immer sichtbar, auch solange der Bereich leer ist;
+     * ein Satz. Nennt, was die Anwenderin selbst prüfen muss.
+     */
+    public static final String HINWEIS_VOR_KOPIEREN = "Prüfen Sie vor dem Kopieren, ob alle Namen, Telefonnummern und "
+            + "anderen persönlichen Angaben ersetzt sind.";
     /**
      * Zugänglicher Name des Dauerhinweises in Bereich 3 (einsatzreife AK-44). Nicht "Hinweis zum Text für die KI": Der
      * Name des Leer-Hinweises derselben Karte ist {@link #NAME_LEER_TEXT_FUER_KI}, und die Namen sind eindeutig.
@@ -447,20 +447,23 @@ public final class Texte {
     public static final String NAME_DATEIANZEIGE = "Geladene Datei";
     /** Zugänglicher Name des Dateiberichts. */
     public static final String NAME_DATEIBERICHT = "Dateibericht";
-    /** Zugänglicher Name des festen Hinweises zu Dateien. */
+    /** Zugänglicher Name des Hinweises zur geladenen Datei (nur im Dateimodus sichtbar). */
     public static final String NAME_HINWEIS_DATEIEN = "Hinweis zu Dateien";
     /**
-     * Fester Dauerhinweis zu Dateien (AK-74): nur Text, Ablehnungen, entfernte Eigenschaften, nicht geprüfte Zahlen und
-     * Dateinamen, Zuordnung nur im Arbeitsspeicher.
+     * Hinweis zu Text- und Office-Dateien (bedienung-aufraeumen AK-4, AK-5): nur Text, entfernte Eigenschaften,
+     * Ablehnungen bei Word und Excel, nicht geprüfte Zahlen und Dateinamen. Nennt weder PDF noch Texterkennung.
      */
-    public static final String HINWEIS_DATEIEN = "Dateien werden nur als Text geprüft. Bilder, Kommentare, Änderungen "
-            + "und Formeln führen zur Ablehnung. Eigenschaften wie der Autor werden entfernt. Zahlen in "
-            + "Excel-Zellen und Dateinamen werden nicht geprüft. Die Zuordnung gilt nur, solange das Programm "
-            + "geöffnet ist. PDF-Dateien werden nur als Text gelesen und als Textdatei gespeichert; gescannte Seiten "
-            + "und Text in Bildern werden nicht geprüft. Bilder als PNG oder JPEG werden per Texterkennung gelesen "
-            + "und als Textdatei gespeichert. Die Texterkennung kann Text auslassen oder falsch lesen; den Text vor "
-            + "der Weitergabe mit dem Bild vergleichen. Grafiken und Metadaten werden nicht übernommen. Die "
-            + "Texterkennung läuft nur auf diesem Rechner.";
+    public static final String HINWEIS_DATEI_TEXT = "Die Datei wird nur als Text geprüft; Eigenschaften wie der "
+            + "Autor werden entfernt. In Word- und Excel-Dateien führen Bilder, Kommentare, Änderungen und Formeln "
+            + "zur Ablehnung. Zahlen in Excel-Zellen und Dateinamen werden nicht geprüft.";
+    /** Hinweis zu PDF-Dateien (bedienung-aufraeumen AK-4, AK-6): nur Text, Scans, Bilder und Dateinamen. */
+    public static final String HINWEIS_DATEI_PDF = "Die PDF-Datei wird nur als Text gelesen und als Textdatei "
+            + "gespeichert. Gescannte Seiten, Text in Bildern und Dateinamen werden nicht geprüft.";
+    /** Hinweis zu Bildern (bedienung-aufraeumen AK-4, AK-7): Texterkennung, Vergleich mit dem Bild, Dateinamen. */
+    public static final String HINWEIS_DATEI_BILD = "Das Bild wird per Texterkennung gelesen und als Textdatei "
+            + "gespeichert; Grafiken und Metadaten werden nicht übernommen. Die Texterkennung kann Text auslassen "
+            + "oder falsch lesen: Vergleichen Sie den Text vor der Weitergabe mit dem Bild. Dateinamen werden nicht "
+            + "geprüft.";
     /** Statusmeldung, während eine Datei geladen und geprüft wird (AK-10). */
     public static final String DATEI_WIRD_GEPRUEFT = "Datei wird geprüft …";
     /** Statusmeldung, während eine PDF-Datei gelesen wird (datei-import-pdf AK-56); nur bei PDF. */
@@ -552,6 +555,15 @@ public final class Texte {
             case UTF8 -> "UTF-8 ohne Kennung";
             case UTF8_MIT_KENNUNG -> "UTF-8 mit Kennung";
             case WINDOWS_1252 -> "Windows-1252";
+        };
+    }
+
+    /** Der Hinweis zum Format der geladenen Datei (bedienung-aufraeumen AK-4 bis AK-7); nie Name, Pfad oder Inhalt. */
+    public static String dateihinweis(Dateiformat format) {
+        return switch (format) {
+            case TXT, MD, LOG, CSV, DOCX, XLSX -> HINWEIS_DATEI_TEXT;
+            case PDF -> HINWEIS_DATEI_PDF;
+            case PNG, JPEG -> HINWEIS_DATEI_BILD;
         };
     }
 

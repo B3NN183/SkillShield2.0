@@ -98,6 +98,26 @@ class SitzungBildTest {
         assertEquals(ScanZustand.KEIN_SCAN, s.scanZustand());
     }
 
+    /** bedienung-aufraeumen T-1 (AK-2, AK-4, AK-7, V-2): der Hinweis zur Datei folgt dem Lebenslauf des Berichts. */
+    @Test
+    void derDateihinweisIstLeerVorLadenWaehrendDesAuftragsNachAblehnungUndNachZuruecksetzen() throws IOException {
+        Sitzung s = sitzung(FesteTexterkennung.fest(TEXT));
+        assertTrue(s.dateihinweis().isEmpty(), "vor dem Laden");
+
+        dialoge.oeffnenPfade.add(bild("a.png").toString());
+        DateiAuftrag auftrag = s.dateiOeffnenAnfordern("").orElseThrow();
+        assertTrue(s.dateihinweis().isEmpty(), "während der Texterkennung");
+        DateiAttrappen.ausfuehren(s, Optional.of(auftrag));
+        assertEquals(Texte.HINWEIS_DATEI_BILD, s.dateihinweis().orElseThrow(), "mit geladenem Bild");
+
+        assertTrue(s.zuruecksetzenAnfordern());
+        assertTrue(s.dateihinweis().isEmpty(), "nach dem Zurücksetzen");
+
+        BildSitzungHilfe.laden(s, dialoge, Files.write(ordner.resolve("kaputt.png"), new byte[] {1, 2, 3}));
+        assertTrue(s.geladeneDatei().isEmpty(), "das kaputte Bild wurde abgelehnt");
+        assertTrue(s.dateihinweis().isEmpty(), "nach der Ablehnung");
+    }
+
     @Test
     void dieStatusmeldungBeimLadenRichtetSichNachDemFormatDerQuelle() throws IOException {
         Sitzung s = sitzung(FesteTexterkennung.fest(TEXT));

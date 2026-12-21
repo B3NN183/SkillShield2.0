@@ -207,14 +207,17 @@ class DateiMeldungenTest {
         assertEquals("Texterkennung läuft …", Texte.TEXTERKENNUNG_LAEUFT);
         assertEquals("Der Text stammt aus einer Texterkennung. Sie kann Text auslassen oder falsch lesen. "
                 + "Haben Sie das Ergebnis mit dem Bild verglichen? Fortfahren?", Rueckfrage.TEXTERKENNUNG.text());
-        assertTrue(Texte.HINWEIS_DATEIEN.endsWith("gescannte Seiten und Text in Bildern werden nicht geprüft. "
-                + "Bilder als PNG oder JPEG werden per Texterkennung gelesen und als Textdatei gespeichert. "
-                + "Die Texterkennung kann Text auslassen oder falsch lesen; den Text vor der Weitergabe mit dem "
-                + "Bild vergleichen. Grafiken und Metadaten werden nicht übernommen. "
-                + "Die Texterkennung läuft nur auf diesem Rechner."), Texte.HINWEIS_DATEIEN);
-        assertTrue(Texte.HINWEIS_DATEIEN.startsWith("Dateien werden nur als Text geprüft. Bilder, Kommentare, "
-                + "Änderungen und Formeln führen zur Ablehnung."), "die bisherigen Sätze bleiben");
-        assertTrue(Texte.HINWEIS_DATEIEN.contains("Text in Bildern"), "der Satz zu PDF bleibt");
+        // Umgestellt durch bedienung-aufraeumen T-1 (AK-4 bis AK-7): ein Hinweis je Formatgruppe; die Aussagen zum
+        // Bild und zum PDF bleiben, sie stehen jetzt nur im passenden Hinweis.
+        assertTrue(Texte.HINWEIS_DATEI_BILD.contains("per Texterkennung gelesen und als Textdatei gespeichert"),
+                Texte.HINWEIS_DATEI_BILD);
+        assertTrue(Texte.HINWEIS_DATEI_BILD.contains("Die Texterkennung kann Text auslassen oder falsch lesen"));
+        assertTrue(Texte.HINWEIS_DATEI_BILD.contains("Vergleichen Sie den Text vor der Weitergabe mit dem Bild"));
+        assertTrue(Texte.HINWEIS_DATEI_BILD.contains("Grafiken und Metadaten werden nicht übernommen"));
+        assertTrue(Texte.HINWEIS_DATEI_PDF.contains("nur als Text gelesen und als Textdatei gespeichert"));
+        assertTrue(Texte.HINWEIS_DATEI_PDF.contains("Text in Bildern"), "der Satz zu PDF bleibt");
+        assertTrue(Texte.HINWEIS_DATEI_TEXT.contains("In Word- und Excel-Dateien führen Bilder, Kommentare, "
+                + "Änderungen und Formeln zur Ablehnung."), "die Ablehnung bleibt, jetzt nur für Word und Excel");
     }
 
     @Test

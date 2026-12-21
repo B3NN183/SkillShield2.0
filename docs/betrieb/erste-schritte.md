@@ -12,7 +12,7 @@ SkillShield ersetzt vertrauliche Angaben in einem Text durch Platzhalter, bevor 
 
 ## Start
 
-Doppelklicken Sie `SkillShield.cmd`. Dann öffnet sich das Fenster „SkillShield“. Fehlt Java 21, erklärt ein Textfenster, wie Sie es installieren. Zeigt Windows eine Sicherheitswarnung, fragen Sie Ihren Ansprechpartner.
+Doppelklicken Sie `SkillShield.cmd`. Fehlt Java 21, erklärt ein Textfenster, wie Sie es installieren. Zeigt Windows eine Sicherheitswarnung, fragen Sie Ihren Ansprechpartner.
 
 ## Tresor beim Start
 
@@ -31,7 +31,7 @@ Das Programm ersetzt zum Beispiel E-Mail-Adressen, IP-Adressen (Nummern von Rech
 2. Scannen: Wählen Sie „Scannen“ (Strg+Enter).
 3. Funde prüfen: Ein angewählter Fund wird ersetzt. Fehlt eine Stelle, markieren Sie sie und wählen „Markierung als Fund hinzufügen“ (Strg+M).
 4. Für KI kopieren: Lesen Sie zuerst den Text für die KI und gehen Sie die Prüfliste durch. Dann wählen Sie „Für KI kopieren“.
-5. Antwort zurückübersetzen: Fügen Sie die Antwort der KI unten ein und wählen Sie „Zurückübersetzen“.
+5. Antwort zurückübersetzen: Fügen Sie die Antwort der KI unten ein und wählen Sie „Zurückübersetzen“. Nur bei offenem Programm und ohne neuen Scan.
 
 Beispiel: `Server 192.0.2.58 antwortet nicht.` → `Server [[IP_1]] antwortet nicht.`
 
@@ -89,4 +89,4 @@ Beantworten Sie diese Fragen, bevor Sie „Für KI kopieren“ wählen:
 
 Bei Fragen oder wenn etwas nicht erkannt wurde, wenden Sie sich an: [Name oder Postfach des Ansprechpartners hier eintragen]. Schicken Sie nie den Originaltext mit.
 
-Weitere Anleitungen liegen im Ordner: `Anleitung-Tresor.txt`, `Anleitung-Eigene-Begriffe.txt`, `Anleitung-Dateien.txt` und `Anleitung-Profil-fuer-Administratoren.txt` (für Administratoren).
+Weitere Anleitungen liegen im Ordner: `Anleitung-Tresor.txt`, `Anleitung-Eigene-Begriffe.txt`, `Anleitung-Dateien.txt` und `Anleitung-Profil-fuer-Administratoren.txt`.

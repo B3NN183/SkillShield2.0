@@ -13,7 +13,7 @@ Das Programm arbeitet ohne Netzverbindung. Es schreibt nur an zwei Stellen: in d
 ## Die fünf Schritte
 
 1. Datei öffnen: Wählen Sie „Datei öffnen …“ (Strg+O). Es öffnet sich ein Auswahlfenster. Wählen Sie genau eine Datei.
-2. Bericht lesen: Das Eingabefeld zeigt den Text der Datei und ist jetzt schreibgeschützt. Ein kurzer Bericht nennt Format und Zahlen. Die Statuszeile meldet zum Beispiel „Datei geladen: Word-Dokument, 212 Einheiten“.
+2. Bericht lesen: Das Eingabefeld zeigt den Text der Datei und ist jetzt schreibgeschützt. Ein kurzer Bericht nennt Format und Zahlen. Die Statuszeile meldet zum Beispiel „Datei geladen: Word-Dokument, 212 Einheiten“. Unter dem Feld steht ein kurzer Hinweis, der zum Format der Datei passt (Text und Office, PDF oder Bild). Er erscheint nur, solange eine Datei geladen ist.
 3. Scannen und prüfen: Wählen Sie „Scannen“ (Strg+Enter). Prüfen Sie die Funde wie bei einem eingefügten Text. Ein angewählter Fund wird ersetzt. Fehlt eine Stelle, markieren Sie sie von Hand.
 4. Datei speichern: Wählen Sie „Datei speichern …“ (Strg+S). Das Programm schlägt den Namen „pseudonymisiert“ vor. Wählen Sie Ordner und Namen selbst. Die Statuszeile meldet danach „Datei gespeichert (3 Stellen ersetzt). Die Originaldatei ist unverändert.“
 5. Weitergeben: Geben Sie die neue Datei an die KI. Die Antwort können Sie später zurückübersetzen (siehe unten).

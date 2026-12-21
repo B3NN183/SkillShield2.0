@@ -104,11 +104,12 @@ class NameDokumenteTest {
     @Test
     void hinweisAnleitungUndReadme_nennenDieEinschraenkung_nachAnredeOderStichwort() throws IOException {
         String hinweis = ErsteSchritteTest.ascii(Texte.HINWEIS_VOR_KOPIEREN);
-        assertEquals(List.of(), ErsteSchritteTest.fehlende(hinweis, List.of("Namen werden nur nach Anrede oder "
-                + "Stichwort erkannt (Herr, Melder:)", "Telefonnummern nur nach Stichwort (Tel.)", "+49/0049")),
-                "Hinweis vor dem Kopieren");
+        // Umgestellt durch bedienung-aufraeumen T-1 (AK-3): Die Hinweise nennen die Pruefaufgabe; die Einschraenkung
+        // (nur nach Anrede oder Stichwort, Beispiele Herr, Melder:) steht in der Anleitung und im Leer-Text (unten).
+        assertEquals(List.of(), ErsteSchritteTest.fehlende(hinweis, List.of("Pruefen Sie vor dem Kopieren", "Namen",
+                "Telefonnummern")), "Hinweis vor dem Kopieren");
         assertEquals(List.of(), ErsteSchritteTest.fehlende(Texte.HINWEIS_ERKENNUNG,
-                List.of("Namen werden nur nach Anrede oder Stichwort erkannt, Adressen noch nicht")), "Hinweis 2");
+                List.of("nicht vollständig", "markieren Sie fehlende Stellen von Hand")), "Hinweis 2");
         assertEquals(List.of(), ErsteSchritteTest.fehlende(Texte.LEER_NACH_SCAN,
                 List.of("Namen werden nur nach Anrede oder Stichwort erkannt, Adressen noch nicht")), "Leer-Text");
 

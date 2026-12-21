@@ -218,10 +218,11 @@ class DokumenteWiderspruchsfreiTest {
     @Test
     void telefon_hinweisAnleitungUndReadme_nennenDieEinschraenkungStichwortOderPlus49() throws IOException {
         String hinweis = ErsteSchritteTest.ascii(Texte.HINWEIS_VOR_KOPIEREN);
-        // Umgestellt durch personennamen-erkennung T-6 (Freigabepunkt 5, Plan P-12): der Wortlaut von D-16 sagt
-        // "Telefonnummern nur nach Stichwort (Tel.) oder mit +49/0049" (gleiche Aussage); vorher "mit Stichwort davor"
-        assertEquals(List.of(), ErsteSchritteTest.fehlende(hinweis, List.of("Telefonnummern nur nach Stichwort",
-                "+49", "0049")), "Hinweis vor dem Kopieren");
+        // Umgestellt durch bedienung-aufraeumen T-1 (AK-3): Der Hinweis nennt nur noch die Pruefaufgabe (Namen,
+        // Telefonnummern, andere persoenliche Angaben); Stichwort und Vorwahlen als Beispiele stehen in der Anleitung
+        // (unten geprueft). Der Hinweis behauptet nichts, was die Anleitung einschraenkt.
+        assertEquals(List.of(), ErsteSchritteTest.fehlende(hinweis, List.of("Pruefen Sie vor dem Kopieren", "Namen",
+                "Telefonnummern")), "Hinweis vor dem Kopieren");
 
         String anleitung = lesen(ANLEITUNG);
         String schritte = ErsteSchritteTest.abschnitt(anleitung, "Die fuenf Schritte");

@@ -74,6 +74,26 @@ class SitzungPdfTest {
         return sitzung.dateiSpeichernAnfordern();
     }
 
+    /** bedienung-aufraeumen T-1 (AK-2, AK-4, AK-6, V-2): der Hinweis zur Datei folgt dem Lebenslauf des Berichts. */
+    @Test
+    void derDateihinweisIstLeerVorLadenWaehrendDesAuftragsNachAblehnungUndNachZuruecksetzen() throws IOException {
+        assertTrue(sitzung.dateihinweis().isEmpty(), "vor dem Laden");
+
+        dialoge.oeffnenPfade.add(schreibe("a.pdf", zweiSeiten().bytes()).toString());
+        Optional<DateiAuftrag> auftrag = sitzung.dateiOeffnenAnfordern("");
+        assertTrue(auftrag.isPresent());
+        assertTrue(sitzung.dateihinweis().isEmpty(), "während des laufenden Ladeauftrags");
+        DateiAttrappen.ausfuehren(sitzung, auftrag);
+        assertEquals(Texte.HINWEIS_DATEI_PDF, sitzung.dateihinweis().orElseThrow(), "mit geladener PDF-Datei");
+
+        assertTrue(sitzung.zuruecksetzenAnfordern());
+        assertTrue(sitzung.dateihinweis().isEmpty(), "nach dem Zurücksetzen");
+
+        laden(schreibe("kaputt.pdf", new byte[] {1, 2, 3}));
+        assertTrue(sitzung.geladeneDatei().isEmpty(), "die kaputte Datei wurde abgelehnt");
+        assertTrue(sitzung.dateihinweis().isEmpty(), "nach der Ablehnung");
+    }
+
     // ------------------------------------------------------------------ Laden und Bericht (AK-4, AK-7, AK-55)
 
     @Test

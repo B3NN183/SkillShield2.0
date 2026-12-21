@@ -224,6 +224,14 @@ class HauptPanelAufbauTest {
                 continue;
             }
             Rectangle grenzen = kind.getBounds();
+            if (grenzen.isEmpty()) {
+                // bedienung-aufraeumen T-1 (V-1): Ein sichtbarer Behaelter ohne sichtbaren Inhalt (hier "untenEingabe"
+                // im Normalzustand) hat im BoxLayout die Hoehe 0. Rectangle.contains meldet eine leere Flaeche stets
+                // als "nicht enthalten"; es genuegt, dass ihr Ort im Bereich liegt.
+                assertTrue(grenzen.x >= 0 && grenzen.y >= 0 && grenzen.x <= innen.width && grenzen.y <= innen.height,
+                        bereich.getName() + ": " + kind.getName() + " liegt ausserhalb: " + grenzen + " in " + innen);
+                continue;
+            }
             assertTrue(innen.contains(grenzen), bereich.getName() + ": " + kind.getName() + " ragt heraus: "
                     + grenzen + " in " + innen);
             for (Rectangle anderer : gesehen) {
