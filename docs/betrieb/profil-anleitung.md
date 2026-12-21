@@ -27,7 +27,8 @@ kein eingebauter Fund liegt.
   fehlerhaft (Fehlerart „keine normale Datei oder nicht lesbar“).
 - Geladen wird **einmal beim Start**. Nach jeder Änderung muss SkillShield neu gestartet werden.
 - Fehlt die Datei, arbeitet SkillShield genau wie ohne Profil. Das ist nur an der Statuszeile („Kein Profil
-  geladen“) erkennbar. Wird die Datei gelöscht oder umbenannt, geht der zusätzliche Schutz still verloren.
+  geladen (optional)“) erkennbar. Wird die Datei gelöscht oder umbenannt, geht der zusätzliche Schutz still verloren.
+  „(optional)“ steht auch dann in der Statuszeile, wenn ein verteiltes Profil fehlt; dann wirkt sein zusätzlicher Schutz nicht.
 
 ## 3. Aufbau der Datei
 
@@ -324,7 +325,7 @@ ArvisPro2
 
 Die Statuszeile zeigt dauernd einen von vier Zuständen:
 
-1. **Kein Profil geladen**: die Datei existiert nicht. SkillShield arbeitet wie ohne Profil.
+1. **Kein Profil geladen (optional)**: die Datei existiert nicht. SkillShield arbeitet wie ohne Profil.
 2. **Profil geladen**: mit Profilname, Zahl der Einträge und den ersten 12 Zeichen der Prüfsumme (die vollständigen
    64 Zeichen stehen als Kurzinfo).
 3. **Profil fehlerhaft, Scan gesperrt**: die Datei existiert, ist aber abgelehnt (mit Zahl der gemeldeten Fehler). Der

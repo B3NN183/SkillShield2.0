@@ -52,6 +52,7 @@ class KlartextFreiheitOberflaecheTest {
         Bedienzustand bedienzustand = s.bedienzustand();
         gesehen.append(bedienzustand).append(bedienzustand.sperrgrund().values()).append('\n');
         gesehen.append(s).append('\n');
+        s.dateihinweis().ifPresent(h -> gesehen.append(h).append('\n'));
         for (FundZeile zeile : s.zeilen()) {
             gesehen.append(zeile).append(zeile.platzhalter()).append('\n');
         }
@@ -538,7 +539,7 @@ class KlartextFreiheitOberflaecheTest {
 
     @Test
     void dieFestenTexteDerEigenenBegriffeEnthaltenKeinenBegriffUndKeineArt() {
-        List<String> texte = List.of(Texte.BEGRIFFE_NICHT_ANGEWENDET, Texte.BEGRIFFE_GRUND_KEIN_TRESOR,
+        List<String> texte = List.of(Texte.BEGRIFFE_NICHT_ANGEWENDET, Texte.BEGRIFFE_KEIN_TRESOR_STATUS,
                 Texte.BEGRIFFE_GRUND_GESPERRT, Texte.BEGRIFFE_GRUND_OHNE_TRESOR, Texte.BEGRIFFE_GRUND_TRESORDATEI,
                 Texte.BEGRIFFE_GRUND_NICHT_LESBAR, Texte.SCAN_OHNE_BEGRIFFE, Texte.BEGRIFFE_SPERRE_KEIN_TRESOR,
                 Texte.BEGRIFFE_SPERRE_GESPERRT, Texte.BEGRIFFE_SPERRE_OHNE_TRESOR, Texte.BEGRIFFE_SPERRE_TRESORDATEI,
@@ -559,10 +560,28 @@ class KlartextFreiheitOberflaecheTest {
                 Texte.TRESOR_NICHT_LESBAR_STATUS, Texte.TRESOR_OHNE_FORTGEFAHREN, Texte.PASSWORT_ZU_KURZ,
                 Texte.PASSWORT_ZU_LANG, Texte.PASSWORT_LEER, Texte.WIEDERHOLUNG_ABWEICHEND, Texte.PASSWORT_FALSCH,
                 Texte.TRESOR_NICHT_LESBAR, Texte.TRESOR_VERAENDERT, Texte.TRESOR_NICHT_MEHR_VORHANDEN,
-                Texte.TRESOR_NICHT_GESPEICHERT,
+                Texte.TRESOR_NICHT_GESPEICHERT, Texte.TRESOR_NICHT_EINGERICHTET_MELDUNG, Texte.TRESOR_ZWECK,
+                Texte.NAME_TRESOR_ZWECK, Texte.KENNZEICHEN_FEHLER,
                 Texte.PASSWORT_NICHT_GEAENDERT, Texte.TRESOR_ZURUECKSETZEN_FRAGE);
         for (String text : texte) {
             assertFalse(text.contains(de.skillshield.ui.TresorTestAufbau.marke()), text);
+            assertFalse(text.contains("\\") || text.contains(":/"), "kein Pfad: " + text);
+        }
+    }
+
+    /** AK-22: Dateihinweise je Format und neue Statustexte enthalten keinen Klartext und keinen Pfad. */
+    @Test
+    void dieFestenDateihinweiseUndDieNeuenStatustexteEnthaltenKeinenKlartext() {
+        List<String> texte = new java.util.ArrayList<>(List.of(Texte.BEGRIFFE_KEIN_TRESOR_STATUS, Texte.PROFIL_KEIN,
+                Texte.TRESOR_KEIN));
+        for (de.skillshield.io.Dateiformat format : de.skillshield.io.Dateiformat.values()) {
+            texte.add(Texte.dateihinweis(format));
+        }
+        for (String text : texte) {
+            assertFalse(text.isBlank());
+            for (String marker : MARKER) {
+                assertFalse(text.contains(marker), text);
+            }
             assertFalse(text.contains("\\") || text.contains(":/"), "kein Pfad: " + text);
         }
     }

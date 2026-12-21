@@ -164,7 +164,8 @@ class BegriffeReferenzTicketTest {
 
             assertEquals(HEUTE, beschreibe(s), "AK-33: Fundliste gleich der von heute");
             assertTrue(gleicheFunde(alt, BegriffeTestAufbau.funde(s)), "AK-33: feldgleich");
-            assertTrue(s.begriffeanzeige().startsWith("Eigene Begriffe werden nicht angewendet: "), "Statuszeile");
+            assertTrue(s.begriffeanzeige().startsWith("Eigene Begriffe werden nicht angewendet: ")
+                    || s.begriffeanzeige().equals(Texte.BEGRIFFE_KEIN_TRESOR_STATUS), "Statuszeile");
             if (tresor.zustand() == TresorZustand.KEIN_TRESOR) {
                 // A-1: ohne Tresordatei kein Anhang; mit Datei bleibt er
                 assertFalse(s.statusleiste().meldung().contains(Texte.SCAN_OHNE_BEGRIFFE), "kein Anhang ohne Datei");

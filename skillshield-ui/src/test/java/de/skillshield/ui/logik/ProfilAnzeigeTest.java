@@ -27,7 +27,7 @@ class ProfilAnzeigeTest {
 
     @Test
     void dieVierZustaendeHabenDieVorgesehenenTexte() {
-        assertEquals("Kein Profil geladen", Texte.PROFIL_KEIN);
+        assertEquals("Kein Profil geladen (optional)", Texte.PROFIL_KEIN);
         assertEquals("Ohne Profil fortgefahren", Texte.PROFIL_OHNE_FORTGEFAHREN);
         assertEquals("Profil „Beispiel-KV“: 3 Einträge, Prüfsumme " + ZWOELF,
                 Texte.profilGeladen("Beispiel-KV", 3, SUMME.substring(0, 12)));

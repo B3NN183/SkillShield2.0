@@ -858,7 +858,8 @@ final class Szenarien {
         passwortSetzen(falsch, dialog, "tresorFeld1", TresorTestdaten.passwortB());
         b.klick(falsch, haupt);
         JTextArea meldung = b.findeIn(falsch, dialog, "tresorMeldung", JTextArea.class);
-        b.warteBis(falsch, "Meldung Passwort falsch fehlt", () -> Texte.PASSWORT_FALSCH.equals(meldung.getText()),
+        String erwartetMeldung = Texte.KENNZEICHEN_FEHLER + Texte.PASSWORT_FALSCH;
+        b.warteBis(falsch, "Meldung Passwort falsch fehlt", () -> erwartetMeldung.equals(meldung.getText()),
                 Bedienung.FRIST);
         pruefe(falsch, "Tresordatei hat sich geaendert", Arrays.equals(datei, tresordateiLesen(falsch)));
         JPasswordField feld = b.findeIn(falsch, dialog, "tresorFeld1", JPasswordField.class);

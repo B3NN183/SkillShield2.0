@@ -5,9 +5,12 @@ import de.skillshield.ui.logik.Tresorbedienung;
 import de.skillshield.ui.logik.Tresorbedienung.Antwort;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
+import java.awt.Window;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
 import java.util.ArrayList;
@@ -25,6 +28,7 @@ import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 import javax.swing.JTextArea;
 import javax.swing.KeyStroke;
+import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import javax.swing.UIManager;
 import javax.swing.event.DocumentEvent;
@@ -120,7 +124,9 @@ final class TresorFormular extends JPanel {
     private final JButton hauptKnopf;
     private final JButton gegenKnopf;
     private final JTextArea hinweis = textflaeche("tresorHinweis", Texte.NAME_REGELHINWEIS);
-    private final JTextArea meldung = textflaeche("tresorMeldung", Texte.NAME_TRESORMELDUNG);
+    private final JTextArea meldung = meldungsflaeche();
+    /** Der Satz zum Zweck des Tresors; nur bei {@link Art#EINRICHTEN} (AK-14), sonst {@code null}. */
+    private final JTextArea zweck;
     private final JLabel warten = Bausteine.etikett("", "tresorWarten");
     /** Der feste Text des Hinweises (der Text der Flaeche wird nie gelesen). */
     private String hinweisText = "";
@@ -147,6 +153,7 @@ final class TresorFormular extends JPanel {
         this.gegen = Objects.requireNonNull(gegen, "gegen");
         Objects.requireNonNull(gegenText, "gegenText");
         setName("tresorFormular");
+        zweck = art == Art.EINRICHTEN ? zweckflaeche() : null;
         getAccessibleContext().setAccessibleName(titel(art));
         felderAnlegen();
         hauptKnopf = Bausteine.knopf(hauptText(art), "tresorHauptKnopf", this::absenden);
@@ -230,9 +237,28 @@ final class TresorFormular extends JPanel {
         };
     }
 
+    /**
+     * Umbrechende Textflaeche mit fester Breite (Spaltenzahl): Die bevorzugte Hoehe passt zu dieser Breite, damit nie
+     * eine Zeile abgeschnitten wird (gleiches Verfahren wie {@code Hinweistext.getPreferredSize}).
+     */
+    private static final class Textflaeche extends JTextArea {
+        Textflaeche(int zeilen, int spalten) {
+            super(zeilen, spalten);
+        }
+
+        @Override
+        public Dimension getPreferredSize() {
+            Insets rand = getInsets();
+            int breite = Math.max(1, getColumns() * getColumnWidth() + rand.left + rand.right);
+            setSize(breite, rand.top + rand.bottom + 1);
+            Dimension d = super.getPreferredSize();
+            return new Dimension(breite, d.height);
+        }
+    }
+
     /** Umbrechende, nicht bearbeitbare Textflaeche fuer feste Texte (nie HTML, kein Tab-Halt). */
     private static JTextArea textflaeche(String name, String zugaenglicherName) {
-        JTextArea flaeche = new JTextArea(2, 36);
+        JTextArea flaeche = new Textflaeche(2, 36);
         flaeche.setName(name);
         flaeche.setLineWrap(true);
         flaeche.setWrapStyleWord(true);
@@ -248,6 +274,21 @@ final class TresorFormular extends JPanel {
         return flaeche;
     }
 
+    private static JTextArea zweckflaeche() {
+        JTextArea flaeche = textflaeche("tresorZweck", Texte.NAME_TRESOR_ZWECK);
+        flaeche.setText(Texte.TRESOR_ZWECK);
+        return flaeche;
+    }
+
+    /** Die Meldungsflaeche: Etikettschrift in fett (AK-19 b, c), unterscheidbar vom Regelhinweis. */
+    private static JTextArea meldungsflaeche() {
+        JTextArea flaeche = textflaeche("tresorMeldung", Texte.NAME_TRESORMELDUNG);
+        Font etikett = UIManager.getFont("Label.font");
+        Font basis = etikett != null ? etikett : flaeche.getFont();
+        flaeche.setFont(basis.deriveFont(Font.BOLD));
+        return flaeche;
+    }
+
     private void aufbauen() {
         GridBagConstraints c = new GridBagConstraints();
         c.gridx = 0;
@@ -256,6 +297,10 @@ final class TresorFormular extends JPanel {
         c.weightx = 1;
         c.insets = new Insets(2, 8, 2, 8);
         int zeile = 0;
+        if (zweck != null) {
+            c.gridy = zeile++;
+            add(zweck, c);
+        }
         for (int i = 0; i < felder.size(); i++) {
             c.gridy = zeile++;
             add(feldEtiketten.get(i), c);
@@ -326,9 +371,26 @@ final class TresorFormular extends JPanel {
         hinweis.setText(text);
     }
 
+    /**
+     * Setzt die Meldung (AK-19): angezeigt mit dem festen Kennzeichen, fett; der feste Text ohne Kennzeichen bleibt in
+     * {@link #meldungText()}. Dieselbe Anzeige steht als zugaengliche Beschreibung am ersten Passwortfeld. Das Formular
+     * wird neu angeordnet und das Fenster waechst, wenn es nicht mehr reicht (es wird nie verkleinert).
+     */
     private void meldungSetzen(String text) {
         meldungText = text;
-        meldung.setText(text);
+        String angezeigt = text.isEmpty() ? "" : Texte.KENNZEICHEN_FEHLER + text;
+        meldung.setText(angezeigt);
+        felder.get(0).getAccessibleContext().setAccessibleDescription(angezeigt.isEmpty() ? null : angezeigt);
+        revalidate();
+        Window fenster = SwingUtilities.getWindowAncestor(this);
+        if (fenster != null) {
+            Dimension jetzt = fenster.getSize();
+            Dimension noetig = fenster.getPreferredSize();
+            if (noetig.width > jetzt.width || noetig.height > jetzt.height) {
+                fenster.setSize(Math.max(jetzt.width, noetig.width), Math.max(jetzt.height, noetig.height));
+            }
+            fenster.validate();
+        }
     }
 
     // ------------------------------------------------------------------------------------ Absenden
@@ -497,6 +559,11 @@ final class TresorFormular extends JPanel {
 
     JTextArea meldungFlaeche() {
         return meldung;
+    }
+
+    /** Die Textflaeche mit dem Satz zum Zweck; nur bei {@link Art#EINRICHTEN}, sonst leer. */
+    java.util.Optional<JTextArea> zweckFlaeche() {
+        return java.util.Optional.ofNullable(zweck);
     }
 
     /** Alle Komponenten, die der Anwender bedient (Felder, Knoepfe). */

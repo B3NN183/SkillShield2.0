@@ -550,7 +550,7 @@ class TresorFormularTest {
         assertEquals(0, p.erfolge.get());
         assertEquals(Texte.PASSWORT_FALSCH, p.formular.meldungText());
         edt(() -> {
-            assertEquals(Texte.PASSWORT_FALSCH, p.formular.meldungFlaeche().getText());
+            assertEquals(Texte.KENNZEICHEN_FEHLER + Texte.PASSWORT_FALSCH, p.formular.meldungFlaeche().getText());
             assertEquals(0, p.formular.felder().get(0).getPassword().length);
             assertTrue(p.formular.felder().get(0).isEnabled());
             assertTrue(p.formular.hauptKnopf().isEnabled());
@@ -837,5 +837,169 @@ class TresorFormularTest {
             assertFalse(TresorTestAufbau.enthaelt(text, TresorTestAufbau.passwortA()));
             assertFalse(TresorTestAufbau.enthaelt(text, TresorTestAufbau.passwortB()));
         }
+    }
+
+    // ------------------------------------------------------------------------------------ bedienung-aufraeumen T-3
+
+    /** Alle festen Fehlermeldungen, die das Formular nach einer Handlung zeigen kann (AK-19), mit und ohne Wechsel. */
+    private static List<String> alleFehlermeldungen() {
+        return List.of(Texte.PASSWORT_ZU_KURZ, Texte.PASSWORT_ZU_LANG, Texte.PASSWORT_LEER,
+                Texte.WIEDERHOLUNG_ABWEICHEND, Texte.PASSWORT_FALSCH, Texte.TRESOR_NICHT_LESBAR,
+                Texte.TRESOR_VERAENDERT, Texte.TRESOR_NICHT_MEHR_VORHANDEN, Texte.TRESOR_NICHT_GESPEICHERT,
+                Texte.TRESOR_NICHT_GESPEICHERT + Texte.PASSWORT_NICHT_GEAENDERT,
+                Texte.fehlerMeldung(new IllegalStateException("x")));
+    }
+
+    /** Ein Formular "Einrichten", in dem die Handlung mit genau dieser Fehlermeldung endet. */
+    private static Probe mitFehler(String meldung) {
+        return mitFehler(Art.EINRICHTEN, meldung);
+    }
+
+    private static Probe mitFehler(Art art, String meldung) {
+        Probe p = new Probe(art, TresorTestAufbau.keinTresor());
+        for (int i = 0; i < edt(() -> p.formular.felder().size()); i++) {
+            p.tippe(i, TresorTestAufbau.passwortA());
+        }
+        p.absenden();
+        p.ausfuehrung.hintergrund = () -> new Tresorbedienung.Antwort(false, meldung);
+        p.ausfuehrung.fortsetzen();
+        return p;
+    }
+
+    private static void layoutRekursiv(Component c) {
+        if (c instanceof java.awt.Container k) {
+            k.doLayout();
+            for (Component kind : k.getComponents()) {
+                layoutRekursiv(kind);
+            }
+        }
+    }
+
+    private static Component finde(Component wurzel, String name) {
+        if (name.equals(wurzel.getName())) {
+            return wurzel;
+        }
+        if (wurzel instanceof java.awt.Container k) {
+            for (Component kind : k.getComponents()) {
+                Component treffer = finde(kind, name);
+                if (treffer != null) {
+                    return treffer;
+                }
+            }
+        }
+        return null;
+    }
+
+    @Test
+    void ak14_einrichten_hatDenZwecksatzOberhalbDesErstenFeldes_nichtFokussierbar_mitZugaenglichemNamen() {
+        Probe p = new Probe(Art.EINRICHTEN, Tresor.ohneDatei());
+        edt(() -> {
+            javax.swing.JTextArea zweck = p.formular.zweckFlaeche().orElseThrow();
+            assertEquals(Texte.TRESOR_ZWECK, zweck.getText());
+            assertEquals("tresorZweck", zweck.getName());
+            assertEquals(Texte.NAME_TRESOR_ZWECK, zweck.getAccessibleContext().getAccessibleName());
+            assertFalse(zweck.isFocusable());
+            assertFalse(zweck.isEditable());
+            p.formular.setSize(p.formular.getPreferredSize());
+            layoutRekursiv(p.formular);
+            Component etikett1 = finde(p.formular, "tresorFeld1Etikett");
+            assertNotNull(etikett1);
+            assertTrue(zweck.getY() + zweck.getHeight() <= etikett1.getY(), "Zweck steht über dem ersten Etikett");
+            assertTrue(zweck.getY() < p.formular.felder().get(0).getY());
+            assertFalse(p.formular.bedienelemente().contains(zweck));
+        });
+        assertEquals(1, Texte.TRESOR_ZWECK.split("(?<=[.!?])\\s+").length, "genau ein Satz");
+    }
+
+    @Test
+    void ak14_dieDreiAnderenArten_habenKeinenZwecksatz() {
+        for (Art art : List.of(Art.ENTSPERREN, Art.AENDERN, Art.ZURUECKSETZEN)) {
+            Probe p = new Probe(art, Tresor.ohneDatei());
+            assertTrue(p.formular.zweckFlaeche().isEmpty(), art.name());
+            assertNull(edt(() -> finde(p.formular, "tresorZweck")), art.name());
+        }
+    }
+
+    @Test
+    void ak19_jedeFehlermeldung_beginntMitDemKennzeichen_istFettUndMindestensSoGrossWieDieEtiketten() {
+        for (String meldung : alleFehlermeldungen()) {
+            Probe p = mitFehler(meldung);
+            assertEquals(meldung, p.formular.meldungText(), "der feste Text bleibt ohne Kennzeichen");
+            edt(() -> {
+                javax.swing.JTextArea flaeche = p.formular.meldungFlaeche();
+                assertEquals(Texte.KENNZEICHEN_FEHLER + meldung, flaeche.getText());
+                assertTrue(flaeche.getFont().isBold(), "fett");
+                Component etikett = finde(p.formular, "tresorFeld1Etikett");
+                assertTrue(flaeche.getFont().getSize2D() >= etikett.getFont().getSize2D(), "mindestens Etikettgröße");
+                assertEquals(Texte.NAME_TRESORMELDUNG, flaeche.getAccessibleContext().getAccessibleName());
+            });
+        }
+    }
+
+    @Test
+    void ak19_dieMeldungIstNieAbgeschnitten_beiJederArtUndJederMeldung() {
+        for (Art art : Art.values()) {
+            for (String meldung : alleFehlermeldungen()) {
+                Probe q = mitFehler(art, meldung);
+                edt(() -> {
+                    q.formular.setSize(q.formular.getPreferredSize());
+                    layoutRekursiv(q.formular);
+                    javax.swing.JTextArea flaeche = q.formular.meldungFlaeche();
+                    try {
+                        int ende = flaeche.getDocument().getLength() - 1;
+                        java.awt.geom.Rectangle2D letztes = flaeche.modelToView2D(ende);
+                        assertNotNull(letztes);
+                        assertTrue(letztes.getMaxY() <= flaeche.getHeight(),
+                                "letztes Zeichen liegt in der Fläche: " + letztes.getMaxY() + " <= "
+                                        + flaeche.getHeight());
+                        assertTrue(letztes.getMaxX() <= flaeche.getWidth() + 1, "nicht rechts abgeschnitten");
+                    } catch (BadLocationException e) {
+                        throw new IllegalStateException(e);
+                    }
+                    assertTrue(flaeche.getY() + flaeche.getHeight() <= q.formular.getHeight(), "im Formular");
+                });
+            }
+        }
+    }
+
+    @Test
+    void ak19_dieLaengsteMeldungMachtDasFormularHoeher_nichtDieFlaecheEnger() {
+        Probe kurz = new Probe(Art.EINRICHTEN, Tresor.ohneDatei());
+        Probe lang = mitFehler(Texte.TRESOR_NICHT_GESPEICHERT + Texte.PASSWORT_NICHT_GEAENDERT);
+        int hoeheKurz = edt(() -> kurz.formular.getPreferredSize().height);
+        int hoeheLang = edt(() -> lang.formular.getPreferredSize().height);
+        assertTrue(hoeheLang > hoeheKurz, "die Höhe wächst mit der Meldung");
+    }
+
+    @Test
+    void ak19_meldungUndRegelhinweis_sindUnterscheidbar() {
+        Probe p = new Probe(Art.EINRICHTEN, TresorTestAufbau.keinTresor());
+        p.tippe(0, TresorTestAufbau.passwortA());
+        p.tippe(1, TresorTestAufbau.passwortB());
+        assertEquals(Texte.WIEDERHOLUNG_ABWEICHEND, p.formular.hinweisText());
+        edt(() -> {
+            assertEquals(Texte.WIEDERHOLUNG_ABWEICHEND, p.formular.hinweisFlaeche().getText(), "ohne Kennzeichen");
+            assertFalse(p.formular.hinweisFlaeche().getFont().isBold(), "Regelhinweis nicht fett");
+        });
+    }
+
+    @Test
+    void ak19_ersteFeldTraegtDieMeldungAlsZugaenglicheBeschreibung_bisZumNaechstenAbsenden() {
+        Probe p = mitFehler(Texte.PASSWORT_FALSCH);
+        edt(() -> {
+            JPasswordField feld = p.formular.felder().get(0);
+            assertEquals(Texte.KENNZEICHEN_FEHLER + Texte.PASSWORT_FALSCH,
+                    feld.getAccessibleContext().getAccessibleDescription());
+            assertEquals(Texte.FELD_PASSWORT, feld.getAccessibleContext().getAccessibleName());
+            assertTrue(p.formular.gegenKnopf().isEnabled(), "Abbrechen bleibt bedienbar");
+            assertTrue(feld.isEnabled());
+        });
+        p.tippe(0, TresorTestAufbau.passwortA());
+        p.tippe(1, TresorTestAufbau.passwortA());
+        p.absenden();
+        edt(() -> assertNull(p.formular.felder().get(0).getAccessibleContext().getAccessibleDescription(),
+                "beim nächsten Absenden geleert"));
+        assertEquals("", p.formular.meldungText());
+        edt(() -> assertEquals("", p.formular.meldungFlaeche().getText()));
     }
 }

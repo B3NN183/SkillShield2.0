@@ -61,7 +61,7 @@ class TresorbedienungTest {
         List<String> texte = List.of(Texte.TRESOR_KEIN, Texte.TRESOR_GESPERRT, Texte.TRESOR_ENTSPERRT,
                 Texte.TRESOR_NICHT_LESBAR_STATUS, Texte.TRESOR_OHNE_FORTGEFAHREN);
         assertEquals(5, texte.stream().distinct().count());
-        assertEquals("Kein Tresor eingerichtet", Texte.TRESOR_KEIN);
+        assertEquals("Kein Tresor eingerichtet (optional)", Texte.TRESOR_KEIN);
         assertEquals("Tresor gesperrt", Texte.TRESOR_GESPERRT);
         assertEquals("Tresor entsperrt", Texte.TRESOR_ENTSPERRT);
         assertEquals("Tresordatei nicht lesbar", Texte.TRESOR_NICHT_LESBAR_STATUS);
@@ -143,7 +143,7 @@ class TresorbedienungTest {
         assertEquals("Tresordatei nicht lesbar.", b.antwortFuer(TresorErgebnis.NICHT_LESBAR, false).meldung());
         assertEquals("Tresor wurde verändert, bitte neu entsperren.",
                 b.antwortFuer(TresorErgebnis.VERAENDERT, false).meldung());
-        assertEquals("Tresor nicht gespeichert (skillshield-tresor.bin).",
+        assertEquals(Texte.TRESOR_NICHT_GESPEICHERT,
                 b.antwortFuer(TresorErgebnis.NICHT_GESPEICHERT, false).meldung());
         assertEquals("Das Passwort ist zu kurz (mindestens 12 Zeichen).", Texte.PASSWORT_ZU_KURZ);
         assertEquals("Tresordatei nicht mehr vorhanden. Bitte den Dialog schließen und den Tresor neu einrichten.",
@@ -187,6 +187,34 @@ class TresorbedienungTest {
             assertTrue(wechsel.startsWith(Texte.TRESOR_NICHT_GESPEICHERT), ergebnis.name());
             assertTrue(wechsel.contains(Texte.PASSWORT_NICHT_GEAENDERT), ergebnis.name());
         }
+    }
+
+    /** AK-17: was passiert ist, was man tun kann, benutzbar; nur allgemeiner Ort, nie ein Pfad. */
+    @Test
+    void ak17_nichtGespeichert_sagtWasUndWasTunUndNenntKeinenPfad() {
+        String text = Texte.TRESOR_NICHT_GESPEICHERT;
+        for (String stichwort : List.of("nicht gespeichert", "nichts verändert", "Schreibrechte", "Speicherplatz",
+                "IT-Betreuung", "benutzbar", "ohne Tresor")) {
+            assertTrue(text.contains(stichwort), stichwort);
+        }
+        assertFalse(text.contains("\\"), "kein Rückstrich");
+        assertFalse(text.contains("/"), "kein Schrägstrich");
+        assertFalse(java.util.regex.Pattern.compile("(^|\\s)[A-Za-z]:").matcher(text).find(), "kein Laufwerk");
+        assertFalse(text.contains("AppData"));
+        assertFalse(text.contains("user.home"));
+        assertFalse(text.contains("skillshield-tresor.bin"));
+    }
+
+    /**
+     * AK-18: eine Stelle liefert den Text für Einrichten, Passwort ändern und Zurücksetzen (Zusatz beim Wechsel);
+     * Merken und Entfernen mit "Nichts gemerkt"/"Nichts entfernt" prüfen BegriffsbedienungTest und BegriffslisteTest.
+     */
+    @Test
+    void ak18_nichtGespeichert_einText_zusatzNurBeimPasswortwechsel() {
+        Tresorbedienung b = bedienung(TresorTestAufbau.entsperrtLeer());
+        assertEquals(Texte.TRESOR_NICHT_GESPEICHERT, b.antwortFuer(TresorErgebnis.NICHT_GESPEICHERT, false).meldung());
+        assertEquals(Texte.TRESOR_NICHT_GESPEICHERT + Texte.PASSWORT_NICHT_GEAENDERT,
+                b.antwortFuer(TresorErgebnis.NICHT_GESPEICHERT, true).meldung());
     }
 
     @Test

@@ -213,14 +213,15 @@ Er wird nicht gesperrt. Es werden aber **keine eigenen Begriffe angewendet**; Sp
 bis Sie sie von Hand markieren. Sie erkennen das an zwei Stellen:
 
 1. In der **zweiten Zeile der Statuszeile** steht dauernd der Text „Eigene Begriffe werden nicht angewendet:“ mit dem
-   Grund. Bei angewendeten Begriffen steht dort „Eigene Begriffe: n“ mit der Zahl n (auch 0).
+   Grund, ohne Tresordatei „Keine eigenen Begriffe angewendet (optional)“. Bei angewendeten Begriffen steht dort
+   „Eigene Begriffe: n“ mit der Zahl n (auch 0).
 2. Die **Meldung nach jedem Scan** endet dann mit „Scan ohne eigene Begriffe.“ (nicht, solange es keine Tresordatei
    gibt: dann kann auch kein gemerkter Begriff ungeschützt bleiben).
 
 | Anzeige in der zweiten Zeile der Statuszeile | Bedeutung |
 |----------------------------------------------|-----------|
 | Eigene Begriffe: 2 | Der Tresor ist entsperrt; zwei Begriffe gelten ab dem nächsten Scan. |
-| Eigene Begriffe werden nicht angewendet: Tresor nicht eingerichtet | Es gibt keine Tresordatei. Der Scan hat keinen Anhang; „Begriff merken …“ und „Eigene Begriffe …“ führen zum Einrichten. |
+| Keine eigenen Begriffe angewendet (optional) | Es gibt keine Tresordatei. Der Scan hat keinen Anhang; „Begriff merken …“ und „Eigene Begriffe …“ führen zum Einrichten. |
 | Eigene Begriffe werden nicht angewendet: Tresor gesperrt | Der Tresor ist nicht entsperrt. |
 | Eigene Begriffe werden nicht angewendet: ohne Tresor fortgefahren | Sie haben in dieser Sitzung ohne Tresor weitergearbeitet. |
 | Eigene Begriffe werden nicht angewendet: Tresordatei nicht lesbar | Die Tresordatei ist beschädigt. |
@@ -295,8 +296,8 @@ Die Gründe einer Ablehnung (jeweils hinter „Kein Begriff gemerkt: “):
 | Das Wort ist schon gemerkt. | Doppelter Begriff. |
 | Es sind schon 500 Begriffe gemerkt. | Grenze erreicht. |
 
-Scheitert das Speichern im Tresor, zeigt SkillShield die Meldung des Tresors unverändert (zum Beispiel „Tresor nicht
-gespeichert (skillshield-tresor.bin).“ oder „Tresor wurde verändert, bitte neu entsperren.“, siehe
+Scheitert das Speichern im Tresor, zeigt SkillShield die Meldung des Tresors unverändert (zum Beispiel „Der Tresor wurde
+nicht gespeichert, es wurde nichts verändert. …“ oder „Tresor wurde verändert, bitte neu entsperren.“, siehe
 `tresor-anleitung.md`) und dahinter „Nichts gemerkt.“ oder „Nichts entfernt.“. Der Tresor bleibt dann unverändert, und
 das Programm bleibt bedienbar. Wurde der Tresor von einem zweiten Programm verändert (zum Beispiel das Passwort
 gewechselt), wird nichts geschrieben, und der Tresor ist danach gesperrt.

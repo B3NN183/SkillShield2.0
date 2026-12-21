@@ -103,7 +103,7 @@ class SitzungBegriffeTest {
     @Test
     void ak2_ak4_begriffeanzeige_jeZustandMitFestemText() {
         Map<String, Sitzung> faelle = new LinkedHashMap<>();
-        faelle.put("Eigene Begriffe werden nicht angewendet: Tresor nicht eingerichtet",
+        faelle.put("Keine eigenen Begriffe angewendet (optional)",
                 sitzung(TresorTestAufbau.keinTresor(), dialoge));
         faelle.put("Eigene Begriffe werden nicht angewendet: Tresor gesperrt",
                 sitzung(TresorTestAufbau.gesperrt(), dialoge));
@@ -171,7 +171,8 @@ class SitzungBegriffeTest {
             } else {
                 assertTrue(s.statusleiste().meldung().endsWith(HINWEIS), id + ": Hinweis nach dem Scan");
             }
-            assertTrue(s.begriffeanzeige().startsWith("Eigene Begriffe werden nicht angewendet: "), id);
+            assertTrue(s.begriffeanzeige().startsWith("Eigene Begriffe werden nicht angewendet: ")
+                    || s.begriffeanzeige().equals(Texte.BEGRIFFE_KEIN_TRESOR_STATUS), id);
         }
     }
 
@@ -194,7 +195,7 @@ class SitzungBegriffeTest {
         for (Sitzung s : List.of(standard, profil, testkonstruktor)) {
             scannen(s, SATZ);
             assertFalse(s.statusleiste().meldung().contains(Texte.SCAN_OHNE_BEGRIFFE), "kein Hinweis");
-            assertEquals("Eigene Begriffe werden nicht angewendet: Tresor nicht eingerichtet", s.begriffeanzeige());
+            assertEquals("Keine eigenen Begriffe angewendet (optional)", s.begriffeanzeige());
             Bedienzustand b = s.bedienzustand();
             assertFalse(b.istAktiv(Funktion.BEGRIFF_MERKEN));
             assertFalse(b.istAktiv(Funktion.BEGRIFFE_VERWALTEN));
@@ -866,7 +867,7 @@ class SitzungBegriffeTest {
         s.begriffMerken(stelle[0], stelle[1]);
         assertEquals(TresorZustand.KEIN_TRESOR, tresor.zustand());
         assertEquals(Texte.TRESOR_NICHT_MEHR_VORHANDEN + Texte.NICHTS_GEMERKT, s.statusleiste().meldung());
-        nachVeraendertPruefen(s, "Eigene Begriffe werden nicht angewendet: Tresor nicht eingerichtet", "KEIN_TRESOR");
+        nachVeraendertPruefen(s, "Keine eigenen Begriffe angewendet (optional)", "KEIN_TRESOR");
     }
 
     @Test
@@ -911,7 +912,7 @@ class SitzungBegriffeTest {
         SpeicherAblage ablage = new SpeicherAblage();
         Tresor tresor = TresorTestAufbau.oeffnen(ablage);
         Sitzung s = sitzung(tresor, dialoge);
-        assertEquals("Eigene Begriffe werden nicht angewendet: Tresor nicht eingerichtet", s.begriffeanzeige());
+        assertEquals("Keine eigenen Begriffe angewendet (optional)", s.begriffeanzeige());
         assertTrue(s.tresorbedienung().einrichten(TresorTestAufbau.passwortA(), TresorTestAufbau.passwortA())
                 .erfolg());
         s.tresorGeaendert();

@@ -91,7 +91,7 @@ final class Statuszeilenpruefung {
     /** Alle Zustaende der eigenen Begriffe. */
     static List<Zustand> begriffeZustaende() {
         return List.of(new Zustand("angewendetMax", Texte.begriffeAngewendet(EigeneBegriffe.MAX_BEGRIFFE)),
-                new Zustand("keinTresor", Texte.BEGRIFFE_NICHT_ANGEWENDET + Texte.BEGRIFFE_GRUND_KEIN_TRESOR),
+                new Zustand("keinTresor", Texte.BEGRIFFE_KEIN_TRESOR_STATUS),
                 new Zustand("gesperrt", Texte.BEGRIFFE_NICHT_ANGEWENDET + Texte.BEGRIFFE_GRUND_GESPERRT),
                 new Zustand("ohneTresor", Texte.BEGRIFFE_NICHT_ANGEWENDET + Texte.BEGRIFFE_GRUND_OHNE_TRESOR),
                 new Zustand("tresordatei", Texte.BEGRIFFE_NICHT_ANGEWENDET + Texte.BEGRIFFE_GRUND_TRESORDATEI),

@@ -196,7 +196,7 @@ public final class Texte {
     // ---- Profil (profil-grundlage T-6, D-12, AK-49, AK-50); feste Texte, Zahlen und der Profilname, nie Inhalt
 
     /** Statuszeile, wenn es keine Profildatei gibt (AK-1, AK-49). */
-    public static final String PROFIL_KEIN = "Kein Profil geladen";
+    public static final String PROFIL_KEIN = "Kein Profil geladen (optional)";
     /** Statuszeile nach "Ohne Profil fortfahren" (AK-8, AK-49). */
     public static final String PROFIL_OHNE_FORTGEFAHREN = "Ohne Profil fortgefahren";
     /** Sperrgrund und Meldung der gesperrten Schaltfläche "Scannen" bei fehlerhaftem Profil (AK-7). */
@@ -215,7 +215,7 @@ public final class Texte {
     // ---- Tresor (tresor-grundlage T-6, Plan 1.8, AK-34 bis AK-36); feste Texte, nie Pfad, Name, Zahl oder Inhalt
 
     /** Statuszeile, Zustand "kein Tresor eingerichtet" (AK-34). */
-    public static final String TRESOR_KEIN = "Kein Tresor eingerichtet";
+    public static final String TRESOR_KEIN = "Kein Tresor eingerichtet (optional)";
     /** Statuszeile, Zustand "gesperrt" (AK-34). */
     public static final String TRESOR_GESPERRT = "Tresor gesperrt";
     /** Statuszeile, Zustand "entsperrt" (AK-34). */
@@ -293,8 +293,17 @@ public final class Texte {
     /** Datei inzwischen fehlt, Zustand KEIN_TRESOR nach "veraendert" (AK-36, Ergaenzt T-6). */
     public static final String TRESOR_NICHT_MEHR_VORHANDEN =
             "Tresordatei nicht mehr vorhanden. Bitte den Dialog schließen und den Tresor neu einrichten.";
-    /** Schreiben gescheitert; nennt nur den festen Dateinamen (AK-28, AK-36). */
-    public static final String TRESOR_NICHT_GESPEICHERT = "Tresor nicht gespeichert (skillshield-tresor.bin).";
+    /** Schreiben gescheitert (AK-17): was passiert ist, was man tun kann, Programm benutzbar; nie ein Pfad. */
+    public static final String TRESOR_NICHT_GESPEICHERT = "Der Tresor wurde nicht gespeichert, es wurde nichts "
+            + "verändert. Prüfen Sie Schreibrechte und freien Speicherplatz im Ordner für Anwendungsdaten Ihres "
+            + "Benutzerkontos oder fragen Sie die IT-Betreuung. Das Programm bleibt benutzbar, auch ohne Tresor.";
+    /** Ein Satz zum Zweck des Tresors, nur im Formular "Einrichten" (AK-14). */
+    public static final String TRESOR_ZWECK =
+            "Der Tresor bewahrt Ihre gemerkten eigenen Begriffe verschlüsselt auf diesem Rechner auf.";
+    /** Zugänglicher Name des Zwecksatzes im Formular "Einrichten". */
+    public static final String NAME_TRESOR_ZWECK = "Zweck des Tresors";
+    /** Festes Kennzeichen vor jeder Fehlermeldung im Tresor-Formular (AK-19 a). */
+    public static final String KENNZEICHEN_FEHLER = "Fehler: ";
     /** Zusatz bei "Passwort ändern": das bisherige Passwort gilt weiter (Nachtrag zu T-1, Punkt 1). */
     public static final String PASSWORT_NICHT_GEAENDERT =
             " Das Passwort wurde nicht geändert, das bisherige gilt weiter.";
@@ -311,8 +320,8 @@ public final class Texte {
 
     /** Statuszeile bei "nicht angewendet" (D-6, AK-4): fester Anfang, dann der Grund. */
     public static final String BEGRIFFE_NICHT_ANGEWENDET = "Eigene Begriffe werden nicht angewendet: ";
-    /** Grund: es gibt keine Tresordatei. */
-    public static final String BEGRIFFE_GRUND_KEIN_TRESOR = "Tresor nicht eingerichtet";
+    /** Statuszeile im Zustand "kein Tresor eingerichtet": normal, kein Fehler (AK-20). */
+    public static final String BEGRIFFE_KEIN_TRESOR_STATUS = "Keine eigenen Begriffe angewendet (optional)";
     /** Grund: der Tresor ist gesperrt. */
     public static final String BEGRIFFE_GRUND_GESPERRT = "Tresor gesperrt";
     /** Grund: der Anwender hat ohne Tresor fortgefahren. */

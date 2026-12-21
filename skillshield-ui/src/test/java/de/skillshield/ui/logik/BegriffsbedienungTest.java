@@ -74,7 +74,7 @@ class BegriffsbedienungTest {
         assertEquals(Begriffszustand.ANGEWENDET, angewendet.zustand());
         assertEquals(Begriffszustand.BEGRIFFE_NICHT_LESBAR, unlesbar.zustand());
 
-        assertEquals("Eigene Begriffe werden nicht angewendet: Tresor nicht eingerichtet", kein.statustext());
+        assertEquals("Keine eigenen Begriffe angewendet (optional)", kein.statustext());
         assertEquals("Eigene Begriffe werden nicht angewendet: Tresor gesperrt", gesperrt.statustext());
         assertEquals("Eigene Begriffe werden nicht angewendet: ohne Tresor fortgefahren", ohne.statustext());
         assertEquals("Eigene Begriffe werden nicht angewendet: Tresordatei nicht lesbar", nichtLesbar.statustext());
@@ -682,7 +682,10 @@ class BegriffsbedienungTest {
         texte.add(b.entfernen("GibtEsNicht1").meldung());
         for (String text : texte) {
             assertFalse(text.contains(EigeneBegriffeTestdaten.MARKE), "Marke in einem Text");
-            assertFalse(text.contains("PROGRAMM") || text.contains("Programm"), "Art in einem Text");
+            // der feste Satz "Das Programm bleibt benutzbar ..." ist kein Hinweis auf die Art des Begriffs
+            String ohneFestenSatz = text.replace(Texte.TRESOR_NICHT_GESPEICHERT, "");
+            assertFalse(ohneFestenSatz.contains("PROGRAMM") || ohneFestenSatz.contains("Programm"),
+                    "Art in einem Text");
         }
     }
 }

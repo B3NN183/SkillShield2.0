@@ -118,7 +118,7 @@ bedienbar (Pfeiltasten, Enter, Esc):
 
 | Zustand | Angebotene Handlungen |
 |---------|-----------------------|
-| Kein Tresor eingerichtet | Tresor einrichten … |
+| Kein Tresor eingerichtet (optional) | Tresor einrichten … |
 | Tresor gesperrt | Tresor entsperren …, Tresor zurücksetzen … |
 | Ohne Tresor fortgefahren | Tresor entsperren …, Tresor zurücksetzen … |
 | Tresor entsperrt | Passwort ändern …, Tresor zurücksetzen … |
@@ -149,7 +149,7 @@ von Hand löschen und dann neu einrichten.
 
 | Anzeige | Bedeutung |
 |---------|-----------|
-| Kein Tresor eingerichtet | Es gibt keine Tresordatei. |
+| Kein Tresor eingerichtet (optional) | Es gibt keine Tresordatei. Das ist normal: Sie brauchen den Tresor nur für eigene Begriffe. |
 | Tresor gesperrt | Die Datei ist vorhanden, aber nicht entsperrt. |
 | Tresor entsperrt | Die Datei ist mit Ihrem Passwort geöffnet. |
 | Tresordatei nicht lesbar | Die Datei ist beschädigt, hat ein unbekanntes Format, ist zu groß oder keine normale Datei. |
@@ -173,9 +173,13 @@ Dateiname darf stehen).
 | Tresor wurde verändert, bitte neu entsperren. | Ein anderes Programm hat die Datei inzwischen so verändert (zum Beispiel das Passwort geändert), dass Ihr Schlüssel nicht mehr passt. Es wurde nichts geschrieben; der Zustand ist „gesperrt“. |
 | Tresordatei nicht mehr vorhanden. Bitte den Dialog schließen und den Tresor neu einrichten. | Die Datei wurde nach dem Entsperren gelöscht oder verschoben. Schließen Sie den Dialog und richten Sie den Tresor neu ein. |
 | Der Tresor wurde nicht eingerichtet. | Sie haben das Einrichten aus „Begriff merken …“ oder „Eigene Begriffe …“ abgebrochen. Es wurde nichts geschrieben und nichts gemerkt (die Meldung endet dann mit „Nichts gemerkt.“). |
-| Tresor nicht gespeichert (skillshield-tresor.bin). | Das Schreiben ist gescheitert (kein Schreibrecht, Datenträger voll, Ordner nicht anlegbar, Ersetzen nicht möglich). Die Datei ist unverändert, der Zustand bleibt. |
-| Das Passwort wurde nicht geändert, das bisherige gilt weiter. | Zusatz zu „Tresor nicht gespeichert“ beim Passwortwechsel. Siehe Abschnitt 13 zu Netzlaufwerken. |
+| Der Tresor wurde nicht gespeichert, es wurde nichts verändert. Prüfen Sie Schreibrechte und freien Speicherplatz im Ordner für Anwendungsdaten Ihres Benutzerkontos oder fragen Sie die IT-Betreuung. Das Programm bleibt benutzbar, auch ohne Tresor. | Das Schreiben ist gescheitert (kein Schreibrecht, Datenträger voll, Ordner nicht anlegbar, Ersetzen nicht möglich). Die Datei ist unverändert, der Zustand bleibt. Der Ordner für die IT-Betreuung ist `%LOCALAPPDATA%\SkillShield`; dort liegt die Datei `skillshield-tresor.bin`. Die Meldung selbst nennt keinen Pfad. |
+| Das Passwort wurde nicht geändert, das bisherige gilt weiter. | Zusatz zur Meldung „Der Tresor wurde nicht gespeichert“ beim Passwortwechsel. Siehe Abschnitt 13 zu Netzlaufwerken. |
 | Tresor zurücksetzen? Der gesamte bisherige Inhalt des Tresors geht unwiederbringlich verloren. Es gibt keine Wiederherstellung. | Frage vor dem Zurücksetzen; die Vorgabe ist „Abbrechen“. |
+
+Im Formular steht jede Fehlermeldung dieser Liste in fetter Schrift und beginnt mit „Fehler: “. Der Satz „Der Tresor bewahrt
+Ihre gemerkten eigenen Begriffe verschlüsselt auf diesem Rechner auf.“ steht nur im Formular „Tresor einrichten“, über dem
+ersten Feld.
 
 Weitere Texte der Oberfläche: Der Knopf in der Statuszeile heißt „Tresor …“. Die Dialoge und Hauptknöpfe heißen „Tresor
 einrichten“, „Tresor entsperren“ mit dem Knopf „Entsperren“, „Passwort ändern“ und „Tresor zurücksetzen“, im Startdialog
@@ -200,8 +204,8 @@ einrichten …“, „Tresor entsperren …“, „Passwort ändern …“ und �
 - **Benutzerprofil auf einem Netzlaufwerk:** Das ist erlaubt, weil dort nur das Chiffrat liegt. Dann können
   Server-Administratoren und Datensicherungen die Datei lesen und Passwörter **ohne Zeitgrenze** durchprobieren (G-6). Auf
   Netzlaufwerken kommt es deshalb besonders auf ein langes Passwort an. Außerdem gilt: Eine Umbenennung kann beim Server
-  gelingen, während Ihr Rechner einen Fehler meldet. Dann steht „Tresor nicht gespeichert“ und „das bisherige Passwort gilt
-  weiter“, obwohl schon das **neue** Passwort gilt. Meldet der Tresor nach einer solchen Meldung „Passwort falsch oder
+  gelingen, während Ihr Rechner einen Fehler meldet. Dann steht „Der Tresor wurde nicht gespeichert“ und „das bisherige
+  Passwort gilt weiter“, obwohl schon das **neue** Passwort gilt. Meldet der Tresor nach einer solchen Meldung „Passwort falsch oder
   Tresordatei verändert“, versuchen Sie das **neue** Passwort.
 
 ## 14. Das Dateiformat (Version 1) und die unabhängige Gegenprobe
@@ -294,7 +298,7 @@ synchronisiert (Abschnitt 2 und 3).
 den Startbefehl oder die Umgebung des Benutzers ändern kann (`-Duser.home`, die Variablen `JAVA_TOOL_OPTIONS`,
 `JDK_JAVA_OPTIONS` und `_JAVA_OPTIONS`, die Java-Optionen eines Installationspakets), lenkt den Ort der Datei um. Das setzt
 voraus, dass er bereits als dieser Benutzer handelt; dann kann er ebenso Tastatureingaben mitschneiden oder die echte Datei
-kopieren (G-2, G-6). Zusätzlich erreicht er damit: Sie sehen „Kein Tresor eingerichtet“ und richten an einem fremden Ort
+kopieren (G-2, G-6). Zusätzlich erreicht er damit: Sie sehen „Kein Tresor eingerichtet (optional)“ und richten an einem fremden Ort
 einen neuen Tresor ein (die Datei dort ist verschlüsselt, er kann offline raten); oder ein untergeschobener Tresor lässt
 sich mit Ihrem Passwort nicht entsperren („Passwort falsch …“) und fällt so auf. Ein Klartextabfluss entsteht dadurch nicht.
 Die Umgebungsvariablen `USERPROFILE`, `HOMEDRIVE` und `HOMEPATH` lenken den Ort nicht um.

@@ -159,8 +159,7 @@ class BegriffeVerdrahtungTest {
                 () -> { }));
         Sitzung sitzung = bausatz[0].sitzung();
 
-        assertEquals("Eigene Begriffe werden nicht angewendet: Tresor nicht eingerichtet",
-                sitzung.begriffeanzeige());
+        assertEquals("Keine eigenen Begriffe angewendet (optional)", sitzung.begriffeanzeige());
         // bedienung-aufraeumen T-2: ohne Tresordatei sind die Funktionen bedienbar (sie bieten das Einrichten an)
         assertFalse(sitzung.bedienzustand().istAktiv(Funktion.BEGRIFF_MERKEN), "ohne Scan gesperrt");
         assertTrue(sitzung.bedienzustand().istAktiv(Funktion.BEGRIFFE_VERWALTEN));

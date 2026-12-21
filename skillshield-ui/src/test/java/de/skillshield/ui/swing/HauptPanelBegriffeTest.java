@@ -59,13 +59,58 @@ class HauptPanelBegriffeTest {
         String nicht = Texte.BEGRIFFE_NICHT_ANGEWENDET;
         assertEquals(Texte.begriffeAngewendet(2), etikett(new Aufbau(BegriffeSwingAufbau.entsperrtMitE1())));
         assertEquals(Texte.begriffeAngewendet(0), etikett(new Aufbau(TresorTestAufbau.entsperrtLeer())));
-        assertEquals(nicht + Texte.BEGRIFFE_GRUND_KEIN_TRESOR, etikett(new Aufbau(TresorTestAufbau.keinTresor())));
+        assertEquals(Texte.BEGRIFFE_KEIN_TRESOR_STATUS, etikett(new Aufbau(TresorTestAufbau.keinTresor())));
         assertEquals(nicht + Texte.BEGRIFFE_GRUND_GESPERRT, etikett(new Aufbau(TresorTestAufbau.gesperrt())));
         assertEquals(nicht + Texte.BEGRIFFE_GRUND_OHNE_TRESOR,
                 etikett(new Aufbau(TresorTestAufbau.ohneTresorFortgefahren())));
         assertEquals(nicht + Texte.BEGRIFFE_GRUND_TRESORDATEI, etikett(new Aufbau(TresorTestAufbau.nichtLesbar())));
         assertEquals(nicht + Texte.BEGRIFFE_GRUND_NICHT_LESBAR,
                 etikett(new Aufbau(BegriffeSwingAufbau.entsperrtMit(new byte[] {1, 2, 3}))));
+    }
+
+    /** AK-20 a, c: die Startzustände sagen "optional", haben einen Satz ohne Schlusspunkt, die Aussage bleibt. */
+    @Test
+    void ak20_startzustaende_sindOptional_einSatz_undSagenDassKeineBegriffeAngewendetWerden() {
+        for (String text : List.of(Texte.PROFIL_KEIN, Texte.TRESOR_KEIN, Texte.BEGRIFFE_KEIN_TRESOR_STATUS)) {
+            assertTrue(text.contains("optional"), text);
+            assertFalse(text.endsWith("."), text);
+            assertFalse(text.contains(". "), text);
+        }
+        assertTrue(Texte.BEGRIFFE_KEIN_TRESOR_STATUS.toLowerCase(java.util.Locale.ROOT)
+                .contains("keine eigenen begriffe angewendet"), "die Aussage bleibt erkennbar (AK-20)");
+        assertEquals("Eigene Begriffe: 0", Texte.begriffeAngewendet(0), "angewendet bleibt unverändert");
+    }
+
+    /** AK-21 Wortlaut: die echten Probleme sind wortgleich zum Stand vor dem Feature. */
+    @Test
+    void ak21_echteProbleme_sindWortgleichZumAltenStand() {
+        assertEquals("Tresor gesperrt", Texte.TRESOR_GESPERRT);
+        assertEquals("Tresordatei nicht lesbar", Texte.TRESOR_NICHT_LESBAR_STATUS);
+        assertEquals("Profil fehlerhaft: siehe „Profilfehler …“", Texte.PROFIL_GESPERRT);
+        assertEquals("Scan ohne eigene Begriffe.", Texte.SCAN_OHNE_BEGRIFFE);
+        assertEquals("Eigene Begriffe werden nicht angewendet: Tresor gesperrt",
+                Texte.BEGRIFFE_NICHT_ANGEWENDET + Texte.BEGRIFFE_GRUND_GESPERRT);
+        assertEquals("Eigene Begriffe werden nicht angewendet: Tresordatei nicht lesbar",
+                Texte.BEGRIFFE_NICHT_ANGEWENDET + Texte.BEGRIFFE_GRUND_TRESORDATEI);
+    }
+
+    /** AK-20 b, AK-21 Darstellung: alle Zustände von Tresor- und Begriffszeile gleiche Farbe, Schrift, kein Symbol. */
+    @Test
+    void ak20_alleZustaende_habenDieselbeDarstellung_keinSymbol() {
+        List<Aufbau> aufbauten = List.of(new Aufbau(TresorTestAufbau.keinTresor()),
+                new Aufbau(TresorTestAufbau.gesperrt()), new Aufbau(TresorTestAufbau.nichtLesbar()),
+                new Aufbau(TresorTestAufbau.ohneTresorFortgefahren()), new Aufbau(TresorTestAufbau.entsperrtLeer()));
+        for (String name : List.of("statusBegriffe", "statusTresor")) {
+            JLabel erstes = (JLabel) edt(() -> aufbauten.get(0).panel.komponente(name));
+            for (Aufbau a : aufbauten) {
+                JLabel etikett = (JLabel) edt(() -> a.panel.komponente(name));
+                edt(() -> {
+                    assertEquals(erstes.getForeground(), etikett.getForeground(), name);
+                    assertEquals(erstes.getFont(), etikett.getFont(), name);
+                    assertNull(etikett.getIcon(), name);
+                });
+            }
+        }
     }
 
     @Test

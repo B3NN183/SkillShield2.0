@@ -120,7 +120,7 @@ public final class Begriffsbedienung {
     public String statustext() {
         return switch (zustand()) {
             case ANGEWENDET -> Texte.begriffeAngewendet(stand.anzahl());
-            case TRESOR_NICHT_EINGERICHTET -> Texte.BEGRIFFE_NICHT_ANGEWENDET + Texte.BEGRIFFE_GRUND_KEIN_TRESOR;
+            case TRESOR_NICHT_EINGERICHTET -> Texte.BEGRIFFE_KEIN_TRESOR_STATUS;
             case TRESOR_GESPERRT -> Texte.BEGRIFFE_NICHT_ANGEWENDET + Texte.BEGRIFFE_GRUND_GESPERRT;
             case OHNE_TRESOR_FORTGEFAHREN -> Texte.BEGRIFFE_NICHT_ANGEWENDET + Texte.BEGRIFFE_GRUND_OHNE_TRESOR;
             case TRESORDATEI_NICHT_LESBAR -> Texte.BEGRIFFE_NICHT_ANGEWENDET + Texte.BEGRIFFE_GRUND_TRESORDATEI;

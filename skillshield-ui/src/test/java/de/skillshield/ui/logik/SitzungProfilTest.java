@@ -47,7 +47,7 @@ class SitzungProfilTest {
     void keinProfilZeigtKeinProfilGeladenUndScanntWieBisher() {
         Sitzung s = sitzung(ProfilZustand.keinProfil());
 
-        assertEquals(new Profilanzeige("Kein Profil geladen", ""), s.profilanzeige());
+        assertEquals(new Profilanzeige("Kein Profil geladen (optional)", ""), s.profilanzeige());
         assertFalse(s.profilFehlerhaft());
         assertTrue(s.bedienzustand().istAktiv(Funktion.SCANNEN));
         for (String text : List.of(SERVER_TEXT, PROGRAMM_TEXT, Attrappen.ALLE_STUFEN)) {
