@@ -270,10 +270,10 @@ public final class SwingDialoge implements Dialoge {
     }
 
     /**
-     * Der Startdialog (D-8): einrichten oder entsperren mit dem Formular, bei nicht lesbarer Datei die Wahl "Ohne
+     * Der Startdialog (D-8): entsperren mit dem Formular, bei nicht lesbarer Datei die Wahl "Ohne
      * Tresor fortfahren" (Vorgabe) oder "Tresor zurücksetzen". Esc und Schließen gelten als "Ohne Tresor fortfahren".
-     * Ist kein Startdialog nötig (entsperrt, ohne Tresor fortgefahren), geschieht nichts. Ausnahmen beim Anzeigen
-     * (etwa ohne Bildschirm) werden weitergegeben und nie als "fortfahren" gedeutet.
+     * Ist kein Startdialog nötig (keine Tresordatei, entsperrt, ohne Tresor fortgefahren), geschieht nichts.
+     * Ausnahmen beim Anzeigen (etwa ohne Bildschirm) werden weitergegeben und nie als "fortfahren" gedeutet.
      */
     @Override
     public void tresorStart(Tresorbedienung bedienung) {
@@ -283,7 +283,6 @@ public final class SwingDialoge implements Dialoge {
             return;
         }
         switch (art.get()) {
-            case EINRICHTEN -> formularAnzeige.zeige(eltern.get(), Art.EINRICHTEN, bedienung, true);
             case ENTSPERREN -> formularAnzeige.zeige(eltern.get(), Art.ENTSPERREN, bedienung, true);
             case NICHT_LESBAR -> nichtLesbarStart(bedienung);
         }

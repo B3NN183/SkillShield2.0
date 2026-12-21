@@ -16,10 +16,10 @@ Doppelklicken Sie `SkillShield.cmd`. Fehlt Java 21, erklärt ein Textfenster, wi
 
 ## Tresor beim Start
 
-Beim Start fragt ein Fenster nach dem Tresor. Der Tresor merkt sich Ihre eigenen Begriffe. Ihre Texte speichert er nie.
+Der Tresor merkt sich Ihre eigenen Begriffe, nie Ihre Texte. Ohne Tresor erscheint beim Start kein Fenster; richten Sie ihn bei Bedarf ein („Tresor …“) mit mindestens 12 Zeichen. Sonst fragt ein Fenster:
 
-- „Tresor einrichten“: Sie wählen ein Passwort mit mindestens 12 Zeichen. Bei jedem Start geben Sie es ein.
-- „Ohne Tresor fortfahren“ (oder Esc): Das Programm läuft ohne eigene Begriffe und schreibt nichts.
+- „Entsperren“: Passwort bei jedem Start.
+- „Ohne Tresor fortfahren“ (oder Esc): ohne eigene Begriffe, nichts wird geschrieben.
 
 Vergessen Sie das Passwort, sind die gemerkten Begriffe verloren. Es gibt keine Wiederherstellung. Der Tresor sperrt sich nicht von selbst.
 

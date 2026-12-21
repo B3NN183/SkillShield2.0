@@ -165,7 +165,12 @@ class SitzungBegriffeTest {
             assertEquals(ScanZustand.GUELTIG, s.scanZustand(), id);
             assertEquals(0, eigeneFunde(s), id + ": kein eigener Fund");
             assertTrue(gleicheFunde(soll, funde(s)), id + ": Fundliste gleich der von heute");
-            assertTrue(s.statusleiste().meldung().endsWith(HINWEIS), id + ": Hinweis nach dem Scan");
+            if (s.begriffsbedienung().zustand() == Begriffszustand.TRESOR_NICHT_EINGERICHTET) {
+                // A-1: ohne Tresordatei gibt es keinen gemerkten Begriff, der ungeschuetzt bliebe: kein Anhang
+                assertFalse(s.statusleiste().meldung().contains(Texte.SCAN_OHNE_BEGRIFFE), id + ": kein Anhang");
+            } else {
+                assertTrue(s.statusleiste().meldung().endsWith(HINWEIS), id + ": Hinweis nach dem Scan");
+            }
             assertTrue(s.begriffeanzeige().startsWith("Eigene Begriffe werden nicht angewendet: "), id);
         }
     }
@@ -322,7 +327,6 @@ class SitzungBegriffeTest {
     @Test
     void ak6_gesperrteFunktionen_mitSperrgrund_keinDialog_nichtsGeschrieben() {
         Map<Sitzung, String> faelle = new LinkedHashMap<>();
-        faelle.put(sitzung(TresorTestAufbau.keinTresor(), dialoge), Texte.BEGRIFFE_SPERRE_KEIN_TRESOR);
         faelle.put(sitzung(TresorTestAufbau.gesperrt(), dialoge), Texte.BEGRIFFE_SPERRE_GESPERRT);
         faelle.put(sitzung(TresorTestAufbau.ohneTresorFortgefahren(), dialoge), Texte.BEGRIFFE_SPERRE_OHNE_TRESOR);
         faelle.put(sitzung(TresorTestAufbau.nichtLesbar(), dialoge), Texte.BEGRIFFE_SPERRE_TRESORDATEI);
@@ -830,7 +834,12 @@ class SitzungBegriffeTest {
         assertFalse(s.begriffsbedienung().haeltBegriffe(), id + ": Begriffe und Erkenner verworfen");
         scannen(s, SATZ);
         assertEquals(0, eigeneFunde(s), id + ": kein eigener Fund nach dem Verwerfen");
-        assertTrue(s.statusleiste().meldung().endsWith(HINWEIS), id + ": Scan mit Hinweis");
+        if (s.begriffsbedienung().zustand() == Begriffszustand.TRESOR_NICHT_EINGERICHTET) {
+            // A-1: ohne Tresordatei kein Anhang; in allen Zustaenden mit Datei bleibt er
+            assertFalse(s.statusleiste().meldung().contains(Texte.SCAN_OHNE_BEGRIFFE), id + ": kein Anhang");
+        } else {
+            assertTrue(s.statusleiste().meldung().endsWith(HINWEIS), id + ": Scan mit Hinweis");
+        }
     }
 
     @Test

@@ -312,8 +312,8 @@ class ErsteSchritteTest {
         String text = quelle();
         assertEquals(List.of(), fehlende(abschnitt(text, "Start"), List.of("SkillShield.cmd", "Java 21")), "Start");
         String tresor = abschnitt(text, "Tresor beim Start");
-        assertEquals(List.of(), fehlende(tresor, List.of(Texte.TRESOR_EINRICHTEN, Texte.OHNE_TRESOR_FORTFAHREN, "Esc",
-                "mindestens " + ReferenzTresor.MIN_PASSWORT + " Zeichen", "Vergessen Sie das Passwort",
+        assertEquals(List.of(), fehlende(tresor, List.of(Texte.TRESOR_ENTSPERREN_KNOPF, Texte.OHNE_TRESOR_FORTFAHREN,
+                "Esc", "mindestens " + ReferenzTresor.MIN_PASSWORT + " Zeichen", "Vergessen Sie das Passwort",
                 "verloren", "keine Wiederherstellung", "sperrt sich nicht von selbst")), "Tresor beim Start");
         assertTrue(Texte.PASSWORT_ZU_KURZ.contains("mindestens " + ReferenzTresor.MIN_PASSWORT), "Zahl = Produkt");
     }

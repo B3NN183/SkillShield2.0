@@ -23,6 +23,7 @@ import de.skillshield.ui.TresorTestAufbau;
 import de.skillshield.ui.logik.BegriffeTestAufbau.BegriffeDialoge;
 import de.skillshield.vault.Tresor;
 import de.skillshield.vault.TresorErgebnis;
+import de.skillshield.vault.TresorZustand;
 import de.skillshield.vault.TresorTestdaten.SpeicherAblage;
 import java.util.ArrayList;
 import java.util.List;
@@ -164,8 +165,13 @@ class BegriffeReferenzTicketTest {
             assertEquals(HEUTE, beschreibe(s), "AK-33: Fundliste gleich der von heute");
             assertTrue(gleicheFunde(alt, BegriffeTestAufbau.funde(s)), "AK-33: feldgleich");
             assertTrue(s.begriffeanzeige().startsWith("Eigene Begriffe werden nicht angewendet: "), "Statuszeile");
-            assertTrue(s.statusleiste().meldung().endsWith(Texte.SCAN_OHNE_BEGRIFFE), "Meldung nach dem Scan");
-            assertTrue(s.statusleiste().meldung().contains("Scan ohne eigene Begriffe"), "Wortlaut der Meldung");
+            if (tresor.zustand() == TresorZustand.KEIN_TRESOR) {
+                // A-1: ohne Tresordatei kein Anhang; mit Datei bleibt er
+                assertFalse(s.statusleiste().meldung().contains(Texte.SCAN_OHNE_BEGRIFFE), "kein Anhang ohne Datei");
+            } else {
+                assertTrue(s.statusleiste().meldung().endsWith(Texte.SCAN_OHNE_BEGRIFFE), "Meldung nach dem Scan");
+                assertTrue(s.statusleiste().meldung().contains("Scan ohne eigene Begriffe"), "Wortlaut der Meldung");
+            }
             String fuerKi = roundtrip(s, ticket, "ohne Tresor");
             assertTrue(fuerKi.contains("SRV-APP07 (") && fuerKi.contains("Dienst l" + AE + "uft unter svc_abr_export"),
                     "SRV-APP07 und svc_abr_export bleiben Klartext");

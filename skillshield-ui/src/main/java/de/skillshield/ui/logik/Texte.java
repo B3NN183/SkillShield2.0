@@ -345,6 +345,8 @@ public final class Texte {
     public static final String BEGRIFF_ABGELEHNT = "Kein Begriff gemerkt: ";
     /** Zusatz hinter einer Meldung, wenn nichts gemerkt wurde. */
     public static final String NICHTS_GEMERKT = " Nichts gemerkt.";
+    /** Meldung, wenn der Tresor aus "Begriff merken" oder "Eigene Begriffe" heraus nicht eingerichtet wurde. */
+    public static final String TRESOR_NICHT_EINGERICHTET_MELDUNG = "Der Tresor wurde nicht eingerichtet.";
     /** Zusatz hinter einer Meldung, wenn nichts entfernt wurde. */
     public static final String NICHTS_ENTFERNT = " Nichts entfernt.";
     /**

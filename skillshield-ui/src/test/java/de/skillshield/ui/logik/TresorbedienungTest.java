@@ -81,7 +81,7 @@ class TresorbedienungTest {
 
     @Test
     void startart_jeZustand() {
-        assertEquals(Optional.of(Startart.EINRICHTEN), bedienung(TresorTestAufbau.keinTresor()).startart());
+        assertEquals(Optional.empty(), bedienung(TresorTestAufbau.keinTresor()).startart());
         assertEquals(Optional.of(Startart.ENTSPERREN), bedienung(TresorTestAufbau.gesperrt()).startart());
         assertEquals(Optional.of(Startart.NICHT_LESBAR), bedienung(TresorTestAufbau.nichtLesbar()).startart());
         assertEquals(Optional.empty(), bedienung(TresorTestAufbau.entsperrtLeer()).startart());

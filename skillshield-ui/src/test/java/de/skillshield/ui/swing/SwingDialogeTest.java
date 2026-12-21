@@ -396,10 +396,12 @@ class SwingDialogeTest {
 
     @Test
     void startdialogZeigtDasFormularJeZustand_undNichtsWennKeinStartNoetigIst() {
-        tresorDialoge(false).tresorStart(new Tresorbedienung(TresorTestAufbau.keinTresor()));
+        Tresorbedienung ohneDatei = new Tresorbedienung(TresorTestAufbau.keinTresor());
+        tresorDialoge(false).tresorStart(ohneDatei);
+        assertEquals(List.of(), formulare, "ohne Tresordatei kein Startdialog (AK-10)");
+        assertEquals(TresorZustand.KEIN_TRESOR, ohneDatei.tresor().zustand());
         tresorDialoge(false).tresorStart(new Tresorbedienung(TresorTestAufbau.gesperrt()));
-        assertEquals(List.of(new FormularAufruf(Art.EINRICHTEN, true), new FormularAufruf(Art.ENTSPERREN, true)),
-                formulare);
+        assertEquals(List.of(new FormularAufruf(Art.ENTSPERREN, true)), formulare);
         formulare.clear();
         tresorDialoge(false).tresorStart(new Tresorbedienung(TresorTestAufbau.entsperrtLeer()));
         tresorDialoge(false).tresorStart(new Tresorbedienung(TresorTestAufbau.ohneTresorFortgefahren()));
@@ -447,9 +449,9 @@ class SwingDialogeTest {
                 (eltern, art, bedienung, startdialog) -> {
                     throw new HeadlessException();
                 });
-        Tresorbedienung bedienung = new Tresorbedienung(TresorTestAufbau.keinTresor());
+        Tresorbedienung bedienung = new Tresorbedienung(TresorTestAufbau.gesperrt());
         assertThrows(HeadlessException.class, () -> dialoge.tresorStart(bedienung));
-        assertEquals(TresorZustand.KEIN_TRESOR, bedienung.tresor().zustand(), "nie still als Fortfahren gedeutet");
+        assertEquals(TresorZustand.GESPERRT, bedienung.tresor().zustand(), "nie still als Fortfahren gedeutet");
     }
 
     @Test
@@ -473,6 +475,9 @@ class SwingDialogeTest {
         Tresorbedienung bedienung = new Tresorbedienung(TresorTestAufbau.gesperrt());
         ohneUeberschreibung.tresorStart(bedienung);
         assertEquals(TresorZustand.OHNE_TRESOR_FORTGEFAHREN, bedienung.tresor().zustand());
+        Tresorbedienung ohneDatei = new Tresorbedienung(TresorTestAufbau.keinTresor());
+        ohneUeberschreibung.tresorStart(ohneDatei);
+        assertEquals(TresorZustand.KEIN_TRESOR, ohneDatei.tresor().zustand(), "ohne Datei bleibt es dabei (AK-10)");
         ohneUeberschreibung.tresorDialog(bedienung, TresorHandlung.ZURUECKSETZEN);
         assertFalse(ohneUeberschreibung.tresorZuruecksetzenBestaetigt());
     }

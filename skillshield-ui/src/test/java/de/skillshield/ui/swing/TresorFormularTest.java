@@ -686,6 +686,27 @@ class TresorFormularTest {
         }
     }
 
+    @Test
+    void statuszeileEinrichten_gegenwahlEscUndSchliessen_sindAbbrechen_keinTresorUndNichtOhneTresorFortgefahren() {
+        for (int weg = 0; weg < 3; weg++) {
+            Tresorbedienung bedienung = new Tresorbedienung(TresorTestAufbau.keinTresor());
+            AtomicInteger geschlossen = new AtomicInteger();
+            TresorFormular formular = edt(() -> TresorDialog.statuszeile(Art.EINRICHTEN, bedienung, new Angehalten(),
+                    () -> { }, geschlossen::incrementAndGet));
+            assertEquals(Texte.ABBRECHEN, edt(() -> formular.gegenKnopf().getText()));
+            final int gewaehlt = weg;
+            edt(() -> {
+                switch (gewaehlt) {
+                    case 0 -> formular.gegenKnopf().doClick();
+                    case 1 -> formular.getActionMap().get(TresorFormular.ESC_AKTION).actionPerformed(null);
+                    default -> formular.gegenwahl();
+                }
+            });
+            assertEquals(TresorZustand.KEIN_TRESOR, bedienung.tresor().zustand(), "Weg " + weg);
+            assertEquals(1, geschlossen.get(), "Weg " + weg);
+        }
+    }
+
     // ------------------------------------------------------------------ Kein Kopieren, kein Anzeigeknopf
 
     @Test

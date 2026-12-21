@@ -10,6 +10,7 @@ import de.skillshield.ui.TresorTestAufbau;
 import de.skillshield.ui.logik.Attrappen.TestZwischenablage;
 import de.skillshield.vault.Tresor;
 import de.skillshield.vault.TresorErgebnis;
+import de.skillshield.vault.TresorHandlung;
 import de.skillshield.vault.TresorTestdaten.SpeicherAblage;
 import java.util.ArrayList;
 import java.util.List;
@@ -130,6 +131,17 @@ final class BegriffeTestAufbau {
         Consumer<Begriffsliste> beiVerwalten = liste -> { };
         /** Die zuletzt geoeffnete Liste. */
         Begriffsliste liste;
+
+        /** Die Handlungen, fuer die "tresorDialog" angefragt wurde (bedienung-aufraeumen T-2). */
+        final List<TresorHandlung> tresorDialoge = new ArrayList<>();
+        /** Wird in "tresorDialog" ausgefuehrt (zum Beispiel Einrichten); Vorgabe: nichts, also Abbrechen. */
+        Consumer<Tresorbedienung> beiTresorDialog = b -> { };
+
+        @Override
+        public void tresorDialog(Tresorbedienung bedienung, TresorHandlung handlung) {
+            tresorDialoge.add(handlung);
+            beiTresorDialog.accept(bedienung);
+        }
 
         @Override
         public boolean bestaetigt(Rueckfrage frage) {

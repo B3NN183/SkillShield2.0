@@ -53,10 +53,8 @@ public final class Tresorbedienung {
         }
     }
 
-    /** Was der Startdialog zeigt (D-8). */
+    /** Was der Startdialog zeigt (D-8); ohne Tresordatei gibt es keinen Startdialog. */
     public enum Startart {
-        /** Keine Datei: Einrichten oder ohne Tresor fortfahren. */
-        EINRICHTEN,
         /** Datei vorhanden: Entsperren oder ohne Tresor fortfahren. */
         ENTSPERREN,
         /** Datei nicht lesbar: ohne Tresor fortfahren (Vorgabe) oder zuruecksetzen. */
@@ -105,15 +103,14 @@ public final class Tresorbedienung {
     }
 
     /**
-     * Was der Startdialog zeigt; leer, wenn kein Startdialog noetig ist (der Tresor ist schon entsperrt oder der
-     * Anwender hat schon ohne Tresor fortgefahren).
+     * Was der Startdialog zeigt; leer, wenn kein Startdialog noetig ist (keine Tresordatei, der Tresor ist schon
+     * entsperrt oder der Anwender hat schon ohne Tresor fortgefahren).
      */
     public Optional<Startart> startart() {
         return switch (tresor.zustand()) {
-            case KEIN_TRESOR -> Optional.of(Startart.EINRICHTEN);
             case GESPERRT -> Optional.of(Startart.ENTSPERREN);
             case NICHT_LESBAR -> Optional.of(Startart.NICHT_LESBAR);
-            case ENTSPERRT, OHNE_TRESOR_FORTGEFAHREN -> Optional.empty();
+            case KEIN_TRESOR, ENTSPERRT, OHNE_TRESOR_FORTGEFAHREN -> Optional.empty();
         };
     }
 

@@ -36,11 +36,14 @@ public interface Dialoge {
 
     /**
      * Startdialog des Tresors (tresor-grundlage, D-8): einrichten, entsperren oder Meldung "nicht lesbar", je nach
-     * {@link Tresorbedienung#startart()}. Esc und Schließen gelten als "Ohne Tresor fortfahren". Vorgabe ohne
-     * Bildschirm: fortfahren (bestehende Attrappen brauchen keine Änderung).
+     * {@link Tresorbedienung#startart()}. Esc und Schließen gelten als "Ohne Tresor fortfahren". Ohne Tresordatei gibt
+     * es keinen Startdialog (bedienung-aufraeumen T-2). Vorgabe ohne Bildschirm: fortfahren, aber nur wenn ein
+     * Startdialog nötig wäre; ohne Datei bleibt der Zustand "kein Tresor eingerichtet".
      */
     default void tresorStart(Tresorbedienung bedienung) {
-        bedienung.ohneTresorFortfahren();
+        if (bedienung.startart().isPresent()) {
+            bedienung.ohneTresorFortfahren();
+        }
     }
 
     /** Dialog einer Handlung aus der Statuszeile (Einrichten, Entsperren, Passwort ändern, Zurücksetzen). */

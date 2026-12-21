@@ -138,7 +138,6 @@ class HauptPanelBegriffeTest {
     void knoepfe_jeZustandSperrgrundAlsTooltipUndBeschreibung() {
         record Fall(Tresor tresor, String grund) { }
         List<Fall> faelle = List.of(
-                new Fall(TresorTestAufbau.keinTresor(), Texte.BEGRIFFE_SPERRE_KEIN_TRESOR),
                 new Fall(TresorTestAufbau.gesperrt(), Texte.BEGRIFFE_SPERRE_GESPERRT),
                 new Fall(TresorTestAufbau.ohneTresorFortgefahren(), Texte.BEGRIFFE_SPERRE_OHNE_TRESOR),
                 new Fall(TresorTestAufbau.nichtLesbar(), Texte.BEGRIFFE_SPERRE_TRESORDATEI),
@@ -156,6 +155,18 @@ class HauptPanelBegriffeTest {
                 assertEquals(fall.grund(), a.sitzung.bedienzustand().sperrgrund().get(Funktion.BEGRIFFE_VERWALTEN));
             });
         }
+    }
+
+    @Test
+    void knoepfe_ohneTresordatei_sindBedienbarOhneSperrgrund_bedienungAufraeumenT2() {
+        Aufbau a = new Aufbau(TresorTestAufbau.keinTresor());
+        a.scannen(SATZ);
+        edt(() -> {
+            for (AbstractButton knopf : List.of(a.panel.fundeBereich().begriffMerken(), a.panel.begriffeKnopf())) {
+                assertTrue(knopf.isEnabled(), knopf.getName());
+                assertNull(knopf.getToolTipText(), knopf.getName());
+            }
+        });
     }
 
     @Test
@@ -247,7 +258,7 @@ class HauptPanelBegriffeTest {
 
     @Test
     void tabReihenfolge_gesperrteBegriffeKnoepfeWerdenUebersprungen() {
-        Aufbau a = new Aufbau(TresorTestAufbau.keinTresor());
+        Aufbau a = new Aufbau(TresorTestAufbau.gesperrt());
         a.scannen(SwingAttrappen.DREI_FUNDE);
         edt(() -> {
             Fokusreihenfolge politik = (Fokusreihenfolge) a.panel.getFocusTraversalPolicy();

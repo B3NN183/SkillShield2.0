@@ -260,8 +260,9 @@ public final class SkillShieldApp {
         HauptFenster hauptFenster = new HauptFenster(bausatz.panel(), bausatz.beenden());
         fenster = hauptFenster;
         hauptFenster.anzeigen();
-        // Der Startdialog des Tresors erscheint erst, wenn das Fenster steht (D-8); Esc und Schließen
-        // gelten als "Ohne Tresor fortfahren".
+        // Der Startdialog des Tresors erscheint nur bei vorhandener Tresordatei (entsperren oder nicht lesbar) und
+        // erst, wenn das Fenster steht (D-8); Esc und Schließen gelten als "Ohne Tresor fortfahren". Ohne Datei
+        // geschieht nichts: Der Tresor wird erst bei Bedarf eingerichtet.
         EventQueue.invokeLater(bausatz.panel()::tresorStart);
     }
 }

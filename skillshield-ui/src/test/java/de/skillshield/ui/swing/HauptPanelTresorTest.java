@@ -180,7 +180,8 @@ class HauptPanelTresorTest {
 
     @Test
     void tabReihenfolge_tresorKnopfIstDerLetzte_eingabeDerErste() {
-        Aufbau a = new Aufbau(TresorTestAufbau.keinTresor());
+        // gesperrt: "Eigene Begriffe" ist gesperrt; ohne Tresordatei ist er bedienbar und steht hinter dem Tresor-Knopf
+        Aufbau a = new Aufbau(TresorTestAufbau.gesperrt());
         edt(() -> {
             Fokusreihenfolge politik = (Fokusreihenfolge) a.panel.getFocusTraversalPolicy();
             assertSame(a.panel.tresorKnopf(), politik.getLastComponent(a.panel));

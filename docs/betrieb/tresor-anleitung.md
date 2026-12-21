@@ -39,11 +39,13 @@ Rechner merken. Dafür gibt es den Tresor: eine einzige verschlüsselte Datei, d
 
 ## 3. Was beim Start passiert
 
-Nach dem Öffnen des Hauptfensters erscheint ein Dialog über dem Fenster:
+Gibt es **keine Tresordatei**, erscheint beim Start **kein Dialog**. Das Programm ist sofort bedienbar, und der Tresor
+wird erst eingerichtet, wenn Sie ihn brauchen (Abschnitt 4). Gibt es eine Datei, erscheint nach dem Öffnen des
+Hauptfensters ein Dialog über dem Fenster:
 
 | Zustand der Datei | Der Dialog bietet |
 |-------------------|-------------------|
-| Es gibt keine Datei | **Tresor einrichten** (Passwort und Wiederholung) oder **Ohne Tresor fortfahren** |
+| Es gibt keine Datei | kein Dialog |
 | Es gibt eine Datei | Passwort eingeben und **Entsperren** oder **Ohne Tresor fortfahren** |
 | Die Datei ist nicht lesbar | eine Meldung, dazu **Ohne Tresor fortfahren** oder **Tresor zurücksetzen** |
 
@@ -58,10 +60,16 @@ Nach dem Öffnen des Hauptfensters erscheint ein Dialog über dem Fenster:
 
 ## 4. Tresor einrichten
 
-1. Im Startdialog „Tresor einrichten“ wählen (oder später im Menü des Knopfes „Tresor …“, Abschnitt 8).
+1. Das Formular „Tresor einrichten“ öffnen: im Menü des Knopfes „Tresor …“ (Abschnitt 8) oder über „Begriff
+   merken …“ beziehungsweise „Eigene Begriffe …“, solange es keine Tresordatei gibt. Mit **Abbrechen** oder **Esc**
+   schließen Sie das Formular, ohne etwas zu schreiben; der Tresor bleibt „nicht eingerichtet“ und das Programm
+   bleibt benutzbar.
 2. Das Passwort eingeben und im zweiten Feld wiederholen. Der Knopf „Tresor einrichten“ wird erst frei, wenn beide Felder
    gleich und gültig sind.
 3. Danach besteht die Datei, der Tresor ist **entsperrt** und leer, und die Statuszeile zeigt „Tresor entsperrt“.
+
+Kam das Einrichten aus „Begriff merken …“, geht es danach mit der Wahl der Art des Begriffs weiter (nichts wird ohne
+Ihre Wahl gemerkt). Kam es aus „Eigene Begriffe …“, öffnet sich danach die (leere) Liste.
 
 Die Datei entsteht nur durch diese Handlung.
 
@@ -164,6 +172,7 @@ Dateiname darf stehen).
 | Tresordatei nicht lesbar. | Der Aufbau der Datei ist ungültig (Kennung, Version, Länge, Größe, Link, Ordner). |
 | Tresor wurde verändert, bitte neu entsperren. | Ein anderes Programm hat die Datei inzwischen so verändert (zum Beispiel das Passwort geändert), dass Ihr Schlüssel nicht mehr passt. Es wurde nichts geschrieben; der Zustand ist „gesperrt“. |
 | Tresordatei nicht mehr vorhanden. Bitte den Dialog schließen und den Tresor neu einrichten. | Die Datei wurde nach dem Entsperren gelöscht oder verschoben. Schließen Sie den Dialog und richten Sie den Tresor neu ein. |
+| Der Tresor wurde nicht eingerichtet. | Sie haben das Einrichten aus „Begriff merken …“ oder „Eigene Begriffe …“ abgebrochen. Es wurde nichts geschrieben und nichts gemerkt (die Meldung endet dann mit „Nichts gemerkt.“). |
 | Tresor nicht gespeichert (skillshield-tresor.bin). | Das Schreiben ist gescheitert (kein Schreibrecht, Datenträger voll, Ordner nicht anlegbar, Ersetzen nicht möglich). Die Datei ist unverändert, der Zustand bleibt. |
 | Das Passwort wurde nicht geändert, das bisherige gilt weiter. | Zusatz zu „Tresor nicht gespeichert“ beim Passwortwechsel. Siehe Abschnitt 13 zu Netzlaufwerken. |
 | Tresor zurücksetzen? Der gesamte bisherige Inhalt des Tresors geht unwiederbringlich verloren. Es gibt keine Wiederherstellung. | Frage vor dem Zurücksetzen; die Vorgabe ist „Abbrechen“. |

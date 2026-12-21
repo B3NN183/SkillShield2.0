@@ -161,11 +161,13 @@ class BegriffeVerdrahtungTest {
 
         assertEquals("Eigene Begriffe werden nicht angewendet: Tresor nicht eingerichtet",
                 sitzung.begriffeanzeige());
-        assertFalse(sitzung.bedienzustand().istAktiv(Funktion.BEGRIFF_MERKEN));
-        assertFalse(sitzung.bedienzustand().istAktiv(Funktion.BEGRIFFE_VERWALTEN));
+        // bedienung-aufraeumen T-2: ohne Tresordatei sind die Funktionen bedienbar (sie bieten das Einrichten an)
+        assertFalse(sitzung.bedienzustand().istAktiv(Funktion.BEGRIFF_MERKEN), "ohne Scan gesperrt");
+        assertTrue(sitzung.bedienzustand().istAktiv(Funktion.BEGRIFFE_VERWALTEN));
         scannen(sitzung, "Mail an a.b@example.org und " + SATZ);
         assertTrue(sitzung.zeilen().size() >= 1, "der Scan ist frei");
         assertEquals(0, eigeneFunde(sitzung));
+        assertTrue(sitzung.bedienzustand().istAktiv(Funktion.BEGRIFF_MERKEN), "nach dem Scan bedienbar");
     }
 
     // ------------------------------------------------------------------ Knoepfe und Kuerzel

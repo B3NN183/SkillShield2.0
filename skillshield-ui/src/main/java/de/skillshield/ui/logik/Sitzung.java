@@ -328,7 +328,8 @@ public final class Sitzung {
             return scanner;
         }
         if (begriffe.zustand() != Begriffszustand.ANGEWENDET) {
-            laufenderScanOhneBegriffe = true;
+            // Ohne Tresordatei kann kein gemerkter Begriff ungeschützt bleiben: kein Anhang (bedienung-aufraeumen A-1).
+            laufenderScanOhneBegriffe = begriffe.zustand() != Begriffszustand.TRESOR_NICHT_EINGERICHTET;
             return scanner;
         }
         Optional<Recognizer> erkenner = begriffe.erkenner();
@@ -860,6 +861,10 @@ public final class Sitzung {
         if (tresorbedienung.handlungLaeuft()) {
             return Texte.BEGRIFFE_SPERRE_HANDLUNG;
         }
+        // Ohne Tresordatei sind die Funktionen bedienbar; sie bieten das Einrichten an (bedienung-aufraeumen T-2).
+        if (begriffe.zustand() == Begriffszustand.TRESOR_NICHT_EINGERICHTET) {
+            return "";
+        }
         return begriffe.sperrgrund().orElse("");
     }
 
@@ -1010,7 +1015,9 @@ public final class Sitzung {
      * geht vor); "bereits gemerkt" ohne Markierung gilt nur für die Prüfung vor dem Dialog. Die Fundliste ändert
      * sich nur um die manuellen Funde (P-3); der Begriff gilt ab dem nächsten Scan (D-9). Ohne gültigen Scan, ohne
      * angewendete Begriffe oder während einer Tresor-Handlung geschieht nichts (die Funktion ist gesperrt).
-     * "Abbrechen" im Dialog ändert nichts und meldet nichts (AK-14).
+     * "Abbrechen" im Dialog ändert nichts und meldet nichts (AK-14). Ohne Tresordatei wird vor der Prüfung der Begriffe
+     * "Tresor einrichten" angeboten (bedienung-aufraeumen T-2); danach läuft der Ablauf unverändert mit der
+     * ausdrücklichen Wahl der Art weiter, bei Abbruch meldet die Sitzung "nicht eingerichtet" und merkt nichts.
      *
      * @throws IndexOutOfBoundsException wenn die Markierung nicht im Text liegt
      */
@@ -1026,6 +1033,17 @@ public final class Sitzung {
         }
         String gescannt = text;
         String wort = gescannt.substring(markierung.start(), markierung.ende());
+        if (begriffe.zustand() == Begriffszustand.TRESOR_NICHT_EINGERICHTET) {
+            if (!tresorEinrichtenAnbieten()) {
+                meldung = Texte.TRESOR_NICHT_EINGERICHTET_MELDUNG + Texte.NICHTS_GEMERKT;
+                informieren();
+                return;
+            }
+            // wie nach dem Dialog "Begriff merken": nur mit demselben, noch gültigen Scan weiter
+            if (zustand != ScanZustand.GUELTIG || gescannt != text) {
+                return;
+            }
+        }
         Optional<EigeneBegriffe.Ablehnung> doppelt = begriffe.pruefeNeu(wort);
         if (doppelt.isPresent()) {
             meldung = Texte.begriffAblehnung(doppelt.get());
@@ -1083,6 +1101,11 @@ public final class Sitzung {
             return;
         }
         begriffeNeuLesen();
+        if (begriffe.zustand() == Begriffszustand.TRESOR_NICHT_EINGERICHTET && !tresorEinrichtenAnbieten()) {
+            meldung = Texte.TRESOR_NICHT_EINGERICHTET_MELDUNG + Texte.NICHTS_GEMERKT;
+            informieren();
+            return;
+        }
         if (begriffe.zustand() != Begriffszustand.ANGEWENDET) {
             begriffeNichtAngewendetMelden("");
             return;
@@ -1090,6 +1113,18 @@ public final class Sitzung {
         informieren();
         dialoge.begriffeVerwalten(new Begriffsliste(begriffe, dialoge, this::begriffeNeuLesen, this::begriffeMeldung));
         informieren();
+    }
+
+    /**
+     * Öffnet "Tresor einrichten" (Bauart Statuszeile: Abbrechen, Esc schreibt nichts) und liest danach neu.
+     *
+     * @return {@code true} nur, wenn danach die Begriffe angewendet werden
+     */
+    private boolean tresorEinrichtenAnbieten() {
+        dialoge.tresorDialog(tresorbedienung, TresorHandlung.EINRICHTEN);
+        begriffeNeuLesen();
+        informieren();
+        return begriffe.zustand() == Begriffszustand.ANGEWENDET;
     }
 
     /**

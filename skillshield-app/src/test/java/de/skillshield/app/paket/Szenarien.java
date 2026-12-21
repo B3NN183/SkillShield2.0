@@ -396,6 +396,21 @@ final class Szenarien {
     // ------------------------------------------------------------------ Bausteine der Bedienung
 
     /**
+     * Start ohne Tresordatei (bedienung-aufraeumen T-2): Es erscheint kein Dialog, der Tresorstatus bleibt "Kein
+     * Tresor eingerichtet". Die beiden Schritte des frueheren Startdialogs gelten damit als belegt.
+     */
+    private void keinDialogBeimStart(String schrittKnoepfe, String schrittWahl) {
+        pruefe(schrittWahl, "Beim Start ist ein Dialog offen", !b.edt(schrittWahl,
+                () -> java.util.Arrays.stream(java.awt.Window.getWindows())
+                        .anyMatch(w -> w instanceof JDialog d && d.isShowing())));
+        pruefe(schrittWahl, "Tresorstatus weicht ab", Texte.TRESOR_KEIN.equals(text(statusTresor)));
+        if (szenario.schritte().contains(schrittKnoepfe)) {
+            ok(schrittKnoepfe);
+        }
+        ok(schrittWahl);
+    }
+
+    /**
      * Der Startdialog, wenn "Ohne Tresor fortfahren" gewaehlt wird: Knoepfe pruefen, Knopf oder Esc, Dialog zu,
      * Tresorstatus "Ohne Tresor fortgefahren" (AK-29 (1), (7)).
      */
@@ -578,8 +593,7 @@ final class Szenarien {
 
     private void hauptweg() {
         fensterBereit();
-        startdialogOhneTresor(Texte.TRESOR_EINRICHTEN, "Tresor einrichten", false, "startdialog-knoepfe",
-                "ohne-tresor-gewaehlt");
+        keinDialogBeimStart("startdialog-knoepfe", "ohne-tresor-gewaehlt");
         b.warteBis("fokus-eingabefeld", "Eingabefeld hat nicht den Fokus",
                 () -> fenster.getMostRecentFocusOwner() == eingabe, Bedienung.FRIST);
         ok("fokus-eingabefeld");
@@ -591,10 +605,11 @@ final class Szenarien {
         ok("scan-fundliste");
         pruefe("statuszeile-profil-tresor", "Profilstatus weicht ab", Texte.PROFIL_KEIN.equals(text(statusProfil)));
         pruefe("statuszeile-profil-tresor", "Tresorstatus weicht ab",
-                Texte.TRESOR_OHNE_FORTGEFAHREN.equals(text(statusTresor)));
+                Texte.TRESOR_KEIN.equals(text(statusTresor)));
         ok("statuszeile-profil-tresor");
-        pruefe("scan-meldung-ohne-begriffe", "Meldung ohne Hinweis",
-                text(statusMeldung).contains(Texte.SCAN_OHNE_BEGRIFFE));
+        // ohne Tresordatei kein Anhang "Scan ohne eigene Begriffe." (A-1)
+        pruefe("scan-meldung-ohne-begriffe", "Meldung hat den Hinweis",
+                !text(statusMeldung).contains(Texte.SCAN_OHNE_BEGRIFFE));
         ok("scan-meldung-ohne-begriffe");
 
         tabelleBedienen();
@@ -940,8 +955,7 @@ final class Szenarien {
 
     private void beispielprofil() {
         fensterBereit();
-        startdialogOhneTresor(Texte.TRESOR_EINRICHTEN, "Tresor einrichten", false, "ohne-tresor-gewaehlt-knoepfe",
-                "ohne-tresor-gewaehlt");
+        keinDialogBeimStart("ohne-tresor-gewaehlt-knoepfe", "ohne-tresor-gewaehlt");
         String profil = "profil-geladen";
         String probe = Texte.profilGeladen("x", 1, "y");
         String anfang = probe.substring(0, probe.indexOf('x'));
@@ -1024,9 +1038,12 @@ final class Szenarien {
         meldungSauber(schritt, true);
     }
 
-    /** Das Tresor-Formular beim Start (kein Tresor): einrichten mit 12 Zeichen, danach "Tresor entsperrt". */
+    /**
+     * Das Tresor-Formular (kein Tresor), seit bedienung-aufraeumen T-2 ueber das Menue des Knopfes "Tresor ..." statt
+     * ueber einen Startdialog geoeffnet: einrichten mit 12 Zeichen, danach "Tresor entsperrt".
+     */
     private void startdialogEinrichten(String schritt) {
-        JDialog dialog = b.dialog(schritt, Texte.TRESOR_EINRICHTEN);
+        JDialog dialog = tresorMenue(schritt, "EINRICHTEN", Texte.TRESOR_EINRICHTEN);
         passwortSetzen(schritt, dialog, "tresorFeld1", tresorPasswort());
         passwortSetzen(schritt, dialog, "tresorFeld2", tresorPasswort());
         AbstractButton haupt = b.findeIn(schritt, dialog, "tresorHauptKnopf", AbstractButton.class);
@@ -1073,8 +1090,7 @@ final class Szenarien {
 
     private void fehlerEingaben() {
         fensterBereit();
-        startdialogOhneTresor(Texte.TRESOR_EINRICHTEN, "Tresor einrichten", false, "startdialog-knoepfe",
-                "ohne-tresor-gewaehlt");
+        keinDialogBeimStart("startdialog-knoepfe", "ohne-tresor-gewaehlt");
         leereEingabe();
         textOhneFund();
         nurLeerraum();
@@ -1188,8 +1204,7 @@ final class Szenarien {
 
     private void profilFehler() {
         fensterBereit();
-        startdialogOhneTresor(Texte.TRESOR_EINRICHTEN, "Tresor einrichten", false, "startdialog-knoepfe",
-                "ohne-tresor-gewaehlt");
+        keinDialogBeimStart("startdialog-knoepfe", "ohne-tresor-gewaehlt");
         ProfilZustand profil = Fehlerdaten.profilZustand();
         pruefe("profil-fehlerhaft", "Testprofil ist nicht fehlerhaft", profil.art() == ProfilZustand.Art.FEHLERHAFT);
         String liste = normal(Texte.profilFehlerliste(profil.fehler(), profil.weitereFehler()));
@@ -1237,7 +1252,8 @@ final class Szenarien {
         vergleicheFundliste(schritt, ReferenzTicketStand.OHNE_PROFIL);
         pruefe(schritt, "Profilstatus zeigt den Hinweis nicht",
                 Texte.PROFIL_OHNE_FORTGEFAHREN.equals(text(statusProfil)));
-        pruefe(schritt, "Meldung ohne Hinweis", text(statusMeldung).contains(Texte.SCAN_OHNE_BEGRIFFE));
+        // ohne Tresordatei kein Anhang "Scan ohne eigene Begriffe." (A-1)
+        pruefe(schritt, "Meldung hat den Hinweis", !text(statusMeldung).contains(Texte.SCAN_OHNE_BEGRIFFE));
         ok(schritt);
         beenden();
     }
@@ -1395,8 +1411,7 @@ final class Szenarien {
 
     private void ersatzSkaliert() {
         fensterBereit();
-        startdialogOhneTresor(Texte.TRESOR_EINRICHTEN, "Tresor einrichten", false, "startdialog-knoepfe",
-                "ohne-tresor-gewaehlt");
+        keinDialogBeimStart("startdialog-knoepfe", "ohne-tresor-gewaehlt");
         statuszeileBreite("statuszeile-breite");
         hinweisBereich3("hinweis-bereich-3");
         ticketScannen("scan-ticket");

@@ -142,6 +142,10 @@ im PATH mit Java 21 oder neuer. Die Datei funktioniert auch ohne Dateizuordnung 
 sich selbst. Für die Weitergabe genügt es, **beide Dateien in denselben Ordner** zu kopieren. Ist kein Java 21 oder neuer
 installiert, erklärt `SkillShield.cmd` das in einem Textfenster und nennt den Installationsbefehl.
 
+**Tresor beim Start:** Gibt es keine Tresordatei, erscheint beim Start kein Dialog; das Programm ist sofort bedienbar,
+und der Tresor wird erst bei Bedarf eingerichtet („Tresor …“, „Begriff merken …“ oder „Eigene Begriffe …“). Nur bei
+vorhandener Datei fragt ein Dialog nach dem Passwort (oder meldet, dass die Datei nicht lesbar ist).
+
 **Start von der Eingabeaufforderung (ein Befehl):** Empfohlen ist `SkillShield.cmd`. Wer die JAR selbst startet, nimmt
 dieselben Optionen:
 

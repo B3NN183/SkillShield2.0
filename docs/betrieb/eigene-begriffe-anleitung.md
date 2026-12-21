@@ -208,24 +208,29 @@ wird für die KI zu:
 
 ## 7. Ohne Tresor: der Scan läuft weiter, aber ohne eigene Begriffe
 
-Ist der Tresor nicht eingerichtet, gesperrt oder wurde „Ohne Tresor fortfahren“ gewählt, läuft der **Scan wie bisher**.
+Ist der Tresor gesperrt oder wurde „Ohne Tresor fortfahren“ gewählt, läuft der **Scan wie bisher**.
 Er wird nicht gesperrt. Es werden aber **keine eigenen Begriffe angewendet**; Spezialwörter bleiben dann ungeschützt,
 bis Sie sie von Hand markieren. Sie erkennen das an zwei Stellen:
 
 1. In der **zweiten Zeile der Statuszeile** steht dauernd der Text „Eigene Begriffe werden nicht angewendet:“ mit dem
    Grund. Bei angewendeten Begriffen steht dort „Eigene Begriffe: n“ mit der Zahl n (auch 0).
-2. Die **Meldung nach jedem Scan** endet dann mit „Scan ohne eigene Begriffe.“
+2. Die **Meldung nach jedem Scan** endet dann mit „Scan ohne eigene Begriffe.“ (nicht, solange es keine Tresordatei
+   gibt: dann kann auch kein gemerkter Begriff ungeschützt bleiben).
 
 | Anzeige in der zweiten Zeile der Statuszeile | Bedeutung |
 |----------------------------------------------|-----------|
 | Eigene Begriffe: 2 | Der Tresor ist entsperrt; zwei Begriffe gelten ab dem nächsten Scan. |
-| Eigene Begriffe werden nicht angewendet: Tresor nicht eingerichtet | Es gibt keinen Tresor. |
+| Eigene Begriffe werden nicht angewendet: Tresor nicht eingerichtet | Es gibt keine Tresordatei. Der Scan hat keinen Anhang; „Begriff merken …“ und „Eigene Begriffe …“ führen zum Einrichten. |
 | Eigene Begriffe werden nicht angewendet: Tresor gesperrt | Der Tresor ist nicht entsperrt. |
 | Eigene Begriffe werden nicht angewendet: ohne Tresor fortgefahren | Sie haben in dieser Sitzung ohne Tresor weitergearbeitet. |
 | Eigene Begriffe werden nicht angewendet: Tresordatei nicht lesbar | Die Tresordatei ist beschädigt. |
 | Eigene Begriffe werden nicht angewendet: Begriffe nicht lesbar | Der Tresor ist entsperrt, aber sein Eintrag der Begriffe ist beschädigt. |
 
-In diesen Fällen sind „Begriff merken …“ und „Eigene Begriffe …“ **nicht bedienbar**; der Hinweis nennt den Grund und den
+Ohne Tresordatei öffnen „Begriff merken …“ und „Eigene Begriffe …“ das Formular „Tresor einrichten“. Nach dem Einrichten
+geht es mit der Wahl der Art des Begriffs weiter (nie ohne Ihre Wahl) beziehungsweise mit der leeren Liste. Bricht
+man das Einrichten ab, meldet das Programm „Der Tresor wurde nicht eingerichtet.“ und merkt nichts.
+
+In den übrigen Fällen sind „Begriff merken …“ und „Eigene Begriffe …“ **nicht bedienbar**; der Hinweis nennt den Grund und den
 Weg, zum Beispiel „Tresor entsperren“ über den Knopf „Tresor …“ (Alt+O). Nach dem Entsperren erscheint „Eigene Begriffe: n“,
 und die Begriffe gelten ab dem nächsten Scan. Ein beschädigter Eintrag wird nie automatisch repariert, überschrieben oder
 gelöscht.

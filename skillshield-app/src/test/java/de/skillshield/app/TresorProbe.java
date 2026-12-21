@@ -26,8 +26,8 @@ import javax.swing.SwingUtilities;
  * Sie benutzt die Verdrahtung des Programms ({@code SkillShieldApp.tresorOeffnen()}, die einzige Stelle, die die
  * Ablage am Benutzerort holt) mit umgelenktem {@code user.home} und spielt zwei Abläufe ab:
  * <ul>
- *   <li>{@value #MODUS_OHNE}: Tresor öffnen (kein Tresor), Startdialog mit der Vorgabe ohne Bildschirm ("Ohne Tresor
- *       fortfahren"), Scan, Beenden. Es wird nichts eingerichtet und deshalb nichts geschrieben (AK-1, AK-7, AK-32).</li>
+ *   <li>{@value #MODUS_OHNE}: Tresor öffnen (kein Tresor), Start ohne Dialog (der Zustand bleibt "kein Tresor"),
+ *       Scan, Beenden. Es wird nichts eingerichtet und deshalb nichts geschrieben (AK-1, AK-7, AK-32).</li>
  *   <li>{@value #MODUS_EINRICHTEN}: einrichten mit einem Testpasswort, Eintrag schreiben, Beenden (sperrt, AK-13);
  *       dann ein neuer Tresor auf derselben Ablage: verlangt das Passwort (falsches wird abgelehnt, richtiges
  *       entsperrt, der Eintrag ist lesbar).</li>
@@ -181,8 +181,8 @@ public final class TresorProbe {
 
     private static void ohne(Sitzung sitzung, Tresor tresor, String[] schritt) {
         schritt[0] = "startdialog";
-        sitzung.tresorStart(); // ohne Bildschirm: Vorgabe "Ohne Tresor fortfahren"
-        pruefen(tresor.zustand() == TresorZustand.OHNE_TRESOR_FORTGEFAHREN, schritt, "ohne-tresor-fortgefahren");
+        sitzung.tresorStart(); // ohne Tresordatei kein Startdialog (bedienung-aufraeumen T-2): der Zustand bleibt
+        pruefen(tresor.zustand() == TresorZustand.KEIN_TRESOR, schritt, "kein-tresor-nach-start");
         schritt[0] = "scan";
         ScanAuftrag auftrag = sitzung.scanAnfordern("Kontakt probe@example.org, Server 192.0.2.7.").orElseThrow();
         sitzung.scanAbgeschlossen(auftrag, auftrag.ausfuehren());
