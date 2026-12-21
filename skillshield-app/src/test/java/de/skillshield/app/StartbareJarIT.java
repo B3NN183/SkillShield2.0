@@ -123,11 +123,14 @@ class StartbareJarIT {
         Path jar = pfad("skillshield.jar");
         assertEquals(jar.getParent().toAbsolutePath().normalize(), cmd.getParent().toAbsolutePath().normalize());
         String text = Files.readString(cmd, StandardCharsets.UTF_8);
-        assertTrue(text.contains("start \"\" \"%JAVAW%\" -XX:-UsePerfData -XX:+DisableAttachMechanism "
-                + "-XX:ErrorFile=NUL -XX:-CreateCoredumpOnCrash -jar \"%~dp0skillshield.jar\""),
-                "Startzeile mit JVM-Optionen");
-        assertTrue(text.contains("Java 21 wurde nicht gefunden"), "Meldung ohne Java");
-        assertTrue(text.contains("zu alt"), "Meldung bei zu altem Java");
+        // Umgestellt durch installationspaket T-2: Gestartet wird nur die Laufzeit neben dem Skript, kein Java im
+        // Suchpfad; statt der Meldungen "Java 21 wurde nicht gefunden" und "zu alt" gibt es die eine Meldung
+        // "Programmordner nicht vollstaendig" (StartskriptUnvollstaendigIT).
+        assertTrue(text.contains("start \"\" \"%~dp0laufzeit\\bin\\javaw.exe\" -XX:-UsePerfData "
+                + "-XX:+DisableAttachMechanism -XX:ErrorFile=NUL -XX:-CreateCoredumpOnCrash -jar "
+                + "\"%~dp0skillshield.jar\""), "Startzeile mit JVM-Optionen");
+        assertTrue(text.contains("Der Programmordner ist nicht vollstaendig"), "Meldung bei unvollstaendigem Ordner");
+        assertFalse(text.contains("zu alt"), "keine Versionspruefung mehr");
         for (int i = 0; i < text.length(); i++) {
             char zeichen = text.charAt(i);
             if (zeichen == '\n') {
@@ -142,7 +145,8 @@ class StartbareJarIT {
             assertTrue(text.contains("set \"" + variable + "=\"\r\n"), variable + " wird geleert");
         }
         assertTrue(text.contains("set \"NoDefaultCurrentDirectoryInExePath=1\""), "kein Suchen im aktuellen Ordner");
-        assertTrue(text.contains("\"%SystemRoot%\\System32\\where.exe\" $PATH:javaw.exe"), "javaw nur im PATH");
+        // Umgestellt durch installationspaket T-2: Das Skript sucht kein javaw mehr im Suchpfad (vorher where.exe).
+        assertFalse(text.contains("where"), "kein Suchen von javaw im PATH");
         assertFalse(text.contains("%*"), "keine Argumentweitergabe");
         for (String verbotenes : List.of("curl", "http:", "https:", "powershell", "bitsadmin", "certutil", " > ",
                 ">>")) {

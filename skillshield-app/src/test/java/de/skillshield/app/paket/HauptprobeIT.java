@@ -315,6 +315,10 @@ class HauptprobeIT {
                     u.probeordner().resolve("skillshield-profil.txt")) == -1L,
                     name + ": das aktive Profil ist nicht die Kopie des Beispielprofils");
         }
+        // Das Laufzeitbild liegt im Probeordner neben dem Skript (installationspaket T-2).
+        if (Files.isDirectory(u.probeordner().resolve("laufzeit"))) {
+            erwartet.add("laufzeit");
+        }
         List<String> ist;
         try (Stream<Path> dateien = Files.list(u.probeordner())) {
             ist = dateien.map(p -> p.getFileName().toString()).sorted().toList();
@@ -338,7 +342,7 @@ class HauptprobeIT {
             }
         }
         try (Stream<Path> baum = Files.walk(u.wurzel())) {
-            long abstuerze = baum.filter(p -> !p.startsWith(u.wurzel().resolve("bild")))
+            long abstuerze = baum.filter(p -> !p.startsWith(u.probeordner().resolve("laufzeit")))
                     .filter(p -> p.getFileName().toString().startsWith("hs_err")).count();
             assertEquals(0, abstuerze, name + ": Absturzprotokoll gefunden");
         }

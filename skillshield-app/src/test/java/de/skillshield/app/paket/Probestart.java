@@ -111,23 +111,28 @@ final class Probestart {
      * Baut die {@code agent.jar} und das Laufzeitbild der Umgebung: Das Bild traegt fest {@code -Duser.home=<Heim>}
      * und {@code -javaagent:<agent.jar>=<Auftrag>} (alle Pfade mit Schraegstrich und ohne Leerzeichen).
      *
-     * @return der Ordner des Bildes ({@code <Umgebung>/bild})
+     * @return der Ordner des Bildes ({@code <Probeordner>/laufzeit}, dort sucht {@code SkillShield.cmd} es;
+     *         installationspaket T-2, vorher {@code <Umgebung>/bild})
      * @throws IllegalStateException wenn der Pfad der Umgebung Leerzeichen enthaelt oder {@code jlink} scheitert
      */
     static Path bildBauen(Probenumgebung u) throws IOException {
-        return bildBauen(u, "bild", true);
+        return bildBauen(u, u.probeordner().resolve(PaketBauSchritt.NAME_LAUFZEIT), true);
     }
 
     /**
-     * Wie {@link #bildBauen(Probenumgebung)}, mit Namen des Bildordners; {@code mitHeim = false} baut ein Bild ohne das
-     * eingebaute {@code -Duser.home} (nur fuer die Gegenprobe des Kontrollschritts).
+     * Wie {@link #bildBauen(Probenumgebung)}, mit Namen des Bildordners unter der Wurzel der Umgebung;
+     * {@code mitHeim = false} baut ein Bild ohne das eingebaute {@code -Duser.home} (nur fuer die Gegenprobe des
+     * Kontrollschritts).
      */
     static Path bildBauen(Probenumgebung u, String name, boolean mitHeim) throws IOException {
+        return bildBauen(u, u.wurzel().resolve(name), mitHeim);
+    }
+
+    private static Path bildBauen(Probenumgebung u, Path bild, boolean mitHeim) throws IOException {
         if (!u.leerzeichenfrei()) {
             throw new IllegalStateException("Pfad der Probe enthaelt Leerzeichen (jlink --add-options)");
         }
         Path agent = agentJar(u);
-        Path bild = u.wurzel().resolve(name);
         if (Files.exists(bild)) {
             Probenumgebung.loeschen(bild);
         }
@@ -251,10 +256,11 @@ final class Probestart {
     }
 
     /**
-     * Startet das Szenario ueber das unveraenderte {@code SkillShield.cmd} im Probeordner, mit dem Laufzeitbild im
-     * Suchpfad. Das Skript loest die {@code javaw} ab ({@code start}); der Rueckgabewert in {@link Ergebnis#code()}
-     * ist der des Skripts, vom Programm selbst ist nur das Prozessende zu sehen. Gewartet wird auf das Ende des
-     * Programms (Prozessnummer aus der Ergebnisdatei); nach der Frist wird es samt Kindern beendet.
+     * Startet das Szenario ueber das unveraenderte {@code SkillShield.cmd} im Probeordner; das Laufzeitbild liegt dort
+     * im Ordner {@code laufzeit}, der Suchpfad ist nur {@code System32} (installationspaket T-2). Das Skript loest
+     * die {@code javaw} ab ({@code start}); der Rueckgabewert in {@link Ergebnis#code()} ist der des Skripts, vom
+     * Programm selbst ist nur das Prozessende zu sehen. Gewartet wird auf das Ende des Programms (Prozessnummer aus
+     * der Ergebnisdatei); nach der Frist wird es samt Kindern beendet.
      */
     static Ergebnis ueberStartskript(Probenumgebung u, Path bild, Szenario s, Duration frist)
             throws IOException, InterruptedException {
@@ -265,7 +271,7 @@ final class Probestart {
         Path system32 = Path.of(System.getenv("SystemRoot"), "System32");
         StartketteIT.Lauf lauf = StartketteIT.starte(u, "skript-" + s.name().toLowerCase(Locale.ROOT),
                 List.of(system32.resolve("cmd.exe").toString(), "/d", "/s", "/c", "\"\"" + skript(u) + "\"\""),
-                Map.of("PATH", bild.resolve("bin") + ";" + system32), Duration.ofSeconds(60), u.probeordner());
+                Map.of("PATH", system32.toString()), Duration.ofSeconds(60), u.probeordner());
         Path javaw = bild.resolve("bin").resolve("javaw.exe");
         boolean fertig = false;
         try {

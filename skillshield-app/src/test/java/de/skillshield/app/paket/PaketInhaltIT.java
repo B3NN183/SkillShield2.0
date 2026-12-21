@@ -72,8 +72,27 @@ class PaketInhaltIT {
     private static final Path DOCS = Path.of("..", "docs", "betrieb");
     private static final Path SKRIPT_QUELLE = Path.of("src", "main", "start", "SkillShield.cmd");
 
-    /** Endungen, die nie im Paket liegen (AK-12). */
+    /** Endungen, die nie im Paket liegen (AK-12); gilt fuer die oberste Ebene (ohne {@code laufzeit}). */
     private static final List<String> VERBOTENE_ENDUNGEN = List.of(".bin", ".class", ".java", ".xml", ".log");
+
+    /**
+     * Installationspaket T-2: Der Ordner der Java-Laufzeit und seine eigene, begruendete Liste (AK-3). Verboten sind
+     * Klassen, Quelltext, Archive, Protokolle, Tresordateien, Debug-Symbole und Kopfdateien.
+     */
+    static final String LAUFZEIT = "laufzeit";
+    private static final List<String> VERBOTENE_ENDUNGEN_LAUFZEIT = List.of(".class", ".java", ".jar", ".jmod", ".log",
+            ".bin", ".pdb", ".map", ".h");
+
+    /**
+     * Die einzige JAR im Bild: {@code lib/jrt-fs.jar} legt {@code jlink} immer in ein Bild (Dateisystem fuer
+     * {@code jrt:}). Sie gehoert zur Java-Laufzeit, nicht zu SkillShield (gemessen in installationspaket T-2; der Plan
+     * kannte sie nicht).
+     */
+    private static final String JAR_DER_LAUFZEIT = "lib/jrt-fs.jar";
+
+    /** Die {@code .exe}-Dateien in {@code laufzeit/bin} (gemessen in installationspaket T-1, ohne keytool.exe). */
+    private static final List<String> LAUFZEIT_EXE = List.of("jabswitch.exe", "jaccessinspector.exe",
+            "jaccesswalker.exe", "java.exe", "javaw.exe");
 
     /** Die Pflichtwerte, die das Beispielprofil als Regelwoerter enthalten darf (Programm und Schema). */
     private static final Set<String> REGELWOERTER = Set.of("ArvisPro", "ABR_STAGE");
@@ -88,20 +107,71 @@ class PaketInhaltIT {
         return paket;
     }
 
-    /** Die Namen aller Eintraege des Ordners; jeder muss eine normale Datei sein (kein Ordner, kein Verweis). */
+    /**
+     * Die Namen der Dateien auf der obersten Ebene; jeder Eintrag muss eine normale Datei oder ein Ordner sein (kein
+     * Verweis, nichts anderes).
+     */
     private static List<String> dateinamen(Path paket) throws IOException {
+        return obersteEbene(paket, false);
+    }
+
+    /** Die Namen der Ordner auf der obersten Ebene (installationspaket T-2: {@code laufzeit}). */
+    private static List<String> ordnernamen(Path paket) throws IOException {
+        return obersteEbene(paket, true);
+    }
+
+    private static List<String> obersteEbene(Path paket, boolean ordner) throws IOException {
         List<String> namen = new ArrayList<>();
         try (Stream<Path> eintraege = Files.list(paket)) {
             for (Path p : eintraege.toList()) {
                 BasicFileAttributes a = Files.readAttributes(p, BasicFileAttributes.class,
                         LinkOption.NOFOLLOW_LINKS);
-                assertTrue(a.isRegularFile() && !a.isSymbolicLink() && !a.isOther(),
-                        p.getFileName() + " ist keine normale Datei");
-                namen.add(p.getFileName().toString());
+                assertTrue(!a.isSymbolicLink() && !a.isOther() && (a.isRegularFile() || a.isDirectory()),
+                        p.getFileName() + " ist weder normale Datei noch Ordner (oder ein Verweis)");
+                if (a.isDirectory() == ordner) {
+                    namen.add(p.getFileName().toString());
+                }
             }
         }
         namen.sort(String::compareTo);
         return namen;
+    }
+
+    /** Alle Dateien unter einem Ordner als relative Pfade mit {@code /}; Verweise und anderes scheitern. */
+    private static List<String> alleDateien(Path ordner) throws IOException {
+        List<String> namen = new ArrayList<>();
+        try (Stream<Path> baum = Files.walk(ordner)) {
+            for (Path p : baum.toList()) {
+                BasicFileAttributes a = Files.readAttributes(p, BasicFileAttributes.class,
+                        LinkOption.NOFOLLOW_LINKS);
+                assertTrue(!a.isSymbolicLink() && !a.isOther(), "Verweis oder anderes im Paket: "
+                        + ordner.relativize(p).toString().replace('\\', '/'));
+                if (a.isRegularFile()) {
+                    namen.add(ordner.relativize(p).toString().replace('\\', '/'));
+                }
+            }
+        }
+        namen.sort(String::compareTo);
+        return namen;
+    }
+
+    /** Ob der relative Pfad in {@code laufzeit} nach der Liste verboten ist (keytool, Endungen; eine JAR erlaubt). */
+    static boolean verbotenInLaufzeit(String relativerPfad) {
+        String klein = relativerPfad.toLowerCase(Locale.ROOT);
+        if (klein.endsWith("/keytool.exe") || klein.equals("keytool.exe")) {
+            return true;
+        }
+        if (klein.equals(JAR_DER_LAUFZEIT)) {
+            return false;
+        }
+        return VERBOTENE_ENDUNGEN_LAUFZEIT.stream().anyMatch(klein::endsWith);
+    }
+
+    /** Ob die Bytes den Text in ASCII oder in UTF-16LE enthalten (Manifeste in Programmen, nur zum Suchen). */
+    static boolean enthaeltText(byte[] daten, String text) {
+        String inhalt = new String(daten, StandardCharsets.ISO_8859_1);
+        return inhalt.contains(text)
+                || inhalt.contains(new String(text.getBytes(StandardCharsets.UTF_16LE), StandardCharsets.ISO_8859_1));
     }
 
     /** Abweichungen vom Soll: je Name "fehlt: ..." oder "unerwartet: ...". */
@@ -160,10 +230,58 @@ class PaketInhaltIT {
     // ------------------------------------------------------------------ AK-11
 
     @Test
-    void ordnerEnthaeltGenauDiePositivliste_keineUnterordner_keineVerweise() throws IOException {
+    void ordnerEnthaeltGenauDiePositivliste_dazuDenOrdnerLaufzeit_keineVerweise() throws IOException {
+        // Umgestellt durch installationspaket T-2: oben zehn Dateien plus der Ordner laufzeit (vorher keine Ordner).
         List<String> namen = dateinamen(paket());
         assertEquals(List.of(), abweichungen(POSITIVLISTE, namen), "Positivliste");
         assertEquals(POSITIVLISTE.size(), namen.size(), "keine Datei doppelt");
+        assertEquals(List.of(LAUFZEIT), ordnernamen(paket()), "Ordner auf der obersten Ebene");
+    }
+
+    // ------------------------------------------------------------------ Laufzeit (installationspaket T-2)
+
+    @Test
+    void laufzeit_hatJavaUndJavawUndLegalUndRelease_dieExeListeIstDieGemessene_keinKeytool() throws IOException {
+        Path laufzeit = paket().resolve(LAUFZEIT);
+        assertTrue(Files.isRegularFile(laufzeit.resolve("bin").resolve("java.exe")), "bin/java.exe");
+        assertTrue(Files.isRegularFile(laufzeit.resolve("bin").resolve("javaw.exe")), "bin/javaw.exe");
+        assertTrue(Files.isRegularFile(laufzeit.resolve("release")), "release");
+        try (Stream<Path> legal = Files.list(laufzeit.resolve("legal"))) {
+            assertTrue(legal.findAny().isPresent(), "legal/ mit den Lizenztexten der Laufzeit bleibt erhalten");
+        }
+        try (Stream<Path> bin = Files.list(laufzeit.resolve("bin"))) {
+            assertEquals(LAUFZEIT_EXE, bin.map(p -> p.getFileName().toString())
+                    .filter(n -> n.toLowerCase(Locale.ROOT).endsWith(".exe")).sorted().toList(), "exe-Liste in bin");
+        }
+        assertEquals(List.of(), alleDateien(laufzeit).stream()
+                .filter(n -> n.toLowerCase(Locale.ROOT).endsWith("keytool.exe")).toList(), "kein keytool.exe");
+    }
+
+    @Test
+    void laufzeit_enthaeltKeineKlassenArchiveQuelltextProtokolleTresordateienDebugSymboleKopfdateien()
+            throws IOException {
+        List<String> funde = alleDateien(paket().resolve(LAUFZEIT)).stream()
+                .filter(PaketInhaltIT::verbotenInLaufzeit).toList();
+        assertEquals(List.of(), funde, "verbotene Dateien in laufzeit");
+        assertEquals(List.of(), alleDateien(paket().resolve(LAUFZEIT)).stream()
+                .filter(n -> n.substring(n.lastIndexOf('/') + 1).startsWith("skillshield-tresor")).toList());
+    }
+
+    /** AK-15 [L] und AK-16 [L]: nichts im Paket fordert Adminrechte, installiert oder legt Verknuepfungen an. */
+    @Test
+    void paket_keineDateiFordertAdminrechte_keinInstallerKeineSkripteKeineVerknuepfungen() throws IOException {
+        Path paket = paket();
+        for (String name : alleDateien(paket)) {
+            String klein = name.toLowerCase(Locale.ROOT);
+            for (String endung : List.of(".msi", ".ps1", ".vbs", ".lnk", ".url")) {
+                assertFalse(klein.endsWith(endung), "Datei mit Endung " + endung + ": " + name);
+            }
+            if (klein.endsWith(".exe") || klein.endsWith(".dll")) {
+                byte[] daten = Files.readAllBytes(paket.resolve(name));
+                assertFalse(enthaeltText(daten, "requireAdministrator"), "fordert Administratorrechte: " + name);
+                assertFalse(enthaeltText(daten, "highestAvailable"), "fordert hoechste Rechte: " + name);
+            }
+        }
     }
 
     // ------------------------------------------------------------------ AK-12, S-1, S-2
@@ -261,7 +379,11 @@ class PaketInhaltIT {
         assertFalse(stand.contains("\r"), "nur LF");
         assertTrue(stand.endsWith("\n"), "endet mit einem Zeilenende");
         List<String> zeilen = stand.lines().toList();
-        assertEquals(4, zeilen.size(), "vier Zeilen");
+        // Umgestellt durch installationspaket T-2: mindestens fuenf Zeilen, die ersten vier wie bisher; Zeile 5 nennt
+        // die Java-Version der Laufzeit (JAVA_VERSION aus laufzeit/release).
+        assertTrue(zeilen.size() >= 5, "mindestens fuenf Zeilen");
+        assertEquals("Java-Laufzeit: " + PaketBauSchritt.javaVersion(paket.resolve(LAUFZEIT)), zeilen.get(4),
+                "Zeile Java-Laufzeit");
 
         assertTrue(zeilen.get(1).startsWith("Version: ") && zeilen.get(1).length() > "Version: ".length(),
                 "Zeile Version");
@@ -333,6 +455,26 @@ class PaketInhaltIT {
         for (String name : List.of("skillshield-tresor.bin", "A.class", "A.java", "pom.xml", "hs_err_pid1.log")) {
             assertEquals(1, gefaehrlicheNamen(List.of(name)).size(), name);
         }
+    }
+
+    @Test
+    void selbsttest_verbotenInLaufzeit_erkenntKeytoolUndDieEndungen_erlaubtNurDieJarDerLaufzeit() {
+        for (String name : List.of("bin/keytool.exe", "keytool.exe", "lib/A.class", "x/B.java", "lib/andere.jar",
+                "jrt-fs.jar", "jmods/x.jmod", "a.LOG", "t.bin", "d.pdb", "m.map", "include/jni.h")) {
+            assertTrue(verbotenInLaufzeit(name), name);
+        }
+        for (String name : List.of("lib/jrt-fs.jar", "bin/java.exe", "bin/server/jvm.dll", "release", "lib/modules",
+                "legal/java.base/LICENSE", "lib/jvm.lib")) {
+            assertFalse(verbotenInLaufzeit(name), name);
+        }
+    }
+
+    @Test
+    void selbsttest_enthaeltText_findetAsciiUndUtf16() {
+        assertTrue(enthaeltText("xx requireAdministrator yy".getBytes(StandardCharsets.ISO_8859_1),
+                "requireAdministrator"));
+        assertTrue(enthaeltText("highestAvailable".getBytes(StandardCharsets.UTF_16LE), "highestAvailable"));
+        assertFalse(enthaeltText("asInvoker".getBytes(StandardCharsets.ISO_8859_1), "requireAdministrator"));
     }
 
     @Test

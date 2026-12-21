@@ -65,10 +65,21 @@ class PaketBauTest {
         return wurzel.resolve("target").resolve("SkillShield");
     }
 
+    /** Die Attrappe statt jlink: legt ein kleines Bild mit bin/javaw.exe, release und legal an. */
+    private static final PaketBauSchritt.Laufzeitbauer ATTRAPPE = ziel -> {
+        Files.createDirectories(ziel.resolve("bin"));
+        Files.writeString(ziel.resolve("bin").resolve("java.exe"), "attrappe");
+        Files.writeString(ziel.resolve("bin").resolve("javaw.exe"), "attrappe");
+        Files.createDirectories(ziel.resolve("legal"));
+        Files.writeString(ziel.resolve("legal").resolve("LICENSE"), "attrappe");
+        Files.writeString(ziel.resolve("release"), "IMPLEMENTOR=\"x\"\nJAVA_VERSION=\"21.0.99\"\n",
+                StandardCharsets.ISO_8859_1);
+    };
+
     /** Baut mit dem Ziel als erwartetem Ordner (die Namenspruefung bleibt echt; die Lage prueft ein eigener Test). */
     private static void bauenMit(Path jar, Path skript, Path ziel, Path quellen, String version, LocalDate datum)
             throws IOException {
-        PaketBauSchritt.bauen(jar, skript, ziel, ziel, quellen, version, datum);
+        PaketBauSchritt.bauen(jar, skript, ziel, ziel, quellen, version, datum, ATTRAPPE);
     }
 
     @Test
@@ -78,12 +89,13 @@ class PaketBauTest {
         Path inhalt = Files.writeString(fremd.resolve("wichtig.txt"), "x");
 
         assertThrows(IllegalArgumentException.class, () -> PaketBauSchritt.bauen(jar(), skript(), fremd, erwartet,
-                quellen(), "1", LocalDate.of(2026, 1, 1)));
+                quellen(), "1", LocalDate.of(2026, 1, 1), ATTRAPPE));
         assertTrue(Files.exists(inhalt), "im fremden Ordner wurde nichts geloescht");
         assertFalse(Files.exists(erwartet), "auch der erwartete Ordner wurde nicht angelegt");
         // der erwartete Pfad selbst wird gebaut
-        PaketBauSchritt.bauen(jar(), skript(), erwartet, erwartet, quellen(), "1", LocalDate.of(2026, 1, 1));
-        assertEquals(10, namen(erwartet).size()); // T-7 einsatzreife: 8 -> 9; datei-import-stufe1 T-8: 9 -> 10
+        PaketBauSchritt.bauen(jar(), skript(), erwartet, erwartet, quellen(), "1", LocalDate.of(2026, 1, 1),
+                ATTRAPPE);
+        assertEquals(11, namen(erwartet).size()); // zehn Dateien und der Ordner laufzeit (installationspaket T-2)
         assertTrue(Files.exists(inhalt), "der fremde Ordner blieb unberuehrt");
     }
 
@@ -96,7 +108,7 @@ class PaketBauTest {
         Path ziel = modul.resolve("target").resolve("SkillShield");
 
         assertThrows(IllegalArgumentException.class, () -> PaketBauSchritt.bauen(jar(), skript(), ziel, ziel,
-                quellen(), "1", LocalDate.of(2026, 1, 1)));
+                quellen(), "1", LocalDate.of(2026, 1, 1), ATTRAPPE));
         assertTrue(Files.exists(inhalt), "hinter der Junction wurde nichts geloescht");
     }
 
@@ -107,16 +119,19 @@ class PaketBauTest {
     }
 
     @Test
-    void bauen_erzeugtGenauDieZehnDateien_byteGleich_undStandNenntPruefsummeDerKopierten() throws IOException {
+    void bauen_erzeugtGenauDieZehnDateienUndDenLaufzeitOrdner_byteGleich_undStandNenntPruefsummeUndJavaVersion()
+            throws IOException {
         Path jar = jar();
         bauenMit(jar, skript(), ziel(), quellen(), "1.2.3", LocalDate.of(2026, 12, 7));
 
         // Umgestellt durch einsatzreife T-7: acht -> neun Dateien (neu: Erste-Schritte.txt)
         // Erweitert durch datei-import-stufe1 T-8: neun -> zehn Dateien (neu: Anleitung-Dateien.txt)
+        // Erweitert durch installationspaket T-2: dazu der Ordner laufzeit
         assertEquals(List.of("Anleitung-Dateien.txt", "Anleitung-Eigene-Begriffe.txt",
                 "Anleitung-Profil-fuer-Administratoren.txt", "Anleitung-Tresor.txt", "Beispiel-Profil.txt",
-                "Erste-Schritte.txt", "Lizenz-FlatLaf.txt", "SkillShield.cmd", "Stand.txt", "skillshield.jar"),
-                namen(ziel()));
+                "Erste-Schritte.txt", "Lizenz-FlatLaf.txt", "SkillShield.cmd", "Stand.txt", "laufzeit",
+                "skillshield.jar"), namen(ziel()));
+        assertTrue(Files.isRegularFile(ziel().resolve("laufzeit").resolve("bin").resolve("javaw.exe")));
         assertArrayEquals(Files.readAllBytes(jar), Files.readAllBytes(ziel().resolve("skillshield.jar")));
         assertArrayEquals(Files.readAllBytes(wurzel.resolve("target").resolve("SkillShield.cmd")),
                 Files.readAllBytes(ziel().resolve("SkillShield.cmd")));
@@ -127,7 +142,7 @@ class PaketBauTest {
         }
         String stand = Files.readString(ziel().resolve("Stand.txt"), StandardCharsets.UTF_8);
         assertEquals("SkillShield\nVersion: 1.2.3\nStand: 2026-12-07\nSHA-256 skillshield.jar: "
-                + PaketBauSchritt.sha256(ziel().resolve("skillshield.jar")) + "\n", stand);
+                + PaketBauSchritt.sha256(ziel().resolve("skillshield.jar")) + "\nJava-Laufzeit: 21.0.99\n", stand);
         assertFalse(stand.contains("\r"), "nur LF");
     }
 
@@ -139,7 +154,7 @@ class PaketBauTest {
 
         bauenMit(jar(), skript(), ziel(), quellen(), "1", LocalDate.of(2026, 1, 1));
 
-        assertEquals(10, namen(ziel()).size()); // T-7 einsatzreife: 8 -> 9; datei-import-stufe1 T-8: 9 -> 10
+        assertEquals(11, namen(ziel()).size()); // zehn Dateien und der Ordner laufzeit (installationspaket T-2)
         assertFalse(Files.exists(ziel().resolve("alt.txt")));
         assertFalse(Files.exists(ziel().resolve("unterordner")));
     }
@@ -155,7 +170,7 @@ class PaketBauTest {
 
         assertTrue(Files.exists(datei), "der Inhalt des Ziels der Junction bleibt");
         assertFalse(Files.exists(ziel().resolve("verweis")), "der Verweis selbst ist weg");
-        assertEquals(10, namen(ziel()).size()); // T-7 einsatzreife: 8 -> 9; datei-import-stufe1 T-8: 9 -> 10
+        assertEquals(11, namen(ziel()).size()); // zehn Dateien und der Ordner laufzeit (installationspaket T-2)
     }
 
     @Test
@@ -169,7 +184,7 @@ class PaketBauTest {
 
         assertTrue(Files.exists(datei), "die Datei im Ziel der Junction bleibt");
         assertEquals(List.of("bleibt.txt"), namen(fremd), "in das Ziel der Junction wurde nichts geschrieben");
-        assertEquals(10, namen(ziel()).size()); // T-7 einsatzreife: 8 -> 9; datei-import-stufe1 T-8: 9 -> 10
+        assertEquals(11, namen(ziel()).size()); // zehn Dateien und der Ordner laufzeit (installationspaket T-2)
     }
 
     private static void junction(Path link, Path ziel) throws Exception {
@@ -216,6 +231,66 @@ class PaketBauTest {
         assertThrows(IllegalStateException.class,
                 () -> bauenMit(jar(), skript(), ziel(), quellenOrdner, "1", LocalDate.of(2026, 1, 1)));
         assertTrue(Files.exists(alt), "der bisherige Ordner blieb unveraendert");
+    }
+
+    @Test
+    void laufzeitbauer_bekommtDenNochNichtVorhandenenOrdnerLaufzeit_undWirdVorFehlernNichtAufgerufen()
+            throws IOException {
+        List<Path> ziele = new java.util.ArrayList<>();
+        PaketBauSchritt.Laufzeitbauer merkend = ziel -> {
+            assertFalse(Files.exists(ziel), "jlink braucht ein Ziel, das es noch nicht gibt");
+            ziele.add(ziel);
+            ATTRAPPE.bauen(ziel);
+        };
+        Files.createDirectories(ziel());
+        Files.writeString(ziel().resolve("alt.txt"), "alt");
+        PaketBauSchritt.bauen(jar(), skript(), ziel(), ziel(), quellen(), "1", LocalDate.of(2026, 1, 1), merkend);
+        assertEquals(List.of(ziel().resolve("laufzeit")), ziele);
+
+        Path quellenOrdner = quellen();
+        Files.delete(quellenOrdner.resolve("tresor-anleitung.md"));
+        assertThrows(IllegalStateException.class, () -> PaketBauSchritt.bauen(jar(), skript(), ziel(), ziel(),
+                quellenOrdner, "1", LocalDate.of(2026, 1, 1), merkend));
+        assertThrows(IllegalArgumentException.class, () -> PaketBauSchritt.bauen(jar(), skript(), ziel(), ziel(),
+                quellen(), " ", LocalDate.of(2026, 1, 1), merkend));
+        assertEquals(1, ziele.size(), "bei einem Fehler vor dem Loeschen wurde keine Laufzeit gebaut");
+        assertTrue(Files.isRegularFile(ziel().resolve("laufzeit").resolve("bin").resolve("javaw.exe")),
+                "der bisherige Ordner blieb unveraendert");
+    }
+
+    @Test
+    void laufzeitOhneJavawOderOhneJavaVersion_scheitertMitSatzDerDenTeilNennt() throws IOException {
+        PaketBauSchritt.Laufzeitbauer ohneJavaw = ziel -> Files.createDirectories(ziel.resolve("bin"));
+        IllegalStateException a = assertThrows(IllegalStateException.class, () -> PaketBauSchritt.bauen(jar(),
+                skript(), ziel(), ziel(), quellen(), "1", LocalDate.of(2026, 1, 1), ohneJavaw));
+        assertTrue(a.getMessage().contains("laufzeit/bin/javaw.exe"), a.getMessage());
+
+        PaketBauSchritt.Laufzeitbauer ohneVersion = ziel -> {
+            ATTRAPPE.bauen(ziel);
+            Files.writeString(ziel.resolve("release"), "JAVA_RUNTIME_VERSION=\"21.0.99+9\"\n");
+        };
+        IllegalStateException b = assertThrows(IllegalStateException.class, () -> PaketBauSchritt.bauen(jar(),
+                skript(), ziel(), ziel(), quellen(), "1", LocalDate.of(2026, 1, 1), ohneVersion));
+        assertTrue(b.getMessage().contains("JAVA_VERSION"), b.getMessage());
+    }
+
+    @Test
+    void javaVersion_liestDieZeileJavaVersionOhneAnfuehrungszeichen_nichtJavaRuntimeVersion() throws IOException {
+        Path ordner = Files.createDirectories(wurzel.resolve("l"));
+        Files.writeString(ordner.resolve("release"), "JAVA_RUNTIME_VERSION=\"1.2.3\"\nJAVA_VERSION=\"21.0.13\"\n"
+                + "MODULES=\"java.base\"\n", StandardCharsets.ISO_8859_1);
+        assertEquals("21.0.13", PaketBauSchritt.javaVersion(ordner));
+        assertThrows(IllegalStateException.class, () -> PaketBauSchritt.javaVersion(wurzel.resolve("gibt-es-nicht")));
+    }
+
+    @Test
+    void laufzeitModule_sindDieFuenfDesPlans_ohneJavaInstrument_dasProbebildHatEsDazu() {
+        assertEquals(List.of("java.base", "java.desktop", "java.logging", "jdk.localedata", "jdk.accessibility"),
+                PaketBauSchritt.LAUFZEIT_MODULE);
+        assertFalse(PaketBauSchritt.LAUFZEIT_MODULE.contains("java.instrument"));
+        assertEquals(6, Laufzeitbild.MODULE.size());
+        assertTrue(Laufzeitbild.MODULE.containsAll(PaketBauSchritt.LAUFZEIT_MODULE));
+        assertTrue(Laufzeitbild.MODULE.contains("java.instrument"));
     }
 
     @Test

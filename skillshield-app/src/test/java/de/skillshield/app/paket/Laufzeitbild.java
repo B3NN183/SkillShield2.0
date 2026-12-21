@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.spi.ToolProvider;
+import java.util.stream.Stream;
 
 /**
  * Baut mit dem JDK-Werkzeug {@code jlink} ein kleines Java-Laufzeitbild fuer Proben (einsatzreife T-1, nur
@@ -18,15 +19,14 @@ import java.util.spi.ToolProvider;
 final class Laufzeitbild {
 
     /**
-     * Module des Bildes. {@code jdeps --print-module-deps --ignore-missing-deps} auf {@code skillshield.jar} liefert
-     * nur {@code java.base,java.desktop} (Messung V-2 in {@code messung-t1.md}). Dazu kommen
-     * {@code java.instrument} (noetig fuer {@code -javaagent}, der Probe-Agent) und {@code java.logging} (steht
-     * hier ausdruecklich: {@code java --describe-module java.desktop} und {@code java.prefs} zeigen, dass beide es
-     * nicht verlangen; die fruehere Aussage "kommt ueber java.prefs ohnehin mit" war falsch).
-     * Umgestellt durch einsatzreife T-2: Aussage zu {@code java.logging} berichtigt (Nachtrag der Hauptsitzung).
-     * {@code StartketteIT} prueft, dass {@code jdeps} nichts ausserhalb dieser Liste verlangt.
+     * Module des Probebildes: die Module der Laufzeit des Pakets ({@link PaketBauSchritt#LAUFZEIT_MODULE}; Begruendung
+     * dort) plus {@code java.instrument} (noetig fuer {@code -javaagent}, der Probe-Agent). Das Probebild ist damit
+     * gleich dem Produktbild plus dem Agenten (installationspaket T-2; vorher: java.base, java.desktop,
+     * java.instrument, java.logging). {@code StartketteIT} prueft, dass {@code jdeps} nichts ausserhalb dieser Liste
+     * verlangt.
      */
-    static final List<String> MODULE = List.of("java.base", "java.desktop", "java.instrument", "java.logging");
+    static final List<String> MODULE = Stream.concat(PaketBauSchritt.LAUFZEIT_MODULE.stream(),
+            Stream.of("java.instrument")).toList();
 
     private Laufzeitbild() {
     }
@@ -61,6 +61,17 @@ final class Laufzeitbild {
         List<String> argumente = new ArrayList<>(List.of("--module-path", jmods().toString(), "--add-modules",
                 String.join(",", module), "--output", ziel.toString(), "--no-header-files", "--no-man-pages",
                 "--strip-debug", "--add-options=" + optionen));
+        jlink(argumente);
+        return ziel;
+    }
+
+    /**
+     * Ruft {@code jlink} mit diesen Argumenten auf (installationspaket T-2: gemeinsam fuer das Probebild und die
+     * Laufzeit des Pakets).
+     *
+     * @throws IllegalStateException wenn {@code jlink} scheitert (die Meldung nennt Rueckgabewert und Ausgabe)
+     */
+    static void jlink(List<String> argumente) {
         StringWriter ausgabe = new StringWriter();
         try (PrintWriter schreiber = new PrintWriter(ausgabe)) {
             int code = ToolProvider.findFirst("jlink").orElseThrow().run(schreiber, schreiber,
@@ -70,6 +81,5 @@ final class Laufzeitbild {
                 throw new IllegalStateException("jlink Rueckgabewert " + code + ": " + ausgabe);
             }
         }
-        return ziel;
     }
 }

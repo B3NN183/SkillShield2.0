@@ -38,8 +38,8 @@ final class Probenumgebung implements AutoCloseable {
 
     private static final String UMLAUTE = "" + (char) 0xE4 + (char) 0xF6 + (char) 0xFC;
 
-    /** Name des Probeordners; er enthaelt Leerzeichen und Umlaute (AK-18). */
-    static final String PROBEORDNER_NAME = "Test Ordner " + UMLAUTE;
+    /** Name des Probeordners; er enthaelt Leerzeichen, Klammern und Umlaute (AK-13, installationspaket T-2). */
+    static final String PROBEORDNER_NAME = "Test Ordner (" + UMLAUTE + ")";
 
     private final Path wurzel;
     private final Path probeordner;
@@ -147,7 +147,51 @@ final class Probenumgebung implements AutoCloseable {
                 StandardCopyOption.REPLACE_EXISTING);
     }
 
-    /** Ob alle Pfade der Umgebung ohne Leerzeichen sind (Voraussetzung fuer {@code jlink --add-options}). */
+    /**
+     * Kopiert einen Ordner samt Inhalt byte-gleich in den Probeordner (Zielname = Name des Quellordners) und liefert
+     * den Zielordner. Verweise (symbolische Links, Junctions) werden nicht kopiert, der Aufruf scheitert dann.
+     * Ein vorhandener Zielordner wird vorher geloescht. Nur fuer Tests, die einen Unterordner des Pakets (zum Beispiel
+     * {@code laufzeit}) brauchen; {@link #anlegen} kopiert weiter nur die Dateien der obersten Ebene.
+     *
+     * @throws IllegalArgumentException wenn die Quelle kein Ordner ist
+     * @throws IOException              bei einem Verweis in der Quelle oder einem Lesefehler
+     */
+    Path kopiereOrdner(Path quelleRoh) throws IOException {
+        Path quelle = quelleRoh.toAbsolutePath().normalize();
+        if (!Files.isDirectory(quelle, LinkOption.NOFOLLOW_LINKS) || quelle.getFileName() == null) {
+            throw new IllegalArgumentException("Quelle ist kein Ordner");
+        }
+        Path ziel = probeordner.resolve(quelle.getFileName().toString()).normalize();
+        if (!probeordner.equals(ziel.getParent())) {
+            throw new IllegalArgumentException("Zielname liegt nicht direkt im Probeordner");
+        }
+        loeschen(ziel);
+        Files.walkFileTree(quelle, new SimpleFileVisitor<>() {
+            @Override
+            public FileVisitResult preVisitDirectory(Path ordner, BasicFileAttributes a) throws IOException {
+                if (a.isOther() || a.isSymbolicLink()) {
+                    throw new IOException("Verweis in der Quelle: " + ordner.getFileName());
+                }
+                Files.createDirectories(ziel.resolve(quelle.relativize(ordner).toString()));
+                return FileVisitResult.CONTINUE;
+            }
+
+            @Override
+            public FileVisitResult visitFile(Path datei, BasicFileAttributes a) throws IOException {
+                if (!a.isRegularFile()) {
+                    throw new IOException("Verweis in der Quelle: " + datei.getFileName());
+                }
+                Files.copy(datei, ziel.resolve(quelle.relativize(datei).toString()));
+                return FileVisitResult.CONTINUE;
+            }
+        });
+        return ziel;
+    }
+
+    /**
+     * Ob die Wurzel der Umgebung ohne Leerzeichen ist (Voraussetzung fuer {@code jlink --add-options}). Der Probeordner
+     * hat bewusst Leerzeichen und ist nicht gemeint.
+     */
     boolean leerzeichenfrei() {
         return !wurzel.toString().contains(" ");
     }

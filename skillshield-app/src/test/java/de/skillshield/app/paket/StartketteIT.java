@@ -46,7 +46,7 @@ class StartketteIT {
     private static final List<String> SKRIPT_OPTIONEN = List.of("-XX:-UsePerfData", "-XX:+DisableAttachMechanism",
             "-XX:ErrorFile=NUL", "-XX:-CreateCoredumpOnCrash");
 
-    /** Umgestellt durch einsatzreife T-4: von private auf paketintern (StartskriptOhneJavaIT nutzt {@link #starte}). */
+    /** Umgestellt durch einsatzreife T-4: von private auf paketintern (StartskriptUnvollstaendigIT nutzt starte). */
     record Lauf(int code, Path aus, Path fehler) { }
 
     @BeforeAll
@@ -129,8 +129,8 @@ class StartketteIT {
 
     /**
      * Startet einen Prozess in der Wegwerf-Umgebung: leere Eingabe, Ausgaben in Dateien, Zeitgrenze.
-     * Umgestellt durch einsatzreife T-4: von private auf paketintern (Wiederverwendung in StartskriptOhneJavaIT); bei
-     * Zeitueberschreitung werden vor dem Prozess auch seine Kindprozesse beendet.
+     * Umgestellt durch einsatzreife T-4: von private auf paketintern (Wiederverwendung in
+     * StartskriptUnvollstaendigIT); bei Zeitueberschreitung werden vor dem Prozess auch seine Kindprozesse beendet.
      */
     static Lauf starte(Probenumgebung umgebung, String name, List<String> befehl,
                                Map<String, String> umgebungsvariablen, Duration frist)
@@ -337,9 +337,15 @@ class StartketteIT {
 
     // ------------------------------------------------------------------ V-1: Skript -> Laufzeitbild -> Agent
 
+    /**
+     * Die Kette Skript, Laufzeit im Programmordner, Agent und Programm (installationspaket T-2, AK-10 und AK-11): Das
+     * Bild liegt in {@code <Probeordner>/laufzeit}. Der erste Lauf hat nur {@code System32} im Suchpfad (kein
+     * installiertes Java), der zweite {@code <Test-JDK>\bin;System32} und {@code JAVA_HOME}. Beide Male stammt die
+     * {@code javaw.exe} aus dem Bild ({@code ok bild}).
+     */
     @Test
     @Timeout(value = 5, unit = TimeUnit.MINUTES)
-    void ueberSkript_findetDieJavawDesBildes_agentSiehtHeim_prozessendeBeobachtet() throws Exception {
+    void ueberSkript_startetDieLaufzeitImProgrammordner_ohneJava_undVorEinemFremdenJava() throws Exception {
         assumeTrue(Laufzeitbild.moeglich(), "jlink oder jmods fehlen in diesem JDK");
         Probenumgebung.Schnappschuss vorher = Probenumgebung.echterBereich();
         long pid = -1;
@@ -347,7 +353,7 @@ class StartketteIT {
             assumeTrue(umgebung.leerzeichenfrei(), "Pfad der Probe enthaelt Leerzeichen (jlink --add-options)");
             Path agent = AgentJar.bauen(umgebung.wurzel().resolve("agent.jar"));
             Path ergebnis = umgebung.ausgaben().resolve("skript.ergebnis.txt");
-            Path bild = umgebung.wurzel().resolve("bild");
+            Path bild = umgebung.probeordner().resolve(PaketBauSchritt.NAME_LAUFZEIT);
             String heimText = mitSchraegstrich(umgebung.heim());
             Path auftrag = auftragSchreiben(umgebung, "skript", heimText, ergebnis, mitSchraegstrich(bild));
 
@@ -376,31 +382,41 @@ class StartketteIT {
             Files.deleteIfExists(ergebnis);
 
             // Die Kette: cmd.exe -> SkillShield.cmd (unveraendert, im Ordner mit Umlauten) -> javaw des Bildes.
-            Path systemRoot = Path.of(System.getenv("SystemRoot"));
-            Path system32 = systemRoot.resolve("System32");
+            Path system32 = Path.of(System.getenv("SystemRoot")).resolve("System32");
             Path kopie = umgebung.probeordner().resolve("SkillShield.cmd");
-            long kettenStart = System.nanoTime();
-            Lauf lauf = starte(umgebung, "skript", List.of(system32.resolve("cmd.exe").toString(), "/d", "/s", "/c",
-                    "\"\"" + kopie + "\"\""), Map.of("PATH", bild.resolve("bin") + ";" + system32), FRIST_PROZESS);
-            long ende = naechsteZeile(ergebnis, "ok ende", FRIST_PROZESS);
-            long kettenMs = (ende - kettenStart) / 1_000_000;
-            List<String> schritte = schritte(ergebnis);
-            pid = prozessnummer(schritte);
-            System.out.println("MESSUNG skript-dauer-bis-ende-ms=" + kettenMs + " cmd-code=" + lauf.code());
+            Path jdkBin = Path.of(System.getProperty("java.home"), "bin");
+            // Fall 1: kein installiertes Java. Fall 2: ein fremdes Java im Suchpfad und JAVA_HOME gesetzt.
+            List<Map<String, String>> faelle = List.of(Map.of("PATH", system32.toString()),
+                    Map.of("PATH", jdkBin + ";" + system32, "JAVA_HOME", Path.of(System.getProperty("java.home"))
+                            .toString()));
+            for (int i = 0; i < faelle.size(); i++) {
+                Files.deleteIfExists(ergebnis);
+                long kettenStart = System.nanoTime();
+                Lauf lauf = starte(umgebung, "skript" + i, List.of(system32.resolve("cmd.exe").toString(), "/d", "/s",
+                        "/c", "\"\"" + kopie + "\"\""), faelle.get(i), FRIST_PROZESS);
+                long ende = naechsteZeile(ergebnis, "ok ende", FRIST_PROZESS);
+                long kettenMs = (ende - kettenStart) / 1_000_000;
+                List<String> schritte = schritte(ergebnis);
+                pid = prozessnummer(schritte);
+                System.out.println("MESSUNG skript" + i + "-dauer-bis-ende-ms=" + kettenMs + " cmd-code="
+                        + lauf.code());
 
-            assertEquals(0, lauf.code(), "Skript gibt nach dem Start sofort 0 zurueck; Schritte: " + schritte);
-            assertTrue(ende > 0, "Agent meldet kein Ende innerhalb der Frist; Schritte: " + schritte);
-            assertEquals(List.of("ok heim", "ok geladen"), schritte.subList(0, 2), "Schritte: " + schritte);
-            assertTrue(schritte.contains("ok bild"), "javaw stammt aus dem Bild: " + schritte);
-            assertTrue(schritte.contains("ok launcher-javaw"), "das Skript startet javaw: " + schritte);
-            assertTrue(schritte.contains("ok kein-tresor"), "Schritte: " + schritte);
-            assertFalse(enthaeltFehlerzeile(schritte), "Schritte: " + schritte);
-            assertTrue(pid > 0, "Prozessnummer fehlt: " + schritte);
-            Optional<ProcessHandle> prozess = ProcessHandle.of(pid);
-            if (prozess.isPresent()) {
-                prozess.get().onExit().get(30, TimeUnit.SECONDS);
+                String fall = "Fall " + (i + 1) + "; Schritte: " + schritte;
+                assertEquals(0, lauf.code(), "Skript gibt nach dem Start sofort 0 zurueck; " + fall);
+                assertTrue(ende > 0, "Agent meldet kein Ende innerhalb der Frist; " + fall);
+                assertEquals(List.of("ok heim", "ok geladen"), schritte.subList(0, 2), fall);
+                assertTrue(schritte.contains("ok bild"), "javaw stammt aus der Laufzeit im Ordner; " + fall);
+                assertTrue(schritte.contains("ok launcher-javaw"), "das Skript startet javaw; " + fall);
+                assertTrue(schritte.contains("ok kein-tresor"), fall);
+                assertFalse(enthaeltFehlerzeile(schritte), fall);
+                assertTrue(pid > 0, "Prozessnummer fehlt; " + fall);
+                Optional<ProcessHandle> prozess = ProcessHandle.of(pid);
+                if (prozess.isPresent()) {
+                    prozess.get().onExit().get(30, TimeUnit.SECONDS);
+                }
+                assertTrue(ProcessHandle.of(pid).isEmpty(), "der Prozess ist beendet; " + fall);
+                pid = -1;
             }
-            assertTrue(ProcessHandle.of(pid).isEmpty(), "der Prozess ist beendet");
             assertFalse(Files.exists(Probenumgebung.tresorordner(umgebung.heim())), "kein Tresorordner im Heim");
             assertTrue(spuren(umgebung.fallenLokal()).isEmpty() && spuren(umgebung.fallenRoaming()).isEmpty(),
                     "Fallenordner bleiben leer");

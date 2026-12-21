@@ -135,6 +135,10 @@ final class Laufpruefung {
                         name + ": Paketdatei veraendert oder fehlt: " + dateiname);
             }
         }
+        // Das Laufzeitbild liegt im Probeordner neben dem Skript (installationspaket T-2).
+        if (Files.isDirectory(u.probeordner().resolve("laufzeit"))) {
+            erwartet.add("laufzeit");
+        }
         List<String> ist;
         try (Stream<Path> dateien = Files.list(u.probeordner())) {
             ist = dateien.map(p -> p.getFileName().toString()).sorted().toList();
@@ -152,7 +156,7 @@ final class Laufpruefung {
         assertEquals(tresordateiNamen.stream().sorted().toList(), imTresorordner, name + ": Dateien im Tresorordner");
 
         try (Stream<Path> baum = Files.walk(u.wurzel())) {
-            long abstuerze = baum.filter(p -> !p.startsWith(u.wurzel().resolve("bild")))
+            long abstuerze = baum.filter(p -> !p.startsWith(u.probeordner().resolve("laufzeit")))
                     .filter(p -> p.getFileName().toString().startsWith("hs_err")).count();
             assertEquals(0, abstuerze, name + ": Absturzprotokoll gefunden");
         }

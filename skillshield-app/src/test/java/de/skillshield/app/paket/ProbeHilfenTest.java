@@ -92,7 +92,7 @@ class ProbeHilfenTest {
     @Test
     void auftrag_schreibenUndLesen_gleich_mitUndOhneBild() throws IOException {
         Path datei = wurzel.resolve("auftrag.properties");
-        String heim = wurzel.resolve("Test Ordner " + (char) 0xE4 + (char) 0xF6 + (char) 0xFC).toString();
+        String heim = wurzel.resolve(Probenumgebung.PROBEORDNER_NAME).toString();
         Auftrag mit = new Auftrag(Szenario.HAUPTWEG, heim, "C:\\Benutzer\\echt", wurzel.resolve("e.txt").toString(),
                 "C:/bild");
         mit.schreiben(datei);
