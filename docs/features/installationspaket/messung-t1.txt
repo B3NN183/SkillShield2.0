@@ -1,0 +1,285 @@
+Messung T-1: installationspaket (Messen und Einfrieren, keine Produktänderung)
+==============================================================================
+
+Gemessen am 21.12.2026 auf dem Entwicklungsrechner (Windows 11, Temurin 21.0.13+9-LTS, ohne Bildschirm, ohne
+Administratorrechte, ohne Netz: alle Maven-Läufe mit -o). Quelle der Texterkennung: C:\Program Files\Tesseract-OCR,
+nur gelesen. Alles andere liegt unter skillshield-app/target/messung. Jeder Lauf mit Bildern lief in einer eigenen
+zweiten JVM mit eigenem Heim- und Temp-Ordner und dem Suchpfad nur System32.
+
+Die Rohwerte stehen nach einem Lauf in skillshield-app/target/messung/messung-t1-roh.txt. Der Lauf:
+
+  mvn -B -o -pl skillshield-app -am verify -Dtest=PaketBauSchritt,PaketVorabMessungIT,ReferenzTicketStandTest
+      -Dskillshield.messung=installationspaket -Dsurefire.failIfNoSpecifiedTests=false
+
+Quellen: PaketVorabMessungIT (app, nur mit -Dskillshield.messung=installationspaket und nur im Lauf jar-tests),
+PaketVorabProbe (zweite JVM), im io-Testbaum PaketVorab (Zugang, Paket de.skillshield.io) und PaketVorabHilfe (Paket
+bild), dazu die Methode TesseractProbe.erkennenInKodierung. Kein Produktcode, keine pom.xml.
+Eingefroren: texterkennung-soll.txt (29 Teile) und texterkennung-alt.txt (56 Prüfbilder) in diesem Ordner
+(zum Ort siehe Abschnitt 9, Befund B).
+
+
+0. ERGEBNIS IN KURZ
+-------------------
+
+  - Die 26 DLLs aus messung-t2.txt reichen (V-1 bestätigt). Dazu jnidispatch.dll und die Modelle deu und eng: 29 Teile,
+    139647803 Bytes (133,2 MiB). Am neuen Ort lädt der Prozess genau diese 26 DLLs, keines aus C:\Program Files.
+  - Umlaute im Ordnerpfad (V-2): Mit UTF-8 scheitert Tesseract beim Öffnen der Modelle (Init -1, das Produkt meldet
+    für alle 56 Prüfbilder M-25). Mit der ANSI-Codepage (windows-1252) klappt es, derselbe Text wie im ASCII-Pfad.
+    Klammern und Leerzeichen im Pfad sind unproblematisch. Entscheidungsregel des Plans: "Geht nur ANSI" -> T-3 setzt
+    den Modellpfad in ANSI um, und die Liesmich-Datei nennt die Einschränkung (T-4). KEIN Halt.
+  - Die Laufzeit (jlink, fünf Module) ist 75,8 MiB groß (148 Dateien) und trägt die geprüfte Probe ohne Bildschirm.
+    keytool.exe fehlt, und nur sie. Die Visual-C++-Laufzeit liegt im Bild (msvcp140.dll, vcruntime140.dll,
+    vcruntime140_1.dll), die Tesseract-DLLs brauchen sie nicht (V-5 bestätigt).
+  - ZIP aus Programmordner, Laufzeit und Texterkennung: 74,0 MiB, Bau rund 10 s, Entpacken rund 1,5 s.
+  - Abweichung vom Plan: Die Datei laufzeit/release des jlink-Bildes enthält JAVA_VERSION="21.0.13", aber KEIN
+    JAVA_RUNTIME_VERSION. Die Zeile "Java-Laufzeit: <...>" in Stand.txt (Plan 2.4) muss JAVA_VERSION lesen.
+  - Zwei Wächter vertragen sich nicht mit dem Plan (Abschnitt 9, Befunde A und B). Keine Wächter-Ausnahme gemacht.
+
+
+1. QUELLE UND INVENTAR (V-1)
+----------------------------
+
+Der Ordner C:\Program Files\Tesseract-OCR hat auf oberster Ebene und in tessdata zusammen 98 Dateien, davon 52 DLLs
+(Namen, Größen und Prüfsummen aller 98 stehen im Rohbericht, Prüfsummen der 29 Teile in texterkennung-soll.txt).
+tesseract.exe --version (nur lesend gestartet, Rückgabewert 0):
+
+  tesseract v5.4.0.20240606
+  leptonica-1.84.1
+  libgif 5.2.1 : libjpeg 8d (libjpeg-turbo 3.0.1) : libpng 1.6.43 : libtiff 4.6.0 : zlib 1.3 : libwebp 1.4.0 :
+    libopenjp2 2.5.2
+  Found AVX2, AVX, FMA, SSE4.1
+  Found libarchive 3.7.4 zlib/1.3.1 liblzma/5.6.1 bz2lib/1.0.8 liblz4/1.9.4 libzstd/1.5.6
+
+Abgleich mit messung-t2.txt: die fünf Werte (libtesseract-5.dll, libleptonica-6.dll, deu.traineddata, eng.traineddata,
+jnidispatch.dll aus dem JNA-JAR) sind gleich. jnidispatch.dll im Tesseract-Ordner ist byte-gleich zu der im JNA-JAR
+(273408 Bytes). Der Test liest die fünf Vergleichswerte aus messung-t2.txt.
+
+Lizenz- und Dokumentationsdateien der Quelle (nur Namen): Im Ordner liegt nur der Unterordner doc mit drei Dateien:
+AUTHORS, LICENSE (Text der Apache License 2.0, 11358 Bytes) und README.md. Dazu die Handbuchseiten *.1.html,
+*.5.html der Programme (keine Lizenztexte). Es gibt KEINE Lizenztexte der weiteren 25 DLLs und keine Lizenzdatei in
+tessdata. (Eintrag für Freigabepunkt 11.2: Das Plan-Szenario "kein Lizenztext in der Quelle" gilt für die 25 DLLs.)
+
+Dateieigenschaften (Produktname und Version, aus den Windows-Dateieigenschaften gelesen; leer = die Datei hat keine
+Versionsangabe, dann in Klammern die Version aus tesseract --version, soweit dort genannt):
+
+  libtesseract-5.dll     leer (5.4.0.20240606)
+  libleptonica-6.dll     leer (1.84.1)
+  libarchive-13.dll      leer (3.7.4)
+  libb2-1.dll            leer
+  libbz2-1.dll           leer (1.0.8)
+  libcrypto-3-x64.dll    The OpenSSL Toolkit 3.3.1, Firma "The OpenSSL Project", Copyright 1998-2024 The OpenSSL
+                         Authors, Beschreibung "OpenSSL library"
+  libdeflate.dll         leer
+  libexpat-1.dll         leer
+  libgcc_s_seh-1.dll     leer
+  libgif-7.dll           leer (5.2.1)
+  libiconv-2.dll         libiconv: character set conversion library 1.17, Firma "Free Software Foundation",
+                         Beschreibung "LGPLed libiconv for Windows", Copyright 1999-2022
+  libjbig-0.dll          leer
+  libjpeg-8.dll          leer (libjpeg 8d, libjpeg-turbo 3.0.1)
+  libLerc.dll            leer
+  liblz4.dll             LZ4 1.9.4.0, Firma "Yann Collet", Copyright 2013-2020 Yann Collet
+  liblzma-5.dll          XZ Utils (tukaani.org) 5.6.2, Firma "The Tukaani Project" (tesseract --version nennt
+                         liblzma 5.6.1; die beiden Angaben stimmen nicht überein, beides unverändert festgehalten)
+  libopenjp2-7.dll       leer (2.5.2)
+  libpng16-16.dll        leer (1.6.43)
+  libsharpyuv-0.dll      leer
+  libstdc++-6.dll        leer
+  libtiff-6.dll          leer (4.6.0)
+  libwebp-7.dll          leer (1.4.0)
+  libwebpmux-3.dll       leer
+  libwinpthread-1.dll    Version 1, 0, 0, 0, Firma "MinGW-W64 Project", Beschreibung "POSIX WinThreads for
+                         Windows", Copyright 2010-2023 MinGW-W64 Project Members
+  libzstd.dll            leer (1.5.6)
+  zlib1.dll              leer (1.3 und 1.3.1 laut tesseract --version)
+  jnidispatch.dll        Java(TM) Native Access, Beschreibung "JNA native library", Dateiversion 7.0.2 (JNA 5.19.1
+                         laut POM), Copyright 2008-2018 Timothy Wall
+  tessdata\deu.traineddata, eng.traineddata: keine Dateieigenschaften
+
+Die DLL-Namen im Soll (26): libarchive-13, libb2-1, libbz2-1, libcrypto-3-x64, libdeflate, libexpat-1,
+libgcc_s_seh-1, libgif-7, libiconv-2, libjbig-0, libjpeg-8, libLerc, libleptonica-6, liblz4, liblzma-5, libopenjp2-7,
+libpng16-16, libsharpyuv-0, libstdc++-6, libtesseract-5, libtiff-6, libwebp-7, libwebpmux-3, libwinpthread-1, libzstd,
+zlib1 (jeweils .dll). Dazu jnidispatch.dll, tessdata/deu.traineddata, tessdata/eng.traineddata.
+
+
+2. REICHEN DIE 26 DLLs? (V-1, V-5, V-11)
+----------------------------------------
+
+Kopie der 29 Teile nach target/messung/Test Ordner (Klammern und ASCII-Buchstaben) und target/messung/Test Ordner
+(mit Umlauten). Prüfsummen der Kopien gleich der Soll-Liste. Je Ort zwei Läufe in zweiter JVM, Suchpfad nur System32,
+Heim und Temp auf leeren Ordnern, 56 Prüfbilder über den Standardweg des Produkts (Dateien.laden).
+
+  - Alter Ort: 26 DLLs aus dem Tesseract-Ordner geladen, genau die Liste aus messung-t2.txt. 80 Module insgesamt, keines
+    außerhalb von Tesseract-Ordner, JDK und Windows.
+  - Neuer Ort (Ordner mit Klammern): dieselben 26 DLLs, alle aus der Kopie, jnidispatch.dll aus der Kopie, keines aus
+    C:\Program Files\Tesseract-OCR, kein Modul außerhalb von Kopie, JDK und Windows, keine vcruntime*, msvcp<Zahl>*
+    und concrt* aus System32 (msvcp_win.dll ist ein Teil von Windows und zählt nicht).
+  - Ergebnis am neuen Ort: alle 56 Bilder liefern dieselbe Länge und dieselbe Prüfsumme des Textes wie am alten Ort.
+    V-1 und V-11 bestätigt (Abhängigkeiten werden aus dem Ordner der Bibliothek geladen).
+  - V-5: Eine Suche nach Zeichenfolgen in den Bytes der 26 DLLs findet kein "vcruntime", "msvcp", "concrt",
+    "ucrtbase" und kein "api-ms-win-crt". Alle 26 nennen "msvcrt.dll" (Systembibliothek von Windows), zwei zusätzlich
+    "ws2_32" (libtesseract-5.dll, libcrypto-3-x64.dll; bekannt aus messung-t2.txt). Nur eine Namenssuche, keine
+    Auswertung der Importtabelle. V-5 bestätigt.
+  - Die Läufe schreiben nichts auf die Fehlerausgabe (Länge 0), außer dem UTF-8-Fall aus Abschnitt 3. Ob sie Dateien in
+    Heim, Temp oder Arbeitsordner anlegen, wurde in T-1 nicht gemessen (das ist Sache von T-3).
+
+
+3. UMLAUTE UND KLAMMERN IM PFAD (V-2)
+-------------------------------------
+
+Ort mit Umlauten: target/messung/Test Ordner (äöü)/texterkennung (Klammern und äöü).
+
+  - Standardweg des Produkts (UTF-8): alle 56 Prüfbilder werden mit M-25 (Sprachmodell fehlt) abgelehnt. Die
+    Programmbibliothek und alle 26 DLLs laden ohne Fehler.
+  - Aufruf von Tesseract mit dem Modellordner in UTF-8: Init liefert -1, Tesseract meldet auf dem Fehlerstrom "Error
+    opening data file ...". V-2 bestätigt.
+  - Aufruf mit dem Modellordner in der ANSI-Codepage (System.getProperty("native.encoding") = windows-1252): Init 0,
+    erkennen 0, Text gleich (Länge 70, gleiche Prüfsumme) wie im ASCII-Ordner mit UTF-8 oder ANSI. Der Pfad ist in
+    windows-1252 darstellbar (ä, ö, ü).
+  - Ordner mit Klammern und Leerzeichen, aber ohne Umlaute: alle 56 Bilder gleich dem alten Ort (0 von 56
+    abweichend), mit UTF-8.
+  - Entscheidung nach der Regel des Plans: "Geht nur ANSI" -> T-3 übergibt den Modellpfad in ANSI-Kodierung, und die
+    Liesmich-Datei nennt die Einschränkung (T-4). Der ganze Pfad zählt, nicht nur der Ordnername des Programms
+    (zum Beispiel ein Benutzername mit Umlaut im Pfad). Auf einem Rechner mit anderer ANSI-Codepage (zum Beispiel
+    kyrillisch) sind ä, ö und ü dort nicht darstellbar; dann gilt laut Plan M-25. Nicht gemessen: andere Codepages,
+    Zeichen außerhalb der ANSI-Codepage im Pfad.
+
+
+4. LAUFZEIT (V-3, V-4, V-5, V-12)
+---------------------------------
+
+jlink aus dem Build-JDK (21.0.13+9-LTS, jmods vorhanden: V-12 bestätigt) mit den Optionen aus Plan 2.4 (--add-modules
+java.base, java.desktop, java.logging, jdk.localedata, jdk.accessibility; --include-locales=de,en; --strip-debug;
+--no-header-files; --no-man-pages; --exclude-files=**keytool.exe). Dauer 2,9 bis 3,1 s.
+
+  - Größe 79479175 Bytes (75,8 MiB), 148 Dateien. (Die Vermutung 50 bis 70 MB aus V-6 ist widerlegt.)
+  - bin: java.exe, javaw.exe, jabswitch.exe, jaccessinspector.exe, jaccesswalker.exe; kein keytool.exe. Dazu DLLs von
+    Java (awt, fontmanager, freetype, java, javaaccessbridge, javajpeg, jawt, jimage, jli, jsound, lcms,
+    mlib_image, net, nio, prefs, splashscreen, syslookup, verify, windowsaccessbridge-64, zip), der Ordner server
+    (jvm.dll), msvcp140.dll, vcruntime140.dll, vcruntime140_1.dll, ucrtbase.dll und 48 api-ms-win-*.dll.
+  - V-4 bestätigt: Ein zweites Bild ohne --exclude-files hat genau eine Datei mehr (bin/keytool.exe), alle anderen
+    Dateien und Größen sind gleich (149 Dateien, 75,8 MiB).
+  - V-5, Laufzeit: msvcp140.dll, vcruntime140.dll und vcruntime140_1.dll liegen im Bild (Zahlen 575056, 119888, 49640
+    Bytes) und werden im Probelauf aus dem Bild geladen. Lizenzstand dieser Microsoft-Dateien: zu bestätigen
+    (Freigabepunkt 11.2).
+  - legal: java.base, java.datatransfer, java.desktop, java.logging, java.prefs, java.xml, jdk.accessibility (kein
+    Ordner für jdk.localedata). Die Datei release enthält JAVA_VERSION="21.0.13" und MODULES="java.base
+    java.datatransfer java.xml java.prefs java.desktop java.logging jdk.accessibility jdk.localedata". Es gibt KEIN
+    JAVA_RUNTIME_VERSION (Abweichung vom Plan 2.4; die Version 21.0.13+9-LTS meldet nur java.runtime.version beim
+    Start). Es gibt keinen Ordner jmods im Bild.
+  - jdeps --multi-release 21 --ignore-missing-deps --print-module-deps auf skillshield.jar: java.base, java.desktop,
+    java.logging. jdk.localedata und jdk.accessibility sind Entscheidungen des Plans, jdeps nennt sie nicht.
+  - Probe mit dem Bild (java.exe aus dem Bild, -Djava.awt.headless=true, Suchpfad nur System32, Rückgabewert 0, nichts
+    auf die Fehlerausgabe): java.home endet auf laufzeit; Charset.isSupported("windows-1252") = true;
+    String.format(Locale.GERMANY, "%,d", 1234) = "1.234"; FlatLaf-Einrichtung ok; Aufbau von HauptPanel ohne Fenster
+    ok; Laden einer synthetischen .txt, .docx, .xlsx und .pdf ok. Alle Module, die die Probe lud, liegen im Bild oder in
+    Windows (außer der für die Modulliste nötigen jnidispatch.dll aus target/messung/jna).
+  - Kein Modul fehlt: Die fünf Module des Plans reichen für diese Probe. Nicht einzeln gemessen: ob jdk.localedata
+    nötig ist (kein Bild ohne das Modul gebaut) und ob jdk.accessibility im Betrieb gebraucht wird.
+
+
+5. GRÖSSE UND DAUER (V-6, AK-37 vorab)
+--------------------------------------
+
+Zusammengesetzt aus dem heutigen Programmordner (10 Dateien, 5,6 MiB), der Laufzeit und der Texterkennung (Kopie
+mit Umlaut-Ordner):
+
+  Ordner SkillShield (187 Dateien)   225016609 Bytes  (214,6 MiB)
+  davon Laufzeit                     79479175 Bytes  (75,8 MiB, 148 Dateien)
+  davon Texterkennung                139647803 Bytes (133,2 MiB, 29 Dateien)
+  ZIP (java.util.zip, Standardstufe) 77630855 bis 77630866 Bytes (74,0 MiB; zwei Läufe)
+  Dauer ZIP-Bau                      9,8 und 10,0 s
+  Dauer Entpacken                    1,5 s
+  Dauer jlink                        2,9 bis 3,1 s
+  Dauer Kopie des Ordners            0,15 s
+  Längster Pfad unter SkillShield/   76 Zeichen (Grenze 150, AK-4)
+
+V-6: Texterkennung rund 140 MB bestätigt. Laufzeit 50 bis 70 MB widerlegt (79,5 MB). ZIP 80 bis 130 MB widerlegt (kleiner:
+77,6 MB). Entpacken unter 15 s bestätigt (1,5 s). "20 bis 60 s längerer Bau" widerlegt: jlink, Kopie und ZIP zusammen
+rund 14 s (ohne die Prüfsummen der Kopien).
+Dauer der Erkennung (nur zur Einordnung, 56 Bilder, Standardweg): rund 40 s je Lauf, erstes Bild 1,1 bis 1,2 s
+(Laden der Bibliothek und der Modelle).
+
+
+6. WIEDERHOLBARKEIT (V-10) UND EINGEFRORENE TEXTE (AK-23)
+---------------------------------------------------------
+
+  - Zwei Läufe je Ort geben dieselben Längen und Prüfsummen (alter Ort, Ordner mit Klammern, Ordner mit Umlauten: dort
+    zweimal M-25). V-10 bestätigt.
+  - texterkennung-alt.txt: 56 Zeilen "bild;laenge;sha256" für den heutigen Standardweg (Dateien.laden) am alten Ort.
+    Länge in Zeichen und SHA-256 über die UTF-8-Bytes von GeladeneDatei.text(). 49 Bilder haben Text, 7 Bilder (einfarbig,
+    Rauschen, Muster) werden mit M-3 abgelehnt (dann steht "M-3;-"). Kein Text steht in der Datei.
+    Auswahl: Referenz-Ticket A, B, C (3); 8 Positivbilder in je 4 Fassungen (32); 8 Fehlalarm-Bilder; 7 Bilder ohne
+    Text; 3 Umlautbilder; die Tabelle; das lesbare Bild; das Standardbild der Messungen. Das ist der Umfang der
+    Gütemessung im normalen Build (Umfang KLEIN), nicht der vollen Gütemessung, und ohne die 43 Stellen des Lecktests.
+  - Der Dateiname eines Bildes beginnt mit seiner laufenden Nummer. Die Bilder werden zur Laufzeit gezeichnet
+    (PaketVorabHilfe.bilder), also ohne Datei im Projekt.
+
+
+7. AK-34, AK-7 (VORAB)
+----------------------
+
+  - AK-34: ReferenzTicketStandTest (9 Tests) ist auf dem alten Stand grün, in allen drei Surefire-Ausführungen.
+  - AK-7: Die Quelle (98 Dateien, Name, Größe, SHA-256) ist nach den Läufen unverändert. Es wurde nichts nach C:\Program
+    Files geschrieben (kein Schreibzugriff im Code der Messung auf die Quelle).
+
+
+8. VERMUTUNGEN DES PLANS
+------------------------
+
+  V-1   bestätigt (Abschnitt 2).
+  V-2   bestätigt: UTF-8 scheitert, ANSI geht (Abschnitt 3).
+  V-3   bestätigt für die Probe (Abschnitt 4), mit den genannten Einschränkungen. windows-1252 liegt in java.base.
+        FlatLaf lief ohne jdk.unsupported.
+  V-4   bestätigt.
+  V-5   bestätigt (Namenssuche; Laufzeit bringt vcruntime140.dll und msvcp140.dll selbst mit).
+  V-6   teils widerlegt (Abschnitt 5: Laufzeit größer, ZIP kleiner, Bauzeit kürzer).
+  V-7   nicht in T-1 (T-3).
+  V-8   nicht in T-1 (T-2).
+  V-9   nicht in T-1 (T-3).
+  V-10  bestätigt.
+  V-11  bestätigt, auch bei einem Pfad mit Umlauten und Klammern (die Abhängigkeiten laden).
+  V-12  bestätigt.
+  V-13, V-14  nicht in T-1.
+
+
+9. BEFUNDE FÜR DIE FOLGETASKS (nicht im Plan)
+---------------------------------------------
+
+  A. BildBibliothekWaechterTest: Neue Dateien in app dürfen weder JNA noch das Paket de.skillshield.io.bild nennen.
+     Gelöst ohne Ausnahme: Die Hilfen der Messung stehen im io-Testbaum, der Zugang für app liegt im Paket
+     de.skillshield.io (PaketVorab). Der Plan nennt für T-2 und T-3 neue app-Klassen (PaketLaufzeitProbe,
+     PaketLaufzeitIT, geänderte BildEchtHilfe) mit Texterkennung; sie müssen denselben Weg gehen, sonst ist der
+     Wächter anzupassen (nicht gemacht).
+  B. TestdatenWaechterTest (keine Ziffernkette ab neun Ziffern in src/test/java und src/test/resources): SHA-256-Werte in
+     hexadezimaler Schreibweise enthalten häufig Ziffernfolgen von neun und mehr Ziffern, und libtesseract-5.dll hat die
+     Größe 101471336. Die Soll-Liste und die alten Texte (Plan: skillshield-app/src/test/resources/...) und die 29
+     Einträge in PaketBauSchritt.TEXTERKENNUNG (T-3) lassen den Wächter rot werden. Bis zu einer Entscheidung des Nutzers
+     (Wächter für diese Dateien erweitern oder ein anderer Ort der Daten) liegen die beiden Dateien in diesem Ordner:
+     texterkennung-soll.txt und texterkennung-alt.txt. Die zuerst angelegten Dateien unter
+     skillshield-app/src/test/resources/de/skillshield/app/paket/ sind durch einen Hinweistext ersetzt und können
+     gelöscht werden (ich lösche nichts).
+  C. Lauf ohne clean: Ein zweiter verify-Lauf in skillshield-app ohne vorheriges clean scheitert im Shade-Schritt
+     ("duplicate entry: META-INF/lizenzen/pdfbox/pdfbox/LICENSE"). Vor jedem zweiten Lauf gilt: erst
+     mvn -B -o -pl skillshield-app clean.
+  D. Die Datei release hat kein JAVA_RUNTIME_VERSION (Abschnitt 4). Stand.txt (Plan 2.4) muss JAVA_VERSION nehmen.
+  E. Die Laufzeit bringt nach Abschnitt 4 Microsoft-Dateien mit (msvcp140, vcruntime140, vcruntime140_1, ucrtbase,
+     api-ms-win-*): Lizenzstand zu bestätigen (Freigabepunkt 11.2). Temurin legt die Texte im Ordner legal ab; ob sie
+     diese Dateien abdecken, wurde nicht geprüft.
+  F. Quelle der Texterkennung: In der Installation liegen Lizenztexte nur für Tesseract (Apache-2.0, doc/LICENSE).
+     Für die übrigen 25 DLLs gibt es im Ordner keine Lizenztexte. Copyleft-Verdacht laut Plan 11.2: libjbig-0.dll,
+     libiconv-2.dll (Dateieigenschaft nennt "LGPLed libiconv"), libgcc_s_seh-1.dll, libstdc++-6.dll,
+     libwinpthread-1.dll (Dateieigenschaft: MinGW-W64 Project). Das ist nur der Hinweis aus den Dateieigenschaften,
+     keine Rechtsauskunft.
+
+
+10. NICHT GEPRÜFT
+-----------------
+
+  - Netzverkehr der nativen Teile, Sicherheitslücken der DLLs und der Laufzeit (offline).
+  - Andere ANSI-Codepages, Zeichen außerhalb der ANSI-Codepage im Pfad, UNC-Pfade, sehr lange Pfade.
+  - Ob javaw.exe aus dem jlink-Bild seine Signatur behält.
+  - Notwendigkeit von jdk.localedata und jdk.accessibility (nur die Probe mit beiden Modulen).
+  - Der Start von SkillShield.cmd (kein Fenster, kein Bildschirmlauf).
+  - Die volle Gütemessung (Umfang VOLL) und die Lecktest-Bilder; eingefroren ist der Umfang des normalen Builds.
+  - Der volle mvn verify (das macht qa).

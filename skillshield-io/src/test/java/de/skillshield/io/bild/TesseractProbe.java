@@ -3,9 +3,13 @@ package de.skillshield.io.bild;
 import com.sun.jna.Memory;
 import com.sun.jna.Native;
 import com.sun.jna.Pointer;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.List;
 
 /**
@@ -85,6 +89,54 @@ public final class TesseractProbe {
             api.TessDeleteTextArray(felder);
         }
         return namen;
+    }
+
+    /**
+     * Messung von installationspaket T-1 (V-2): Der Modellordner geht dem Aufruf in der gegebenen Kodierung (UTF-8
+     * oder die ANSI-Codepage des Systems) zu; erkannt wird das Standardbild der Messungen. Die Zeilen
+     * {@code schluessel=wert} enthalten nur Zahlen, Kennungen und die Pruefsumme des Textes, nie den Text.
+     *
+     * @param ordner Ordner mit Programmbibliothek, {@code jnidispatch.dll} und {@code tessdata}
+     */
+    public static List<String> erkennenInKodierung(Path ordner, Charset kodierung)
+            throws NoSuchAlgorithmException {
+        List<String> zeilen = new ArrayList<>();
+        Path modelle = ordner.resolve("tessdata").toAbsolutePath();
+        zeilen.add("kodierung=" + kodierung.name());
+        zeilen.add("darstellbar=" + kodierung.newEncoder().canEncode(modelle.toString()));
+        jnaEinstellen(ordner.toAbsolutePath());
+        TessCApi api = laden(ordner.resolve("libtesseract-5.dll"));
+        zeilen.add("version=" + api.TessVersion());
+        Pointer h = api.TessBaseAPICreate();
+        try {
+            int init = api.TessBaseAPIInit4(h, zKodiert(modelle.toString(), kodierung), zKodiert("deu+eng", kodierung),
+                    3, null, 0, null, null, 0L, 0);
+            zeilen.add("init=" + init);
+            if (init == 0) {
+                MessBild.Bild bild = MessBild.standard();
+                Memory daten = new Memory(bild.grau().length);
+                daten.write(0, bild.grau(), 0, bild.grau().length);
+                api.TessBaseAPISetPageSegMode(h, 3);
+                api.TessBaseAPISetImage(h, daten, bild.breite(), bild.hoehe(), 1, bild.breite());
+                api.TessBaseAPISetSourceResolution(h, 150);
+                zeilen.add("erkennen=" + api.TessBaseAPIRecognize(h, null));
+                String t = text(api, api.TessBaseAPIGetUTF8Text(h));
+                byte[] hash = MessageDigest.getInstance("SHA-256")
+                        .digest(t.getBytes(StandardCharsets.UTF_8));
+                zeilen.add("text=" + t.length() + ";" + HexFormat.of().formatHex(hash));
+            }
+        } finally {
+            api.TessBaseAPIEnd(h);
+            api.TessBaseAPIDelete(h);
+        }
+        return zeilen;
+    }
+
+    private static byte[] zKodiert(String s, Charset kodierung) {
+        byte[] b = s.getBytes(kodierung);
+        byte[] r = new byte[b.length + 1];
+        System.arraycopy(b, 0, r, 0, b.length);
+        return r;
     }
 
     /**
