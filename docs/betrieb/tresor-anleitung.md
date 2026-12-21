@@ -204,8 +204,8 @@ einrichten …“, „Tresor entsperren …“, „Passwort ändern …“ und �
 - **Benutzerprofil auf einem Netzlaufwerk:** Das ist erlaubt, weil dort nur das Chiffrat liegt. Dann können
   Server-Administratoren und Datensicherungen die Datei lesen und Passwörter **ohne Zeitgrenze** durchprobieren (G-6). Auf
   Netzlaufwerken kommt es deshalb besonders auf ein langes Passwort an. Außerdem gilt: Eine Umbenennung kann beim Server
-  gelingen, während Ihr Rechner einen Fehler meldet. Dann steht „Der Tresor wurde nicht gespeichert“ und „das bisherige
-  Passwort gilt weiter“, obwohl schon das **neue** Passwort gilt. Meldet der Tresor nach einer solchen Meldung „Passwort falsch oder
+  gelingen, während Ihr Rechner einen Fehler meldet. Dann steht „Der Tresor wurde nicht gespeichert“ und „Das Passwort
+  wurde nicht geändert, das bisherige gilt weiter“, obwohl schon das **neue** Passwort gilt. Meldet der Tresor nach einer solchen Meldung „Passwort falsch oder
   Tresordatei verändert“, versuchen Sie das **neue** Passwort.
 
 ## 14. Das Dateiformat (Version 1) und die unabhängige Gegenprobe

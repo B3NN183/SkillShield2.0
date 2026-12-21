@@ -4,10 +4,11 @@
 > wird durch den Prüfbericht von `einsatzreife` ersetzt (`docs/features/einsatzreife/pruefbericht.md`); dort steht zu jedem
 > der Punkte S-1 bis S-18 ein Zustand (automatisiert geprüft, von einem Menschen geprüft oder nicht geprüft) und was
 > offen ist. Sie müssen diese Liste nicht abarbeiten. Wer es trotzdem tut, beachte: Seit dem Tresor ist die Tresordatei
-> die einzige erlaubte Spur auf der Platte (S-14), und der Startdialog fragt zuerst nach dem Tresor.
+> die einzige erlaubte Spur auf der Platte (S-14). Ohne Tresordatei erscheint beim Start kein Dialog (Stand
+> 21.12.2026, `bedienung-aufraeumen`).
 
 Diese Liste ist für Sie, nicht für ein Werkzeug: Alles hier lässt sich nur am echten Bildschirm mit echter Tastatur und
-Maus beurteilen. Planen Sie etwa 45 Minuten für die 18 Punkte ein. Haken Sie jeden Punkt ab, wenn Sie gesehen haben, was dort steht. Wenn
+Maus beurteilen. Planen Sie etwa 50 Minuten für die 19 Punkte ein. Haken Sie jeden Punkt ab, wenn Sie gesehen haben, was dort steht. Wenn
 etwas **anders** aussieht oder sich anders verhält, notieren Sie die Nummer und was Sie gesehen haben (ein Foto vom
 Bildschirm hilft) und geben Sie das weiter.
 
@@ -32,7 +33,8 @@ Bildschirm hilft) und geben Sie das weiter.
 ## S-1 Start und Fenstertitel
 
 - [ ] `SkillShield.cmd` doppelklicken. **Sie sollten sehen:** ein Fenster mit dem Titel genau „SkillShield“ (ohne
-  weiteren Text); die schwarze Eingabeaufforderung schließt sich sofort wieder.
+  weiteren Text); die schwarze Eingabeaufforderung schließt sich sofort wieder. Gibt es noch keine Tresordatei,
+  erscheint **kein Dialog** über dem Fenster; das Programm ist sofort bedienbar.
 - [ ] Der Cursor blinkt direkt im großen Eingabefeld (Bereich 1), ohne dass Sie klicken müssen.
 - [ ] (Nur wenn Sie wollen) Starten Sie die Datei auf einem Rechner ohne Java 21: **Sie sollten sehen:** ein Textfenster,
   das sagt, dass Java 21 fehlt, und den Installationsbefehl.
@@ -57,8 +59,15 @@ Bildschirm hilft) und geben Sie das weiter.
 
 ## S-4 Startzustand
 
-- [ ] Frisch gestartet: **Sie sollten sehen:** erklärende Texte in den noch leeren Bereichen (z. B. „Noch kein Scan …“),
-  die Statusleiste zeigt „Bereit“ und „Keine Zuordnung“.
+- [ ] Frisch gestartet, ohne Tresordatei und ohne Profil: **Sie sollten sehen:** erklärende Texte in den noch leeren
+  Bereichen (z. B. „Noch kein Scan …“), die Statusleiste zeigt „Bereit“ und „Keine Zuordnung“. In der Statuszeile
+  stehen, alle in derselben Schrift und Farbe: „Kein Profil geladen (optional)“, „Kein Tresor eingerichtet
+  (optional)“ und „Keine eigenen Begriffe angewendet (optional)“.
+- [ ] Unter den Bereichen 2, 3 und 4 steht je **ein Satz** als Dauerhinweis (Erkennung nicht vollständig, vor dem
+  Kopieren prüfen, Rückübersetzung nur bei geöffnetem Programm). Ein Hinweis zu Dateien ist **nicht** zu sehen; er
+  erscheint erst, wenn Sie mit „Datei öffnen …“ eine Datei laden, und passt dann zum Format (Text und
+  Office, PDF oder Bild). Nichts ist abgeschnitten, auch nicht bei der Mindestbreite und bei 125 % und 150 %
+  Skalierung.
 - [ ] Scannen Sie einen Text ohne Fundstelle (z. B. „Guten Tag, das Wetter ist schön.“). **Sie sollten sehen:** den
   Hinweis, dass keine Fundstelle erkannt wurde, dass das nicht heißt, der Text sei unbedenklich, und dass Sie fehlende
   Stellen von Hand markieren sollen.
@@ -172,8 +181,9 @@ Beenden, es wird **keine** Markierung als Fund hinzugefügt und der Fokus spring
 
 Ziel: Nach einer Sitzung darf nichts Neues von SkillShield oder Java auf dem Rechner liegen. **Einzige erlaubte Spur
 (seit dem Tresor):** die Datei `skillshield-tresor.bin` im Ordner `%LOCALAPPDATA%\SkillShield`, und nur, wenn Sie in der
-Sitzung einen Tresor eingerichtet oder Begriffe gemerkt oder entfernt haben. Wählen Sie für diese Prüfung „Ohne Tresor
-fortfahren“, dann darf auch diese Datei nicht neu entstehen.
+Sitzung einen Tresor eingerichtet oder Begriffe gemerkt oder entfernt haben. Richten Sie für diese Prüfung keinen Tresor
+ein (und brechen Sie ein Formular „Tresor einrichten“ mit „Abbrechen“ oder Esc ab), dann darf auch diese Datei nicht
+neu entstehen. Gibt es schon eine Tresordatei, wählen Sie im Startdialog „Ohne Tresor fortfahren“.
 
 - [ ] **Vorher** (vor dem Start): Öffnen Sie im Explorer nacheinander den Temp-Ordner (tippen Sie `%TEMP%` in die
   Adresszeile), Ihren Benutzerordner (auch die Unterordner `AppData\Local` und `AppData\Roaming`; ggf. „Ausgeblendete
@@ -210,6 +220,25 @@ fortfahren“, dann darf auch diese Datei nicht neu entstehen.
   `Mein Test Ordner`), und doppelklicken Sie `SkillShield.cmd` dort. **Sie sollten sehen:** Das Fenster öffnet sich.
 - [ ] Wenn möglich, dasselbe von einem Netzlaufwerk (Laufwerksbuchstabe). **Sie sollten sehen:** Das Fenster öffnet sich.
   (Windows kann bei Netzlaufwerken zuerst eine Sicherheitswarnung zeigen; notieren Sie das.)
+
+## S-19 Begriff merken ohne Tresor (seit `bedienung-aufraeumen`)
+
+Starten Sie ohne Tresordatei (kein Dialog beim Start) und benutzen Sie Beispieltext A.
+
+- [ ] Scannen Sie Beispieltext A, markieren Sie in Bereich 1 das Wort „Bericht“ und wählen Sie „Begriff merken …“
+  (Alt+B). **Sie sollten sehen:** das Formular „Tresor einrichten“, darin über dem ersten Feld den Satz „Der Tresor
+  bewahrt Ihre gemerkten eigenen Begriffe verschlüsselt auf diesem Rechner auf.“ und die Knöpfe „Tresor einrichten“
+  und „Abbrechen“.
+- [ ] Wählen Sie „Abbrechen“ (oder drücken Sie Esc). **Sie sollten sehen:** das Hauptfenster, die Meldung „Der Tresor
+  wurde nicht eingerichtet. Nichts gemerkt.“, die Statuszeile „Kein Tresor eingerichtet (optional)“. Es ist keine Datei
+  und kein Ordner `%LOCALAPPDATA%\SkillShield` entstanden.
+- [ ] Wählen Sie „Eigene Begriffe …“ (Alt+G). **Sie sollten sehen:** dasselbe Formular. „Abbrechen“ führt ebenso zurück.
+- [ ] Nur wenn Sie wollen (es entsteht dann die Tresordatei): Richten Sie den Tresor mit einem erfundenen Passwort von
+  mindestens 12 Zeichen ein. **Sie sollten sehen:** Der Dialog „Begriff merken“ öffnet sich; es ist keine Art
+  vorgewählt, und nichts wird ohne Ihre Wahl gemerkt.
+- [ ] (Nur auf einem Rechner, auf dem das Speichern scheitert, oder mit schreibgeschütztem Ordner.) Beim Einrichten
+  erscheint im Formular in **fetter Schrift** und mit „Fehler: “ davor die Meldung „Der Tresor wurde nicht gespeichert,
+  es wurde nichts verändert. …“; sie ist vollständig lesbar und nicht abgeschnitten, auch bei 125 % und 150 %.
 
 ---
 
