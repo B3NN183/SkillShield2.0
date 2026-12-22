@@ -4,15 +4,15 @@ SkillShield ersetzt vertrauliche Angaben in einem Text durch Platzhalter, bevor 
 
 ## Voraussetzungen
 
-- Windows. Linux wird nicht unterstützt.
-- Java 21 oder neuer. Die JRE (die Laufzeit ohne Entwicklerwerkzeuge) genügt. Installieren Sie sie mit: `winget install EclipseAdoptium.Temurin.21.JRE`
+- Windows (64 Bit). Linux wird nicht unterstützt.
+- Kein Java, keine Installation und keine Administratorrechte nötig.
 - Ein Bildschirm. Eine Netzverbindung brauchen Sie nicht.
 - Der Programmordner liegt auf Ihrem Rechner, nicht in einem synchronisierten Ordner, möglichst nicht auf einer Netzfreigabe.
 - Das Programm schreibt nur den Tresor (`%LOCALAPPDATA%\SkillShield`) und Dateien, die Sie wählen. Beim Speichern liegt kurz eine Zwischendatei daneben.
 
 ## Start
 
-Doppelklicken Sie `SkillShield.cmd`. Fehlt Java 21, erklärt ein Textfenster, wie Sie es installieren. Zeigt Windows eine Sicherheitswarnung, fragen Sie Ihren Ansprechpartner.
+Entpacken Sie die ZIP-Datei zuerst (rechte Maustaste, Alle extrahieren). Doppelklicken Sie danach im entpackten Ordner `SkillShield.cmd`, nicht direkt in der ZIP-Datei. Bei einer Sicherheitswarnung fragen Sie Ihren Ansprechpartner.
 
 ## Tresor beim Start
 

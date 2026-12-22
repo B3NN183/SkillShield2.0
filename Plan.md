@@ -108,8 +108,9 @@ Umsetzung“ der Nachträge vom 24.11.2026 und 04.12.2026). Grundlage sind `docs
   (Feature `profil-grundlage` und Folgefeatures) und eigene Begriffe, die im Tresor gespeichert werden (Feature
   `eigene-begriffe`). Dazu wie bisher: Erkennungskern, Pseudonymisierung und Rückübersetzung, Oberfläche, startbare
   JAR mit Startskript.
-- **Auslieferung:** Der Build erzeugt den Auslieferungsordner `skillshield-app/target/SkillShield` aus dem geprüften
-  Stand. Java 21 wird auf dem Zielrechner vorausgesetzt; ein Installationspaket gibt es nicht.
+- **Auslieferung (ersetzt am 21.12.2026, siehe den Nachtrag vom 21.12.2026 unten):** Der Build erzeugt den
+  Auslieferungsordner `skillshield-app/target/SkillShield` aus dem geprüften Stand. Java 21 wird auf dem Zielrechner
+  vorausgesetzt; ein Installationspaket gibt es nicht.
 - **Weiterhin nicht umgesetzt:** Leak-Check, Datei-Import und -Export, Screenshots/OCR, Installationspaket, Sperre
   nach Zeit, Erkennung von Personennamen (seit dem Nachtrag vom 10.12.2026 hinter Anrede oder Stichwort umgesetzt,
   siehe dort). Telefonnummern werden seit dem Nachtrag vom 09.12.2026 nur mit
@@ -245,6 +246,32 @@ POI“, Kap. 11 „Schreibstellen“ und Kap. 14 „v0.3 Dateien“).
 - **Stand der Umsetzung (zu Kap. 14):** Datei-Import und -Export für Text, Word und Excel sind umgesetzt. Weiterhin nicht
   umgesetzt: PDF, Screenshots/OCR, Leak-Check, Installationspaket, Sperre nach Zeit. Nicht geprüft (ohne Bildschirm und
   ohne Office): das Öffnen der Ausgabe in Word und Excel ohne Reparaturmeldung und die Bedienung am Bildschirm.
+
+## Nachtrag vom 21.12.2026: Installationspaket, Stufe 1 (Feature `installationspaket`)
+
+Dieser Abschnitt geht dem Text darüber vor, wo sie sich widersprechen. Er **ersetzt** die Zeile „Auslieferung“ des
+Nachtrags vom 07.12.2026 („Java 21 wird auf dem Zielrechner vorausgesetzt; ein Installationspaket gibt es nicht“; der
+alte Satz bleibt dort als ersetzt gekennzeichnet stehen) und die Vereinbarung vom 15.12.2026, dass Tesseract nicht im
+Paket liegt, sondern am festen Ort `C:\Program Files\Tesseract-OCR` von der IT installiert wird. Das ist der
+ausdrückliche Auftrag des Nutzers vom 21.12.2026. Grundlage sind `docs/features/installationspaket/anforderung.md`,
+`architektur.md` und der Prüfbericht `docs/features/installationspaket/pruefbericht.md`.
+
+- **Umgesetzt:** Der Build erzeugt eine ZIP `SkillShield-<Version>.zip` mit einer Prüfsummendatei. Entpackt entsteht
+  ein Ordner mit der Java-Laufzeit (`laufzeit`, mit `jlink` aus dem JDK 21), der Texterkennung (`texterkennung`:
+  Tesseract 5.4.0 mit `deu` und `eng`, die DLLs und `jnidispatch.dll`), den Lizenztexten, der Lizenzübersicht
+  `Lizenzen.txt` und einer `Liesmich.txt` für Anwender. Der Anwender entpackt und doppelklickt `SkillShield.cmd`. Es
+  ist weder Java noch eine Installation noch ein Administratorrecht nötig. `SkillShield.cmd` startet nur die Laufzeit
+  im Paket und sucht kein anderes Java. Das Programm sucht die Texterkennung nur im Ordner `texterkennung` neben
+  `skillshield.jar`.
+- **Geändert gegenüber den früheren Nachträgen:** Die Besitzer- und Rechteprüfung der Texterkennung entfällt; geprüft
+  werden nur Vorhandensein und Größe der benannten Dateien (G-120). G-124 entfällt. Die Tesseract-Dateien kommen
+  nicht ins Git-Repository; nur ein Rechner mit der vorhandenen Installation baut die ZIP.
+- **Kein Installer:** Ein echtes Setup (`.exe` oder `.msi`, Startmenü, Deinstallation) mit WiX („Stufe 2“) ist **nicht
+  freigegeben** und nicht umgesetzt. Entfernen heißt: den Ordner löschen.
+- **Nicht geprüft:** der echte Doppelklick auf einem Rechner ohne Java und ohne Tesseract, die Darstellung am echten
+  Bildschirm, die Schwachstellenprüfung der nativen Teile und der Laufzeit und die rechtliche Bewertung der
+  Copyleft-Teile im Paket (`libjbig-0.dll`, `libiconv-2.dll`, GCC-Laufzeit, Teile der mingw-w64-Laufzeit). Die
+  Weitergabe setzt die Entscheidung des Betreibers dazu voraus. Der Prüfbericht nennt jeden Punkt.
 
 ## Verifikation
 - Dokument einmal komplett gegenlesen: alle 15 Kapitel vorhanden, keine Python-Reste.

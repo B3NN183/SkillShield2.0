@@ -299,18 +299,31 @@ class ErsteSchritteTest {
     // ------------------------------------------------------------------ AK-16: Voraussetzungen
 
     @Test
-    void voraussetzungen_windowsJavaBildschirmKeinNetzLokalerOrdnerUndTresorort() throws IOException {
+    void voraussetzungen_windowsKeinJavaBildschirmKeinNetzLokalerOrdnerUndTresorort() throws IOException {
         String abschnitt = abschnitt(quelle(), "Voraussetzungen");
-        List<String> stichworte = List.of("Windows", "Linux", "nicht unterstuetzt", "Java 21", "oder neuer", "JRE",
-                "winget install EclipseAdoptium.Temurin.21.JRE", "Bildschirm", "Netzverbindung",
+        // Umgestellt durch installationspaket T-5 (AK-31, AK-32): Java 21, "oder neuer", "JRE" und der winget-Befehl
+        // entfallen (die Laufzeit liegt im Paket); neu: Windows 64 Bit, kein Java, keine Installation, keine
+        // Administratorrechte. Bildschirm, Netz, lokaler Ordner und Tresorort bleiben.
+        List<String> stichworte = List.of("Windows", "64 Bit", "Linux", "nicht unterstuetzt", "kein Java",
+                "keine Installation", "Administratorrechte", "Bildschirm", "Netzverbindung",
                 "synchronisierten Ordner", "Netzfreigabe", "%LOCALAPPDATA%\\SkillShield");
         assertEquals(List.of(), fehlende(abschnitt, stichworte), "Voraussetzungen");
+        String alles = ascii(quelle());
+        for (String verboten : List.of("Java 21", "oder neuer", "JRE", "winget", "EclipseAdoptium")) {
+            assertFalse(alles.contains(verboten), "veraltet, steht nicht mehr da: " + verboten);
+        }
     }
 
     @Test
     void startUndTresor_nennenSkriptDialogknoepfePasswortlaengeUndVerlust() throws IOException {
         String text = quelle();
-        assertEquals(List.of(), fehlende(abschnitt(text, "Start"), List.of("SkillShield.cmd", "Java 21")), "Start");
+        // Umgestellt durch installationspaket T-5 (AK-31): erst entpacken, dann doppelklicken, nicht in der ZIP;
+        // "Java 21" und der Installationshinweis entfallen. Der Pfad mit den erlaubten Zeichen steht wegen der Grenze
+        // von 900 Woertern nur in Liesmich.txt und in Anleitung-Dateien.txt (geprueft in PaketInhaltIT und
+        // DokumenteWiderspruchsfreiTest).
+        assertEquals(List.of(), fehlende(abschnitt(text, "Start"), List.of("SkillShield.cmd", "ZIP-Datei zuerst",
+                "Alle extrahieren", "doppelklicken", "nicht direkt in der ZIP-Datei", "Sicherheitswarnung",
+                "Ansprechpartner")), "Start");
         String tresor = abschnitt(text, "Tresor beim Start");
         assertEquals(List.of(), fehlende(tresor, List.of(Texte.TRESOR_ENTSPERREN_KNOPF, Texte.OHNE_TRESOR_FORTFAHREN,
                 "Esc", "mindestens " + ReferenzTresor.MIN_PASSWORT + " Zeichen", "Vergessen Sie das Passwort",

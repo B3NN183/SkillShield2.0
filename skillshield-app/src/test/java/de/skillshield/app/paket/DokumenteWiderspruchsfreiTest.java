@@ -13,6 +13,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -72,10 +73,13 @@ class DokumenteWiderspruchsfreiTest {
         assertEquals(List.of(), alteAussagen(readme), "alte Aussagen");
         // Umgestellt durch datei-import-stufe1 T-8 (Plan Kap. 9 Nr. 7, AK-83): "genau eine Schreibstelle" wird
         // "zwei Schreibstellen" (Tresordatei und Ausgabedatei), "neun Dateien" wird "zehn", dazu die neue Anleitung
+        // Umgestellt durch installationspaket T-5 (AK-31, Plan Kap. 7 T-5): "genau diese zehn Dateien" ist jetzt eine
+        // verbotene Aussage ("genau diese zwoelf Dateien" mit Liesmich.txt und Lizenzen.txt); der Pruefbericht des
+        // Installationspakets kommt hinzu
         assertEquals(List.of(), ErsteSchritteTest.fehlende(readme, List.of("zwei Schreibstellen",
-                "skillshield-tresor.bin", "%LOCALAPPDATA%\\SkillShield", "genau diese zehn Dateien",
-                "Erste-Schritte.txt", "Anleitung-Dateien.txt", "docs/features/einsatzreife/pruefbericht.md")),
-                "README");
+                "skillshield-tresor.bin", "%LOCALAPPDATA%\\SkillShield", "genau diese zwoelf Dateien",
+                "Erste-Schritte.txt", "Anleitung-Dateien.txt", "docs/features/einsatzreife/pruefbericht.md",
+                "docs/features/installationspaket/pruefbericht.md")), "README");
         String erkannt = ab(readme, "- **Was heute erkannt wird", "- **");
         String nicht = ab(readme, "- **Was noch nicht erkannt wird", "- **");
         assertTrue(erkannt.length() > 100 && nicht.length() > 100, "beide Listen stehen da");
@@ -313,7 +317,164 @@ class DokumenteWiderspruchsfreiTest {
         return telefonWerte(text).size();
     }
 
+    // ------------------------------------------------------------------ installationspaket T-5 (AK-29, AK-31)
+
+    /**
+     * Die verbotenen Saetze des Features installationspaket (AK-31) als Muster. Der Text ist vorher gefaltet (ohne
+     * Umlaute), ohne Hervorhebungszeichen und mit einfachem Leerraum ({@link #glatt}).
+     */
+    static final List<Pattern> VERBOTENE_PAKET_AUSSAGEN = List.of(
+            Pattern.compile("Java 21 (wird )?(auf dem Zielrechner )?vorausgesetzt", Pattern.CASE_INSENSITIVE),
+            Pattern.compile("winget install EclipseAdoptium\\.Temurin\\.21\\.JRE", Pattern.CASE_INSENSITIVE),
+            Pattern.compile("Installationspaket gibt es nicht", Pattern.CASE_INSENSITIVE),
+            Pattern.compile("Tesseract.{0,120}?nicht im Paket", Pattern.CASE_INSENSITIVE),
+            Pattern.compile("IT installiert (Tesseract|beides).{0,60}?am festen Ort", Pattern.CASE_INSENSITIVE),
+            Pattern.compile("genau (diese )?zehn Dateien", Pattern.CASE_INSENSITIVE),
+            Pattern.compile("bei zehn Dateien", Pattern.CASE_INSENSITIVE),
+            Pattern.compile("ZIP-Datei erzeugt der Build nicht", Pattern.CASE_INSENSITIVE),
+            // Das Paket ist kein App-Image; die JAR liegt direkt im Programmordner (nicht im Unterordner app)
+            Pattern.compile("App-Image|Unterordner app|im Ordner app\\b", Pattern.CASE_INSENSITIVE));
+
+    /** Die App-Image-Aussage (letztes Muster der Liste). */
+    private static final Pattern APP_IMAGE = VERBOTENE_PAKET_AUSSAGEN.get(VERBOTENE_PAKET_AUSSAGEN.size() - 1);
+
+    /** Ohne Hervorhebungszeichen (Sternchen, Rueckstriche) und mit einfachem Leerraum. */
+    static String glatt(String text) {
+        return text.replace("*", "").replace("`", "").replaceAll("\\s+", " ");
+    }
+
+    /**
+     * Die verbotenen Saetze, die der (gefaltete) Text enthaelt. Geprueft wird je Absatz oder Aufzaehlungspunkt. Mit
+     * {@code ersetztErlaubt} darf ein Absatz, der sich selbst als "ersetzt" kennzeichnet, den alten Satz nennen (der
+     * Nachtrag in Plan.md vom 07.12.2026 bleibt als ersetzt stehen, Plan Kap. 7 T-5).
+     */
+    static List<String> verbotenePaketAussagen(String text, boolean ersetztErlaubt) {
+        List<String> treffer = new ArrayList<>();
+        for (String absatz : text.split("\\n\\s*\\n|\\n- ")) {
+            String a = glatt(absatz);
+            for (Pattern muster : VERBOTENE_PAKET_AUSSAGEN) {
+                if (muster.matcher(a).find() && !(ersetztErlaubt && a.contains("ersetzt"))) {
+                    treffer.add(muster.pattern());
+                }
+            }
+        }
+        return treffer;
+    }
+
+    private static List<Path> paketDokumente() throws IOException {
+        List<Path> dateien = new ArrayList<>(List.of(README, ANLEITUNG));
+        try (var s = Files.list(BETRIEB)) {
+            s.filter(p -> p.toString().endsWith(".md") || p.toString().endsWith(".txt")).sorted()
+                    .forEach(dateien::add);
+        }
+        for (String pflicht : List.of("erste-schritte.md", "dateien-anleitung.md", "texterkennung-it-anleitung.md",
+                "liesmich.md")) {
+            assertTrue(dateien.contains(BETRIEB.resolve(pflicht)), "gelesen wird auch " + pflicht);
+        }
+        return dateien;
+    }
+
+    @Test
+    void paket_keinDokumentNenntNochEinenVerbotenenSatz_AK31() throws IOException {
+        List<Path> dateien = paketDokumente();
+        assertTrue(dateien.size() >= 8, "Zahl der gelesenen Dateien: " + dateien.size());
+        for (Path datei : dateien) {
+            assertEquals(List.of(), verbotenePaketAussagen(lesen(datei), false), datei.getFileName().toString());
+        }
+        // Plan.md: Der alte Satz darf nur in einem Absatz stehen, der ihn als "ersetzt" kennzeichnet
+        String plan = lesen(PLAN);
+        // Der urspruengliche Plan (Kap. 4, jpackage mit App-Image) bleibt als Geschichte stehen; nur dort entfaellt
+        // das Verbot der App-Image-Aussage
+        List<String> imPlan = new ArrayList<>(verbotenePaketAussagen(plan, true));
+        imPlan.remove(APP_IMAGE.pattern());
+        assertEquals(List.of(), imPlan, "Plan.md");
+        assertTrue(!verbotenePaketAussagen(plan, false).isEmpty(), "der alte Satz steht als ersetzt gekennzeichnet da");
+    }
+
+    @Test
+    void paket_planNachtrag21122026_nenntZipLaufzeitTexterkennungKeinInstallerUndWix_AK31() throws IOException {
+        String abschnitt = ab(lesen(PLAN), "## Nachtrag vom 21.12.2026", "## ");
+        assertFalse(abschnitt.isEmpty(), "der Nachtrag steht in Plan.md");
+        assertEquals(List.of(), ErsteSchritteTest.fehlende(abschnitt, List.of("installationspaket", "ZIP", "Laufzeit",
+                "Texterkennung", "Tesseract 5.4.0", "kein Installer", "WiX", "nicht freigegeben", "ersetzt",
+                "Auslieferung", "07.12.2026", "15.12.2026", "G-124", "pruefbericht.md", "Nicht geprueft")),
+                "Nachtrag 21.12.2026");
+        String alt = ab(lesen(PLAN), "## Nachtrag vom 07.12.2026: Stand der Umsetzung", "## ");
+        assertEquals(List.of(), ErsteSchritteTest.fehlende(alt, List.of("ersetzt am 21.12.2026")),
+                "der alte Satz ist als ersetzt gekennzeichnet");
+    }
+
+    @Test
+    void paket_readmeLizenztabelleNenntLaufzeitUndTesseractImPaketMitHerkunftUndVersion_AK29() throws IOException {
+        String tabelle = ab(lesen(README), "## Lizenzen von Fremdbibliotheken", "## ");
+        assertFalse(tabelle.isEmpty(), "der Abschnitt steht in der README");
+        String tesseract = zeile(tabelle, "| Tesseract mit");
+        assertEquals(List.of(), ErsteSchritteTest.fehlende(tesseract, List.of("`deu` und `eng`", "5.4.0",
+                "Apache License 2.0", "im Paket", "Herkunft")), "Zeile Tesseract");
+        String laufzeit = zeile(tabelle, "| Java-Laufzeit");
+        assertEquals(List.of(), ErsteSchritteTest.fehlende(laufzeit, List.of("Eclipse Temurin 21", "im Paket", "GPL",
+                "laufzeit/legal")), "Zeile Java-Laufzeit");
+        assertEquals(List.of(), ErsteSchritteTest.fehlende(tabelle, List.of("Lizenzen.txt", "QUELLEN.txt",
+                "libjbig-0.dll", "libiconv-2.dll", "GCC-Laufzeit", "mingw-w64")), "Verweis und Copyleft-Teile");
+        assertFalse(glatt(tabelle).contains("nicht im Paket"), "keine alte Aussage in der Lizenztabelle");
+    }
+
+    @Test
+    void paket_dateienAnleitungBilder_keineInstallationMehr_nenntOrdnerUndPfadregel_AK31() throws IOException {
+        String bilder = ab(lesen(BETRIEB.resolve("dateien-anleitung.md")), "## Bilder und Screenshots", "## ");
+        assertFalse(bilder.isEmpty(), "der Abschnitt steht da");
+        assertEquals(List.of(), ErsteSchritteTest.fehlende(bilder, List.of("gehoert zum Programmordner",
+                "Ordner `texterkennung`", "Sie muessen nichts installieren", "im ganzen Pfad des Programmordners",
+                "Benutzernamen", "von a bis z", "Texte und Dateien gehen trotzdem")), "Bilder");
+        assertFalse(bilder.contains("Program Files"), "kein fester Ort unter Program Files");
+        assertEquals(List.of(), verbotenePaketAussagen(bilder, false), "Bilder: verbotene Saetze");
+    }
+
+    private static String zeile(String text, String anfang) {
+        return text.lines().filter(z -> z.startsWith(anfang)).findFirst().orElse("");
+    }
+
+    @Test
+    void paket_readmeNenntZipAufbauPruefsummeBauNurMitQuelleUndStartOhneJava_AK31() throws IOException {
+        String readme = lesen(README);
+        String auslieferung = ab(readme, "## Auslieferung", "## ");
+        assertEquals(List.of(), ErsteSchritteTest.fehlende(auslieferung, List.of("mvn clean verify",
+                "mvn -o clean verify", "SkillShield-<Version>.zip", ".zip.sha256.txt", "Liesmich.txt", "Lizenzen.txt",
+                "laufzeit", "texterkennung", "lizenzen", "Bau nur mit Quelle", "keine ZIP", "-DskipTests",
+                "jlink", "java.util.zip")), "Auslieferung");
+        String start = ab(readme, "## Programm starten", "## ");
+        assertEquals(List.of(), ErsteSchritteTest.fehlende(start, List.of("kein Java",
+                "target\\SkillShield\\SkillShield.cmd", "java -jar", "unvollstaendig", "laufzeit")),
+                "Programm starten");
+        String plugins = ab(readme, "## Build-Plugins", "## ");
+        assertEquals(List.of(), ErsteSchritteTest.fehlende(plugins, List.of("jlink", "java.util.zip")),
+                "Build-Plugins");
+        assertTrue(glatt(readme).contains("laufzeit\\bin"), "der Hinweis zu jabswitch nennt den Ordner laufzeit\\bin");
+    }
+
     // ------------------------------------------------------------------ Gegenproben
+
+    @Test
+    void gegenprobe_dieVerbotenenSaetzeDesPaketsSchlagenAn() {
+        List<String> alt = List.of("Java 21 wird auf dem Zielrechner vorausgesetzt", "Java 21 wird vorausgesetzt",
+                "Voraussetzung: `winget install EclipseAdoptium.Temurin.21.JRE`",
+                "ein Installationspaket gibt es nicht",
+                "Tesseract 5.4.0** (Apache-2.0) mit `deu` liegt **nicht** im Paket",
+                "Die IT installiert beides am festen Ort", "Die IT installiert Tesseract am festen Ort",
+                "Er enth" + (char) 0xE4 + "lt genau diese zehn Dateien", "bleibt bei zehn\nDateien",
+                "Eine ZIP-Datei erzeugt der Build nicht",
+                "Im Installationspaket (App-Image) liegt die JAR im Unterordner `app`");
+        for (String text : alt) {
+            assertEquals(1, verbotenePaketAussagen(ErsteSchritteTest.ascii(text), false).size(), text);
+        }
+        String neu = "Java ist nicht n" + (char) 0xF6 + "tig. Tesseract liegt im Paket. Genau diese zw" + (char) 0xF6
+                + "lf Dateien. Die ZIP-Datei entsteht im Build.";
+        assertEquals(List.of(), verbotenePaketAussagen(neu, false));
+        // ein Absatz, der den alten Satz als ersetzt kennzeichnet, ist nur dort erlaubt, wo es erlaubt ist
+        String ersetzt = "- Auslieferung (ersetzt): Java 21 wird vorausgesetzt.\n- Neu: Java 21 wird vorausgesetzt.";
+        assertEquals(List.of(VERBOTENE_PAKET_AUSSAGEN.get(0).pattern()), verbotenePaketAussagen(ersetzt, true));
+        assertEquals(2, verbotenePaketAussagen(ersetzt, false).size());
+    }
 
     @Test
     void gegenprobe_dieAlteTelefonAussageSchlaegtAn() {

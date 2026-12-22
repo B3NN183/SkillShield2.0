@@ -674,3 +674,17 @@ etwas kleiner, und der volle Lauf bleibt etwa so lang wie heute plus rund eine M
 
 Die Punkte aus Abschnitt 9, vor allem AK-38 auf einem Rechner ohne Java und Tesseract, falls einer verfügbar wird.
 Optional: ein gezielter Bildschirmlauf der angepassten Szenarien nach T-5, nur mit Ja des Nutzers.
+
+## 12. Nachträge aus der Umsetzung
+
+Zwei Stellen dieses Plans haben sich in der Umsetzung geändert. Der Wortlaut oben bleibt unverändert; es gilt dieser
+Abschnitt.
+
+- **Eine JAR im Ordner `laufzeit` ist erlaubt (zu 2.1 und T-2).** Das `jlink`-Bild enthält `lib/jrt-fs.jar`. Das ist
+  die einzige JAR im Ordner `laufzeit`. Alle anderen JARs sind dort verboten (Test `PaketInhaltIT`). Die Datei gehört
+  zum Bild und ist kein Teil des Programms.
+- **Im Programmordner liegen oben 12 Dateien, nicht 13 (zu T-4, „Bestandstests“).** Die Positivliste von
+  `PaketInhaltIT` hat 12 Einträge: `skillshield.jar`, `SkillShield.cmd`, `Liesmich.txt`, `Lizenzen.txt`,
+  `Lizenz-FlatLaf.txt`, `Stand.txt`, `Beispiel-Profil.txt`, `Erste-Schritte.txt`, `Anleitung-Tresor.txt`,
+  `Anleitung-Eigene-Begriffe.txt`, `Anleitung-Profil-fuer-Administratoren.txt` und `Anleitung-Dateien.txt`. Dazu kommen
+  die drei Ordner `laufzeit`, `texterkennung` und `lizenzen`.

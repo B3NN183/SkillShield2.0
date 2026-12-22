@@ -14,8 +14,10 @@ Bildschirm hilft) und geben Sie das weiter.
 
 **Vorbereitung**
 
-- Java 21 ist installiert. Im Ordner `skillshield-app\target` liegen `skillshield.jar` und `SkillShield.cmd`
-  (entsteht durch `mvn verify`).
+- Sie haben die Datei `SkillShield-<Version>.zip` (entsteht durch `mvn clean verify` im Ordner `skillshield-app\target`).
+  Entpacken Sie sie zuerst (rechte Maustaste, Alle extrahieren) in einen Ordner auf Ihrem Rechner. Es ist kein Java
+  nötig. Alle Punkte unten starten `SkillShield.cmd` im entpackten Ordner `SkillShield` (Stand 22.12.2026,
+  `installationspaket`).
 - Benutzen Sie **nur diese erfundenen Beispieltexte**, keine echten Daten:
   - Beispieltext A: `Bitte antworten an max.mustermann@example.org. Der Server hat die Adresse 192.0.2.10 und der
     Ordner heißt C:\Beispiel\Ordner\Bericht.txt.`
@@ -36,8 +38,10 @@ Bildschirm hilft) und geben Sie das weiter.
   weiteren Text); die schwarze Eingabeaufforderung schließt sich sofort wieder. Gibt es noch keine Tresordatei,
   erscheint **kein Dialog** über dem Fenster; das Programm ist sofort bedienbar.
 - [ ] Der Cursor blinkt direkt im großen Eingabefeld (Bereich 1), ohne dass Sie klicken müssen.
-- [ ] (Nur wenn Sie wollen) Starten Sie die Datei auf einem Rechner ohne Java 21: **Sie sollten sehen:** ein Textfenster,
-  das sagt, dass Java 21 fehlt, und den Installationsbefehl.
+- [ ] (Nur wenn Sie wollen) Starten Sie die Datei auf einem Rechner ohne Java: **Sie sollten sehen:** dasselbe Fenster
+  wie sonst, ohne Meldung zu Java und ohne Rückfrage nach Administratorrechten.
+- [ ] (Nur wenn Sie wollen) Doppelklicken Sie `SkillShield.cmd` direkt in der ZIP-Datei, ohne sie zu entpacken. **Sie
+  sollten sehen:** ein Textfenster, das sagt, dass die ZIP-Datei zuerst entpackt werden muss. Das Programm startet nicht.
 
 ## S-2 Alle Texte deutsch
 
@@ -216,8 +220,9 @@ neu entstehen. Gibt es schon eine Tresordatei, wählen Sie im Startdialog „Ohn
 
 ## S-18 Start aus Ordner mit Leerzeichen und vom Netzlaufwerk
 
-- [ ] Kopieren Sie `skillshield.jar` und `SkillShield.cmd` in einen Ordner, dessen Name ein Leerzeichen enthält (z. B.
-  `Mein Test Ordner`), und doppelklicken Sie `SkillShield.cmd` dort. **Sie sollten sehen:** Das Fenster öffnet sich.
+- [ ] Kopieren Sie den ganzen entpackten Ordner `SkillShield` (nicht nur `skillshield.jar` und `SkillShield.cmd`, es
+  braucht auch `laufzeit`) in einen Ordner, dessen Name ein Leerzeichen enthält (z. B. `Mein Test Ordner`), und
+  doppelklicken Sie `SkillShield.cmd` dort. **Sie sollten sehen:** Das Fenster öffnet sich.
 - [ ] Wenn möglich, dasselbe von einem Netzlaufwerk (Laufwerksbuchstabe). **Sie sollten sehen:** Das Fenster öffnet sich.
   (Windows kann bei Netzlaufwerken zuerst eine Sicherheitswarnung zeigen; notieren Sie das.)
 

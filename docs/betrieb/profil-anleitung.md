@@ -18,8 +18,8 @@ kein eingebauter Fund liegt.
 ## 2. Ort und Name der Datei
 
 - Name: genau `skillshield-profil.txt` (alles klein geschrieben).
-- Ort: im **Ordner der Programmdatei `skillshield.jar`**. Im späteren Installationspaket (App-Image) liegt die JAR im
-  Unterordner `app`; dort gehört die Datei hin, also neben `skillshield.jar` im Ordner `app`.
+- Ort: im **Ordner der Programmdatei `skillshield.jar`**. Im Paket (aus der ZIP) liegt die JAR direkt im
+  Programmordner `SkillShield`; dort gehört die Datei hin, also neben `skillshield.jar` im Programmordner `SkillShield`.
 - In der Entwicklungsumgebung gilt der Ordner der übersetzten Klassen als Anwendungsordner.
 - Der Ort hängt **nicht** vom Arbeitsverzeichnis ab, auch nicht von Umgebungsvariablen, Einstellungen oder
   Argumenten. Es gibt keinen Auswahldialog. Eine Datei gleichen Namens an anderer Stelle wird nie gelesen.

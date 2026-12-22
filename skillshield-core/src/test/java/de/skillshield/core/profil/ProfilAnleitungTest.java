@@ -118,7 +118,8 @@ class ProfilAnleitungTest {
     @Test
     void anleitungNenntOrtZustaendePruefsummeGrenzenUndGegenmittel() {
         String t = anleitung();
-        List<String> pflicht = List.of("skillshield-profil.txt", "skillshield.jar", "`app`", "Arbeitsverzeichnis",
+        List<String> pflicht = List.of("skillshield-profil.txt", "skillshield.jar",
+                "neben `skillshield.jar` im Programmordner `SkillShield`", "Arbeitsverzeichnis",
                 "einmal beim Start", "Kein Profil geladen (optional)", "Profil geladen",
                 "Profil fehlerhaft, Scan gesperrt",
                 "Ohne Profil fortfahren", "Get-FileHash -Algorithm SHA256", "sha256sum", "262 144", "512 Zeichen",

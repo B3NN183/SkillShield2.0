@@ -764,6 +764,13 @@ class PaketInhaltIT {
         // die Einschraenkung des Ordnerpfads (installationspaket T-1, V-2): der ganze Pfad, auch der Benutzername
         assertTrue(klein.contains("ganze pfad") && klein.contains("benutzername") && klein.contains("buchstaben")
                 && klein.contains("bilder"), "Satz zur Einschraenkung des Ordnerpfads");
+        // installationspaket T-5: der Pfadsatz nennt die erlaubten Zeichen und was trotzdem geht; die Profildatei gibt
+        // es nur auf Wunsch des Ansprechpartners; der Tresor bleibt beim Entfernen erhalten
+        for (String wort : List.of("von a bis z", "ä, ö, ü und ß", "ziffern", "leerzeichen",
+                "texte und dateien gehen trotzdem", "nur wenn sie von ihrem ansprechpartner eine profildatei",
+                "nehmen sie sie mit", "der tresor bleibt dabei erhalten")) {
+            assertTrue(klein.contains(wort), "Liesmich: Stichwort fehlt: " + wort);
+        }
         assertFalse(text.contains("\r"), "nur LF");
         assertTrue(text.endsWith("\n"));
     }

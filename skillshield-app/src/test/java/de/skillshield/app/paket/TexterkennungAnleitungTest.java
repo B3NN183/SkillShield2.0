@@ -19,12 +19,14 @@ import org.junit.jupiter.api.Test;
 /**
  * Die Anleitung fuer die IT {@code docs/betrieb/texterkennung-it-anleitung.md} (datei-import-screenshots T-14; AK-80,
  * AK-81, N-157 Nr. 2, G-113, G-114, G-120, G-124): Pflichtabschnitte vorhanden, Version, fester Ort, Herkunft und
- * Groesse von {@code jnidispatch.dll}, Rechte und Besitzer mit Pruefbefehl, Wechsel der Java-Fassung, Ablauf "laeuft
+ * Groesse von {@code jnidispatch.dll}, Grenzen der Pruefung (G-120; der Abschnitt "Besitzer und Rechte" und G-124
+ * sind entfallen), Wechsel der Java-Fassung, Ablauf "laeuft
  * die Texterkennung?" ohne echte Daten, Verhalten bei fehlender Installation mit wortgleichen Meldungen, Wirkung eines
  * Versionswechsels und die Vorkehrungen gegen Absturzberichte. <b>Keine Pruefsumme steht im Text</b> (nur der
  * Verweis auf {@code messung-t2.txt}, Abschnitte 2 und 6a), keine Ziffernkette ab neun Stellen, keine echten Daten.
- * Die Anleitung gehoert nicht zum Auslieferungsordner (zehn Dateien). Der Test liest nur Dateien; Gegenproben zeigen,
- * dass jede Pruefung an einem schlechten Text anschlaegt.
+ * Die Anleitung gehoert nicht zum Programmordner. Seit installationspaket T-5 (AK-33) liegt die Texterkennung im
+ * Paket (Ordner {@code texterkennung}), nicht mehr unter {@code C:\Program Files}. Der Test liest nur Dateien;
+ * Gegenproben zeigen, dass jede Pruefung an einem schlechten Text anschlaegt.
  */
 class TexterkennungAnleitungTest {
 
@@ -91,11 +93,34 @@ class TexterkennungAnleitungTest {
     @Test
     void ortVersionUndHerkunft_sindGenannt() throws IOException {
         String text = anleitung();
+        // Umgestellt durch installationspaket T-5 (AK-33): Der Ort ist der Ordner "texterkennung" neben
+        // skillshield.jar (im Paket); der alte Ort steht nicht mehr als Ort da (siehe der Test darunter).
         assertEquals(List.of(), ErsteSchritteTest.fehlende(text, List.of("Tesseract **v5.4.0**",
-                "C:\\Program Files\\Tesseract-OCR\\", "libtesseract-5.dll", "deu.traineddata", "eng.traineddata",
+                "Ordner `texterkennung` neben `skillshield.jar` im Programmordner", "libtesseract-5.dll",
+                "deu.traineddata", "eng.traineddata",
                 "`tessdata`", "jnidispatch.dll", "jna-5.19.1.jar", "com/sun/jna/win32-x86-64/jnidispatch.dll",
                 "273 408 Byte", "Apache-2.0", "UB Mannheim", "Fassung \u201EStandard\u201C",
                 "lokales Erkennungsmodell", "lokales neuronales Netz")), "Ort, Version, Herkunft");
+    }
+
+    @Test
+    void dieTexterkennungLiegtImPaket_keineInstallationMehr_ortPfadTauschUndPruefsummen_installationspaketT5()
+            throws IOException {
+        String text = anleitung();
+        // AK-33: im Paket, Ort im Programmordner, Versionen, Pruefsummen in Stand.txt (Pflege nur an zwei Stellen),
+        // Tausch eines Teils (Version wechseln, G-114, Guetemessung wiederholen), keine Installation mehr
+        assertEquals(List.of(), ErsteSchritteTest.fehlende(text, List.of("liegt die Texterkennung im Paket",
+                "muss sie nicht mehr installieren", "nicht mehr noetig", "sucht dort nicht mehr", "29 Dateien",
+                "`Stand.txt`", "texterkennung-soll.txt", "messung-t1.txt", "Gepflegt werden sie nur an zwei Stellen",
+                "Einen Teil tauschen", "Soll-Liste", "mvn clean verify", "Guetemessung", "G-114",
+                "`Lizenzen.txt`", "im ganzen Pfad des Programmordners", "Benutzernamen", "von a bis z",
+                "Zeichentabelle 1252", "nur mit Windows-1252 geprueft")), "Paket, Tausch, Pfad");
+        // Der alte Ort steht nur noch als Quelle des Baus und als "nicht mehr noetig", nie als Ort des Programms
+        String ort = ErsteSchritteTest.abschnitt(text, "Was am festen Ort liegen muss");
+        assertFalse(ort.contains("Program Files"), "der feste Ort ist nicht mehr C:\\Program Files");
+        assertFalse(ErsteSchritteTest.ascii(text).contains("Die IT installiert"), "keine Installation durch die IT");
+        // die Anleitung nennt die alte Lage nur als abgeloest
+        assertTrue(text.contains("sucht dort nicht mehr"), "der alte Ort wird nicht mehr gesucht");
     }
 
     @Test
@@ -171,13 +196,14 @@ class TexterkennungAnleitungTest {
     }
 
     @Test
-    void dieAnleitungBleibtImRepository_derAuslieferungsordnerHatNurDieZehnDateien() throws IOException {
+    void dieAnleitungBleibtImRepository_derProgrammordnerHatSieNicht() throws IOException {
         String bau = Files.readString(PAKETBAU, StandardCharsets.UTF_8);
         assertFalse(bau.contains("texterkennung-it-anleitung"), "die IT-Anleitung wird nicht ins Paket kopiert");
         assertTrue(bau.contains("\"Anleitung-Dateien.txt\", \"dateien-anleitung.md\""), "die Anleitung der Anwender");
+        // Umgestellt durch installationspaket T-5 (AK-31, AK-33): Der Programmordner hat zwoelf Dateien, nicht zehn
         assertEquals(List.of(), ErsteSchritteTest.fehlende(anleitung(), List.of(
-                "gehoert **nicht** zum Auslieferungsordner der Anwender",
-                "Der Auslieferungsordner bleibt bei zehn Dateien")), "die Anleitung sagt es selbst");
+                "gehoert **nicht** zum Programmordner der Anwender")), "die Anleitung sagt es selbst");
+        assertFalse(ErsteSchritteTest.ascii(anleitung()).contains("zehn Dateien"), "die alte Zahl steht nicht mehr da");
     }
 
     @Test

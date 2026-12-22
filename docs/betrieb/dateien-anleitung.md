@@ -88,7 +88,7 @@ Eine Datei mit Kennwortschutz lehnt das Programm ab. Entfernen Sie den Schutz un
 
 ## Bilder und Screenshots
 
-Das Programm liest auch Bilder, zum Beispiel einen Screenshot (ein Bildschirmfoto). Es liest den Text im Bild mit einer **Texterkennung**. Die Texterkennung ist ein Erkennungsmodell. Es läuft nur auf diesem Rechner und braucht kein Netz.
+Das Programm liest auch Bilder, zum Beispiel einen Screenshot (ein Bildschirmfoto). Es liest den Text im Bild mit einer **Texterkennung**. Die Texterkennung ist ein Erkennungsmodell. Es läuft nur auf diesem Rechner und braucht kein Netz. Die Texterkennung gehört zum Programmordner (Ordner `texterkennung`). Sie müssen nichts installieren und brauchen keine Hilfe der IT dafür. Im ganzen Pfad des Programmordners (auch im Benutzernamen) sollten nur Buchstaben von a bis z mit ä, ö, ü und ß, Ziffern und Leerzeichen stehen. Sonst kann das Programm Bilder nicht lesen. Texte und Dateien gehen trotzdem.
 
 **Die Texterkennung macht Fehler. Sie übersieht Text und liest falsch. Vergleichen Sie den Text vor der Weitergabe immer mit dem Bild.** Übersehener Text fehlt in der Ausgabe. Ein falsch gelesener Wert wird eventuell nicht erkannt und bleibt dann stehen. Das Programm merkt beides nicht.
 

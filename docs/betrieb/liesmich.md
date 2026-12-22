@@ -6,12 +6,14 @@ Doppelklicken Sie dann im entpackten Ordner auf SkillShield.cmd. Starten Sie die
 
 Sie brauchen kein Java und keine Installation. SkillShield läuft nur unter Windows 64 Bit.
 
-Der ganze Pfad des Ordners (auch der Benutzername) sollte nur Buchstaben des deutschen Alphabets, Ziffern, Leerzeichen und übliche Zeichen enthalten. Sonst können Bilder nicht gelesen werden. Alles andere geht trotzdem.
+Der ganze Pfad des Ordners (auch der Benutzername) sollte nur Buchstaben von a bis z mit ä, ö, ü und ß, Ziffern und Leerzeichen enthalten. Sonst kann SkillShield Bilder nicht lesen. Texte und Dateien gehen trotzdem.
 
 Zeigt Windows eine Sicherheitswarnung, fragen Sie Ihren Ansprechpartner für SkillShield.
 
-Der Tresor liegt im Ordner für Anwendungsdaten Ihres Benutzerkontos. Die Profildatei liegt neben skillshield.jar. Nehmen Sie sie mit, wenn Sie den Ordner ersetzen.
+Der Tresor liegt im Ordner für Anwendungsdaten Ihres Benutzerkontos.
 
-Zum Entfernen löschen Sie den Ordner.
+Nur wenn Sie von Ihrem Ansprechpartner eine Profildatei bekommen haben: Sie liegt neben skillshield.jar. Nehmen Sie sie mit, wenn Sie den Ordner ersetzen.
+
+Zum Entfernen löschen Sie den Ordner. Der Tresor bleibt dabei erhalten.
 
 Die Anleitung steht in Erste-Schritte.txt.

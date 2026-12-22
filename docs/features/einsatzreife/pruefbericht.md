@@ -9,6 +9,11 @@ Abnahme durch qa die Zeilen berichtigt, die durch den vollen Bildschirmlauf übe
 zu T-2 bis T-6, `messung-t1.md`, die Belege der Bildschirmläufe unter `laeufe/` (`t2-lauf1`, `t5-lauf1`, `t6-lauf1`) und
 ein eigener Build ohne Bildschirm am Ende von T-7. Alle Beispiele und Namen sind erfunden.
 
+> **Vermerk vom 22.12.2026 (Feature `installationspaket`):** Dieser Bericht beschreibt den Stand vom 08.12.2026. Seitdem
+> gibt es die Klasse `StartskriptOhneJavaIT` nicht mehr; ihr Nachfolger ist `StartskriptUnvollstaendigIT`. Die Aussagen
+> hier zu „Java 21 im Suchpfad“, zum Installationsbefehl und zur Auslieferung mit zehn Dateien gelten nicht mehr. Der
+> aktuelle Stand steht in `docs/features/installationspaket/pruefbericht.md`.
+
 ## 0. Wie dieser Bericht zu lesen ist
 
 Jeder Punkt hat **genau einen** von drei Zuständen (AK-53):

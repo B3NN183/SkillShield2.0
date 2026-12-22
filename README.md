@@ -36,7 +36,9 @@ Agentensteuerung: [CLAUDE.md](CLAUDE.md)). Diese Datei beschreibt, was zum Bauen
   stehen nur in der Profil-Anleitung, Punkt „Oracle-Aufrufe“; auch diese Liste nennt nur die bekannten Grenzen und muss
   nicht vollständig sein.
 - **Prüfbericht:** Was am ausgelieferten Paket geprüft ist und was nicht, steht in
-  [docs/features/einsatzreife/pruefbericht.md](docs/features/einsatzreife/pruefbericht.md).
+  [docs/features/einsatzreife/pruefbericht.md](docs/features/einsatzreife/pruefbericht.md). Für das Installationspaket
+  (ZIP mit Java-Laufzeit und Texterkennung, seit 21.12.2026) steht es in
+  [docs/features/installationspaket/pruefbericht.md](docs/features/installationspaket/pruefbericht.md).
 - **Geplante Reihenfolge und Zielbild:** siehe
   [docs/features/uebersicht-it-infrastruktur.md](docs/features/uebersicht-it-infrastruktur.md).
   Die KV-Erkenner bleiben bestehen und werden vorerst nicht weiterentwickelt.
@@ -91,56 +93,88 @@ Surefire-Lauf (`jar-tests`, Phase `integration-test`) nach dem Packen; dafür gi
 
 ## Auslieferung
 
-Der Ordner zum Weitergeben entsteht mit **einem** Befehl im Wurzelverzeichnis des Projekts:
+Das Paket zum Weitergeben entsteht mit **einem** Befehl im Wurzelverzeichnis des Projekts:
 
 ```
 mvn clean verify
 ```
 
-Danach liegt der fertige Ordner unter `skillshield-app\target\SkillShield\`. Er enthält genau diese zehn Dateien und
-nichts anderes:
+Ohne Netz: `mvn -o clean verify`, wenn alle Maven-Artefakte im lokalen Speicher liegen. Der Bau lädt nichts und
+schreibt nur unter `skillshield-app\target`.
 
-| Datei | Inhalt |
+Danach liegen unter `skillshield-app\target\`:
+
+- `SkillShield-<Version>.zip`: die Datei zum Weitergeben. Alle Einträge liegen unter dem einen Ordner `SkillShield`.
+- `SkillShield-<Version>.zip.sha256.txt`: die SHA-256-Prüfsumme der ZIP (eine Zeile).
+- `SkillShield\`: derselbe Ordner, aus dem die ZIP gepackt wird.
+
+Das Paket ist eine ZIP mit allem, was zum Start nötig ist: **Java ist nicht nötig, und es wird nichts installiert.**
+Die Java-Laufzeit und die Texterkennung liegen im Programmordner. Der Ordner enthält genau diese zwölf Dateien und
+die drei Ordner `laufzeit`, `texterkennung` und `lizenzen`, sonst nichts:
+
+| Datei oder Ordner | Inhalt |
 |-------|--------|
 | `skillshield.jar` | das Programm (byte-gleich zu `skillshield-app\target\skillshield.jar`) |
-| `SkillShield.cmd` | Startdatei, Doppelklick (unverändert aus `skillshield-app\src\main\start`) |
+| `SkillShield.cmd` | Startdatei, Doppelklick (unverändert aus `skillshield-app\src\main\start`); startet immer `laufzeit\bin\javaw.exe` neben sich |
+| `Liesmich.txt` | die erste Anleitung für Anwender in höchstens 200 Wörtern, byte-gleich zu `docs\betrieb\liesmich.md` |
+| `laufzeit\` | die Java-Laufzeit (Eclipse Temurin 21, mit `jlink` verkleinert, mit ihrem Ordner `legal`) |
+| `texterkennung\` | Tesseract 5.4.0 mit 26 DLLs, `jnidispatch.dll` und `tessdata\deu.traineddata` und `eng.traineddata` (29 Teile, jeder mit Prüfsumme in `Stand.txt`) |
+| `lizenzen\` | die Lizenz- und NOTICE-Texte der Bibliotheken und der Texterkennung |
+| `Lizenzen.txt` | die Lizenzübersicht: je Komponente Version, Lizenz, Datei im Paket und Ort des Lizenztexts (keine Rechtsauskunft) |
+| `Stand.txt` | Version, Datum des Baus, die SHA-256-Prüfsumme der `skillshield.jar` (Kleinbuchstaben), die Java-Version der Laufzeit und die Prüfsumme jedes der 29 Teile der Texterkennung |
 | `Beispiel-Profil.txt` | Vorlage für ein Profil (alle Namen erfunden); wirkt erst nach Kopieren und Umbenennen in `skillshield-profil.txt` neben `skillshield.jar` |
 | `Erste-Schritte.txt` | die kurze Anleitung für Anwender (Einstieg, Einsatzgrenzen, Prüfliste), byte-gleich zu `docs\betrieb\erste-schritte.md` |
 | `Anleitung-Tresor.txt`, `Anleitung-Eigene-Begriffe.txt`, `Anleitung-Profil-fuer-Administratoren.txt` | die langen Anleitungen zum Nachschlagen, byte-gleich zu `docs\betrieb\tresor-anleitung.md`, `eigene-begriffe-anleitung.md` und `profil-anleitung.md` (die Endung `.txt` öffnet überall den Editor) |
-| `Anleitung-Dateien.txt` | die Anleitung für Word-, Excel- und Textdateien (Ablauf, Ablehnungen mit Weg, Grenzen), byte-gleich zu `docs\betrieb\dateien-anleitung.md` |
+| `Anleitung-Dateien.txt` | die Anleitung für Word-, Excel-, PDF-, Text- und Bilddateien (Ablauf, Ablehnungen mit Weg, Grenzen), byte-gleich zu `docs\betrieb\dateien-anleitung.md` |
 | `Lizenz-FlatLaf.txt` | Lizenz von FlatLaf, byte-gleich aus `META-INF/LICENSE` der JAR |
-| `Stand.txt` | Version, Datum des Baus und die SHA-256-Prüfsumme der `skillshield.jar` (Kleinbuchstaben) |
 
-Gebaut wird der Ordner von dem Test `PaketBauSchritt`, der in einer eigenen Ausführung des vorhandenen
-Surefire-Plugins (`paket-bauen`, nach dem Packen) läuft; es gibt dafür kein zusätzliches Plugin. Der Schritt löscht und
-schreibt nur `skillshield-app\target\SkillShield`. Daraus folgt: **Ein Paket gibt es nur aus einem geprüften Build.**
-Mit `-DskipTests` entsteht kein Ordner. Der Test
-`PaketInhaltIT` prüft den fertigen Ordner gegen die Liste oben, auf nichts Gefährliches (kein aktives Profil, keine
-Tresordatei, kein Quelltext, kein Referenz-Ticket), auf die Prüfsumme und auf die Gleichheit mit den Quellen;
-`StartskriptOhneJavaIT` prüft `SkillShield.cmd` ohne Java 21.
+Gebaut wird das Paket von dem Test `PaketBauSchritt`, der in einer eigenen Ausführung des vorhandenen
+Surefire-Plugins (`paket-bauen`, nach dem Packen) läuft; es gibt dafür kein zusätzliches Plugin. Die Laufzeit baut
+`jlink` aus dem JDK 21 des Baurechners (über `java.util.spi.ToolProvider`), die ZIP packt `java.util.zip`. Der Schritt
+löscht und schreibt nur unter `skillshield-app\target`. Daraus folgt: **Ein Paket gibt es nur aus einem geprüften
+Build.** Mit `-DskipTests` entsteht keine ZIP.
 
-Weitergeben: den Ordner als Ganzes kopieren, auf einen lokalen Laufwerksordner (nicht in einen synchronisierten
-Ordner und möglichst nicht auf eine Netzfreigabe). Eine ZIP-Datei erzeugt der Build nicht; wer eine braucht, nimmt im
-Explorer „Senden an, ZIP-komprimierter Ordner“. Wer das Paket erhält, kann die Prüfsumme in `Stand.txt` mit der der
-`skillshield.jar` vergleichen (`certutil -hashfile skillshield.jar SHA256`).
+**Bau nur mit Quelle.** Die Texterkennung kommt aus der vorhandenen Installation unter `C:\Program Files\Tesseract-OCR\`
+auf dem Baurechner (nur gelesen) und `jnidispatch.dll` aus dem JNA-JAR im lokalen Maven-Speicher. Jede Datei wird vor
+dem Kopieren gegen die feste Soll-Liste (Name, Größe, SHA-256; `docs\features\installationspaket\texterkennung-soll.txt`)
+geprüft. Fehlt die Installation ganz, meldet der Bau „übersprungen“, bleibt grün und baut **keine ZIP**; der Ordner
+`target\SkillShield` entsteht dann ohne Texterkennung, und `Stand.txt` nennt ihn „nicht weitergeben“. Ist die Quelle
+da, aber falsch (Teil fehlt, andere Größe oder Prüfsumme), **scheitert** der Bau. Ohne die Lizenztexte der
+Texterkennung unter `skillshield-app\src\main\lizenzen\texterkennung\` kommt ebenfalls keine Texterkennung ins Paket.
+Die Tesseract-Dateien liegen nicht im Git-Repository (rund 140 MB).
+
+Der Test `PaketInhaltIT` prüft den fertigen Ordner gegen die Liste oben (auch die zwei Unterordner), auf nichts
+Gefährliches (kein aktives Profil, keine Tresordatei, kein Quelltext, kein Referenz-Ticket, kein Verweis), auf die
+Pfadlänge (höchstens 150 Zeichen), die Prüfsummen, die Lizenzübersicht und die Gleichheit mit den Quellen.
+`PaketZipIT` entpackt die ZIP in einen Ordner mit Leerzeichen, Umlauten und Klammern und startet daraus die Probe.
+`StartskriptUnvollstaendigIT` prüft `SkillShield.cmd` ohne Laufzeit.
+
+Weitergeben: die ZIP und, wer will, die Prüfsummendatei. Wer die ZIP erhält, entpackt sie zuerst (rechte Maustaste,
+„Alle extrahieren“) in einen lokalen Ordner (nicht in einen synchronisierten Ordner und möglichst nicht auf eine
+Netzfreigabe) und doppelklickt `SkillShield.cmd`. Die Prüfsumme der ZIP lässt sich mit
+`certutil -hashfile SkillShield-<Version>.zip SHA256` mit der Datei `.zip.sha256.txt` vergleichen, die der
+`skillshield.jar` mit `Stand.txt`. Das Paket ist nicht signiert. Zeigt Windows eine Sicherheitswarnung, verweist die
+`Liesmich.txt` an den Ansprechpartner. **Vor der Weitergabe muss der Betreiber über die Copyleft-Teile der
+Texterkennung entscheiden** (siehe `Lizenzen.txt`, Hinweis 6); das Projekt gibt dazu keine Rechtsauskunft.
 
 ## Programm starten
 
-**Voraussetzung:** Java 21 oder neuer, empfohlen Eclipse Temurin 21 (die JRE genügt):
+**Anwender:** ZIP entpacken, im Ordner `SkillShield` die Datei `SkillShield.cmd` doppelklicken. **Es ist kein Java
+nötig** und keine Installation. `SkillShield.cmd` startet immer die Java-Laufzeit im Ordner `laufzeit` und sucht
+kein anderes Java.
 
-```
-winget install EclipseAdoptium.Temurin.21.JRE
-```
+**Entwickler:** Nach `mvn clean verify` mit `skillshield-app\target\SkillShield\SkillShield.cmd` oder mit `java -jar`
+(JDK 21, siehe unten). `SkillShield.cmd` in `skillshield-app\target` allein (neben der JAR, ohne `laufzeit`) meldet
+„unvollständig“ und startet nichts; das gilt auch für einen Doppelklick direkt in der ZIP.
 
-**Start per Doppelklick:** Nach `mvn verify` liegen im Ordner `skillshield-app\target` die Dateien `skillshield.jar`
-und `SkillShield.cmd`. `SkillShield.cmd` doppelklicken. Das Fenster „SkillShield“ öffnet sich; die Eingabeaufforderung
-soll sich dabei sofort wieder schließen (erwartetes Verhalten, siehe Sichtprüfung). Das Skript nimmt keine Argumente an
-und setzt die Optionen `-XX:-UsePerfData -XX:+DisableAttachMechanism -XX:ErrorFile=NUL -XX:-CreateCoredumpOnCrash`
-(siehe unten); die Umgebungsvariablen `_JAVA_OPTIONS`, `JAVA_TOOL_OPTIONS` und `JDK_JAVA_OPTIONS` leert es vorher, weil
-sie diese Optionen aufheben oder ergänzen könnten. Sind mehrere Java-Versionen installiert, nimmt es die erste `javaw.exe`
-im PATH mit Java 21 oder neuer. Die Datei funktioniert auch ohne Dateizuordnung für `.jar` und findet die JAR relativ zu
-sich selbst. Für die Weitergabe genügt es, **beide Dateien in denselben Ordner** zu kopieren. Ist kein Java 21 oder neuer
-installiert, erklärt `SkillShield.cmd` das in einem Textfenster und nennt den Installationsbefehl.
+**Start per Doppelklick:** `SkillShield.cmd` doppelklicken. Das Fenster „SkillShield“ öffnet sich; die
+Eingabeaufforderung soll sich dabei sofort wieder schließen (erwartetes Verhalten, siehe Sichtprüfung). Das Skript
+nimmt keine Argumente an und setzt die Optionen `-XX:-UsePerfData -XX:+DisableAttachMechanism -XX:ErrorFile=NUL
+-XX:-CreateCoredumpOnCrash` (siehe unten); die Umgebungsvariablen `_JAVA_OPTIONS`, `JAVA_TOOL_OPTIONS` und
+`JDK_JAVA_OPTIONS` leert es vorher, weil sie diese Optionen aufheben oder ergänzen könnten. Die Datei funktioniert auch
+ohne Dateizuordnung für `.jar` und findet JAR und Laufzeit relativ zu sich selbst. Fehlt `skillshield.jar` oder
+`laufzeit\bin\javaw.exe`, erklärt ein Textfenster in einfachen Sätzen, dass die ZIP zuerst entpackt werden muss
+(Rückgabewert 1, keine Meldung der Java-Laufzeit).
 
 **Tresor beim Start:** Gibt es keine Tresordatei, erscheint beim Start kein Dialog; das Programm ist sofort bedienbar,
 und der Tresor wird erst bei Bedarf eingerichtet („Tresor …“, „Begriff merken …“ oder „Eigene Begriffe …“). Nur bei
@@ -153,8 +187,8 @@ dieselben Optionen:
 java -XX:-UsePerfData -XX:+DisableAttachMechanism -XX:ErrorFile=NUL -XX:-CreateCoredumpOnCrash -jar skillshield-app\target\skillshield.jar
 ```
 
-Ist Java älter als 21, meldet die JVM selbst einen Fehler (englisch, vor dem Start des Programms; das kann
-SkillShield nicht abfangen). Ohne Bildschirm (z. B. auf einem Server oder in einem Prüfprozess) beendet sich das
+Ist das Java des Entwicklers älter als 21, meldet die JVM selbst einen Fehler (englisch, vor dem Start des Programms;
+das kann SkillShield nicht abfangen). Ohne Bildschirm (z. B. auf einem Server oder in einem Prüfprozess) beendet sich das
 Programm mit Exit-Code 2 und der einzigen Zeile „SkillShield benötigt eine grafische Oberfläche.“.
 
 Das Programm hat **zwei Schreibstellen** (je Zweck genau eine Klasse). Die erste ist die Tresordatei
@@ -247,14 +281,19 @@ Anwender muss den Text vor der Weitergabe mit dem Bild vergleichen.
 
 - **JNA 5.19.1** (Apache-2.0) ruft die Texterkennung aus Java auf. JNA wird nur in der Klasse `TesseractAnbindung`
   benutzt. In der startbaren JAR liegen nur die Klassen und die Lizenztexte (`META-INF/lizenzen/jna/`), keine native
-  Datei. Die native Datei `jnidispatch.dll` legt die IT an den festen Ort. **Tess4J wird nicht benutzt** (Abweichung
+  Datei. Die native Datei `jnidispatch.dll` liegt im Paket im Ordner `texterkennung`. **Tess4J wird nicht benutzt** (Abweichung
   von der Anforderung AK-82, die es nannte): Seine Lader-Klasse entpackt native Dateien und verlangt weitere
   Bibliotheken, darum steht es nicht im Produkt (Weg B, `docs/features/datei-import-screenshots/architektur.md`).
-- **Tesseract 5.4.0** (Apache-2.0) mit den Sprachmodellen **`deu` und `eng`** (Apache-2.0) liegt **nicht** im Paket. Die
-  IT installiert beides am festen Ort `C:\Program Files\Tesseract-OCR\`. Das Programm prüft vor dem Laden Rechte und
-  Besitzer und lehnt sonst ab. Die Lizenzen der weiteren DLLs des Installers (zum Beispiel Leptonica) sind nicht
-  geprüft. Einzelheiten stehen in `docs/betrieb/texterkennung-it-anleitung.md` (nicht im Auslieferungsordner, der
-  bei zehn Dateien bleibt).
+- **Tesseract 5.4.0** (Apache-2.0) mit den Sprachmodellen **`deu` und `eng`** (Apache-2.0) liegt **im Paket**, im
+  Ordner `texterkennung` neben `skillshield.jar`, mit 26 DLLs aus der Installation des Baurechners (Fassung
+  v5.4.0.20240606; Herkunft und Versionen: `Lizenzen.txt`, `Stand.txt` und
+  `docs/features/installationspaket/texterkennung-version.txt`). Das ist der feste Ort: Das Programm sucht die
+  Texterkennung nur dort, nicht mehr unter `C:\Program Files`, und ein Pfad, eine Umgebungsvariable oder eine
+  Einstellung ändert ihn nicht. Das Programm prüft vor dem Laden nur Vorhandensein und Größe der benannten Dateien
+  (G-120), keine Rechte und keinen Besitzer; der Programmordner ist für den Anwender schreibbar. Die Lizenzen der
+  weiteren DLLs (zum Beispiel Leptonica) stehen in `Lizenzen.txt`, die Texte im Ordner `lizenzen`; einige Teile
+  stehen unter Copyleft-Lizenzen (siehe `Lizenzen.txt`, Hinweis 6). Einzelheiten für die IT stehen in
+  `docs/betrieb/texterkennung-it-anleitung.md` (nicht im Programmordner).
 
 **Mindest-Heap:** Wie bei PDF-Dateien gilt mindestens 1 GiB Arbeitsspeicher für Java (`SkillShield.cmd` setzt kein
 `-Xmx` darunter).
@@ -272,6 +311,9 @@ sollte. Strg+C auf einem markierten Ausschnitt kopiert ohne Rückfrage (G-125).
 **Nicht geprüft:** echte Bildschirmfotos (alle Messbilder sind gezeichnet), Windows-Absturzberichte, ein Link auf eine
 Bilddatei, eine echt hängende native Erkennung, der Start mit erhöhten Rechten, Netzverbindungen des nativen Teils, die
 Schwachstellenprüfung der Abhängigkeiten (dependency-check wurde nicht ausgeführt) und die Darstellung am Bildschirm.
+Zum Paket kommt hinzu: der echte Doppelklick auf einem frischen Windows ohne Java und ohne Tesseract (Sichtprüfung
+durch den Nutzer, Ersatz: `PaketZipIT` mit Suchpfad nur `System32`) und Pfade mit Zeichen außerhalb der
+Windows-1252-Zeichen (Bilder gehen dann nicht, siehe `Liesmich.txt`).
 
 ### Anleitung für Anwender
 
@@ -437,7 +479,7 @@ Zuordnung besteht, Zwischenablage leeren, alle Felder verwerfen, Prozess beenden
 
 **Barrierefreiheit (Screenreader):** Alle Bedienelemente haben zugängliche Namen. Windows reicht sie nur über die
 Java Access Bridge an NVDA oder JAWS weiter, und die ist standardmäßig aus. Einschalten einmalig je Benutzer mit
-`jabswitch -enable` (liegt im `bin`-Ordner des Java-Verzeichnisses), danach Screenreader und SkillShield neu starten.
+`jabswitch -enable` (liegt im Paket im Ordner `laufzeit\bin`), danach Screenreader und SkillShield neu starten.
 **Wichtig:** Danach kann jede Software, die auf die Java Access Bridge zugreift, den Inhalt der Felder und der Tabelle
 lesen, also auch den Klartext. Schalten Sie sie nur ein, wenn Sie das brauchen und dem Rechner vertrauen
 (`jabswitch -disable` schaltet sie wieder aus).
@@ -449,7 +491,13 @@ lesen, also auch den Klartext. Schalten Sie sie nur ein, wenn Sie das brauchen u
 | FlatLaf (`com.formdev:flatlaf`) | 3.6.1 | Apache License 2.0 | Look-and-Feel der Oberfläche, nur Laufzeit von `skillshield-app` |
 | JUnit 5 | 5.14.4 | Eclipse Public License 2.0 | nur Tests |
 | JNA (`net.java.dev.jna:jna`) | 5.19.1 | Apache License 2.0 (wahlweise LGPL 2.1; gewählt ist Apache) | Aufruf der Texterkennung, nur Klassen in der JAR |
-| Tesseract mit `deu` und `eng` | 5.4.0 | Apache License 2.0 | Texterkennung, nicht im Paket, von der IT am festen Ort installiert |
+| Tesseract mit `deu` und `eng` | 5.4.0 (v5.4.0.20240606) | Apache License 2.0 | Texterkennung, **im Paket** (Ordner `texterkennung`); Herkunft: Installation auf dem Baurechner |
+| Java-Laufzeit (Eclipse Temurin 21, mit `jlink` verkleinert) | 21 (genaue Fassung in `Stand.txt`) | GPL 2.0 mit Classpath Exception (laut Projektangabe) | **im Paket** (Ordner `laufzeit`, Lizenztexte in `laufzeit/legal`) |
+| 25 weitere DLLs der Texterkennung | siehe `Lizenzen.txt` | überwiegend freizügig (BSD, MIT, zlib, Apache); Copyleft: `libjbig-0.dll` (GPL), `libiconv-2.dll` (LGPL), GCC-Laufzeit (GPL-3 mit Runtime Exception), Teile der mingw-w64-Laufzeit (LGPL) | **im Paket**, Ordner `texterkennung`; Texte im Ordner `lizenzen`; keine Rechtsauskunft, die Entscheidung zur Weitergabe liegt beim Betreiber |
+
+Jede Komponente im Paket mit Version, Lizenz, Datei und Ort des Lizenztexts steht in der Datei `Lizenzen.txt` im
+Programmordner (Quelle: `skillshield-app/src/main/lizenzen/Lizenzen.txt`; die Herkunft der Texte der Texterkennung:
+`skillshield-app/src/main/lizenzen/texterkennung/QUELLEN.txt`).
 
 Apache 2.0 verlangt bei Weitergabe die Lizenz- und NOTICE-Datei: Die startbare JAR enthält `META-INF/LICENSE` (Lizenztext
 von FlatLaf). FlatLaf 3.6.1 liefert keine NOTICE-Datei, also gibt es auch keine zusammenzuführen. FlatLaf wird ohne seine nativen
@@ -461,8 +509,9 @@ Platte entpackt wird; der Fensterrahmen kommt vom Betriebssystem.
 Alle Plugin-Versionen stehen in der Wurzel-`pom.xml` und sind fest gepinnt. Für die startbare JAR kam das
 **maven-shade-plugin 3.6.0** (Apache License 2.0) hinzu; es läuft nur im Build und ist nicht Teil des Produkts. Für die
 `*IT`-Tests wird das bereits vorhandene maven-surefire-plugin ein zweites Mal ausgeführt (und ein weiteres Mal, vorher,
-für den Auslieferungsordner, siehe „Auslieferung“), `SkillShield.cmd` kopiert das
-maven-resources-plugin neben die JAR. Neben `skillshield.jar` legt Shade die unveränderte Fassung als
+für das Paket, siehe „Auslieferung“: Der Test `PaketBauSchritt` baut dort mit `jlink` aus dem JDK 21 die Java-Laufzeit
+und mit `java.util.zip` die ZIP; beides sind Bordmittel des JDK, es kommt kein Plugin und keine Bibliothek hinzu),
+`SkillShield.cmd` kopiert das maven-resources-plugin neben die JAR. Neben `skillshield.jar` legt Shade die unveränderte Fassung als
 `original-skillshield.jar` ab; weitergegeben wird nur `skillshield.jar`. Für die Weitergabe bauen Sie mit
 `mvn clean verify`: Nur nach `clean` ist sicher, dass keine Reste eines früheren Builds im Ordner `target` liegen.
 
