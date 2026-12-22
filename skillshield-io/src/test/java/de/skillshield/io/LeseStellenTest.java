@@ -378,11 +378,14 @@ class LeseStellenTest {
      * nennen, und zwar nur in {@code io/bild/OrtPruefung.java}; welche Aufrufe von {@code Files} dort erlaubt sind,
      * regelt {@link #verstoesseDerOrtPruefung}. Alle uebrigen Regeln gelten dort wortgleich weiter.
      */
-    static final Set<String> IN_ORT_PRUEFUNG_ERLAUBT = Set.of("Files.", "java.nio.file", "Path.of");
+    static final Set<String> IN_ORT_PRUEFUNG_ERLAUBT = Set.of("Files.", "java.nio.file");
 
-    /** Die einzigen Aufrufe von {@code Files} in der Ortspruefung: nur Attribute, nie Inhalt, nie Ordnerinhalt. */
-    static final Set<String> ERLAUBTE_FILES_ORT_PRUEFUNG = Set.of("isRegularFile", "isDirectory", "size", "isWritable",
-            "getOwner");
+    /**
+     * Die einzigen Aufrufe von {@code Files} in der Ortspruefung: nur Attribute, nie Inhalt, nie Ordnerinhalt.
+     * Enger durch installationspaket T-3 (OF-4): {@code isWritable} und {@code getOwner} entfallen mit der Rechte- und
+     * Besitzerpruefung, ebenso {@code Path.of} (der Ort kommt aus {@code ProfilDatei.anwendungsordner}).
+     */
+    static final Set<String> ERLAUBTE_FILES_ORT_PRUEFUNG = Set.of("isRegularFile", "isDirectory", "size");
 
     private static boolean istOrtPruefung(String modul, Path datei) {
         return "io".equals(modul) && datei.getFileName().toString().equals(ORT_PRUEFUNG)
@@ -412,22 +415,24 @@ class LeseStellenTest {
     }
 
     @Test
-    void dieOrtPruefungKenntNurAttributeUndKonten_keinInhalt_keinSchreiben() throws IOException {
+    void dieOrtPruefungKenntNurAttribute_keinInhalt_keinSchreiben_keineRechteOderBesitzer() throws IOException {
         String quelltext = Files.readString(IO_QUELLE.resolve("bild").resolve(ORT_PRUEFUNG), StandardCharsets.UTF_8);
 
         assertEquals(List.of(), verstoesseDerOrtPruefung(quelltext));
-        assertEquals(1, vorkommen(quelltext, "Files.isWritable"));
-        assertEquals(1, vorkommen(quelltext, "Files.getOwner"));
+        assertEquals(0, vorkommen(quelltext, "Files.isWritable"), "keine Rechtepruefung (OF-4)");
+        assertEquals(0, vorkommen(quelltext, "Files.getOwner"), "keine Besitzerpruefung (OF-4)");
+        assertEquals(0, vorkommen(quelltext, "lookupPrincipalByName"), "keine Aufloesung von Konten (OF-4)");
         assertEquals(1, vorkommen(quelltext, "Files.size"));
-        assertEquals(3, vorkommen(quelltext, "LinkOption.NOFOLLOW_LINKS"),
-                "Datei, Ordner und Besitzer ohne Linkverfolgung");
-        assertEquals(1, vorkommen(quelltext, "Path.of("), "der feste Ort entsteht an genau einer Stelle");
-        assertEquals(1, vorkommen(quelltext, "lookupPrincipalByName"), "ein Aufloesen der Konten");
+        assertEquals(2, vorkommen(quelltext, "LinkOption.NOFOLLOW_LINKS"), "Datei und Ordner ohne Linkverfolgung");
+        assertEquals(0, vorkommen(quelltext, "Path.of("), "der Ort kommt nur aus ProfilDatei.anwendungsordner");
+        assertEquals(1, vorkommen(quelltext, "ProfilDatei.anwendungsordner("), "an genau einer Stelle");
     }
 
     @Test
     void selbsttest_dieRegelnDerOrtPruefungSchlagenAn() {
-        assertEquals(List.of(), verstoesseDerOrtPruefung("Files.isWritable(p); Files.getOwner(p, x);"));
+        assertEquals(List.of(), verstoesseDerOrtPruefung("Files.isRegularFile(p); Files.size(p);"));
+        assertTrue(verstoesseDerOrtPruefung("Files.isWritable(p)").contains("Files.isWritable"), "enger als vorher");
+        assertTrue(verstoesseDerOrtPruefung("Files.getOwner(p, x)").contains("Files.getOwner"), "enger als vorher");
         for (String quelle : List.of("Files.newInputStream(p)", "Files.list(p)", "Files.write(p, b)",
                 "Files . walk(p)", "Files.readAllBytes(p)", "Files.readString(p)", "Files.copy(a, b)",
                 "StandardOpenOption.READ", "System.exit(1)", "System.getenv(x)", "p.toFile()", "new File(x)",

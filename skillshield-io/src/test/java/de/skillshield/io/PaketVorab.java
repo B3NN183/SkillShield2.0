@@ -46,6 +46,11 @@ public final class PaketVorab {
         return PaketVorabHilfe.bilder().stream().map(PaketVorab::bild).toList();
     }
 
+    /** Ein erfundenes Bild mit den Zeilen als Text, als PNG oder JPEG (installationspaket T-3, Proben mit Bild). */
+    public static byte[] bildMitText(boolean jpeg, String... zeilen) {
+        return PaketVorabHilfe.bildMitText(jpeg, zeilen);
+    }
+
     private static Bild bild(BildPruefbilder.Bild b) {
         return new Bild(b.name(), b.bytes());
     }

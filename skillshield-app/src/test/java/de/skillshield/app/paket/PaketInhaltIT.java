@@ -230,12 +230,98 @@ class PaketInhaltIT {
     // ------------------------------------------------------------------ AK-11
 
     @Test
-    void ordnerEnthaeltGenauDiePositivliste_dazuDenOrdnerLaufzeit_keineVerweise() throws IOException {
+    void ordnerEnthaeltGenauDiePositivliste_dazuDieOrdnerLaufzeitUndTexterkennung_keineVerweise()
+            throws IOException {
         // Umgestellt durch installationspaket T-2: oben zehn Dateien plus der Ordner laufzeit (vorher keine Ordner).
+        // Erweitert durch T-3: dazu der Ordner texterkennung, wenn die Quelle beim Bau da war (sonst Zeile "fehlt").
         List<String> namen = dateinamen(paket());
         assertEquals(List.of(), abweichungen(POSITIVLISTE, namen), "Positivliste");
         assertEquals(POSITIVLISTE.size(), namen.size(), "keine Datei doppelt");
-        assertEquals(List.of(LAUFZEIT), ordnernamen(paket()), "Ordner auf der obersten Ebene");
+        assertEquals(texterkennungFehlt() ? List.of(LAUFZEIT) : List.of(LAUFZEIT, TEXTERKENNUNG),
+                ordnernamen(paket()), "Ordner auf der obersten Ebene");
+    }
+
+    // ------------------------------------------------------------------ Texterkennung (installationspaket T-3)
+
+    /** Der Ordner der Texterkennung im Paket (AK-2). */
+    static final String TEXTERKENNUNG = "texterkennung";
+    private static final Path SOLL_LISTE = PaketBauSchritt.SOLL_LISTE;
+
+    /** Die Namen der 29 Teile, eigene Liste (AK-2): 26 DLLs, jnidispatch.dll und die beiden Modelle. */
+    static final List<String> TEXTERKENNUNG_NAMEN = List.of("jnidispatch.dll", "libarchive-13.dll", "libb2-1.dll",
+            "libbz2-1.dll", "libcrypto-3-x64.dll", "libdeflate.dll", "libexpat-1.dll", "libgcc_s_seh-1.dll",
+            "libgif-7.dll", "libiconv-2.dll", "libjbig-0.dll", "libjpeg-8.dll", "libLerc.dll", "libleptonica-6.dll",
+            "liblz4.dll", "liblzma-5.dll", "libopenjp2-7.dll", "libpng16-16.dll", "libsharpyuv-0.dll",
+            "libstdc++-6.dll", "libtesseract-5.dll", "libtiff-6.dll", "libwebp-7.dll", "libwebpmux-3.dll",
+            "libwinpthread-1.dll", "libzstd.dll", "tessdata/deu.traineddata", "tessdata/eng.traineddata",
+            "zlib1.dll");
+
+    /** Ob {@code Stand.txt} sagt, dass die Texterkennung fehlt (Bau ohne Quelle). */
+    private static boolean texterkennungFehlt() throws IOException {
+        List<String> zeilen = Files.readAllLines(paket().resolve("Stand.txt"), StandardCharsets.UTF_8);
+        boolean sagtFehlt = zeilen.contains(PaketBauSchritt.FEHLT_ZEILE);
+        assertEquals(sagtFehlt, !Files.exists(paket().resolve(TEXTERKENNUNG)),
+                "Stand.txt und der Ordner texterkennung sind nicht widerspruchsfrei");
+        return sagtFehlt;
+    }
+
+    private static Path texterkennung() throws IOException {
+        assumeTrue(!texterkennungFehlt(), "uebersprungen, nicht geprueft: Das Paket wurde ohne Texterkennung gebaut");
+        return paket().resolve(TEXTERKENNUNG);
+    }
+
+    @Test
+    void texterkennung_enthaeltGenauDieNeunundzwanzigTeile_nachEigenerNamensliste() throws IOException {
+        Path ordner = texterkennung();
+        assertEquals(29, TEXTERKENNUNG_NAMEN.size());
+        assertEquals(TEXTERKENNUNG_NAMEN.stream().sorted().toList(), alleDateien(ordner), "Dateien in texterkennung");
+        try (Stream<Path> s = Files.list(ordner)) {
+            assertEquals(List.of("tessdata"), s.filter(Files::isDirectory).map(p -> p.getFileName().toString())
+                    .toList(), "ein Unterordner");
+        }
+    }
+
+    @Test
+    void texterkennung_jedeDateiHatGroesseUndPruefsummeDerSollListe_dieFuenfHauptdateienStimmen()
+            throws IOException {
+        Path ordner = texterkennung();
+        List<PaketBauSchritt.Teil> soll = PaketBauSchritt.sollListe(SOLL_LISTE);
+        assertEquals(TEXTERKENNUNG_NAMEN.stream().sorted().toList(),
+                soll.stream().map(PaketBauSchritt.Teil::pfad).sorted().toList(),
+                "die Soll-Liste und die eigene Namensliste nennen dieselben Teile");
+        for (PaketBauSchritt.Teil t : soll) {
+            Path datei = ordner.resolve(t.pfad());
+            assertEquals(t.groesse(), Files.size(datei), "Groesse: " + t.pfad());
+            assertEquals(t.sha256(), PaketBauSchritt.sha256(datei), "Pruefsumme: " + t.pfad());
+        }
+        // AK-23: die fuenf Hauptdateien (Programmbibliothek, Leptonica, beide Modelle, jnidispatch) sind darin
+        for (String name : List.of("libtesseract-5.dll", "libleptonica-6.dll", "tessdata/deu.traineddata",
+                "tessdata/eng.traineddata", "jnidispatch.dll")) {
+            assertTrue(soll.stream().anyMatch(t -> t.pfad().equals(name)), name);
+        }
+    }
+
+    @Test
+    void stand_nenntTesseractSprachmodelleUndAlleNeunundzwanzigPruefsummen_ohneAnderesZuVerlieren()
+            throws IOException {
+        texterkennung();
+        List<String> zeilen = Files.readAllLines(paket().resolve("Stand.txt"), StandardCharsets.UTF_8);
+        assertTrue(zeilen.size() >= 5 + 2 + 29, "Zeilen in Stand.txt: " + zeilen.size());
+        assertTrue(zeilen.contains(PaketBauSchritt.tesseractZeile()), "Zeile Tesseract");
+        assertTrue(PaketBauSchritt.tesseractZeile().startsWith("Tesseract: 5.4.0 "));
+        assertTrue(zeilen.contains("Sprachmodelle: deu, eng"));
+        for (PaketBauSchritt.Teil t : PaketBauSchritt.sollListe(SOLL_LISTE)) {
+            assertTrue(zeilen.contains("SHA-256 texterkennung/" + t.pfad() + ": " + t.sha256()), t.pfad());
+        }
+        assertEquals(29, zeilen.stream().filter(z -> z.startsWith("SHA-256 texterkennung/")).count());
+        assertFalse(zeilen.contains(PaketBauSchritt.FEHLT_ZEILE));
+    }
+
+    @Test
+    void stand_ohneTexterkennung_nenntDieZeileFehlt_undDerOrdnerFehlt() throws IOException {
+        assumeTrue(texterkennungFehlt(), "uebersprungen: Das Paket wurde mit Texterkennung gebaut");
+        assertFalse(Files.exists(paket().resolve(TEXTERKENNUNG)));
+        assertEquals("Texterkennung: fehlt. Paket unvollständig, nicht weitergeben.", PaketBauSchritt.FEHLT_ZEILE);
     }
 
     // ------------------------------------------------------------------ Laufzeit (installationspaket T-2)

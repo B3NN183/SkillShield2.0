@@ -22,6 +22,8 @@ final class TessAttrappe implements TesseractAnbindung.Nativ.Tess {
 
     final List<String> aufrufe = new ArrayList<>();
     final List<String> initSprachen = new ArrayList<>();
+    /** Die rohen Bytes des Modellordners je Init (mit Nullbyte am Ende). */
+    final List<byte[]> initOrdner = new ArrayList<>();
     final List<Integer> fristenMs = new ArrayList<>();
     final List<Integer> bildMasse = new ArrayList<>();
     byte[] bildInhalt;
@@ -105,6 +107,7 @@ final class TessAttrappe implements TesseractAnbindung.Nativ.Tess {
     public int TessBaseAPIInit4(Pointer handle, byte[] datapath, byte[] language, int oem, Pointer configs,
             int configsSize, Pointer varsVec, Pointer varsValues, long varsVecSize, int setOnlyNonDebug) {
         aufruf("Init4");
+        initOrdner.add(datapath.clone());
         String sprachen = ausBytes(language);
         initSprachen.add(sprachen);
         return sprachen.equals(BEIDE_SPRACHEN) ? initGemeinsam : initEinzeln.getOrDefault(sprachen, 0);

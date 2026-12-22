@@ -5,6 +5,7 @@ import de.skillshield.io.DateiAbgelehnt;
 import de.skillshield.io.Dateien;
 import de.skillshield.io.Dateiquelle;
 import de.skillshield.io.GeladeneDatei;
+import de.skillshield.io.ProfilDatei;
 import de.skillshield.io.bild.ProzessModule;
 import de.skillshield.ui.logik.Rueckfrage;
 import de.skillshield.ui.logik.Sitzung;
@@ -69,7 +70,7 @@ public final class BildEchtProbe {
     private static final String GELADEN = "GELADEN";
     private static final int BERICHT_ERKENNEN = 4;
     private static final int BERICHT_SONST = 3;
-    private static final String FESTER_ORT = "C:\\Program Files\\Tesseract-OCR";
+    private static final String ORDNER_IM_PROGRAMM = "texterkennung";
 
     private BildEchtProbe() { }
 
@@ -260,7 +261,9 @@ public final class BildEchtProbe {
 
     /** Ohne Bild: dieselben Einstellungen von JNA wie im Produkt, damit die Module des Prozesses lesbar sind. */
     private static void basis(List<String> bericht) {
-        System.setProperty(JNA_EIGENSCHAFTEN.get(0), FESTER_ORT);
+        String fester = ProfilDatei.anwendungsordner(Dateien.class).orElseThrow().resolve(ORDNER_IM_PROGRAMM)
+                .toString();
+        System.setProperty(JNA_EIGENSCHAFTEN.get(0), fester);
         System.setProperty(JNA_EIGENSCHAFTEN.get(1), "jnidispatch");
         for (String name : JNA_EIGENSCHAFTEN.subList(2, JNA_EIGENSCHAFTEN.size())) {
             System.setProperty(name, "true");

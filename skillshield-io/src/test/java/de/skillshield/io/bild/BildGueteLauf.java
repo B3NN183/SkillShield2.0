@@ -63,7 +63,7 @@ final class BildGueteLauf {
     private static final int PNG_KENNUNG = 0x89;
     private static final int MIN_WOERTER_M26 = 10;
     private static final int PROBE_SCHRIFT = 40;
-    private static final Texterkennung TEXTERKENNUNG = new TesseractAnbindung();
+    private static final Texterkennung TEXTERKENNUNG = BildPruefbilder.texterkennungAm(TesseractOrt.ORDNER);
     private static final Map<String, Produkt> PRODUKTE = new HashMap<>();
     private static final Map<Umfang, Ergebnis> ERGEBNISSE = new EnumMap<>(Umfang.class);
     private static final Map<Ausgang, Integer> ZAEHLER = new EnumMap<>(Ausgang.class);

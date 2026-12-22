@@ -16,7 +16,6 @@ import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.attribute.UserPrincipal;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -28,10 +27,11 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * [T] Die Anbindung mit der echten Texterkennung (datei-import-screenshots T-8; AK-16, AK-30 bis AK-32, N-15, N-44,
  * N-41). Braucht Tesseract mit {@code deu} und {@code eng} am festen Ort; fehlt es, werden die Tests uebersprungen
- * ("uebersprungen, nicht geprueft"), nie bestanden. Solange {@code jnidispatch.dll} nicht am festen Ort liegt (F-19),
- * laedt der Test die byte-gleiche Kopie unter {@code target}; die Rechte- und Besitzerpruefung des festen Ortes laeuft
- * dabei echt, nur der Ordner der Kopie gilt als geschuetzt. Die Tests lesen am festen Ort nur Attribute und kopieren
- * ein Modell in einen {@code @TempDir}; sie schreiben nie dorthin. Die Standardausgabe der nativen Bibliothek erfasst
+ * ("uebersprungen, nicht geprueft"), nie bestanden. Die Anbindung arbeitet mit der echten Abfrage des Produkts
+ * ({@code OrtPruefung.echteAbfrage()}, ohne Rechte- und Besitzerpruefung) an der Installation von Tesseract als
+ * Quelle und mit der byte-gleichen Kopie von {@code jnidispatch.dll} unter {@code target}. Die Tests lesen an der
+ * Quelle nur Attribute und kopieren ein Modell in einen {@code @TempDir}; sie schreiben nie dorthin. Die
+ * Standardausgabe der nativen Bibliothek erfasst
  * nur die zweite JVM von T-12; hier wird nur der Fehlerstrom von Java beobachtet.
  */
 class TesseractAnbindungEchtTest {
@@ -48,46 +48,6 @@ class TesseractAnbindungEchtTest {
     @TempDir
     Path modelle;
 
-    /** Echte Abfrage; der Ordner mit der Kopie von {@code jnidispatch.dll} gilt als geschuetzt. */
-    private static final class HalbEcht implements OrtPruefung.Abfrage {
-        private final OrtPruefung.Abfrage echt = OrtPruefung.echteAbfrage();
-        private final UserPrincipal admin = new OrtTestHilfe.Gruppe(OrtTestHilfe.ADMIN_SID.hashCode());
-
-        private boolean kopie(Path p) {
-            return p.toAbsolutePath().startsWith(jna);
-        }
-
-        @Override
-        public boolean istDatei(Path p) {
-            return echt.istDatei(p);
-        }
-
-        @Override
-        public boolean istOrdner(Path p) {
-            return echt.istOrdner(p);
-        }
-
-        @Override
-        public long groesse(Path p) throws IOException {
-            return echt.groesse(p);
-        }
-
-        @Override
-        public boolean schreibbar(Path p) {
-            return !kopie(p) && echt.schreibbar(p);
-        }
-
-        @Override
-        public UserPrincipal besitzer(Path p) throws IOException {
-            return kopie(p) ? admin : echt.besitzer(p);
-        }
-
-        @Override
-        public UserPrincipal konto(Path bezug, String name) throws IOException {
-            return echt.konto(bezug, name);
-        }
-    }
-
     @BeforeAll
     static void vorbereiten() throws IOException {
         Assumptions.assumeTrue(TesseractOrt.vorhanden(),
@@ -96,7 +56,7 @@ class TesseractAnbindungEchtTest {
     }
 
     private static TesseractAnbindung anbindung() {
-        return new TesseractAnbindung(new OrtPruefung(TesseractOrt.ORDNER, jna, new HalbEcht()));
+        return new TesseractAnbindung(new OrtPruefung(TesseractOrt.ORDNER, jna, OrtPruefung.echteAbfrage()));
     }
 
     private static Texterkennung.Ergebnis erkennen(Texterkennung t, MessBild.Bild b, long frist)
@@ -127,6 +87,21 @@ class TesseractAnbindungEchtTest {
     private void abgeschnitten(String name) throws IOException {
         byte[] ganz = Files.readAllBytes(TesseractOrt.tessdata().resolve(name + ".traineddata"));
         Files.write(modelle.resolve(name + ".traineddata"), Arrays.copyOf(ganz, ABGESCHNITTEN));
+    }
+
+    // ------------------------------------------------------------------------------------ Umlaute im Pfad (V-2)
+
+    @Test
+    void modellordnerMitUmlautenUndKlammern_wirdInAnsiGeoeffnet_derProbetextWirdErkannt() throws Exception {
+        Path ordner = Files.createDirectory(modelle.resolve("Test Ordner (äöü)"));
+        Files.copy(TesseractOrt.tessdata().resolve("deu.traineddata"), ordner.resolve("deu.traineddata"));
+        Files.copy(TesseractOrt.tessdata().resolve("eng.traineddata"), ordner.resolve("eng.traineddata"));
+        MessBild.Bild b = MessBild.standard();
+
+        Texterkennung.Ergebnis e = TesseractAnbindung.Nativ.erkennen(TesseractOrt.bibliothek().toString(),
+                jna.toString(), ordner.toString(), b.grau(), b.breite(), b.hoehe(), Frist.ab(EINE_MINUTE));
+
+        assertTrue(ohneLeerraum(e.text()).contains("Zertifikat"), "mit UTF-8 scheiterte das Init (M-25)");
     }
 
     // ------------------------------------------------------------------------------------ Grundaufruf
@@ -286,18 +261,17 @@ class TesseractAnbindungEchtTest {
     // ------------------------------------------------------------------------------------ fester Ort
 
     @Test
-    void derFesteOrtOhneJnidispatch_istM24_mitDenEchtenRechten() {
-        Assumptions.assumeFalse(JnaTestOrt.amFestenOrt(),
-                "uebersprungen, nicht geprueft: jnidispatch.dll liegt schon am festen Ort");
+    void derFesteOrtImTestlauf_hatKeineTexterkennungNebenDenKlassen_istM24() {
+        Path ordner = de.skillshield.io.ProfilDatei.anwendungsordner(OrtPruefung.class).orElseThrow()
+                .resolve("texterkennung");
+        Assumptions.assumeFalse(Files.exists(ordner), "uebersprungen, nicht geprueft: der Ordner ist vorhanden");
         DateiAbgelehnt e = assertThrows(DateiAbgelehnt.class, () -> OrtPruefung.festerOrt().pruefen());
         assertEquals(Ablehnung.TEXTERKENNUNG_FEHLT, e.grund());
     }
 
     @Test
-    void derStandardwegAmFestenOrt_erkenntDenProbetext() throws DateiAbgelehnt {
-        Assumptions.assumeTrue(JnaTestOrt.amFestenOrt(),
-                "uebersprungen, nicht geprueft: jnidispatch.dll liegt nicht am festen Ort (F-19)");
-        Texterkennung.Ergebnis e = erkennen(new TesseractAnbindung(), MessBild.standard(), EINE_MINUTE);
+    void derOrtMitDerEchtenPruefung_erkenntDenProbetext() throws DateiAbgelehnt {
+        Texterkennung.Ergebnis e = erkennen(anbindung(), MessBild.standard(), EINE_MINUTE);
         assertNotEquals(0, e.wortSicherheit().length);
         assertTrue(ohneLeerraum(e.text()).contains("Zertifikat"));
     }

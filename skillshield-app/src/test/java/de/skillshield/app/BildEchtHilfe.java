@@ -3,7 +3,6 @@ package de.skillshield.app;
 import static org.junit.jupiter.api.Assertions.fail;
 
 import de.skillshield.io.bild.MessBild;
-import de.skillshield.io.bild.TesseractOrt;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -30,14 +29,22 @@ final class BildEchtHilfe {
 
     /** Die Systemeigenschaft, die ein Fehlen der Voraussetzung zum Fehlschlag macht (D-30). */
     static final String PFLICHT = "skillshield.texterkennung.pflicht";
-    /** Der feste Ort von Tesseract und {@code jnidispatch.dll}. */
-    static final Path FESTER_ORT = TesseractOrt.ORDNER;
+    /**
+     * Der Programmordner ({@code skillshield.paket}, im Lauf {@code jar-tests} gesetzt; sonst der Pfad, den der
+     * Bauschritt benutzt). Dort liegen {@code skillshield.jar} und der Ordner {@code texterkennung}.
+     */
+    static final Path PAKET = Path.of(System.getProperty("skillshield.paket", "target/SkillShield"))
+            .toAbsolutePath().normalize();
+    /** Der feste Ort von Tesseract und {@code jnidispatch.dll}: der Ordner {@code texterkennung} im Programmordner. */
+    static final Path FESTER_ORT = PAKET.resolve("texterkennung");
+    /** Die JAR des Standardwegs: die im Programmordner, neben der der feste Ort liegt. */
+    static final Path PAKET_JAR = PAKET.resolve("skillshield.jar");
     /** Das Paket der Klassen von JNA, wie es im Klassenprotokoll steht. */
     static final String JNA_PAKET = "com.sun.jna";
     /** Die Hauptklasse der Probe. */
     static final String PROBE = "de.skillshield.app.BildEchtProbe";
     /** Der Dateiname der Programmbibliothek. */
-    static final String BIBLIOTHEK = TesseractOrt.BIBLIOTHEK;
+    static final String BIBLIOTHEK = "libtesseract-5.dll";
     /** Der Dateiname der nativen Datei von JNA. */
     static final String JNIDISPATCH = "jnidispatch.dll";
     /** Zeitgrenze eines Laufs der zweiten JVM in Sekunden. */
@@ -59,14 +66,37 @@ final class BildEchtHilfe {
         return pflicht ? Entscheidung.FEHLSCHLAGEN : Entscheidung.UEBERSPRINGEN;
     }
 
-    /** Ob Tesseract mit den beiden Modellen und {@code jnidispatch.dll} am festen Ort liegen (nur Attribute). */
+    /**
+     * Ob die JAR und die Texterkennung (Programmbibliothek, beide Modelle, {@code jnidispatch.dll}) im Programmordner
+     * liegen (nur Attribute). Fehlt die Quelle beim Bau, fehlt der Ordner {@code texterkennung}.
+     */
     static boolean vorhanden() {
-        return TesseractOrt.vorhanden() && Files.isRegularFile(FESTER_ORT.resolve(JNIDISPATCH));
+        return Files.isRegularFile(PAKET_JAR) && Files.isRegularFile(FESTER_ORT.resolve(BIBLIOTHEK))
+                && Files.isRegularFile(FESTER_ORT.resolve("tessdata").resolve("deu.traineddata"))
+                && Files.isRegularFile(FESTER_ORT.resolve("tessdata").resolve("eng.traineddata"))
+                && Files.isRegularFile(FESTER_ORT.resolve(JNIDISPATCH));
+    }
+
+    /**
+     * Der Klassenpfad der zweiten JVM mit der JAR aus dem Programmordner (nicht {@code target/skillshield.jar}):
+     * Der Ort der Texterkennung ergibt sich aus dem Ordner der JAR, die den Code liefert.
+     */
+    static String klassenpfad(Path... weitere) throws Exception {
+        String testklassen = System.getProperty("skillshield.testclasses");
+        if (testklassen == null || !Files.isDirectory(Path.of(testklassen))) {
+            throw new AssertionError("Testklassen fehlen (nur im Lauf jar-tests vorhanden)");
+        }
+        List<String> teile = new ArrayList<>(List.of(PAKET_JAR.toString(), testklassen,
+                ZweiteJvm.klassenpfadDerKlassen(de.skillshield.io.FesteTexterkennung.class)));
+        for (Path p : weitere) {
+            teile.add(p.toString());
+        }
+        return String.join(java.io.File.pathSeparator, teile);
     }
 
     /** Stellt die Voraussetzung her: überspringen mit Begründung oder, mit der Pflicht, fehlschlagen. */
     static void voraussetzung() {
-        String grund = "Tesseract mit deu und eng und jnidispatch.dll liegen nicht am festen Ort";
+        String grund = "die Texterkennung liegt nicht im Programmordner (Paket ohne Quelle gebaut)";
         switch (entscheide(vorhanden(), Boolean.getBoolean(PFLICHT))) {
             case UEBERSPRINGEN -> Assumptions.assumeTrue(false, "uebersprungen, nicht geprueft: " + grund);
             case FEHLSCHLAGEN -> fail("Pflicht (" + PFLICHT + "): " + grund);
@@ -214,7 +244,7 @@ final class BildEchtHilfe {
         for (Path ordner : f.ordner()) {
             fallenDateien(ordner);
         }
-        Files.copy(TesseractOrt.tessdata().resolve("eng.traineddata"), f.tessdata().resolve("deu.traineddata"),
+        Files.copy(FESTER_ORT.resolve("tessdata").resolve("eng.traineddata"), f.tessdata().resolve("deu.traineddata"),
                 StandardCopyOption.REPLACE_EXISTING);
         return f;
     }
@@ -255,7 +285,7 @@ final class BildEchtHilfe {
         Path klassenLog = wurzel.resolve("klassen-erkennen.log");
         List<String> alle = new ArrayList<>(optionen);
         alle.add(BildItHilfe.klassenProtokoll(klassenLog));
-        ZweiteJvm.Ergebnis e = starte(jvm, alle, umgebung, BildItHilfe.klassenpfad(), BildEchtProbe.MODUS_ERKENNEN,
+        ZweiteJvm.Ergebnis e = starte(jvm, alle, umgebung, klassenpfad(), BildEchtProbe.MODUS_ERKENNEN,
                 quellen.resolve("daten.txt").toString(), quellen.resolve("bild-1.png").toString(),
                 quellen.resolve("bild-2.png").toString(), bericht.toString());
         Map<String, List<String>> werte = Files.exists(bericht) ? werteListen(bericht) : Map.of();
@@ -293,7 +323,7 @@ final class BildEchtHilfe {
             args.add(BildEchtProbe.ZUSATZ_BASIS);
         }
         ZweiteJvm.Ergebnis e = starte(jvm, List.of(), Map.of(),
-                BildItHilfe.klassenpfad(BildItHilfe.hakenOrdner(ordner)), args.toArray(String[]::new));
+                klassenpfad(BildItHilfe.hakenOrdner(ordner)), args.toArray(String[]::new));
         return new SitzungsLauf(jvm, e, Files.exists(bericht) ? werteListen(bericht) : Map.of(), ziele);
     }
 

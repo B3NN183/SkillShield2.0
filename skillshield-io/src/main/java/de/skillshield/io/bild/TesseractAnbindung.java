@@ -7,6 +7,11 @@ import com.sun.jna.Pointer;
 import de.skillshield.io.Ablehnung;
 import de.skillshield.io.DateiAbgelehnt;
 import de.skillshield.io.Texterkennung;
+import java.nio.ByteBuffer;
+import java.nio.CharBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.Charset;
+import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -16,14 +21,17 @@ import java.util.function.Supplier;
  * Die einzige Anbindung der Texterkennung (datei-import-screenshots D-23, Weg B, N-14, N-15, N-40, N-41, N-44;
  * AK-16, AK-30 bis AK-34, AK-53, AK-56, AK-59): Tesseract 5 als Programmbibliothek ueber JNA, mit eigener kleiner
  * Deklaration der benutzten C-Funktionen ({@link Nativ.Tess}). Sie bekommt nur Grauwerte, nie einen Pfad, ruft nie
- * Funktionen auf, die Dateien lesen oder schreiben, und startet keinen Prozess. Der Ort ist fest ({@link OrtPruefung});
- * vor jedem Laden prueft {@code OrtPruefung} Vorhandensein, Rechte und Besitzer. Das Laden geschieht erst im ersten
- * {@link #erkennen}; ein Fehlschlag wird nicht gemerkt, das naechste Bild versucht es erneut (AK-31). Die Sprachen sind
- * genau {@value #SPRACHEN} (AK-16); es gibt keine Einstellung dafuer. Das uebergebene Graufeld bleibt unveraendert
- * (N-74 Nr. 2); der native Puffer wird vor der Freigabe mit Nullen ueberschrieben (N-15 Nr. 7). Alle Ausnahmen
- * werden zu {@link DateiAbgelehnt} (M-21, M-24, M-25, M-27), nie mit Text der Bibliothek. Grenzen: G-113 (ein
- * Absturz des nativen Teils beendet das Programm), G-114 (das Ergebnis haengt von Version und Modellen ab), G-116
- * (haengende Erkennung) und G-120 (nur die benannten Dateien des Ortes werden geprueft).
+ * Funktionen auf, die Dateien lesen oder schreiben, und startet keinen Prozess. Der Ort ist fest ({@link OrtPruefung}:
+ * der Ordner {@code texterkennung} neben {@code skillshield.jar}); vor jedem Laden prueft {@code OrtPruefung}
+ * Vorhandensein und Groesse der benannten Dateien, nicht Rechte oder Besitzer. Der Modellordner geht in der
+ * ANSI-Codepage {@link Nativ#ANSI} an Tesseract (Umlaute im Pfad), siehe {@link Nativ#modellPfad}. Das Laden
+ * geschieht erst im ersten {@link #erkennen}; ein Fehlschlag wird nicht gemerkt, das naechste Bild versucht es erneut
+ * (AK-31). Die Sprachen sind genau {@value #SPRACHEN} (AK-16); es gibt keine Einstellung dafuer. Das uebergebene
+ * Graufeld bleibt unveraendert (N-74 Nr. 2); der native Puffer wird vor der Freigabe mit Nullen ueberschrieben
+ * (N-15 Nr. 7). Alle Ausnahmen werden zu {@link DateiAbgelehnt} (M-21, M-24, M-25, M-27), nie mit Text der
+ * Bibliothek. Grenzen: G-113 (ein Absturz des nativen Teils beendet das Programm), G-114 (das Ergebnis haengt von
+ * Version und Modellen ab), G-116 (haengende Erkennung) und G-120 (nur die benannten Dateien des Ortes werden
+ * geprueft).
  */
 public final class TesseractAnbindung implements Texterkennung {
 
@@ -69,6 +77,12 @@ public final class TesseractAnbindung implements Texterkennung {
         static final String EIGENSCHAFT_DATEINAME = "jna.boot.library.name";
         static final String DATEINAME_JNA = "jnidispatch";
         static final String WAHR = "true";
+        /**
+         * Die ANSI-Codepage des Modellpfads: Windows-1252 (Deutsch und Westeuropa), fest. Die Systemcodepage laesst
+         * sich hier nicht lesen: Der Quelltext des Moduls liest keine Systemeigenschaft und keine Umgebung (Waechter).
+         * Auf einem Rechner mit anderer Codepage scheitert ein Pfad mit Umlauten (M-25), ein ASCII-Pfad nie.
+         */
+        static final Charset ANSI = Charset.forName("windows-1252");
 
         // Feste Einstellungen von Tesseract (T-5, N-44): Engine 1, Seitenaufteilung 4, 150 dpi, ohne Woerterbuecher
         static final int ENGINE = 1;
@@ -217,9 +231,28 @@ public final class TesseractAnbindung implements Texterkennung {
             return (int) Math.max(1L, Math.min(Integer.MAX_VALUE, ms));
         }
 
+        /**
+         * Der Modellordner als nullterminierte Bytes in der ANSI-Codepage {@link #ANSI}.
+         * Tesseract oeffnet die Modelle mit einem 8-Bit-Pfad: In UTF-8 scheitert ein Pfad mit Umlauten (gemessen in
+         * installationspaket T-1, V-2). Ein Zeichen, das in dieser Codepage nicht darstellbar ist, ergibt M-25 fuer
+         * beide Sprachen; der Pfad wird nie ersetzt oder gekuerzt.
+         */
+        static byte[] modellPfad(String modelle, Charset ansi) throws DateiAbgelehnt {
+            try {
+                ByteBuffer b = ansi.newEncoder().onMalformedInput(CodingErrorAction.REPORT)
+                        .onUnmappableCharacter(CodingErrorAction.REPORT).encode(CharBuffer.wrap(modelle));
+                byte[] r = new byte[b.remaining() + 1];
+                b.get(r, 0, r.length - 1);
+                return r;
+            } catch (CharacterCodingException e) {
+                throw new DateiAbgelehnt(Ablehnung.SPRACHMODELL_FEHLT, SprachPruefung.BEIDE);
+            }
+        }
+
         /** debug_file, Init mit festen Variablen, Abgleich der geladenen Sprachen (N-15 Nr. 3 und 4). */
-        static void initialisieren(Tess t, Pointer h, String modelle, List<Memory> halter)
+        static void initialisieren(Tess t, Pointer h, String ordner, List<Memory> halter)
                 throws DateiAbgelehnt {
+            byte[] modelle = modellPfad(ordner, ANSI);
             t.TessBaseAPISetVariable(h, z(DEBUG_DATEI), z(NULL_AUSGABE));
             Memory namen = new Memory((long) Native.POINTER_SIZE * VARIABLEN_ANZAHL);
             Memory werte = new Memory((long) Native.POINTER_SIZE * VARIABLEN_ANZAHL);
@@ -229,7 +262,7 @@ public final class TesseractAnbindung implements Texterkennung {
             namen.setPointer(Native.POINTER_SIZE, zeichenfolge(WOERTERBUCH_HAEUFIG, halter));
             werte.setPointer(0L, zeichenfolge(AUS, halter));
             werte.setPointer(Native.POINTER_SIZE, zeichenfolge(AUS, halter));
-            int init = t.TessBaseAPIInit4(h, z(modelle), z(SPRACHEN), ENGINE, null, NUR_INIT, namen, werte,
+            int init = t.TessBaseAPIInit4(h, modelle, z(SPRACHEN), ENGINE, null, NUR_INIT, namen, werte,
                     VARIABLEN_ANZAHL, 0);
             if (init != 0) {
                 throw new DateiAbgelehnt(Ablehnung.SPRACHMODELL_FEHLT, einzeln(t, modelle));
@@ -241,7 +274,7 @@ public final class TesseractAnbindung implements Texterkennung {
         }
 
         /** Nach einem Fehler beim Init: je Sprache einzeln versuchen, um das Modell zu nennen (nie mit einer). */
-        private static int einzeln(Tess t, String modelle) {
+        private static int einzeln(Tess t, byte[] modelle) {
             int fehlend = 0;
             if (!sprachGeht(t, modelle, "deu")) {
                 fehlend |= SprachPruefung.DEU;
@@ -252,13 +285,13 @@ public final class TesseractAnbindung implements Texterkennung {
             return fehlend == 0 ? SprachPruefung.BEIDE : fehlend;
         }
 
-        private static boolean sprachGeht(Tess t, String modelle, String sprache) {
+        private static boolean sprachGeht(Tess t, byte[] modelle, String sprache) {
             Pointer h = t.TessBaseAPICreate();
             if (h == null) {
                 return false;
             }
             try {
-                return t.TessBaseAPIInit4(h, z(modelle), z(sprache), ENGINE, null, NUR_INIT, null, null, 0L, 0) == 0;
+                return t.TessBaseAPIInit4(h, modelle, z(sprache), ENGINE, null, NUR_INIT, null, null, 0L, 0) == 0;
             } finally {
                 t.TessBaseAPIEnd(h);
                 t.TessBaseAPIDelete(h);

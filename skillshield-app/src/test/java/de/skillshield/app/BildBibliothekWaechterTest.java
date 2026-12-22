@@ -36,6 +36,24 @@ class BildBibliothekWaechterTest {
     private static final Pattern BILD_PAKET = Pattern.compile(
             "de\\s*\\.\\s*skillshield\\s*\\.\\s*io\\s*\\.\\s*bild\\b");
 
+    private static final Pattern PAKET_VORAB = Pattern.compile(
+            "de\\s*\\.\\s*skillshield\\s*\\.\\s*io\\s*\\.\\s*PaketVorab\\b");
+
+    /**
+     * Erweitert durch installationspaket T-3 (Verschaerfung, Hinweis der security aus T-1): Der Zugang
+     * {@code PaketVorab} im Paket {@code de.skillshield.io} reicht Bytes, Pfade und Modulnamen aus dem Paket der
+     * Bildverarbeitung an die app weiter, ohne dass die app dieses Paket oder JNA nennt. Damit er keine Hintertuer
+     * fuer jede neue Datei wird, darf nur in den hier benannten Testquellen der app (und in den Tests von io selbst)
+     * der Name stehen.
+     */
+    static final Set<String> PAKET_VORAB_TESTQUELLEN = Set.of(
+            "skillshield-app/de/skillshield/app/PaketVorabProbe.java",
+            "skillshield-app/de/skillshield/app/paket/PaketVorabMessungIT.java",
+            "skillshield-app/de/skillshield/app/paket/PaketBauSchritt.java",
+            "skillshield-app/de/skillshield/app/paket/PaketLaufzeitProbe.java",
+            "skillshield-app/de/skillshield/app/paket/PaketLaufzeitIT.java",
+            "skillshield-app/de/skillshield/app/BildBibliothekWaechterTest.java");
+
     /** Die einzige Hauptquelle mit Namen von JNA. */
     static final String JNA_HAUPTQUELLE = "skillshield-io/de/skillshield/io/bild/TesseractAnbindung.java";
     /** Die einzige Hauptquelle mit {@code javax.imageio}. */
@@ -110,6 +128,10 @@ class BildBibliothekWaechterTest {
         if (!bildPaketErlaubt && BILD_PAKET.matcher(text).find()) {
             v.add(pfad + ": nennt das Paket de.skillshield.io.bild ausserhalb von skillshield-io");
         }
+        boolean vorabErlaubt = io || (!haupt && PAKET_VORAB_TESTQUELLEN.contains(pfad));
+        if (!vorabErlaubt && PAKET_VORAB.matcher(text).find()) {
+            v.add(pfad + ": nennt den Zugang PaketVorab ausserhalb der benannten Testquellen");
+        }
         return v;
     }
 
@@ -152,6 +174,7 @@ class BildBibliothekWaechterTest {
         List<String> alle = new ArrayList<>(JNA_TESTQUELLEN);
         alle.addAll(TESS4J_TESTQUELLEN);
         alle.addAll(BILD_PAKET_TESTQUELLEN);
+        alle.addAll(PAKET_VORAB_TESTQUELLEN);
         for (String t : alle) {
             String modul = t.substring(0, t.indexOf('/'));
             Path datei = Path.of("..", modul, "src", "test", "java").resolve(t.substring(modul.length() + 1));
@@ -170,6 +193,11 @@ class BildBibliothekWaechterTest {
         for (String t : TESS4J_TESTQUELLEN) {
             if (!TESS4J.matcher(lies(t)).find()) {
                 ueberfluessig.add("Tess4J: " + t);
+            }
+        }
+        for (String t : PAKET_VORAB_TESTQUELLEN) {
+            if (!PAKET_VORAB.matcher(lies(t)).find()) {
+                ueberfluessig.add("PaketVorab: " + t);
             }
         }
         assertEquals(List.of(), ueberfluessig);
@@ -222,6 +250,23 @@ class BildBibliothekWaechterTest {
                 "\"net.sourceforge.tess4j.ITessAPI\"").isEmpty());
         assertFalse(verstoesse("skillshield-app/de/skillshield/app/TexterkennungKlassenpfadTest.java", true,
                 "\"net.sourceforge.tess4j.ITessAPI\"").isEmpty(), "als Hauptquelle nie");
+    }
+
+    @Test
+    void selbsttest_derZugangPaketVorabStehtNurInDenBenanntenTestquellen() {
+        String text = "import de.skillshield.io.PaketVorab;";
+        assertFalse(verstoesse("skillshield-app/de/skillshield/app/Neu.java", false, text).isEmpty());
+        assertFalse(verstoesse("skillshield-app/de/skillshield/app/Neu.java", false,
+                "de . skillshield . io . PaketVorab x;").isEmpty(), "leerraumtolerant");
+        assertFalse(verstoesse("skillshield-ui/de/skillshield/ui/A.java", false, text).isEmpty());
+        assertFalse(verstoesse("skillshield-app/de/skillshield/app/paket/PaketBauSchritt.java", true, text)
+                .isEmpty(), "als Hauptquelle nie");
+        assertTrue(verstoesse("skillshield-app/de/skillshield/app/paket/PaketBauSchritt.java", false, text)
+                .isEmpty());
+        assertTrue(verstoesse("skillshield-io/de/skillshield/io/PaketVorab.java", false, text).isEmpty(),
+                "die Tests von io selbst");
+        assertTrue(verstoesse("skillshield-app/de/skillshield/app/Neu.java", false,
+                "import de.skillshield.io.PaketVorabAndere;").isEmpty(), "ein aehnlicher Name ist kein Treffer");
     }
 
     @Test

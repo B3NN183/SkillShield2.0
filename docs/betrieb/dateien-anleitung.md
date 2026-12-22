@@ -467,7 +467,7 @@ Die folgenden Grenzen G-99 bis G-125 betreffen Bilder und Screenshots. Die Zahle
 
 **G-119 Farbprofile werden nicht angewandt.** Bei PNG-Bildern ändert das in der Messung nichts. Bei JPEG-Bildern mit eingebettetem Farbprofil kann die Helligkeit deutlich abweichen (gemessen bis zu 56 von 255 Stufen). Text kann dann schlechter erkannt werden.
 
-**G-120 Programmbibliothek, Modelle und abhängige DLLs.** Das Programm prüft Rechte und Besitzer nur für den festen Ort, die Programmbibliothek der Texterkennung, die Datei `jnidispatch.dll` und die Modelle. Die rund 25 weiteren DLLs im Ordner prüft es nicht. Ihr Schutz ist Sache der IT.
+**G-120 Programmbibliothek, Modelle und abhängige DLLs.** Geprüft werden nur Vorhandensein und Größe der benannten Dateien der Texterkennung, nicht Inhalt, Rechte oder Besitzer. Der Programmordner ist für den Anwender schreibbar. Die rund 25 weiteren DLLs im Ordner prüft das Programm nicht.
 
 **G-121 Wertarten, die oft nicht vollständig erkannt werden.** Bei sauberen Bildern wurden 73,5 % der erfundenen Werte vollständig erkannt (Ziel 90 %), bei hellem Text auf dunklem Grund 65,5 % (Ziel 80 %). Am schwächsten sind Servernamen (33,3 %), Namen von Datenbankdiensten (30,8 %), Pfade (35,7 %), Webadressen (35,7 %) und Tokens (69,2 %). Beim erfundenen Beispiel-Ticket A waren es 9 von 11 Pflichtwerten ohne und 16 von 20 mit Profil (Ziel 90 %), bei Ticket C 7 von 11 und 14 von 20 (Ziel 80 %). Die Ursache ist meist ein einzelnes falsch gelesenes Zeichen. Das Gegenmittel ist der Vergleich mit dem Bild.
 
@@ -475,7 +475,7 @@ Die folgenden Grenzen G-99 bis G-125 betreffen Bilder und Screenshots. Die Zahle
 
 **G-123 Große, dicht beschriebene Bilder.** Eine volle Seite in 25 Millionen Pixeln lehnt das Programm nach der Frist von 60 Sekunden ab. Im Test dauerte das rund 61 Sekunden. Ein dünn beschriebenes Bild gleicher Größe war nach rund 3 Sekunden fertig. Nehmen Sie darum nur den Ausschnitt auf.
 
-**G-124 Erkennen der Administratoren-Gruppe.** Das Programm erkennt die Gruppe der Administratoren als Besitzer über ein Verhalten von Java, das nicht zugesichert ist. Ändert eine neue Java-Fassung dieses Verhalten, lehnt das Programm Bilder mit „Die Texterkennung ist nicht verfügbar“ oder „Das Sprachmodell“ ab, bis es angepasst ist. Ein Leck entsteht dadurch nicht. Die IT lässt vor jedem Wechsel der Java-Fassung die Tests laufen.
+**G-124 entfällt.** Das Programm prüft Besitzer und Rechte der Texterkennung nicht mehr. Es gibt darum nichts mehr zu erkennen. Die Nummer bleibt in der Reihe der Grenzen erhalten.
 
 **G-125 Kopieren markierter Textteile.** Wer im geladenen Text einen Ausschnitt markiert und mit Strg+C kopiert, bekommt den markierten Originaltext ohne Rückfrage, auch bei Bildern. Für die Weitergabe an eine KI ist „Für KI kopieren“ zu benutzen.
 

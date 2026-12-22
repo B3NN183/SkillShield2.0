@@ -14,6 +14,7 @@ import de.skillshield.io.Texterkennung;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
@@ -158,14 +159,62 @@ class TesseractAnbindungTest {
     }
 
     @Test
-    void schreibbaresModell_istM25_schreibbareProgrammbibliothek_istM24() throws IOException {
-        OrtTestHilfe.Abfrage abfrage = new OrtTestHilfe.Abfrage();
-        TesseractAnbindung t = anbindung(abfrage);
-        abfrage.schreibbar.add(ort.resolve("tessdata").resolve("deu.traineddata"));
-        assertEquals(Ablehnung.SPRACHMODELL_FEHLT, abgelehnt(t, bild(), BREITE, HOEHE, EINE_MINUTE).grund());
-        abfrage.schreibbar.clear();
-        abfrage.schreibbar.add(ort.resolve("libtesseract-5.dll"));
+    void leeresModell_istM25_leereProgrammbibliothek_istM24() throws IOException {
+        TesseractAnbindung t = anbindung(new OrtTestHilfe.Abfrage());
+        Files.write(ort.resolve("tessdata").resolve("deu.traineddata"), new byte[0]);
+        DateiAbgelehnt modell = abgelehnt(t, bild(), BREITE, HOEHE, EINE_MINUTE);
+        assertEquals(Ablehnung.SPRACHMODELL_FEHLT, modell.grund());
+        assertEquals(SprachPruefung.DEU, modell.zahl());
+        Files.write(ort.resolve("libtesseract-5.dll"), new byte[0]);
         assertEquals(Ablehnung.TEXTERKENNUNG_FEHLT, abgelehnt(t, bild(), BREITE, HOEHE, EINE_MINUTE).grund());
+    }
+
+    @Test
+    void nichtBestimmbarerOrt_istM24_ohneAnfrageAnDasDateisystem() {
+        OrtTestHilfe.Abfrage abfrage = new OrtTestHilfe.Abfrage();
+        TesseractAnbindung t = new TesseractAnbindung(new OrtPruefung(null, null, abfrage));
+        DateiAbgelehnt e = abgelehnt(t, bild(), BREITE, HOEHE, EINE_MINUTE);
+        assertEquals(Ablehnung.TEXTERKENNUNG_FEHLT, e.grund());
+        assertEquals("TEXTERKENNUNG_FEHLT", e.getMessage(), "kein Pfad, kein Ausnahmetext");
+        assertEquals(0, abfrage.anfragen, "ohne Ort gibt es nichts abzufragen");
+    }
+
+    // ------------------------------------------------------------------------------------ Modellpfad in ANSI
+
+    @Test
+    void modellPfad_inDerAnsiCodepage_mitUmlautenUndNullbyteAmEnde() throws DateiAbgelehnt {
+        java.nio.charset.Charset ansi = java.nio.charset.Charset.forName("windows-1252");
+        byte[] b = TesseractAnbindung.Nativ.modellPfad("C:\\Test Ordner (\u00e4\u00f6\u00fc)\\tessdata", ansi);
+        byte[] soll = {'C', ':', '\\', 'T', 'e', 's', 't', ' ', 'O', 'r', 'd', 'n', 'e', 'r', ' ', '(', (byte) 0xE4,
+            (byte) 0xF6, (byte) 0xFC, ')', '\\', 't', 'e', 's', 's', 'd', 'a', 't', 'a', 0};
+        assertArrayEquals(soll, b, "ein Byte je Umlaut, nicht die zwei Bytes von UTF-8");
+    }
+
+    @Test
+    void modellPfad_ohneUmlaute_istInAnsiUndUtf8Gleich() throws DateiAbgelehnt {
+        String pfad = "C:\\Programm\\texterkennung\\tessdata";
+        assertArrayEquals(TesseractAnbindung.Nativ.modellPfad(pfad, java.nio.charset.StandardCharsets.UTF_8),
+                TesseractAnbindung.Nativ.modellPfad(pfad, java.nio.charset.Charset.forName("windows-1252")));
+    }
+
+    @Test
+    void modellPfad_mitNichtDarstellbaremZeichen_istM25ImGanzen_nieErsetzt() {
+        java.nio.charset.Charset ansi = java.nio.charset.Charset.forName("windows-1252");
+        DateiAbgelehnt e = assertThrows(DateiAbgelehnt.class,
+                () -> TesseractAnbindung.Nativ.modellPfad("C:\\\u0416\\tessdata", ansi));
+        assertEquals(Ablehnung.SPRACHMODELL_FEHLT, e.grund());
+        assertEquals(SprachPruefung.BEIDE, e.zahl());
+        assertEquals("SPRACHMODELL_FEHLT", e.getMessage(), "kein Pfad in der Meldung");
+    }
+
+    @Test
+    void initialisieren_uebergibtDenModellordnerInAnsi() throws DateiAbgelehnt {
+        String ordner = "C:\\Test Ordner (\u00e4)\\tessdata";
+        TesseractAnbindung.Nativ.lauf(tess, ordner, bild(), BREITE, HOEHE, Frist.ab(EINE_MINUTE));
+        byte[] erwartet = TesseractAnbindung.Nativ.modellPfad(ordner, TesseractAnbindung.Nativ.ANSI);
+        assertEquals(1, tess.initOrdner.size());
+        assertArrayEquals(erwartet, tess.initOrdner.get(0), "die Attrappe sieht die Bytes der ANSI-Codepage");
+        assertTrue(Arrays.toString(tess.initOrdner.get(0)).contains("-28"), "ein Byte 0xE4 fuer das ae, nicht UTF-8");
     }
 
     // ------------------------------------------------------------------------------------ Eingabe und Frist

@@ -67,6 +67,21 @@ public final class BildPruefbilder {
         EchteErkennung.voraussetzung();
     }
 
+    /**
+     * Die Texterkennung des Produkts an einem frei gewaehlten Ort (Ordner mit Programmbibliothek, {@code
+     * jnidispatch.dll} und {@code tessdata}), mit der Ortspruefung des Produkts. Die Tests mit echter Erkennung
+     * benutzen sie mit {@link TesseractOrt#ORDNER} (die vorhandene Installation, nur gelesen): Der Ort des Produkts
+     * liegt im Programmordner und ist im Testlauf nicht vorhanden. Nur Testcode.
+     */
+    public static de.skillshield.io.Texterkennung texterkennungAm(java.nio.file.Path ort) {
+        return new TesseractAnbindung(new OrtPruefung(ort, ort, OrtPruefung.echteAbfrage()));
+    }
+
+    /** Die echte Texterkennung an der vorhandenen Installation ({@link TesseractOrt#ORDNER}, nur gelesen). */
+    public static de.skillshield.io.Texterkennung echteErkennung() {
+        return texterkennungAm(TesseractOrt.ORDNER);
+    }
+
     /** Die drei Fassungen A, B und C des Referenz-Tickets (AK-73) als PNG. */
     public static List<Bild> referenzTicket() {
         List<Bild> l = new ArrayList<>();

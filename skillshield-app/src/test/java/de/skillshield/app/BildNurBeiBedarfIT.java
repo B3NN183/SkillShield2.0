@@ -36,6 +36,9 @@ class BildNurBeiBedarfIT {
 
     @Test
     void startUndAlleFormateAusserBildern_ladenKeineKlasseVonJnaUndKeineNativeAnbindung() throws Exception {
+        // Mit -Dtest gilt jeder Name in jeder Ausfuehrung: ohne die JAR (nur im Lauf jar-tests) wird uebersprungen
+        org.junit.jupiter.api.Assumptions.assumeTrue(System.getProperty("skillshield.testclasses") != null
+                && System.getProperty("skillshield.jar") != null, "nur im Lauf jar-tests nach package");
         ZweiteJvm jvm = new ZweiteJvm(Files.createDirectory(wurzel.resolve("jvm")));
         Path quellen = Files.createDirectory(wurzel.resolve("quellen-" + SpurenfreiheitIT.NAMENS_MARKE));
         Path ziele = Files.createDirectory(wurzel.resolve("ziele-" + SpurenfreiheitIT.NAMENS_MARKE));

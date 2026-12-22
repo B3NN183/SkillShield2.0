@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.skillshield.core.recognizer.TextScanner;
 import de.skillshield.io.bild.BildPruefbilder;
 import de.skillshield.io.bild.BildPruefbilder.LeckStelle;
 import de.skillshield.ui.logik.Attrappen.TestZwischenablage;
@@ -128,7 +129,9 @@ class BildLecktestGesamtTest {
         for (LeckStelle s : stellen) {
             DateiDialoge dialoge = new DateiDialoge();
             TestZwischenablage ablage = new TestZwischenablage();
-            Sitzung sitzung = Sitzung.standard(ablage, dialoge);
+            // dieselbe Sitzung wie Sitzung.standard, nur mit der echten Erkennung an der vorhandenen Installation
+            Sitzung sitzung = new Sitzung(TextScanner.standard()::scan, ablage, dialoge,
+                    BildPruefbilder.echteErkennung());
             dialoge.oeffnenPfade.add(quelle(s).toString());
             DateiAttrappen.ausfuehren(sitzung, sitzung.dateiOeffnenAnfordern(""));
             String wo = "Stelle " + s.nr();

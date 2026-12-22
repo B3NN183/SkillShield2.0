@@ -92,17 +92,29 @@ public final class ProfilDatei {
      * @return der Zustand; ist der Ort nicht bestimmbar, fehlerhaft mit {@link Fehlerart#KEINE_NORMALE_DATEI}
      */
     public static ProfilZustand ladenAmAnwendungsort(Class<?> anker) {
-        Optional<Path> ordner = Optional.empty();
+        return anwendungsordner(anker).map(ProfilDatei::laden)
+                .orElseGet(() -> fehlerhaft(Fehlerart.KEINE_NORMALE_DATEI));
+    }
+
+    /**
+     * Der Anwendungsordner aus dem Code-Ort der Klasse (Ordner der JAR, sonst der Klassenordner); leer, wenn er nicht
+     * bestimmbar ist. Das ist die einzige Stelle des Produkts, die den Code-Ort einer Klasse liest; auch der Ort der
+     * Texterkennung leitet sich daraus ab. Wirft nie.
+     *
+     * @param anker eine Klasse des Programms
+     * @return der Ordner, sonst leer
+     */
+    public static Optional<Path> anwendungsordner(Class<?> anker) {
         try {
             if (anker != null && anker.getProtectionDomain().getCodeSource() != null
                     && anker.getProtectionDomain().getCodeSource().getLocation() != null) {
-                ordner = anwendungsordner(anker.getProtectionDomain().getCodeSource().getLocation().toURI());
+                return anwendungsordner(anker.getProtectionDomain().getCodeSource().getLocation().toURI());
             }
         } catch (Exception e) {
             // Jede Ausnahme (auch ein ungueltiger Code-Ort) heisst: Ort nicht bestimmbar, der Scan bleibt gesperrt.
-            ordner = Optional.empty();
+            return Optional.empty();
         }
-        return ordner.map(ProfilDatei::laden).orElseGet(() -> fehlerhaft(Fehlerart.KEINE_NORMALE_DATEI));
+        return Optional.empty();
     }
 
     /**

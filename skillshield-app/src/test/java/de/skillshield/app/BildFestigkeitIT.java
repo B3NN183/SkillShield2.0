@@ -159,7 +159,7 @@ class BildFestigkeitIT {
         Path bericht = wurzel.resolve("bericht.txt");
         List<String> vorher = BildItHilfe.stand(ordner);
 
-        ZweiteJvm.Ergebnis e = BildEchtHilfe.starte(jvm, List.of(), Map.of(), BildItHilfe.klassenpfad(),
+        ZweiteJvm.Ergebnis e = BildEchtHilfe.starte(jvm, List.of(), Map.of(), BildEchtHilfe.klassenpfad(),
                 BildEchtProbe.MODUS_FESTIGKEIT, ordner.toString(), liste.toString(), bericht.toString());
 
         assertEquals(0, e.code(), e.fehlerausgabe());

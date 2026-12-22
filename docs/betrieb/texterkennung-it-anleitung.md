@@ -34,32 +34,11 @@ Get-FileHash -Algorithm SHA256 "C:\Program Files\Tesseract-OCR\jnidispatch.dll"
 
 Vergleichen Sie das Ergebnis mit dem Wert in Abschnitt 6a. Dasselbe gilt für die Programmbibliothek und die Modelle (Abschnitt 2). Bei einer neuen JNA-Version muss die IT die Datei tauschen und die Prüfsumme neu ablegen.
 
-## Besitzer und Rechte
-
-Das Programm prüft **vor jedem Laden**, ob der feste Ort geschützt ist. Es prüft den Ordner, `libtesseract-5.dll`, `jnidispatch.dll`, den Ordner `tessdata` und beide Modelle. Eine Datei oder ein Ordner ist geschützt, wenn beides stimmt:
-
-- Der angemeldete Benutzer darf nicht schreiben.
-- Der Besitzer ist SYSTEM, TrustedInstaller oder die Gruppe der Administratoren.
-
-Benutzer dürfen nur lesen und ausführen. Kann das Programm Rechte oder Besitzer nicht feststellen, lehnt es ab. Es schlägt immer zur sicheren Seite hin fehl.
-
-**Achtung beim Ablegen.** Wer eine Datei anlegt, wird zunächst ihr Besitzer. Der Besitzer bekommt über den geerbten Eintrag ERSTELLER-BESITZER Vollzugriff und darf die Rechte ändern. Legt ein Benutzerkonto die Datei an, wird dieses Konto Besitzer und die Datei wird abgelehnt (so auf dem Prüfrechner). Wie es bei einem Administrator mit erhöhten Rechten ist, wurde nicht geprüft. Prüfen Sie den Besitzer immer. Dazu dienen nach dem Ablegen für jede Datei diese Befehle:
-
-```
-icacls "C:\Program Files\Tesseract-OCR"
-icacls "C:\Program Files\Tesseract-OCR\jnidispatch.dll"
-(Get-Acl "C:\Program Files\Tesseract-OCR\jnidispatch.dll").Owner
-```
-
-Der Besitzer darf auf einem Rechner mit Rechtepflege nicht der angemeldete Benutzer sein. Wie Sie den Besitzer setzen, hängt von Ihrer Rechteverwaltung ab. Diese Befehle wurden im Projekt nicht ausgeführt, und es wurde nichts nach `C:\Program Files` geschrieben.
-
-**Grenzen der Prüfung (G-120).** Das Programm prüft Rechte und Besitzer nur für die genannten Dateien. Die rund 25 weiteren DLLs im Ordner prüft es nicht. Ihr Schutz ist Sache der IT. Legen Sie sie mit denselben Rechten ab.
-
-**Erkennen der Administratoren-Gruppe (G-124).** Der Name dieser Gruppe hängt von der Sprache von Windows ab. Das Programm erkennt sie darum über ein Verhalten von Java, das nicht zugesichert ist. Ändert eine neue Java-Fassung dieses Verhalten, lehnt das Programm Bilder ab, bis es angepasst ist. Ein Leck entsteht dadurch nicht.
+**Grenzen der Prüfung (G-120).** Geprüft werden nur Vorhandensein und Größe der benannten Dateien der Texterkennung, nicht Inhalt, Rechte oder Besitzer. Der Programmordner ist für den Anwender schreibbar. Die Prüfsummen aller Teile stehen in `Stand.txt` im Programmordner; die IT kann sie von Hand vergleichen.
 
 ## Java-Fassung wechseln
 
-Das Programm läuft mit Java 21. Die Tests sind an Temurin 21.0.13 gebunden. Das gilt auch für die Liste der Bildleser des JDK im Test `BildLeserIT`. Lassen Sie **bei jedem Wechsel der Java-Fassung vor dem Ausrollen die Tests laufen** (`mvn verify`, nur mit dem erlaubten Fehlschlag `LaufzeitUnterLastTest`). Besonders wichtig sind die Stolperdrähte zur Besitzer-Prüfung (G-124) und zu den Bildlesern. Schlägt einer an, rollen Sie die Fassung nicht aus.
+Das Programm läuft mit Java 21. Die Tests sind an Temurin 21.0.13 gebunden. Das gilt auch für die Liste der Bildleser des JDK im Test `BildLeserIT`. Lassen Sie **bei jedem Wechsel der Java-Fassung vor dem Ausrollen die Tests laufen** (`mvn verify`, nur mit dem erlaubten Fehlschlag `LaufzeitUnterLastTest`). Besonders wichtig ist der Stolperdraht zu den Bildlesern. Schlägt er an, rollen Sie die Fassung nicht aus.
 
 ## Läuft die Texterkennung?
 
@@ -77,8 +56,8 @@ Für Entwickler: Die Tests mit der echten Texterkennung (zum Beispiel `Tesseract
 
 Das Programm meldet fehlende Teile immer mit festen Texten und nennt nie einen Pfad.
 
-- „Die Texterkennung ist nicht verfügbar“: Die Programmbibliothek oder `jnidispatch.dll` fehlt, der Ort ist nicht geschützt, oder der Besitzer stimmt nicht. Das Programm meldet das bei **jedem lesbaren Bild**. Ein Bild, das sich schon vorher nicht lesen lässt, lehnt es als kein gültiges Dokument ab.
-- „Das Sprachmodell deu“, „Das Sprachmodell eng“ oder „Die Sprachmodelle deu und eng“: Ein Modell fehlt, ist leer, ist beschädigt oder nicht geschützt. Die Meldung nennt, welches.
+- „Die Texterkennung ist nicht verfügbar“: Die Programmbibliothek oder `jnidispatch.dll` fehlt oder ist leer. Das Programm meldet das bei **jedem lesbaren Bild**. Ein Bild, das sich schon vorher nicht lesen lässt, lehnt es als kein gültiges Dokument ab.
+- „Das Sprachmodell deu“, „Das Sprachmodell eng“ oder „Die Sprachmodelle deu und eng“: Ein Modell fehlt, ist leer oder ist beschädigt. Die Meldung nennt, welches.
 - „Die Texterkennung ist fehlgeschlagen“: Der Fehler lag in der Erkennung selbst. Wiederholt er sich, prüfen Sie die Installation und die Java-Fassung.
 
 Die Anwender werden in allen diesen Fällen an die IT verwiesen. Das Programm prüft den festen Ort bei jedem Bild neu. Behebt die IT den Fehler, wird das nächste Bild wieder angenommen; das ist im Test mit einem nachgestellten Ort belegt. Ob nach jedem möglichen Fehler ein Neustart nötig ist, wurde nicht für jede Lage geprüft. Im Zweifel starten Sie das Programm neu. Bei hängender Erkennung gilt G-116.

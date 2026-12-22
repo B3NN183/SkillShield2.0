@@ -210,7 +210,7 @@ class DateiGrenzenVollstaendigTest {
                 "bekannteGrenzeG122_kleineSchriftWirdNurZumTeilVollstaendigErkannt_ZahlDesProdukts");
         b(123, IO, "io/bild/BildLaufzeitTest.java",
                 "bekannteGrenzeG123_eineVolleSeiteIn25MegapixelnWirdNachDerFristMitM21Abgelehnt");
-        b(124, IO, ort, "bekannteGrenzeG124_dieAdministratorenGruppeWirdUeberDenHashDesJdkErkannt_AllesAndereLehntAb");
+        b(124, IO, ort, "bekannteGrenzeG124_entfaelltMitDerRechtepruefung_einSchreibbarerOrtWirdAngenommen");
         b(125, UI, "ui/logik/SitzungBildTest.java",
                 "bekannteGrenzeG125_strgCAufMarkiertemTextKopiertOhneRueckfrage_auchBeiBildern_FuerKiKopierenFragt");
     }
@@ -460,7 +460,8 @@ class DateiGrenzenVollstaendigTest {
         String readme = lesen(README).replaceAll("\\s+", " ");
         assertTrue(readme.contains("G-99 bis G-125"), "README nennt G-99 bis G-125");
         String it = lesen(IT_ANLEITUNG);
-        for (String grenze : List.of("G-113", "G-114", "G-116", "G-120", "G-124")) {
+        // Umgestellt durch installationspaket T-3: G-124 entfaellt, die IT-Anleitung nennt es nicht mehr
+        for (String grenze : List.of("G-113", "G-114", "G-116", "G-120")) {
             assertTrue(it.contains(grenze), "die Anleitung fuer die IT nennt " + grenze);
         }
     }

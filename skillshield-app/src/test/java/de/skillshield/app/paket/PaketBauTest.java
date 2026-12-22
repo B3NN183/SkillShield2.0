@@ -79,7 +79,14 @@ class PaketBauTest {
     /** Baut mit dem Ziel als erwartetem Ordner (die Namenspruefung bleibt echt; die Lage prueft ein eigener Test). */
     private static void bauenMit(Path jar, Path skript, Path ziel, Path quellen, String version, LocalDate datum)
             throws IOException {
-        PaketBauSchritt.bauen(jar, skript, ziel, ziel, quellen, version, datum, ATTRAPPE);
+        bauen(jar, skript, quellen, ziel, ziel, version, datum, ATTRAPPE);
+    }
+
+    /** Baut ohne Quelle der Texterkennung (Installation und jnidispatch fehlen: das Paket ist unvollstaendig). */
+    private static boolean bauen(Path jar, Path skript, Path betrieb, Path ziel, Path erwartet, String version,
+            LocalDate datum, PaketBauSchritt.Laufzeitbauer laufzeit) throws IOException {
+        return PaketBauSchritt.bauen(new PaketBauSchritt.Quellen(jar, skript, betrieb, null, null, List.of()), ziel,
+                erwartet, version, datum, laufzeit);
     }
 
     @Test
@@ -88,13 +95,12 @@ class PaketBauTest {
         Path fremd = Files.createDirectories(wurzel.resolve("fremd").resolve("target").resolve("SkillShield"));
         Path inhalt = Files.writeString(fremd.resolve("wichtig.txt"), "x");
 
-        assertThrows(IllegalArgumentException.class, () -> PaketBauSchritt.bauen(jar(), skript(), fremd, erwartet,
-                quellen(), "1", LocalDate.of(2026, 1, 1), ATTRAPPE));
+        assertThrows(IllegalArgumentException.class, () -> bauen(jar(), skript(), quellen(), fremd, erwartet,
+                "1", LocalDate.of(2026, 1, 1), ATTRAPPE));
         assertTrue(Files.exists(inhalt), "im fremden Ordner wurde nichts geloescht");
         assertFalse(Files.exists(erwartet), "auch der erwartete Ordner wurde nicht angelegt");
         // der erwartete Pfad selbst wird gebaut
-        PaketBauSchritt.bauen(jar(), skript(), erwartet, erwartet, quellen(), "1", LocalDate.of(2026, 1, 1),
-                ATTRAPPE);
+        bauen(jar(), skript(), quellen(), erwartet, erwartet, "1", LocalDate.of(2026, 1, 1), ATTRAPPE);
         assertEquals(11, namen(erwartet).size()); // zehn Dateien und der Ordner laufzeit (installationspaket T-2)
         assertTrue(Files.exists(inhalt), "der fremde Ordner blieb unberuehrt");
     }
@@ -107,8 +113,8 @@ class PaketBauTest {
         junction(modul.resolve("target"), echt.getParent());
         Path ziel = modul.resolve("target").resolve("SkillShield");
 
-        assertThrows(IllegalArgumentException.class, () -> PaketBauSchritt.bauen(jar(), skript(), ziel, ziel,
-                quellen(), "1", LocalDate.of(2026, 1, 1), ATTRAPPE));
+        assertThrows(IllegalArgumentException.class, () -> bauen(jar(), skript(), quellen(), ziel, ziel, "1",
+                LocalDate.of(2026, 1, 1), ATTRAPPE));
         assertTrue(Files.exists(inhalt), "hinter der Junction wurde nichts geloescht");
     }
 
@@ -142,8 +148,136 @@ class PaketBauTest {
         }
         String stand = Files.readString(ziel().resolve("Stand.txt"), StandardCharsets.UTF_8);
         assertEquals("SkillShield\nVersion: 1.2.3\nStand: 2026-12-07\nSHA-256 skillshield.jar: "
-                + PaketBauSchritt.sha256(ziel().resolve("skillshield.jar")) + "\nJava-Laufzeit: 21.0.99\n", stand);
+                + PaketBauSchritt.sha256(ziel().resolve("skillshield.jar")) + "\nJava-Laufzeit: 21.0.99\n"
+                + "Texterkennung: fehlt. Paket unvollständig, nicht weitergeben.\n", stand);
         assertFalse(stand.contains("\r"), "nur LF");
+    }
+
+    // ------------------------------------------------------------------ Texterkennung (installationspaket T-3)
+
+    /** Eine erfundene Quelle der Texterkennung: drei Teile (zwei Ordner tief), dazu die Kopie von jnidispatch. */
+    private PaketBauSchritt.Quellen mitTexterkennung(Path jar, Path skript, Path betrieb) throws IOException {
+        Path tess = Files.createDirectories(wurzel.resolve("tess-quelle").resolve("tessdata"));
+        Path jna = Files.createDirectories(wurzel.resolve("jna-quelle"));
+        Files.writeString(tess.getParent().resolve("libtesseract-5.dll"), "erfundene Bibliothek");
+        Files.writeString(tess.resolve("deu.traineddata"), "erfundenes Modell deu");
+        Files.writeString(jna.resolve("jnidispatch.dll"), "erfundene JNA-Datei");
+        List<PaketBauSchritt.Teil> soll = new java.util.ArrayList<>();
+        for (String pfad : List.of("libtesseract-5.dll", "tessdata/deu.traineddata")) {
+            Path datei = tess.getParent().resolve(pfad);
+            soll.add(new PaketBauSchritt.Teil(pfad, Files.size(datei), PaketBauSchritt.sha256(datei)));
+        }
+        soll.add(new PaketBauSchritt.Teil("jnidispatch.dll", Files.size(jna.resolve("jnidispatch.dll")),
+                PaketBauSchritt.sha256(jna.resolve("jnidispatch.dll"))));
+        return new PaketBauSchritt.Quellen(jar, skript, betrieb, tess.getParent(), jna.resolve("jnidispatch.dll"),
+                List.copyOf(soll));
+    }
+
+    @Test
+    void mitQuelle_liegenDieTeileByteGleichImOrdnerTexterkennung_standNenntJedePruefsumme() throws IOException {
+        PaketBauSchritt.Quellen q = mitTexterkennung(jar(), skript(), quellen());
+
+        assertTrue(PaketBauSchritt.bauen(q, ziel(), ziel(), "1", LocalDate.of(2026, 1, 1), ATTRAPPE));
+
+        Path te = ziel().resolve("texterkennung");
+        assertArrayEquals(Files.readAllBytes(q.tesseract().resolve("libtesseract-5.dll")),
+                Files.readAllBytes(te.resolve("libtesseract-5.dll")));
+        assertArrayEquals(Files.readAllBytes(q.jnidispatch()), Files.readAllBytes(te.resolve("jnidispatch.dll")));
+        assertArrayEquals(Files.readAllBytes(q.tesseract().resolve("tessdata").resolve("deu.traineddata")),
+                Files.readAllBytes(te.resolve("tessdata").resolve("deu.traineddata")));
+        List<String> zeilen = Files.readAllLines(ziel().resolve("Stand.txt"), StandardCharsets.UTF_8);
+        assertEquals(PaketBauSchritt.tesseractZeile(), zeilen.get(5));
+        assertTrue(zeilen.get(5).startsWith("Tesseract: 5.4.0 "), zeilen.get(5));
+        assertEquals("Sprachmodelle: deu, eng", zeilen.get(6));
+        for (PaketBauSchritt.Teil t : q.soll()) {
+            assertTrue(zeilen.contains("SHA-256 texterkennung/" + t.pfad() + ": " + t.sha256()), t.pfad());
+        }
+        assertFalse(zeilen.stream().anyMatch(z -> z.startsWith("Texterkennung: fehlt")), "keine Fehlt-Zeile");
+        assertTrue(namen(ziel()).contains("texterkennung"));
+    }
+
+    @Test
+    void ohneQuelle_entstehtDerOrdnerOhneTexterkennung_dieRueckgabeIstFalse_standSagtEs() throws IOException {
+        assertFalse(bauen(jar(), skript(), quellen(), ziel(), ziel(), "1", LocalDate.of(2026, 1, 1), ATTRAPPE));
+        assertFalse(Files.exists(ziel().resolve("texterkennung")));
+        assertTrue(Files.readString(ziel().resolve("Stand.txt"), StandardCharsets.UTF_8)
+                .contains("Texterkennung: fehlt. Paket unvollständig, nicht weitergeben.\n"));
+        // auch ein Ordner ohne die Programmbibliothek zaehlt als "Quelle fehlt"
+        PaketBauSchritt.Quellen leer = new PaketBauSchritt.Quellen(jar(), skript(), quellen(),
+                Files.createDirectories(wurzel.resolve("leer")), null, List.of());
+        assertFalse(PaketBauSchritt.bauen(leer, ziel(), ziel(), "1", LocalDate.of(2026, 1, 1), ATTRAPPE));
+    }
+
+    @Test
+    void einFalscherTeil_lassenDenBauScheitern_dieMeldungNenntNurDenTeil_derAlteOrdnerBleibt() throws IOException {
+        PaketBauSchritt.Quellen q = mitTexterkennung(jar(), skript(), quellen());
+        Files.createDirectories(ziel());
+        Path alt = Files.writeString(ziel().resolve("alt.txt"), "alt");
+        // falsche Pruefsumme (gleiche Groesse)
+        Files.writeString(q.tesseract().resolve("tessdata").resolve("deu.traineddata"), "erfundenes Modell XYZ");
+        IllegalStateException a = assertThrows(IllegalStateException.class,
+                () -> PaketBauSchritt.bauen(q, ziel(), ziel(), "1", LocalDate.of(2026, 1, 1), ATTRAPPE));
+        assertTrue(a.getMessage().contains("tessdata/deu.traineddata"), a.getMessage());
+        assertFalse(a.getMessage().contains(wurzel.toString()), "kein Pfad in der Meldung");
+        // falsche Groesse
+        Files.writeString(q.tesseract().resolve("tessdata").resolve("deu.traineddata"), "kurz");
+        assertThrows(IllegalStateException.class,
+                () -> PaketBauSchritt.bauen(q, ziel(), ziel(), "1", LocalDate.of(2026, 1, 1), ATTRAPPE));
+        // fehlender Teil
+        Files.delete(q.tesseract().resolve("tessdata").resolve("deu.traineddata"));
+        assertThrows(IllegalStateException.class,
+                () -> PaketBauSchritt.bauen(q, ziel(), ziel(), "1", LocalDate.of(2026, 1, 1), ATTRAPPE));
+        assertTrue(Files.exists(alt), "der bisherige Ordner blieb unveraendert");
+    }
+
+    @Test
+    void dieQuelleBleibtByteGleich_geschriebenWirdNurImZielOrdner() throws IOException {
+        PaketBauSchritt.Quellen q = mitTexterkennung(jar(), skript(), quellen());
+        List<String> vorher = namenMitSumme(wurzel.resolve("tess-quelle"));
+
+        PaketBauSchritt.bauen(q, ziel(), ziel(), "1", LocalDate.of(2026, 1, 1), ATTRAPPE);
+
+        assertEquals(vorher, namenMitSumme(wurzel.resolve("tess-quelle")), "die Quelle ist byte-gleich");
+        assertEquals(List.of("erfundene JNA-Datei"), Files.readAllLines(q.jnidispatch()));
+    }
+
+    private static List<String> namenMitSumme(Path ordner) throws IOException {
+        List<String> l = new java.util.ArrayList<>();
+        try (Stream<Path> s = Files.walk(ordner)) {
+            for (Path p : s.sorted().toList()) {
+                l.add(ordner.relativize(p) + ":" + (Files.isRegularFile(p) ? PaketBauSchritt.sha256(p) : "Ordner"));
+            }
+        }
+        return l;
+    }
+
+    @Test
+    void sollListe_liestLfUndCrlf_undLehntFehlerhafteZeilenAb() throws IOException {
+        String summe = "a".repeat(64);
+        Path lf = Files.writeString(wurzel.resolve("lf.txt"), "x.dll;5;" + summe + "\ntessdata/y;7;" + summe + "\n");
+        Path crlf = Files.writeString(wurzel.resolve("crlf.txt"), "x.dll;5;" + summe + "\r\ntessdata/y;7;" + summe
+                + "\r\n");
+        assertEquals(PaketBauSchritt.sollListe(lf), PaketBauSchritt.sollListe(crlf));
+        assertEquals(List.of(new PaketBauSchritt.Teil("x.dll", 5, summe), new PaketBauSchritt.Teil("tessdata/y", 7,
+                summe)), PaketBauSchritt.sollListe(lf));
+        for (String schlecht : List.of("x.dll;5", "x.dll;fuenf;" + summe, "x.dll;5;" + "g".repeat(64),
+                "../x.dll;5;" + summe, "/x.dll;5;" + summe, "a\\b.dll;5;" + summe, ";5;" + summe,
+                "C:x.dll;5;" + summe, "a b.dll;5;" + summe, "a*.dll;5;" + summe)) {
+            Path datei = Files.writeString(wurzel.resolve("schlecht.txt"), schlecht + "\n");
+            assertThrows(IllegalStateException.class, () -> PaketBauSchritt.sollListe(datei), schlecht);
+        }
+    }
+
+    @Test
+    void dieEingefroreneSollListe_hatNeunundzwanzigTeile_dieFuenfWerteAusDerMessungStimmen() throws IOException {
+        List<PaketBauSchritt.Teil> soll = PaketBauSchritt.sollListe(PaketBauSchritt.SOLL_LISTE);
+        assertEquals(29, soll.size());
+        assertEquals(26, soll.stream().filter(t -> t.pfad().endsWith(".dll") && !t.pfad().equals("jnidispatch.dll"))
+                .count(), "26 DLLs");
+        assertEquals(List.of("tessdata/deu.traineddata", "tessdata/eng.traineddata"),
+                soll.stream().map(PaketBauSchritt.Teil::pfad).filter(p -> p.startsWith("tessdata/")).toList());
+        assertEquals(29, soll.stream().map(PaketBauSchritt.Teil::pfad).distinct().count(), "jeder Name einmal");
+        assertTrue(soll.stream().anyMatch(t -> t.pfad().equals("jnidispatch.dll") && t.groesse() == 273408L));
     }
 
     @Test
@@ -244,15 +378,15 @@ class PaketBauTest {
         };
         Files.createDirectories(ziel());
         Files.writeString(ziel().resolve("alt.txt"), "alt");
-        PaketBauSchritt.bauen(jar(), skript(), ziel(), ziel(), quellen(), "1", LocalDate.of(2026, 1, 1), merkend);
+        bauen(jar(), skript(), quellen(), ziel(), ziel(), "1", LocalDate.of(2026, 1, 1), merkend);
         assertEquals(List.of(ziel().resolve("laufzeit")), ziele);
 
         Path quellenOrdner = quellen();
         Files.delete(quellenOrdner.resolve("tresor-anleitung.md"));
-        assertThrows(IllegalStateException.class, () -> PaketBauSchritt.bauen(jar(), skript(), ziel(), ziel(),
-                quellenOrdner, "1", LocalDate.of(2026, 1, 1), merkend));
-        assertThrows(IllegalArgumentException.class, () -> PaketBauSchritt.bauen(jar(), skript(), ziel(), ziel(),
-                quellen(), " ", LocalDate.of(2026, 1, 1), merkend));
+        assertThrows(IllegalStateException.class, () -> bauen(jar(), skript(), quellenOrdner, ziel(), ziel(), "1",
+                LocalDate.of(2026, 1, 1), merkend));
+        assertThrows(IllegalArgumentException.class, () -> bauen(jar(), skript(), quellen(), ziel(), ziel(), " ",
+                LocalDate.of(2026, 1, 1), merkend));
         assertEquals(1, ziele.size(), "bei einem Fehler vor dem Loeschen wurde keine Laufzeit gebaut");
         assertTrue(Files.isRegularFile(ziel().resolve("laufzeit").resolve("bin").resolve("javaw.exe")),
                 "der bisherige Ordner blieb unveraendert");
@@ -261,16 +395,16 @@ class PaketBauTest {
     @Test
     void laufzeitOhneJavawOderOhneJavaVersion_scheitertMitSatzDerDenTeilNennt() throws IOException {
         PaketBauSchritt.Laufzeitbauer ohneJavaw = ziel -> Files.createDirectories(ziel.resolve("bin"));
-        IllegalStateException a = assertThrows(IllegalStateException.class, () -> PaketBauSchritt.bauen(jar(),
-                skript(), ziel(), ziel(), quellen(), "1", LocalDate.of(2026, 1, 1), ohneJavaw));
+        IllegalStateException a = assertThrows(IllegalStateException.class, () -> bauen(jar(), skript(), quellen(),
+                ziel(), ziel(), "1", LocalDate.of(2026, 1, 1), ohneJavaw));
         assertTrue(a.getMessage().contains("laufzeit/bin/javaw.exe"), a.getMessage());
 
         PaketBauSchritt.Laufzeitbauer ohneVersion = ziel -> {
             ATTRAPPE.bauen(ziel);
             Files.writeString(ziel.resolve("release"), "JAVA_RUNTIME_VERSION=\"21.0.99+9\"\n");
         };
-        IllegalStateException b = assertThrows(IllegalStateException.class, () -> PaketBauSchritt.bauen(jar(),
-                skript(), ziel(), ziel(), quellen(), "1", LocalDate.of(2026, 1, 1), ohneVersion));
+        IllegalStateException b = assertThrows(IllegalStateException.class, () -> bauen(jar(), skript(), quellen(),
+                ziel(), ziel(), "1", LocalDate.of(2026, 1, 1), ohneVersion));
         assertTrue(b.getMessage().contains("JAVA_VERSION"), b.getMessage());
     }
 

@@ -462,7 +462,7 @@ class ProfilDateiTest {
 
     @Test
     void anwendungsordner_fremdesSchemaOderNull_istLeer() {
-        assertEquals(Optional.empty(), ProfilDatei.anwendungsordner(null));
+        assertEquals(Optional.empty(), ProfilDatei.anwendungsordner((URI) null));
         assertEquals(Optional.empty(), ProfilDatei.anwendungsordner(URI.create("http://example.org/skillshield.jar")));
         assertEquals(Optional.empty(), ProfilDatei.anwendungsordner(
                 URI.create("jar:file:/tmp/skillshield.jar!/")));
@@ -476,6 +476,15 @@ class ProfilDateiTest {
                 "opake URI");
         assertEquals(Optional.empty(), ProfilDatei.anwendungsordner(URI.create("file:/x/y.jar?a=b")),
                 "URI mit Abfrage");
+    }
+
+    @Test
+    void anwendungsordnerAusKlasse_istDerKlassenordnerImTest_undLeerOhneKlasseOderCodeOrt() {
+        Optional<Path> ordner = ProfilDatei.anwendungsordner(ProfilDatei.class);
+        assertTrue(ordner.isPresent(), "die Klasse hat einen Code-Ort");
+        assertTrue(Files.isDirectory(ordner.get()), "im Test der Klassenordner (G-18)");
+        assertEquals(Optional.empty(), ProfilDatei.anwendungsordner((Class<?>) null));
+        assertEquals(Optional.empty(), ProfilDatei.anwendungsordner(String.class), "kein Code-Ort");
     }
 
     @Test

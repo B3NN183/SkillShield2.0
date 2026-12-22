@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.skillshield.core.recognizer.TextScanner;
 import de.skillshield.io.bild.BildPruefbilder;
 import de.skillshield.io.bild.BildPruefbilder.Bild;
 import de.skillshield.ui.logik.Attrappen.TestZwischenablage;
@@ -42,7 +43,9 @@ class BildRoundtripEchtTest {
 
     private Reise rundreise(Bild bild, int nummer) throws IOException {
         DateiDialoge dialoge = new DateiDialoge();
-        Sitzung s = Sitzung.standard(new TestZwischenablage(), dialoge);
+        // dieselbe Sitzung wie Sitzung.standard, nur mit der echten Erkennung an der vorhandenen Installation
+        Sitzung s = new Sitzung(TextScanner.standard()::scan, new TestZwischenablage(), dialoge,
+                BildPruefbilder.echteErkennung());
         Path quelle = Files.write(ordner.resolve("q" + nummer + ".png"), bild.bytes());
         BildSitzungHilfe.laden(s, dialoge, quelle);
         assertTrue(s.geladeneDatei().isPresent(), "Bild " + nummer + ": geladen");

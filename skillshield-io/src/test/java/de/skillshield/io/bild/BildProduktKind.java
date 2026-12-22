@@ -65,7 +65,7 @@ public final class BildProduktKind {
     /** Einstiegspunkt der zweiten JVM. */
     public static void main(String[] args) throws IOException {
         Path aus = unterArbeitsordner(args[0]);
-        TesseractAnbindung erkennung = new TesseractAnbindung();
+        de.skillshield.io.Texterkennung erkennung = BildPruefbilder.texterkennungAm(TesseractOrt.ORDNER);
         List<String> zeilen = new ArrayList<>();
         for (int i = 1; i < args.length; i++) {
             Path datei = unterArbeitsordner(args[i]);

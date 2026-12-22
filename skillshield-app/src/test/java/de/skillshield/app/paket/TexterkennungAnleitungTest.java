@@ -34,8 +34,8 @@ class TexterkennungAnleitungTest {
 
     /** Die Ueberschriften zweiter Ebene in der Reihenfolge der Anleitung (gefaltet). */
     static final List<String> UEBERSCHRIFTEN = List.of("Wofuer diese Anleitung ist",
-            "Was am festen Ort liegen muss", "Herkunft und Pruefsummen", "Besitzer und Rechte",
-            "Java-Fassung wechseln", "Laeuft die Texterkennung?", "Wenn etwas fehlt",
+            "Was am festen Ort liegen muss", "Herkunft und Pruefsummen", "Java-Fassung wechseln",
+            "Laeuft die Texterkennung?", "Wenn etwas fehlt",
             "Version wechseln oder Modelle tauschen (G-114)", "Abstuerze und Absturzberichte (G-113)",
             "Was nicht geprueft ist");
 
@@ -114,12 +114,17 @@ class TexterkennungAnleitungTest {
     }
 
     @Test
-    void besitzerRechteUndPruefbefehl_stehenDa() throws IOException {
-        String abschnitt = ErsteSchritteTest.abschnitt(anleitung(), "Besitzer und Rechte");
-        assertEquals(List.of(), ErsteSchritteTest.fehlende(abschnitt, List.of("vor jedem Laden", "SYSTEM",
-                "TrustedInstaller", "Gruppe der Administratoren", "nur lesen und ausfuehren", "ERSTELLER-BESITZER",
-                "icacls \"C:\\Program Files\\Tesseract-OCR\"", "Get-Acl", "G-120", "G-124", "rund 25 weiteren DLLs",
-                "nicht ausgefuehrt", "nichts nach `C:\\Program Files` geschrieben")), "Besitzer und Rechte");
+    void dieRechtepruefungEntfaellt_g120SagtWasGeprueftWird_installationspaketT3() throws IOException {
+        // Der Abschnitt "Besitzer und Rechte" und G-124 entfallen (OF-4); G-120 ist neu gefasst.
+        String text = anleitung();
+        assertFalse(text.contains("Besitzer und Rechte"), "der Abschnitt ist weg");
+        assertFalse(text.contains("ERSTELLER-BESITZER") || text.contains("icacls") || text.contains("Get-Acl"),
+                "keine Anleitung zu Besitzer und Rechten mehr");
+        assertFalse(text.contains("G-124"), "G-124 entfaellt");
+        String abschnitt = ErsteSchritteTest.abschnitt(text, "Herkunft und Pruefsummen");
+        assertEquals(List.of(), ErsteSchritteTest.fehlende(abschnitt, List.of("G-120", "Vorhandensein und Groesse",
+                "nicht Inhalt, Rechte oder Besitzer", "Der Programmordner ist fuer den Anwender schreibbar",
+                "`Stand.txt`")), "G-120 neu");
     }
 
     @Test
@@ -127,7 +132,7 @@ class TexterkennungAnleitungTest {
         String text = anleitung();
         assertEquals(List.of(), ErsteSchritteTest.fehlende(ErsteSchritteTest.abschnitt(text, "Java-Fassung wechseln"),
                 List.of("Temurin 21.0.13", "BildLeserIT", "bei jedem Wechsel der Java-Fassung vor dem Ausrollen die "
-                + "Tests laufen", "G-124")), "Java-Fassung");
+                + "Tests laufen", "Stolperdraht zu den Bildlesern")), "Java-Fassung");
         assertEquals(List.of(), ErsteSchritteTest.fehlende(ErsteSchritteTest.abschnitt(text,
                 "Laeuft die Texterkennung?"), List.of("ohne echte Daten", "erfundenen Satz", "als PNG",
                 "SkillShield.cmd", "Nehmen Sie niemals ein echtes Bild", "skillshield.texterkennung.pflicht=true")),

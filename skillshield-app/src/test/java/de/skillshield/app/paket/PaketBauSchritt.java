@@ -2,6 +2,7 @@ package de.skillshield.app.paket;
 
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
+import de.skillshield.io.PaketVorab;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -35,6 +36,13 @@ import org.junit.jupiter.api.Test;
  * Laufzeit. Es sind zehn Dateien (einsatzreife T-7 hat {@code Erste-Schritte.txt} ergaenzt, datei-import-stufe1 T-8
  * {@code Anleitung-Dateien.txt}) und der Ordner {@code laufzeit} mit dem {@code jlink}-Bild. Mit
  * {@code -DskipTests} entsteht kein Paket (ein Paket gibt es nur aus einem geprueften Build).
+ *
+ * <p>Installationspaket T-3: Dazu kommt der Ordner {@code texterkennung} mit den 29 Teilen der Soll-Liste
+ * ({@link #SOLL_LISTE}, eingefroren in T-1): Jeder Teil wird vor dem Loeschen an der Quelle (die vorhandene
+ * Installation, nur gelesen, und {@code jnidispatch.dll} aus dem JNA-JAR) und nach dem Kopieren gegen Groesse und
+ * SHA-256 geprueft; {@code Stand.txt} nennt jede Pruefsumme. Fehlt die Quelle ganz, entsteht der Ordner ohne
+ * Texterkennung, {@code Stand.txt} sagt es, und der Schritt meldet "uebersprungen" (der Build bleibt gruen). Ist die
+ * Quelle da, aber falsch, scheitert der Bau; die Meldung nennt nur den Namen des Teils.
  */
 final class PaketBauSchritt {
 
@@ -74,9 +82,53 @@ final class PaketBauSchritt {
         void bauen(Path ziel) throws IOException;
     }
 
+    /**
+     * Ein Teil der Texterkennung: Pfad relativ zu {@code texterkennung/} (mit {@code /}), Groesse und SHA-256 (der
+     * Soll-Wert aus {@code texterkennung-soll.txt}, eingefroren in installationspaket T-1).
+     */
+    record Teil(String pfad, long groesse, String sha256) { }
+
+    /**
+     * Die Quellen des Baus. {@code tesseract} ist der Ordner der vorhandenen Installation (nur gelesen) und
+     * {@code jnidispatch} die Kopie von {@code jnidispatch.dll} aus dem JNA-JAR; {@code soll} ist die Liste der Teile
+     * der Texterkennung. Fehlt {@code tesseract} (oder {@code libtesseract-5.dll} darin), gilt die Quelle als nicht
+     * vorhanden: Das Paket entsteht ohne Texterkennung und ist als unvollstaendig gekennzeichnet.
+     */
+    record Quellen(Path jar, Path skript, Path betrieb, Path tesseract, Path jnidispatch, List<Teil> soll) { }
+
+    /** Die Soll-Liste der Texterkennung (29 Zeilen {@code pfad;groesse;sha256}); sie bleibt in den Dokumenten. */
+    static final Path SOLL_LISTE = Path.of("..", "docs", "features", "installationspaket",
+            "texterkennung-soll.txt");
+    static final String NAME_TEXTERKENNUNG = "texterkennung";
+    static final String NAME_JNIDISPATCH = "jnidispatch.dll";
+    static final String NAME_BIBLIOTHEK = "libtesseract-5.dll";
+    static final String FEHLT_ZEILE = "Texterkennung: fehlt. Paket unvollständig, nicht weitergeben.";
+    static final String ABBRUCH_OHNE_QUELLE = "Keine ZIP gebaut: Die Texterkennung fehlt (Quelle nicht vorhanden).";
+
+    /**
+     * Liest die Soll-Liste ({@code pfad;groesse;sha256}, LF oder CRLF, keine Leerzeilen). Jede Zeile muss genau drei
+     * Felder haben, der Pfad relativ und ohne {@code ..}, die Groesse eine Zahl und die Summe 64 Hexzeichen sein.
+     */
+    static List<Teil> sollListe(Path datei) throws IOException {
+        List<Teil> teile = new java.util.ArrayList<>();
+        for (String zeile : Files.readAllLines(datei, StandardCharsets.UTF_8)) {
+            if (zeile.isBlank()) {
+                continue;
+            }
+            String[] f = zeile.strip().split(";", -1);
+            if (f.length != 3 || !f[0].matches("[A-Za-z0-9._+/-]+") || f[0].startsWith("/")
+                    || f[0].contains("..") ||!f[1].matches("[0-9]{1,12}") || !f[2].matches("[0-9a-f]{64}")) {
+                throw new IllegalStateException("Die Soll-Liste der Texterkennung ist fehlerhaft (Zeile "
+                        + (teile.size() + 1) + ")");
+            }
+            teile.add(new Teil(f[0], Long.parseLong(f[1]), f[2]));
+        }
+        return List.copyOf(teile);
+    }
+
     /** Der Bauschritt in der Ausfuehrung {@code paket-bauen}; sonst uebersprungen. */
     @Test
-    void paketBauen() throws IOException {
+    void paketBauen() throws Exception {
         assumeTrue("ja".equals(System.getProperty("skillshield.paketbau")),
                 "nur in der Ausfuehrung paket-bauen (skillshield.paketbau=ja)");
         // Das Arbeitsverzeichnis ist das Modul skillshield-app: nur dessen target/SkillShield darf gebaut werden.
@@ -85,10 +137,16 @@ final class PaketBauSchritt {
             throw new IllegalStateException("Das JDK 21 (Temurin) ist fuer den Bau vorausgesetzt: jlink oder jmods "
                     + "fehlen.");
         }
-        bauen(Path.of(eigenschaft("skillshield.jar")), Path.of(eigenschaft("skillshield.cmd")),
-                Path.of(eigenschaft("skillshield.paket")), Path.of("target", "SkillShield"),
-                Path.of("..", "docs", "betrieb"), eigenschaft("skillshield.version"), LocalDate.now(),
+        Path tesseract = PaketVorab.quelle();
+        boolean quelleDa = Files.isRegularFile(tesseract.resolve(NAME_BIBLIOTHEK));
+        Path jnidispatch = quelleDa
+                ? PaketVorab.jnidispatchKopie(Path.of("target", "paketbau-jna")).resolve(NAME_JNIDISPATCH) : null;
+        Quellen quellen = new Quellen(Path.of(eigenschaft("skillshield.jar")), Path.of(eigenschaft("skillshield.cmd")),
+                Path.of("..", "docs", "betrieb"), quelleDa ? tesseract : null, jnidispatch, sollListe(SOLL_LISTE));
+        boolean vollstaendig = bauen(quellen, Path.of(eigenschaft("skillshield.paket")),
+                Path.of("target", "SkillShield"), eigenschaft("skillshield.version"), LocalDate.now(),
                 PaketBauSchritt::jlinkLaufzeit);
+        assumeTrue(vollstaendig, ABBRUCH_OHNE_QUELLE);
     }
 
     /**
@@ -114,43 +172,52 @@ final class PaketBauSchritt {
     /**
      * Baut den Auslieferungsordner neu.
      *
-     * @param jar         die gebaute {@code skillshield.jar}
-     * @param skript      das kopierte {@code SkillShield.cmd} neben der JAR
+     * @param q           die Quellen: gebaute JAR, Startskript, {@code docs/betrieb} und die Texterkennung
      * @param paketOrdner der Zielordner; muss {@code SkillShield} heissen und direkt unter {@code target} liegen
      * @param erwartet    der einzig erlaubte Zielordner ({@code target/SkillShield} des Moduls); {@code paketOrdner}
      *                    muss absolut und normalisiert genau dieser Pfad sein, und {@code target} darf kein Verweis
      *                    sein
-     * @param quellen    der Ordner {@code docs/betrieb}
      * @param version     die Version fuer {@code Stand.txt} (eine Zeile)
      * @param datum       das Datum des Baus fuer {@code Stand.txt}
      * @param laufzeit    baut die Java-Laufzeit nach {@code <paketOrdner>/laufzeit}; danach muss dort
      *                    {@code bin/javaw.exe} und eine {@code release}-Datei mit {@code JAVA_VERSION} liegen
      * @throws IllegalArgumentException wenn der Zielordner nicht {@code target/SkillShield} ist oder die Version
      *                                  mehr als eine Zeile hat (vor jedem Loeschen)
-     * @throws IllegalStateException    wenn eine Quelle fehlt oder die JAR keine Lizenz enthaelt (vor jedem
-     *                                  Loeschen; der bisherige Ordner bleibt dann unveraendert) oder die gebaute
-     *                                  Laufzeit unvollstaendig ist (die Meldung nennt den Teil)
+     * @throws IllegalStateException    wenn eine Quelle fehlt oder die JAR keine Lizenz enthaelt oder ein Teil der
+     *                                  Texterkennung von der Soll-Liste abweicht (vor jedem Loeschen; der bisherige
+     *                                  Ordner bleibt dann unveraendert) oder die gebaute Laufzeit unvollstaendig
+     *                                  ist (die Meldung nennt den Teil)
+     * @return ob der Ordner vollstaendig ist (mit Texterkennung); ohne Quelle der Texterkennung {@code false}, und
+     *         {@code Stand.txt} nennt es
      */
-    static void bauen(Path jar, Path skript, Path paketOrdner, Path erwartet, Path quellen, String version,
-                      LocalDate datum, Laufzeitbauer laufzeit) throws IOException {
+    static boolean bauen(Quellen q, Path paketOrdner, Path erwartet, String version, LocalDate datum,
+                         Laufzeitbauer laufzeit) throws IOException {
         Path paket = pruefeZiel(paketOrdner, erwartet);
         if (version == null || version.isBlank() || version.indexOf('\n') >= 0 || version.indexOf('\r') >= 0) {
             throw new IllegalArgumentException("Version muss eine nicht leere Zeile sein");
         }
-        for (Path quelle : List.of(jar, skript)) {
+        for (Path quelle : List.of(q.jar(), q.skript())) {
             pruefeQuelle(quelle);
         }
         for (Kopie kopie : ANLEITUNGEN) {
-            pruefeQuelle(quellen.resolve(kopie.quelle()));
+            pruefeQuelle(q.betrieb().resolve(kopie.quelle()));
         }
-        byte[] lizenz = lizenzAusJar(jar);
+        byte[] lizenz = lizenzAusJar(q.jar());
+        // Die Texterkennung: ohne Quelle entsteht ein Paket ohne sie (Stand.txt sagt es); mit Quelle muss jeder Teil
+        // zur Soll-Liste passen, sonst scheitert der Bau (vor dem Loeschen, der bisherige Ordner bleibt).
+        boolean mitTexterkennung = q.tesseract() != null && Files.isRegularFile(q.tesseract().resolve(NAME_BIBLIOTHEK));
+        if (mitTexterkennung) {
+            for (Teil teil : q.soll()) {
+                pruefeTeil(quelleVon(q, teil), teil);
+            }
+        }
 
         Probenumgebung.loeschen(paket);
         Files.createDirectories(paket);
-        kopiere(jar, paket.resolve(NAME_JAR));
-        kopiere(skript, paket.resolve(NAME_SKRIPT));
+        kopiere(q.jar(), paket.resolve(NAME_JAR));
+        kopiere(q.skript(), paket.resolve(NAME_SKRIPT));
         for (Kopie kopie : ANLEITUNGEN) {
-            kopiere(quellen.resolve(kopie.quelle()), paket.resolve(kopie.ziel()));
+            kopiere(q.betrieb().resolve(kopie.quelle()), paket.resolve(kopie.ziel()));
         }
         Files.write(paket.resolve(NAME_LIZENZ), lizenz);
         Path laufzeitOrdner = paket.resolve(NAME_LAUFZEIT);
@@ -159,9 +226,76 @@ final class PaketBauSchritt {
             throw new IllegalStateException("Die Java-Laufzeit ist unvollstaendig: " + NAME_LAUFZEIT
                     + "/bin/javaw.exe fehlt");
         }
-        String stand = "SkillShield\nVersion: " + version + "\nStand: " + datum + "\nSHA-256 " + NAME_JAR + ": "
-                + sha256(paket.resolve(NAME_JAR)) + "\nJava-Laufzeit: " + javaVersion(laufzeitOrdner) + "\n";
-        Files.write(paket.resolve(NAME_STAND), stand.getBytes(StandardCharsets.UTF_8));
+        StringBuilder stand = new StringBuilder("SkillShield\nVersion: ").append(version).append("\nStand: ")
+                .append(datum).append("\nSHA-256 ").append(NAME_JAR).append(": ")
+                .append(sha256(paket.resolve(NAME_JAR))).append("\nJava-Laufzeit: ")
+                .append(javaVersion(laufzeitOrdner)).append('\n');
+        if (mitTexterkennung) {
+            texterkennungKopieren(q, paket.resolve(NAME_TEXTERKENNUNG));
+            stand.append(tesseractZeile()).append("\nSprachmodelle: deu, eng\n");
+            for (Teil teil : q.soll()) {
+                stand.append("SHA-256 ").append(NAME_TEXTERKENNUNG).append('/').append(teil.pfad()).append(": ")
+                        .append(teil.sha256()).append('\n');
+            }
+        } else {
+            stand.append(FEHLT_ZEILE).append('\n');
+        }
+        Files.write(paket.resolve(NAME_STAND), stand.toString().getBytes(StandardCharsets.UTF_8));
+        return mitTexterkennung;
+    }
+
+    /**
+     * Die Datei mit der gemessenen Version von Tesseract (eine Zeile, ein Wert; wie die Soll-Liste in den Dokumenten:
+     * die Versionsnummer enthaelt eine lange Ziffernfolge, die der {@code TestdatenWaechterTest} im Testbaum nicht
+     * duldet).
+     */
+    static final Path VERSION_DATEI = Path.of("..", "docs", "features", "installationspaket",
+            "texterkennung-version.txt");
+
+    /** Die Zeile {@code Tesseract: <Version>} fuer {@code Stand.txt}. */
+    static String tesseractZeile() throws IOException {
+        List<String> zeilen = Files.readAllLines(VERSION_DATEI, StandardCharsets.UTF_8);
+        if (zeilen.size() != 1 || zeilen.get(0).isBlank()) {
+            throw new IllegalStateException("Die Datei mit der Version der Texterkennung ist fehlerhaft.");
+        }
+        return "Tesseract: " + zeilen.get(0).strip();
+    }
+
+    /** Die Quelle eines Teils: {@code jnidispatch.dll} aus der Kopie des JNA-JAR, alles andere aus der Installation. */
+    private static Path quelleVon(Quellen q, Teil teil) {
+        if (teil.pfad().equals(NAME_JNIDISPATCH)) {
+            if (q.jnidispatch() == null) {
+                throw new IllegalStateException("Texterkennung: " + teil.pfad() + " fehlt.");
+            }
+            return q.jnidispatch();
+        }
+        return q.tesseract().resolve(teil.pfad());
+    }
+
+    /**
+     * Ein Teil muss eine normale Datei mit Groesse und Pruefsumme des Soll-Werts sein; die Meldung nennt nur den
+     * Namen.
+     */
+    private static void pruefeTeil(Path datei, Teil teil) throws IOException {
+        if (!Files.isRegularFile(datei, LinkOption.NOFOLLOW_LINKS) || Files.size(datei) != teil.groesse()
+                || !teil.sha256().equals(sha256(datei))) {
+            throw new IllegalStateException("Texterkennung: " + teil.pfad()
+                    + " fehlt oder weicht von der Soll-Liste ab (Groesse oder Pruefsumme).");
+        }
+    }
+
+    /** Kopiert alle Teile nach {@code texterkennung/} und prueft die Kopien erneut gegen die Soll-Liste. */
+    private static void texterkennungKopieren(Quellen q, Path ordner) throws IOException {
+        Path normal = ordner.toAbsolutePath().normalize();
+        for (Teil teil : q.soll()) {
+            Path ziel = normal.resolve(teil.pfad()).normalize();
+            if (!ziel.startsWith(normal) || ziel.equals(normal)) {
+                throw new IllegalStateException("Texterkennung: " + teil.pfad() + " liegt nicht im Zielordner.");
+            }
+            Files.createDirectories(ziel.getParent());
+            kopiere(quelleVon(q, teil), ziel);
+            pruefeTeil(ziel, teil);
+        }
     }
 
     /**
@@ -235,8 +369,13 @@ final class PaketBauSchritt {
 
     /** SHA-256 einer Datei als 64 Kleinbuchstaben. */
     static String sha256(Path datei) throws IOException {
-        try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(datei)));
+        try (InputStream strom = Files.newInputStream(datei)) {
+            MessageDigest summe = MessageDigest.getInstance("SHA-256");
+            byte[] puffer = new byte[1 << 16];
+            for (int n = strom.read(puffer); n >= 0; n = strom.read(puffer)) {
+                summe.update(puffer, 0, n);
+            }
+            return HexFormat.of().formatHex(summe.digest());
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException("SHA-256 fehlt", e);
         }

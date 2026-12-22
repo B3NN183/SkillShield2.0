@@ -11,30 +11,19 @@ import de.skillshield.io.DateiAbgelehnt;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.attribute.GroupPrincipal;
-import java.nio.file.attribute.UserPrincipal;
-import java.util.HashSet;
 import java.util.Set;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * Die bekannten Grenzen G-120 und G-124 zum Schutz des festen Ortes der Texterkennung (datei-import-screenshots T-14,
- * AK-83, D-23, N-39, N-40, N-85) [L]: G-120, das Programm prueft Rechte und Besitzer nur fuer die benannten Dateien
- * des Ortes, nicht fuer die weiteren DLLs; G-124, die Gruppe der Administratoren wird ueber das Verhalten des JDK
- * erkannt, und alles andere lehnt ab (M-24 oder M-25, nie ein Durchlass). Der Ort ist ein nachgestellter Ordner unter
- * {@code @TempDir}; Rechte und Besitzer stellt eine Abfrage ein, es werden keine Dateirechte geaendert und nichts nach
- * {@code C:\Program Files} geschrieben. Nur der Stolperdraht in G-124 liest (nur lesend) den Besitzer von
- * {@code jnidispatch.dll} am festen Ort; ist die Datei nicht da oder gehoert sie keiner Gruppe, wird er mit
- * Begruendung uebersprungen (dann ist die Gruppen-Erkennung nur mit Attrappe belegt).
+ * Die bekannte Grenze G-120 zum Ort der Texterkennung (datei-import-screenshots T-14, AK-83, D-23, N-39, N-40;
+ * neu gefasst in installationspaket T-3, OF-4) [L]: Das Programm prueft nur Vorhandensein, normale Datei und Groesse
+ * der benannten Dateien des Ortes (Programmbibliothek, {@code jnidispatch.dll}, Modelle), nicht Inhalt, Rechte oder
+ * Besitzer, und nicht die rund 25 weiteren DLLs. Die Grenze G-124 (Erkennen der Administratorengruppe) entfaellt mit
+ * der Rechtepruefung. Der Ort ist ein nachgestellter Ordner unter {@code @TempDir}; es werden keine Dateirechte
+ * geaendert und nichts ausserhalb davon geschrieben.
  */
 class BildOrtGrenzenTest {
-
-    private static final int ADMIN_HASH = OrtTestHilfe.ADMIN_SID.hashCode();
-    private static final int ANDERER_HASH = ADMIN_HASH + 1;
-    private static final int ANDERES_KONTO = 7;
-    private static final Path FESTE_DATEI = Path.of(OrtPruefung.ORT, OrtPruefung.JNA_DATEI);
 
     @TempDir
     Path ort;
@@ -42,138 +31,59 @@ class BildOrtGrenzenTest {
     @TempDir
     Path jnaOrdner;
 
-    /** Eine Abfrage, die die Pfade merkt, nach denen das Programm Rechte oder Besitzer fragt. */
-    private static final class Mitschrift implements OrtPruefung.Abfrage {
-        private final OrtPruefung.Abfrage innen;
-        final Set<Path> gefragt = new HashSet<>();
-
-        Mitschrift(OrtPruefung.Abfrage innen) {
-            this.innen = innen;
-        }
-
-        @Override
-        public boolean istDatei(Path p) {
-            return innen.istDatei(p);
-        }
-
-        @Override
-        public boolean istOrdner(Path p) {
-            return innen.istOrdner(p);
-        }
-
-        @Override
-        public long groesse(Path p) throws IOException {
-            return innen.groesse(p);
-        }
-
-        @Override
-        public boolean schreibbar(Path p) {
-            gefragt.add(p);
-            return innen.schreibbar(p);
-        }
-
-        @Override
-        public UserPrincipal besitzer(Path p) throws IOException {
-            gefragt.add(p);
-            return innen.besitzer(p);
-        }
-
-        @Override
-        public UserPrincipal konto(Path bezug, String name) throws IOException {
-            return innen.konto(bezug, name);
-        }
-    }
-
     private OrtTestHilfe.Abfrage einrichten() throws IOException {
         OrtTestHilfe.ortAnlegen(ort);
         Files.write(jnaOrdner.resolve(OrtPruefung.JNA_DATEI), new byte[] {1});
         return new OrtTestHilfe.Abfrage();
     }
 
-    /** Die Pfade, deren Besitzer die Pruefung abfragt (Ort, Programmbibliothek, JNA, Modelle). */
+    /** Die Pfade, nach denen die Pruefung fragen darf (Ort, Programmbibliothek, JNA, Modelle). */
     private Set<Path> geprueftePfade() {
         Path modelle = ort.resolve(OrtPruefung.MODELLORDNER);
         return Set.of(ort, ort.resolve(OrtPruefung.BIBLIOTHEK), jnaOrdner, jnaOrdner.resolve(OrtPruefung.JNA_DATEI),
                 modelle, modelle.resolve(OrtPruefung.MODELL_DEU), modelle.resolve(OrtPruefung.MODELL_ENG));
     }
 
-    // ------------------------------------------------------------------------------------------------ G-120
-
     @Test
     void bekannteGrenzeG120_nurDieBenanntenDateienWerdenGeprueft_dieWeiterenDllsNicht() throws IOException {
         OrtTestHilfe.Abfrage abfrage = einrichten();
-        Path leptonica = Files.write(ort.resolve("libleptonica-6.dll"), new byte[] {1});
+        // Diese Dateien sind leer oder nur ein Platzhalter: Die Pruefung sieht sie nie.
+        Path leptonica = Files.write(ort.resolve("libleptonica-6.dll"), new byte[0]);
         Path fremd = Files.write(ort.resolve("libfremd-1.dll"), new byte[] {1});
-        // diese Dateien waeren ungeschuetzt: fuer den Benutzer schreibbar und im Besitz eines Benutzerkontos
-        for (Path p : Set.of(leptonica, fremd)) {
-            abfrage.schreibbar.add(p);
-            abfrage.besitzer.put(p, new OrtTestHilfe.Benutzer(ANDERES_KONTO));
-        }
-        Mitschrift mitschrift = new Mitschrift(abfrage);
-        OrtPruefung pruefung = new OrtPruefung(ort, jnaOrdner, mitschrift);
+        OrtPruefung pruefung = new OrtPruefung(ort, jnaOrdner, abfrage);
 
         assertDoesNotThrow(pruefung::pruefen);
-        assertFalse(mitschrift.gefragt.contains(leptonica), "G-120: die weiteren DLLs werden nicht gefragt");
-        assertFalse(mitschrift.gefragt.contains(fremd));
-        assertEquals(geprueftePfade(), mitschrift.gefragt, "gefragt wird genau nach den benannten Dateien");
+        assertFalse(abfrage.gefragt.contains(leptonica), "G-120: die weiteren DLLs werden nicht gefragt");
+        assertFalse(abfrage.gefragt.contains(fremd));
+        assertEquals(geprueftePfade(), abfrage.gefragt, "gefragt wird genau nach den benannten Dateien");
 
         // Gegenprobe: dieselbe Lage bei einer benannten Datei lehnt ab
-        abfrage.schreibbar.add(ort.resolve(OrtPruefung.BIBLIOTHEK));
+        Files.write(ort.resolve(OrtPruefung.BIBLIOTHEK), new byte[0]);
         DateiAbgelehnt e = assertThrows(DateiAbgelehnt.class, pruefung::pruefen);
         assertEquals(Ablehnung.TEXTERKENNUNG_FEHLT, e.grund());
     }
 
-    // ------------------------------------------------------------------------------------------------ G-124
-
-    @Test
-    void bekannteGrenzeG124_dieAdministratorenGruppeWirdUeberDenHashDesJdkErkannt_AllesAndereLehntAb()
-            throws IOException {
-        OrtTestHilfe.Abfrage abfrage = einrichten();
-        OrtPruefung pruefung = new OrtPruefung(ort, jnaOrdner, abfrage);
-        for (Path p : geprueftePfade()) {
-            abfrage.besitzer.put(p, new OrtTestHilfe.Gruppe(ADMIN_HASH));
-        }
-        assertDoesNotThrow(pruefung::pruefen);
-
-        // aendert sich das Verhalten des JDK (anderer Hash), lehnt das Programm ab: M-24, bei den Modellen M-25
-        for (Path p : geprueftePfade()) {
-            abfrage.besitzer.put(p, new OrtTestHilfe.Gruppe(ANDERER_HASH));
-        }
-        DateiAbgelehnt e = assertThrows(DateiAbgelehnt.class, pruefung::pruefen);
-        assertEquals(Ablehnung.TEXTERKENNUNG_FEHLT, e.grund(), "kein Durchlass: M-24");
-        Path modelle = ort.resolve(OrtPruefung.MODELLORDNER);
-        for (Path p : geprueftePfade()) {
-            abfrage.besitzer.put(p, new OrtTestHilfe.Gruppe(ADMIN_HASH));
-        }
-        abfrage.besitzer.put(modelle.resolve(OrtPruefung.MODELL_DEU), new OrtTestHilfe.Gruppe(ANDERER_HASH));
-        DateiAbgelehnt modell = assertThrows(DateiAbgelehnt.class, pruefung::pruefen);
-        assertEquals(Ablehnung.SPRACHMODELL_FEHLT, modell.grund(), "bei einem Modell: M-25");
-        assertEquals(1, modell.zahl(), "mit der Sprache deu");
-
-        // ein Benutzerkonto mit demselben Hash ist keine Gruppe und genuegt nicht
-        for (Path p : geprueftePfade()) {
-            abfrage.besitzer.put(p, new OrtTestHilfe.Benutzer(ADMIN_HASH));
-        }
-        assertEquals(Ablehnung.TEXTERKENNUNG_FEHLT,
-                assertThrows(DateiAbgelehnt.class, pruefung::pruefen).grund());
-
-    }
-
     /**
-     * Stolperdraht gegen das echte JDK (nur lesend): Gehoert {@code jnidispatch.dll} am festen Ort der Gruppe der
-     * Administratoren, muss das JDK sie als Gruppe mit dem Hash der SID liefern. Aendert eine neue Java-Fassung das,
-     * schlaegt dieser Test an (G-124, IT-Anleitung). Fehlt die Datei oder gehoert sie einem anderen Besitzer, wird
-     * uebersprungen: Dann ist die Gruppen-Erkennung nur mit Attrappe belegt.
+     * G-124 (Erkennen der Administratorengruppe) entfaellt mit der Rechte- und Besitzerpruefung (OF-4): Die Nummer
+     * bleibt in der Reihe G-99 bis G-125 mit dem Vermerk "entfaellt". Ein fuer den Benutzer schreibbarer Ort gehoert
+     * ihm; die Pruefung nimmt ihn an, und die Abfrage kennt weder Besitzer noch Rechte.
      */
     @Test
-    void stolperdrahtG124_einEchterGruppenBesitzerDerAdministratorenWirdAlsSystemkontoErkannt() throws IOException {
-        Assumptions.assumeTrue(Files.isRegularFile(FESTE_DATEI), "keine Datei am festen Ort: nicht geprueft");
-        OrtPruefung.Abfrage echt = OrtPruefung.echteAbfrage();
-        UserPrincipal besitzer = echt.besitzer(FESTE_DATEI);
-        Assumptions.assumeTrue(besitzer instanceof GroupPrincipal,
-                "die Datei gehoert keiner Gruppe (Erwartung: Administratoren): nicht geprueft");
-        assertEquals(ADMIN_HASH, besitzer.hashCode(), "das JDK liefert die Gruppe mit dem Hash der SID");
-        assertTrue(new OrtPruefung(ort, jnaOrdner, echt).istSystemkonto(besitzer, FESTE_DATEI),
-                "die echte Gruppe der Administratoren gilt als Systemkonto");
+    void bekannteGrenzeG124_entfaelltMitDerRechtepruefung_einSchreibbarerOrtWirdAngenommen() throws IOException {
+        einrichten();
+        assertTrue(Files.isWritable(ort.resolve(OrtPruefung.BIBLIOTHEK)), "der Ort gehoert dem Benutzer");
+        assertDoesNotThrow(new OrtPruefung(ort, jnaOrdner, OrtPruefung.echteAbfrage())::pruefen);
+        for (java.lang.reflect.Method m : OrtPruefung.Abfrage.class.getDeclaredMethods()) {
+            assertFalse(m.getName().contains("besitzer") || m.getName().contains("schreibbar")
+                    || m.getName().contains("konto"), "keine Rechte- und Besitzerabfrage mehr: " + m.getName());
+        }
+    }
+
+    @Test
+    void g120GehoertDazu_derInhaltDerBenanntenDateienWirdNichtGeprueft() throws IOException {
+        OrtTestHilfe.Abfrage abfrage = einrichten();
+        // Ein Byte Unsinn statt einer Bibliothek: Die Ortspruefung nimmt es an, erst das Laden scheitert (M-24 dort).
+        Files.write(ort.resolve(OrtPruefung.BIBLIOTHEK), new byte[] {42});
+        assertDoesNotThrow(new OrtPruefung(ort, jnaOrdner, abfrage)::pruefen);
     }
 }
