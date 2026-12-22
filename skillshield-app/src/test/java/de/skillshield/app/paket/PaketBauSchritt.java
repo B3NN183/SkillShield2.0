@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import de.skillshield.io.PaketVorab;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
@@ -16,8 +17,10 @@ import java.security.NoSuchAlgorithmException;
 import java.time.LocalDate;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
+import java.util.zip.ZipOutputStream;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -43,6 +46,15 @@ import org.junit.jupiter.api.Test;
  * SHA-256 geprueft; {@code Stand.txt} nennt jede Pruefsumme. Fehlt die Quelle ganz, entsteht der Ordner ohne
  * Texterkennung, {@code Stand.txt} sagt es, und der Schritt meldet "uebersprungen" (der Build bleibt gruen). Ist die
  * Quelle da, aber falsch, scheitert der Bau; die Meldung nennt nur den Namen des Teils.
+ *
+ * <p>Installationspaket T-4: Dazu kommen {@code Liesmich.txt} (byte-gleich zu {@code docs/betrieb/liesmich.md}, in
+ * {@link #ANLEITUNGEN}), {@code Lizenzen.txt} (die Uebersicht, byte-gleich zu {@code src/main/lizenzen/Lizenzen.txt})
+ * und der Ordner {@code lizenzen} (byte-gleiche Kopie von {@code src/main/lizenzen} ohne die Uebersicht). Ist die
+ * Texterkennung vollstaendig, packt {@link #zipBauen} den Ordner zu {@code target/SkillShield-<Version>.zip} (ein
+ * oberster Ordner {@code SkillShield}), daneben liegt {@code SkillShield-<Version>.zip.sha256.txt} mit der SHA-256 der
+ * ZIP. Ohne Quelle der Texterkennung entsteht keine ZIP; alte {@code SkillShield-*.zip} in {@code target} werden vor
+ * dem Bau geloescht (AK-1 "genau eine"). Die Lizenztexte der Texterkennung muessen unter
+ * {@code src/main/lizenzen/texterkennung} liegen, sonst scheitert der Bau (AK-28).
  */
 final class PaketBauSchritt {
 
@@ -57,7 +69,9 @@ final class PaketBauSchritt {
             new Kopie("Anleitung-Profil-fuer-Administratoren.txt", "profil-anleitung.md"),
             // Erweitert durch datei-import-stufe1 T-8: die Anleitung fuer Dateien (AK-83)
             new Kopie("Anleitung-Dateien.txt", "dateien-anleitung.md"),
-            new Kopie("Beispiel-Profil.txt", "beispiel-profil.txt"));
+            new Kopie("Beispiel-Profil.txt", "beispiel-profil.txt"),
+            // Erweitert durch installationspaket T-4: die Liesmich-Datei fuer Endnutzer (AK-30)
+            new Kopie("Liesmich.txt", "liesmich.md"));
 
     static final String NAME_PAKET = "SkillShield";
     static final String NAME_JAR = "skillshield.jar";
@@ -65,6 +79,11 @@ final class PaketBauSchritt {
     static final String NAME_LIZENZ = "Lizenz-FlatLaf.txt";
     static final String NAME_STAND = "Stand.txt";
     static final String NAME_LAUFZEIT = "laufzeit";
+    /** Der Ordner der Lizenztexte im Paket und die Uebersicht (installationspaket T-4, AK-27, AK-28). */
+    static final String NAME_LIZENZEN = "lizenzen";
+    static final String NAME_LIZENZEN_UEBERSICHT = "Lizenzen.txt";
+    /** Der Unterordner der Lizenztexte der Texterkennung (unter {@code src/main/lizenzen} und im Paket). */
+    static final String NAME_LIZENZEN_TEXTERKENNUNG = "texterkennung";
     static final String LIZENZ_IN_JAR = "META-INF/LICENSE";
 
     /**
@@ -92,9 +111,11 @@ final class PaketBauSchritt {
      * Die Quellen des Baus. {@code tesseract} ist der Ordner der vorhandenen Installation (nur gelesen) und
      * {@code jnidispatch} die Kopie von {@code jnidispatch.dll} aus dem JNA-JAR; {@code soll} ist die Liste der Teile
      * der Texterkennung. Fehlt {@code tesseract} (oder {@code libtesseract-5.dll} darin), gilt die Quelle als nicht
-     * vorhanden: Das Paket entsteht ohne Texterkennung und ist als unvollstaendig gekennzeichnet.
+     * vorhanden: Das Paket entsteht ohne Texterkennung und ist als unvollstaendig gekennzeichnet. {@code lizenzen} ist
+     * der Ordner {@code src/main/lizenzen} mit {@code Lizenzen.txt} und den Lizenztexten.
      */
-    record Quellen(Path jar, Path skript, Path betrieb, Path tesseract, Path jnidispatch, List<Teil> soll) { }
+    record Quellen(Path jar, Path skript, Path betrieb, Path lizenzen, Path tesseract, Path jnidispatch,
+                   List<Teil> soll) { }
 
     /** Die Soll-Liste der Texterkennung (29 Zeilen {@code pfad;groesse;sha256}); sie bleibt in den Dokumenten. */
     static final Path SOLL_LISTE = Path.of("..", "docs", "features", "installationspaket",
@@ -142,7 +163,8 @@ final class PaketBauSchritt {
         Path jnidispatch = quelleDa
                 ? PaketVorab.jnidispatchKopie(Path.of("target", "paketbau-jna")).resolve(NAME_JNIDISPATCH) : null;
         Quellen quellen = new Quellen(Path.of(eigenschaft("skillshield.jar")), Path.of(eigenschaft("skillshield.cmd")),
-                Path.of("..", "docs", "betrieb"), quelleDa ? tesseract : null, jnidispatch, sollListe(SOLL_LISTE));
+                Path.of("..", "docs", "betrieb"), Path.of("src", "main", "lizenzen"), quelleDa ? tesseract : null,
+                jnidispatch, sollListe(SOLL_LISTE));
         boolean vollstaendig = bauen(quellen, Path.of(eigenschaft("skillshield.paket")),
                 Path.of("target", "SkillShield"), eigenschaft("skillshield.version"), LocalDate.now(),
                 PaketBauSchritt::jlinkLaufzeit);
@@ -196,12 +218,17 @@ final class PaketBauSchritt {
         if (version == null || version.isBlank() || version.indexOf('\n') >= 0 || version.indexOf('\r') >= 0) {
             throw new IllegalArgumentException("Version muss eine nicht leere Zeile sein");
         }
+        if (!version.matches("[A-Za-z0-9._+-]{1,60}")) {
+            throw new IllegalArgumentException("Version darf nur Buchstaben, Ziffern und . _ + - enthalten");
+        }
         for (Path quelle : List.of(q.jar(), q.skript())) {
             pruefeQuelle(quelle);
         }
         for (Kopie kopie : ANLEITUNGEN) {
             pruefeQuelle(q.betrieb().resolve(kopie.quelle()));
         }
+        pruefeQuelle(q.lizenzen().resolve(NAME_LIZENZEN_UEBERSICHT));
+        List<String> lizenztexte = dateienUnter(q.lizenzen());
         byte[] lizenz = lizenzAusJar(q.jar());
         // Die Texterkennung: ohne Quelle entsteht ein Paket ohne sie (Stand.txt sagt es); mit Quelle muss jeder Teil
         // zur Soll-Liste passen, sonst scheitert der Bau (vor dem Loeschen, der bisherige Ordner bleibt).
@@ -210,14 +237,27 @@ final class PaketBauSchritt {
             for (Teil teil : q.soll()) {
                 pruefeTeil(quelleVon(q, teil), teil);
             }
+            // AK-28: Ohne Lizenztexte der Texterkennung kommt keine Texterkennung ins Paket.
+            if (lizenztexte.stream().noneMatch(n -> n.startsWith(NAME_LIZENZEN_TEXTERKENNUNG + "/"))) {
+                throw new IllegalStateException("Lizenztexte der Texterkennung fehlen: "
+                        + NAME_LIZENZEN + "/" + NAME_LIZENZEN_TEXTERKENNUNG);
+            }
         }
 
+        // Eine alte ZIP darf nie neben einem neuen Ordner liegen (AK-1 "genau eine", AK-8 "nie stillschweigend").
+        alteZipsLoeschen(paket.getParent());
         Probenumgebung.loeschen(paket);
         Files.createDirectories(paket);
         kopiere(q.jar(), paket.resolve(NAME_JAR));
         kopiere(q.skript(), paket.resolve(NAME_SKRIPT));
         for (Kopie kopie : ANLEITUNGEN) {
             kopiere(q.betrieb().resolve(kopie.quelle()), paket.resolve(kopie.ziel()));
+        }
+        kopiere(q.lizenzen().resolve(NAME_LIZENZEN_UEBERSICHT), paket.resolve(NAME_LIZENZEN_UEBERSICHT));
+        for (String relativ : lizenztexte) {
+            Path ziel = paket.resolve(NAME_LIZENZEN).resolve(relativ);
+            Files.createDirectories(ziel.getParent());
+            kopiere(q.lizenzen().resolve(relativ), ziel);
         }
         Files.write(paket.resolve(NAME_LIZENZ), lizenz);
         Path laufzeitOrdner = paket.resolve(NAME_LAUFZEIT);
@@ -241,7 +281,119 @@ final class PaketBauSchritt {
             stand.append(FEHLT_ZEILE).append('\n');
         }
         Files.write(paket.resolve(NAME_STAND), stand.toString().getBytes(StandardCharsets.UTF_8));
+        if (mitTexterkennung) {
+            Path zip = zipPfad(paket, version);
+            zipBauen(paket, zip);
+            Files.write(pruefsummenPfad(zip), pruefsummenZeile(zip).getBytes(StandardCharsets.UTF_8));
+        }
         return mitTexterkennung;
+    }
+
+    /** Der Name der ZIP und der Pruefsummendatei (AK-1, AK-5): {@code SkillShield-<Version>.zip}. */
+    static final String ZIP_VORNAME = NAME_PAKET + "-";
+    static final String ZIP_ENDUNG = ".zip";
+    static final String PRUEFSUMME_ENDUNG = ".sha256.txt";
+
+    /** Die ZIP direkt neben dem Paketordner (in {@code target}): {@code SkillShield-<Version>.zip}. */
+    static Path zipPfad(Path paket, String version) {
+        return paket.toAbsolutePath().normalize().resolveSibling(ZIP_VORNAME + version + ZIP_ENDUNG);
+    }
+
+    /** Die Pruefsummendatei neben der ZIP: {@code <ZIP-Name>.sha256.txt}. */
+    static Path pruefsummenPfad(Path zip) {
+        return zip.resolveSibling(zip.getFileName() + PRUEFSUMME_ENDUNG);
+    }
+
+    /** Der Inhalt der Pruefsummendatei: eine Zeile {@code SHA-256 <ZIP-Name>: <hex>} mit LF am Ende (AK-5). */
+    static String pruefsummenZeile(Path zip) throws IOException {
+        return "SHA-256 " + zip.getFileName() + ": " + sha256(zip) + "\n";
+    }
+
+    /**
+     * Loescht {@code SkillShield-*.zip} und {@code SkillShield-*.zip.sha256.txt} (nur normale Dateien, nur direkt in
+     * {@code target}); Ordner und Verweise bleiben unberuehrt.
+     */
+    static void alteZipsLoeschen(Path target) throws IOException {
+        if (target == null || !Files.isDirectory(target, LinkOption.NOFOLLOW_LINKS)) {
+            return;
+        }
+        try (Stream<Path> dateien = Files.list(target)) {
+            for (Path datei : dateien.toList()) {
+                String name = datei.getFileName().toString();
+                boolean zip = name.startsWith(ZIP_VORNAME)
+                        && (name.endsWith(ZIP_ENDUNG) || name.endsWith(ZIP_ENDUNG + PRUEFSUMME_ENDUNG));
+                if (zip && Files.isRegularFile(datei, LinkOption.NOFOLLOW_LINKS)) {
+                    Files.delete(datei);
+                }
+            }
+        }
+    }
+
+    /**
+     * Die relativen Pfade (mit {@code /}) aller Dateien unter einem Ordner, sortiert, ohne {@code Lizenzen.txt} auf
+     * der obersten Ebene (sie liegt im Paket oben). Verweise und andere Nicht-Dateien scheitern mit einem Satz, der
+     * nur den Namen nennt.
+     */
+    static List<String> dateienUnter(Path ordner) throws IOException {
+        if (!Files.isDirectory(ordner, LinkOption.NOFOLLOW_LINKS)) {
+            throw new IllegalStateException("Quelle fehlt: " + ordner.getFileName());
+        }
+        List<String> namen = new java.util.ArrayList<>();
+        try (Stream<Path> baum = Files.walk(ordner)) {
+            for (Path p : baum.toList()) {
+                BasicFileAttributes a = Files.readAttributes(p, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
+                if (a.isSymbolicLink() || a.isOther()) {
+                    throw new IllegalStateException("Verweis in den Lizenztexten: " + p.getFileName());
+                }
+                String relativ = ordner.relativize(p).toString().replace('\\', '/');
+                if (a.isRegularFile() && !relativ.equals(NAME_LIZENZEN_UEBERSICHT)) {
+                    namen.add(relativ);
+                }
+            }
+        }
+        namen.sort(String::compareTo);
+        return List.copyOf(namen);
+    }
+
+    /**
+     * Packt den Paketordner zu einer ZIP mit dem einen obersten Ordner {@code SkillShield/} (AK-1): Eintragsnamen mit
+     * {@code /}, Ordner mit {@code /} am Ende, sortiert, nur normale Dateien und Ordner (ein Verweis scheitert).
+     * Die ZIP muss direkt neben dem Paketordner liegen und {@code SkillShield-<Version>.zip} heissen. Bei einem
+     * Fehler bleibt keine halbe ZIP zurueck. Nur {@code java.util.zip}, kein Plugin.
+     */
+    static void zipBauen(Path paket, Path zip) throws IOException {
+        Path wurzel = paket.toAbsolutePath().normalize();
+        Path ziel = zip.toAbsolutePath().normalize();
+        String name = ziel.getFileName().toString();
+        if (!wurzel.getParent().equals(ziel.getParent()) || !name.startsWith(ZIP_VORNAME) || !name.endsWith(ZIP_ENDUNG)
+                || !NAME_PAKET.equals(wurzel.getFileName().toString())) {
+            throw new IllegalArgumentException("Die ZIP muss SkillShield-<Version>.zip neben dem Paketordner heissen");
+        }
+        try (OutputStream roh = Files.newOutputStream(ziel); ZipOutputStream aus = new ZipOutputStream(roh)) {
+            List<Path> alle;
+            try (Stream<Path> baum = Files.walk(wurzel)) {
+                alle = baum.sorted().toList();
+            }
+            for (Path p : alle) {
+                BasicFileAttributes a = Files.readAttributes(p, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
+                if (a.isSymbolicLink() || a.isOther()) {
+                    throw new IllegalStateException("Verweis im Paket: " + p.getFileName());
+                }
+                String relativ = wurzel.relativize(p).toString().replace('\\', '/');
+                String eintrag = relativ.isEmpty() ? NAME_PAKET + "/"
+                        : NAME_PAKET + "/" + relativ + (a.isDirectory() ? "/" : "");
+                ZipEntry e = new ZipEntry(eintrag);
+                e.setLastModifiedTime(a.lastModifiedTime());
+                aus.putNextEntry(e);
+                if (a.isRegularFile()) {
+                    Files.copy(p, aus);
+                }
+                aus.closeEntry();
+            }
+        } catch (IOException | RuntimeException e) {
+            Files.deleteIfExists(ziel);
+            throw e;
+        }
     }
 
     /**

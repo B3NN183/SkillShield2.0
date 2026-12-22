@@ -57,7 +57,9 @@ class PaketInhaltIT {
      */
     static final Set<String> POSITIVLISTE = Set.of("skillshield.jar", "SkillShield.cmd", "Beispiel-Profil.txt",
             "Erste-Schritte.txt", "Anleitung-Tresor.txt", "Anleitung-Eigene-Begriffe.txt",
-            "Anleitung-Profil-fuer-Administratoren.txt", "Anleitung-Dateien.txt", "Lizenz-FlatLaf.txt", "Stand.txt");
+            "Anleitung-Profil-fuer-Administratoren.txt", "Anleitung-Dateien.txt", "Lizenz-FlatLaf.txt", "Stand.txt",
+            // Erweitert durch installationspaket T-4: zehn -> zwoelf Dateien (AK-2, AK-27, AK-30)
+            "Liesmich.txt", "Lizenzen.txt");
 
     /** Eigene Zuordnung Paketname zu Quelle unter {@code docs/betrieb} (AK-47), unabhaengig vom Bauschritt. */
     static final Map<String, String> QUELLEN = Map.of(
@@ -67,7 +69,9 @@ class PaketInhaltIT {
             "Anleitung-Profil-fuer-Administratoren.txt", "profil-anleitung.md",
             // Erweitert durch datei-import-stufe1 T-8 (AK-83)
             "Anleitung-Dateien.txt", "dateien-anleitung.md",
-            "Beispiel-Profil.txt", "beispiel-profil.txt");
+            "Beispiel-Profil.txt", "beispiel-profil.txt",
+            // Erweitert durch installationspaket T-4 (AK-32: Liesmich byte-gleich zu ihrer Quelle)
+            "Liesmich.txt", "liesmich.md");
 
     private static final Path DOCS = Path.of("..", "docs", "betrieb");
     private static final Path SKRIPT_QUELLE = Path.of("src", "main", "start", "SkillShield.cmd");
@@ -234,10 +238,11 @@ class PaketInhaltIT {
             throws IOException {
         // Umgestellt durch installationspaket T-2: oben zehn Dateien plus der Ordner laufzeit (vorher keine Ordner).
         // Erweitert durch T-3: dazu der Ordner texterkennung, wenn die Quelle beim Bau da war (sonst Zeile "fehlt").
+        // Erweitert durch T-4: dazu der Ordner lizenzen (immer).
         List<String> namen = dateinamen(paket());
         assertEquals(List.of(), abweichungen(POSITIVLISTE, namen), "Positivliste");
         assertEquals(POSITIVLISTE.size(), namen.size(), "keine Datei doppelt");
-        assertEquals(texterkennungFehlt() ? List.of(LAUFZEIT) : List.of(LAUFZEIT, TEXTERKENNUNG),
+        assertEquals(texterkennungFehlt() ? List.of(LAUFZEIT, LIZENZEN) : List.of(LAUFZEIT, LIZENZEN, TEXTERKENNUNG),
                 ordnernamen(paket()), "Ordner auf der obersten Ebene");
     }
 
@@ -405,8 +410,9 @@ class PaketInhaltIT {
             throws IOException {
         Path paket = paket();
         // Umgestellt durch einsatzreife T-7: dazu Erste-Schritte.txt (neue Anleitung, strenge Pruefung AK-12, P-2).
+        // Erweitert durch installationspaket T-4: die strenge Pruefung gilt auch fuer Liesmich.txt und Lizenzen.txt.
         for (String name : List.of("Beispiel-Profil.txt", "Erste-Schritte.txt", "Lizenz-FlatLaf.txt", "Stand.txt",
-                "SkillShield.cmd")) {
+                "SkillShield.cmd", "Liesmich.txt", "Lizenzen.txt")) {
             String inhalt = text(paket.resolve(name));
             List<String> pflicht = ReferenzTicketStand.PFLICHT_SCHUTZ;
             for (int i = 0; i < pflicht.size(); i++) {
@@ -428,7 +434,8 @@ class PaketInhaltIT {
     void anleitungenUndBeispielprofil_sindByteGleichZuIhrerQuelle_keineZweiteFassung() throws IOException {
         Path paket = paket();
         // Umgestellt durch einsatzreife T-7: 4 -> 5 (Erste-Schritte.txt); durch datei-import-stufe1 T-8: 5 -> 6
-        assertEquals(6, QUELLEN.size());
+        // Erweitert durch installationspaket T-4: 6 -> 7 (Liesmich.txt)
+        assertEquals(7, QUELLEN.size());
         for (Map.Entry<String, String> e : QUELLEN.entrySet()) {
             assertTrue(Files.isRegularFile(DOCS.resolve(e.getValue())), "Quelle fehlt: " + e.getValue());
             assertArrayEquals(Files.readAllBytes(DOCS.resolve(e.getValue())),
@@ -518,6 +525,302 @@ class PaketInhaltIT {
         assertEquals(ReferenzTicketStand.BEISPIELPROFIL, ist, "Fundliste am Referenz-Ticket gleich BEISPIELPROFIL");
     }
 
+    // ------------------------------------------------------------------ ZIP (installationspaket T-4: AK-1, AK-4, AK-5)
+
+    /** Der Ordner der Lizenztexte im Paket (AK-28) und seine Quelle im Projekt. */
+    static final String LIZENZEN = "lizenzen";
+    private static final Path LIZENZEN_QUELLE = Path.of("src", "main", "lizenzen");
+
+    private static Path target() {
+        return paket().toAbsolutePath().normalize().getParent();
+    }
+
+    private static String version() throws IOException {
+        String zeile = Files.readAllLines(paket().resolve("Stand.txt"), StandardCharsets.UTF_8).get(1);
+        assertTrue(zeile.startsWith("Version: "), "Zeile Version in Stand.txt");
+        return zeile.substring("Version: ".length());
+    }
+
+    private static List<String> namenImTarget(String vorne, String hinten) throws IOException {
+        try (Stream<Path> s = Files.list(target())) {
+            return s.map(p -> p.getFileName().toString()).filter(n -> n.startsWith(vorne) && n.endsWith(hinten))
+                    .sorted().toList();
+        }
+    }
+
+    @Test
+    void zip_genauEineMitDerVersionImNamen_diePruefsummendateiStimmt_ohneTexterkennungKeineZip() throws IOException {
+        List<String> zips = namenImTarget("SkillShield-", ".zip");
+        List<String> summen = namenImTarget("SkillShield-", ".zip.sha256.txt");
+        if (texterkennungFehlt()) {
+            assertEquals(List.of(), zips, "AK-8: ohne Texterkennung entsteht keine ZIP");
+            assertEquals(List.of(), summen, "und keine Pruefsummendatei");
+            return;
+        }
+        String name = "SkillShield-" + version() + ".zip";
+        assertEquals(List.of(name), zips, "AK-1: genau eine ZIP, der Name nennt Programm und Version");
+        assertEquals(List.of(name + ".sha256.txt"), summen, "genau eine Pruefsummendatei");
+        byte[] roh = Files.readAllBytes(target().resolve(name + ".sha256.txt"));
+        assertEquals("SHA-256 " + name + ": " + PaketBauSchritt.sha256(target().resolve(name)) + "\n",
+                new String(roh, StandardCharsets.UTF_8), "AK-5: die Pruefsumme stimmt mit der ZIP ueberein");
+        assertTrue(Files.size(target().resolve(name)) > Files.size(paket().resolve("skillshield.jar")),
+                "die ZIP enthaelt mehr als die JAR");
+    }
+
+    @Test
+    void laengsterPfadImPaket_hatHoechstens150Zeichen_AK4() throws IOException {
+        Path paket = paket();
+        String laengster = "";
+        try (Stream<Path> baum = Files.walk(paket)) {
+            for (Path p : baum.toList()) {
+                String relativ = paket.relativize(p).toString().replace('\\', '/');
+                if (relativ.length() > laengster.length()) {
+                    laengster = relativ;
+                }
+            }
+        }
+        assertTrue(laengster.length() <= 150, "laengster Pfad hat " + laengster.length() + " Zeichen: " + laengster);
+    }
+
+    // ------------------------------------------------------------------ Lizenzen (T-4: AK-27, AK-28)
+
+    /** Eine Zeile der Tabelle in {@code Lizenzen.txt}: Komponente, Version, Lizenz, Dateien, Ort des Lizenztexts. */
+    record Eintrag(String komponente, String version, String lizenz, List<String> dateien, List<String> texte) { }
+
+    /** Die Tabellenzeilen von {@code Lizenzen.txt} (fuenf Felder, getrennt durch {@code " | "}). */
+    static List<Eintrag> eintraege(String text) {
+        List<Eintrag> liste = new ArrayList<>();
+        for (String zeile : text.split("\n", -1)) {
+            String[] f = zeile.split(" \\| ", -1);
+            boolean kopf = zeile.startsWith("Komponente | ") || zeile.startsWith("Aufbau ");
+            if (f.length == 5 && !kopf) {
+                liste.add(new Eintrag(f[0].strip(), f[1].strip(), f[2].strip(), aufteilen(f[3]), aufteilen(f[4])));
+            }
+        }
+        return liste;
+    }
+
+    private static List<String> aufteilen(String spalte) {
+        return List.of(spalte.strip().split(", ")).stream().map(String::strip).filter(s -> !s.isEmpty()).toList();
+    }
+
+    /** Die Pfade, die {@code Lizenzen.txt} als Dateien im Paket nennt (Spalte 4). */
+    private static Set<String> genannteDateien(List<Eintrag> eintraege) {
+        Set<String> alle = new TreeSet<>();
+        eintraege.forEach(e -> alle.addAll(e.dateien()));
+        return alle;
+    }
+
+    /**
+     * Die Komponenten, die {@code skillshield.jar} mitbringt: die erlaubten Bibliotheks-Pakete in der JAR (AK-27). Ein
+     * Eintrag der JAR mit anderem Anfang scheitert; dann fehlt die Bibliothek in {@code Lizenzen.txt} und hier.
+     */
+    private static final Map<String, String> BIBLIOTHEKEN_IN_JAR = Map.of(
+            "com/formdev/flatlaf/", "flatlaf", "com/sun/jna/", "jna", "org/apache/pdfbox/", "pdfbox",
+            "org/apache/fontbox/", "fontbox", "org/apache/commons/logging/", "commons-logging");
+
+    @Test
+    void lizenzen_jedeDateiDerTexterkennungUndJedeBibliothekDerJarHatEinenEintrag_AK27() throws IOException {
+        String text = text(paket().resolve("Lizenzen.txt"));
+        List<Eintrag> eintraege = eintraege(text);
+        assertTrue(eintraege.size() >= 37, "Eintraege in Lizenzen.txt: " + eintraege.size());
+        Set<String> genannt = genannteDateien(eintraege);
+        // die Texterkennung: jede DLL und jedes Modell (nur wenn das Paket sie enthaelt)
+        if (!texterkennungFehlt()) {
+            Path te = paket().resolve(TEXTERKENNUNG);
+            List<String> ohneEintrag = new ArrayList<>();
+            for (String datei : alleDateien(te)) {
+                if (!genannt.contains(TEXTERKENNUNG + "/" + datei)) {
+                    ohneEintrag.add(datei);
+                }
+            }
+            assertEquals(List.of(), ohneEintrag, "Dateien der Texterkennung ohne Eintrag in Lizenzen.txt");
+            for (String datei : TEXTERKENNUNG_NAMEN) {
+                assertTrue(genannt.contains(TEXTERKENNUNG + "/" + datei), "kein Eintrag fuer " + datei);
+            }
+        }
+        // die Bibliotheken in der JAR: jede bekannte hat einen Eintrag, und die JAR enthaelt keine andere
+        Set<String> gefunden = new TreeSet<>();
+        List<String> unbekannt = new ArrayList<>();
+        try (ZipFile jar = new ZipFile(paket().resolve("skillshield.jar").toFile())) {
+            for (ZipEntry e : Collections.list(jar.entries())) {
+                String name = e.getName();
+                if (name.startsWith("de/skillshield/") || name.startsWith("META-INF/") || name.endsWith("/")
+                        || !name.contains("/")) {
+                    continue;
+                }
+                String bib = BIBLIOTHEKEN_IN_JAR.entrySet().stream().filter(b -> name.startsWith(b.getKey()))
+                        .map(Map.Entry::getValue).findFirst().orElse(null);
+                if (bib == null) {
+                    unbekannt.add(name.substring(0, name.indexOf('/') + 1));
+                } else {
+                    gefunden.add(bib);
+                }
+            }
+        }
+        assertEquals(List.of(), unbekannt.stream().distinct().sorted().toList(),
+                "Teile in der JAR, die in Lizenzen.txt und hier nicht bekannt sind");
+        assertEquals(new TreeSet<>(BIBLIOTHEKEN_IN_JAR.values()), gefunden, "alle Bibliotheken sind in der JAR");
+        for (String bib : gefunden) {
+            assertTrue(eintraege.stream().anyMatch(e -> e.dateien().contains("skillshield.jar")
+                    && e.komponente().toLowerCase(Locale.ROOT).contains(bib)), "kein Eintrag fuer " + bib);
+        }
+        assertTrue(eintraege.stream().anyMatch(e -> e.komponente().toLowerCase(Locale.ROOT).contains("pdfbox-io")),
+                "pdfbox-io hat einen eigenen Eintrag");
+        // die Laufzeit und die Modelle
+        assertTrue(genannt.contains("laufzeit/"), "Eintrag fuer die Java-Laufzeit");
+        assertTrue(genannt.contains("texterkennung/tessdata/deu.traineddata"), "Eintrag fuer das Modell deu");
+        assertTrue(genannt.contains("texterkennung/tessdata/eng.traineddata"), "Eintrag fuer das Modell eng");
+        assertTrue(genannt.contains("texterkennung/libtesseract-5.dll"), "Eintrag fuer Tesseract");
+        for (Eintrag e : eintraege) {
+            assertFalse(e.version().isBlank() || e.lizenz().isBlank(), "Version und Lizenz fehlen: " + e.komponente());
+        }
+    }
+
+    @Test
+    void lizenzen_jederGenannteTextLiegtImPaket_undJederTextDesOrdnersIstGenannt_AK28() throws IOException {
+        Path paket = paket();
+        String text = text(paket.resolve("Lizenzen.txt"));
+        List<Eintrag> eintraege = eintraege(text);
+        List<String> fehlen = new ArrayList<>();
+        for (Eintrag e : eintraege) {
+            assertFalse(e.texte().isEmpty(), "kein Lizenztext genannt: " + e.komponente());
+            for (String pfad : e.texte()) {
+                assertTrue(!pfad.startsWith("/") && !pfad.contains(".."), "Pfad im Paket: " + pfad);
+                Path datei = paket.resolve(pfad);
+                if (pfad.endsWith("/") ? !Files.isDirectory(datei) : !Files.isRegularFile(datei)) {
+                    fehlen.add(pfad);
+                }
+            }
+        }
+        assertEquals(List.of(), fehlen, "genannte Lizenztexte, die im Paket fehlen");
+        try (Stream<Path> legal = Files.list(paket.resolve(LAUFZEIT).resolve("legal"))) {
+            assertTrue(legal.findAny().isPresent(), "laufzeit/legal/ ist nicht leer");
+        }
+        assertTrue(Files.isRegularFile(paket.resolve("Lizenz-FlatLaf.txt")));
+        List<String> ungenannt = new ArrayList<>();
+        for (String datei : alleDateien(paket.resolve(LIZENZEN))) {
+            boolean genannt = text.contains(LIZENZEN + "/" + datei)
+                    || (datei.startsWith("texterkennung/") && text.contains(datei.substring(datei.indexOf('/') + 1)));
+            if (!genannt) {
+                ungenannt.add(datei);
+            }
+        }
+        assertEquals(List.of(), ungenannt, "Texte im Ordner lizenzen, die Lizenzen.txt nicht nennt");
+    }
+
+    @Test
+    void lizenzen_derOrdnerUndDieUebersichtSindByteGleichZurQuelle_dieTexteDerTexterkennungSindDa()
+            throws IOException {
+        Path paket = paket();
+        assertArrayEquals(Files.readAllBytes(LIZENZEN_QUELLE.resolve("Lizenzen.txt")),
+                Files.readAllBytes(paket.resolve("Lizenzen.txt")), "Lizenzen.txt gleich ihrer Quelle");
+        List<String> quelle = alleDateien(LIZENZEN_QUELLE).stream().filter(n -> !n.equals("Lizenzen.txt")).toList();
+        assertEquals(quelle, alleDateien(paket.resolve(LIZENZEN)), "dieselben Dateien wie src/main/lizenzen");
+        for (String datei : quelle) {
+            assertArrayEquals(Files.readAllBytes(LIZENZEN_QUELLE.resolve(datei)),
+                    Files.readAllBytes(paket.resolve(LIZENZEN).resolve(datei)), datei);
+        }
+        assertTrue(quelle.contains("texterkennung/QUELLEN.txt"), "QUELLEN.txt kommt mit ins Paket");
+        assertTrue(quelle.stream().filter(n -> n.startsWith("texterkennung/")).count() >= 40,
+                "die 39 Lizenztexte der Texterkennung und QUELLEN.txt");
+        for (String ordner : List.of("pdfbox", "fontbox", "pdfbox-io", "commons-logging", "jna")) {
+            assertTrue(quelle.stream().anyMatch(n -> n.startsWith(ordner + "/")), "Texte fuer " + ordner);
+        }
+    }
+
+    // ------------------------------------------------------------------ Liesmich (T-4: AK-30, AK-32, AK-36)
+
+    /** Die Stichworte von AK-30 a bis h; jedes steht (kleingeschrieben) im Text der Liesmich. */
+    static final Map<String, List<String>> LIESMICH_STICHWORTE = Map.of(
+            "a entpacken", List.of("zip-datei zuerst", "alle extrahieren", "eigenen rechner", "synchronisiert",
+                    "netzfreigabe"),
+            "b doppelklick", List.of("doppelklicken", "skillshield.cmd"),
+            "c kein java", List.of("kein java", "keine installation"),
+            "d windows 64", List.of("windows 64 bit"),
+            "e warnung", List.of("sicherheitswarnung", "ansprechpartner"),
+            "f tresor und profil", List.of("tresor", "anwendungsdaten", "benutzerkontos", "profildatei",
+                    "neben skillshield.jar"),
+            "g entfernen", List.of("entfernen", "löschen sie den ordner"),
+            "h anleitung", List.of("erste-schritte.txt"));
+
+    /** Die Zahl der Woerter: durch Leerraum getrennte Stuecke. */
+    static int woerter(String text) {
+        String strip = text.strip();
+        return strip.isEmpty() ? 0 : strip.split("\\s+").length;
+    }
+
+    @Test
+    void liesmich_hatHoechstens200Woerter_nenntAlleStichworteAbisH_undDenOrdnerpfad() throws IOException {
+        String text = text(paket().resolve("Liesmich.txt"));
+        String klein = text.toLowerCase(Locale.ROOT).replaceAll("\\s+", " ");
+        assertTrue(woerter(text) <= 200, "Woerter in Liesmich.txt: " + woerter(text));
+        assertTrue(woerter(text) >= 50, "die Liesmich ist nicht leer");
+        for (Map.Entry<String, List<String>> e : LIESMICH_STICHWORTE.entrySet()) {
+            for (String wort : e.getValue()) {
+                assertTrue(klein.contains(wort), "AK-30 " + e.getKey() + ": Stichwort fehlt: " + wort);
+            }
+        }
+        // die Einschraenkung des Ordnerpfads (installationspaket T-1, V-2): der ganze Pfad, auch der Benutzername
+        assertTrue(klein.contains("ganze pfad") && klein.contains("benutzername") && klein.contains("buchstaben")
+                && klein.contains("bilder"), "Satz zur Einschraenkung des Ordnerpfads");
+        assertFalse(text.contains("\r"), "nur LF");
+        assertTrue(text.endsWith("\n"));
+    }
+
+    /** Ein Pfad mit Laufwerk (Buchstabe, Doppelpunkt, Strich); eine Webadresse wie {@code http://} ist keiner. */
+    private static final java.util.regex.Pattern LAUFWERK = java.util.regex.Pattern.compile(
+            "(?<![A-Za-z0-9])[A-Za-z]:(?:\\\\|/(?!/))");
+
+    @Test
+    void neueTexte_nennenKeinenPfadMitLaufwerkUndKeinenBenutzernamen_AK36() throws IOException {
+        String benutzer = System.getProperty("user.name", "");
+        for (String name : List.of("Liesmich.txt", "Lizenzen.txt", "Stand.txt", "SkillShield.cmd")) {
+            String text = text(paket().resolve(name));
+            assertFalse(LAUFWERK.matcher(text).find(), name + " nennt einen Pfad mit Laufwerk");
+            assertFalse(text.contains("\\Users\\") || text.contains("/Users/") || text.contains("%USERPROFILE%"),
+                    name + " nennt einen Benutzerordner");
+            if (benutzer.length() >= 4) {
+                assertFalse(text.toLowerCase(Locale.ROOT).contains(benutzer.toLowerCase(Locale.ROOT)),
+                        name + " nennt den Benutzernamen");
+            }
+        }
+        for (String datei : alleDateien(paket().resolve(LIZENZEN))) {
+            assertFalse(LAUFWERK.matcher(text(paket().resolve(LIZENZEN).resolve(datei))).find(),
+                    "Pfad mit Laufwerk in lizenzen/" + datei);
+        }
+    }
+
+    // ------------------------------------------------------------------ AK-3 fuer den ganzen Ordner (T-4)
+
+    @Test
+    void imGanzenOrdner_keineTresordateiKeinAktivesProfilKeinVerweis_keineZeileDesTicketsInDenTexten()
+            throws IOException {
+        Path paket = paket();
+        List<String> alle = alleDateien(paket); // scheitert bei einem Verweis
+        for (String name : alle) {
+            String datei = name.substring(name.lastIndexOf('/') + 1).toLowerCase(Locale.ROOT);
+            assertFalse(datei.startsWith("skillshield-tresor") || datei.equals("skillshield-profil.txt"),
+                    "Tresordatei oder aktives Profil im Paket: " + datei);
+        }
+        List<String> zeilen = ticketZeilen();
+        List<String> werte = werteAusS1();
+        for (String name : alle) {
+            boolean text = name.startsWith(LIZENZEN + "/") || name.startsWith(LAUFZEIT + "/legal/")
+                    || name.equals(LAUFZEIT + "/release");
+            if (!text) {
+                continue;
+            }
+            String inhalt = text(paket.resolve(name));
+            for (int i = 0; i < zeilen.size(); i++) {
+                assertFalse(inhalt.contains(zeilen.get(i)), name + " enthaelt Zeile " + i + " des Referenz-Tickets");
+            }
+            for (int i = 0; i < werte.size(); i++) {
+                assertFalse(inhalt.contains(werte.get(i)), name + " enthaelt Wert " + i + " aus S-1");
+            }
+        }
+    }
+
     // ------------------------------------------------------------------ Selbsttests der Pruefhilfen
 
     @Test
@@ -528,9 +831,11 @@ class PaketInhaltIT {
         mitExtra.remove("Stand.txt");
         assertEquals(List.of("fehlt: Stand.txt", "unerwartet: Zusatz.txt"), abweichungen(POSITIVLISTE, mitExtra));
         // Umgestellt durch einsatzreife T-7: 8 -> 9 Dateien; durch datei-import-stufe1 T-8: 9 -> 10
-        assertEquals(10, POSITIVLISTE.size(), "zehn Dateien");
+        assertEquals(12, POSITIVLISTE.size(), "zwoelf Dateien (installationspaket T-4: dazu Liesmich, Lizenzen)");
         assertTrue(POSITIVLISTE.contains("Erste-Schritte.txt"));
         assertTrue(POSITIVLISTE.contains("Anleitung-Dateien.txt"));
+        assertTrue(POSITIVLISTE.contains("Liesmich.txt"));
+        assertTrue(POSITIVLISTE.contains("Lizenzen.txt"));
     }
 
     @Test
@@ -561,6 +866,30 @@ class PaketInhaltIT {
                 "requireAdministrator"));
         assertTrue(enthaeltText("highestAvailable".getBytes(StandardCharsets.UTF_16LE), "highestAvailable"));
         assertFalse(enthaeltText("asInvoker".getBytes(StandardCharsets.ISO_8859_1), "requireAdministrator"));
+    }
+
+    @Test
+    void selbsttest_laufwerkMuster_erkenntPfadeMitLaufwerk_keineWebadressen() {
+        for (String pfad : List.of("C:\\Users\\x", "d:\\a", "Datei in C:/Daten", "(E:\\)")) {
+            assertTrue(LAUFWERK.matcher(pfad).find(), pfad);
+        }
+        for (String text : List.of("http://example.org/", "https://example.org", "Version: 2", "a:b", "ab:\\x")) {
+            assertFalse(LAUFWERK.matcher(text).find(), text);
+        }
+    }
+
+    @Test
+    void selbsttest_lizenzenTabelle_unddieWoerterzaehlung() {
+        String text = "Aufbau jeder Zeile: Komponente | Version | Lizenz | Dateien | Ort\n"
+                + "Komponente | Version | Lizenz | Dateien im Paket | Ort des Lizenztexts\n"
+                + "Beispiel | 1.0 | MIT | a.dll, b.dll | lizenzen/x.txt, lizenzen/y.txt\n"
+                + "Text mit | nur einem Strich\nKein Eintrag\n";
+        List<Eintrag> liste = eintraege(text);
+        assertEquals(1, liste.size());
+        assertEquals(new Eintrag("Beispiel", "1.0", "MIT", List.of("a.dll", "b.dll"),
+                List.of("lizenzen/x.txt", "lizenzen/y.txt")), liste.get(0));
+        assertEquals(0, woerter("  \n"));
+        assertEquals(3, woerter(" eins  zwei\ndrei \n"));
     }
 
     @Test

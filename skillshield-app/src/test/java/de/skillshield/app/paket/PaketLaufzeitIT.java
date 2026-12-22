@@ -49,7 +49,7 @@ class PaketLaufzeitIT {
     /** Der feste Text ohne Bildschirm (wie {@code SkillShieldApp.KEIN_BILDSCHIRM}, dort nicht sichtbar). */
     private static final String KEIN_BILDSCHIRM = "SkillShield benötigt eine grafische Oberfläche.";
 
-    private static Path paket() {
+    static Path paket() {
         String ordner = System.getProperty("skillshield.paket");
         assumeTrue(ordner != null && System.getProperty("skillshield.testclasses") != null,
                 "nur im Lauf jar-tests nach dem Paketbau (skillshield.paket oder skillshield.testclasses fehlt)");
@@ -60,7 +60,7 @@ class PaketLaufzeitIT {
     }
 
     /** Relativer Pfad, Art, Groesse und Aenderungszeit aller Eintraege (nur Metadaten, sortiert, ohne Verweise). */
-    private static List<String> schnappschuss(Path ordner) throws IOException {
+    static List<String> schnappschuss(Path ordner) throws IOException {
         List<String> eintraege = new ArrayList<>();
         try (Stream<Path> baum = Files.walk(ordner)) {
             for (Path p : baum.toList()) {
@@ -114,13 +114,13 @@ class PaketLaufzeitIT {
 
     // ------------------------------------------------------------------ zweite Stufe: mit Texterkennung (T-3)
 
-    private static final String HAUPTKLASSE = "de.skillshield.app.paket.PaketLaufzeitProbe";
+    static final String HAUPTKLASSE = "de.skillshield.app.paket.PaketLaufzeitProbe";
     private static final String MESSPROBE = "de.skillshield.app.PaketVorabProbe";
     private static final Path ALT_LISTE = Path.of("..", "docs", "features", "installationspaket",
             "texterkennung-alt.txt");
 
     /** Das Paket, nur wenn es die Texterkennung enthaelt; sonst "uebersprungen, nicht geprueft". */
-    private static Path paketMitTexterkennung() {
+    static Path paketMitTexterkennung() {
         Path paket = paket();
         assumeTrue(Files.isRegularFile(paket.resolve("texterkennung").resolve("libtesseract-5.dll")),
                 "uebersprungen, nicht geprueft: Das Paket wurde ohne Texterkennung gebaut");
@@ -146,7 +146,15 @@ class PaketLaufzeitIT {
      */
     private static StartketteIT.Lauf starteProbe(Probenumgebung umgebung, String name, String hauptklasse,
             List<String> args, Map<String, String> zusatzUmgebung, List<String> zusatzOptionen) throws Exception {
-        Path ordner = umgebung.probeordner();
+        return starteProbe(umgebung, umgebung.probeordner(), name, hauptklasse, args, zusatzUmgebung, zusatzOptionen);
+    }
+
+    /**
+     * Wie oben, aber mit einem Programmordner, der nicht der Probeordner selbst ist (installationspaket T-4: der
+     * Ordner {@code SkillShield} der entpackten ZIP, {@code PaketZipIT}).
+     */
+    static StartketteIT.Lauf starteProbe(Probenumgebung umgebung, Path ordner, String name, String hauptklasse,
+            List<String> args, Map<String, String> zusatzUmgebung, List<String> zusatzOptionen) throws Exception {
         List<String> befehl = new ArrayList<>(List.of(ordner.resolve("laufzeit").resolve("bin").resolve("java.exe")
                 .toString()));
         befehl.addAll(StartketteIT.optionenAusStartskript(SKRIPT_QUELLE));
@@ -164,7 +172,7 @@ class PaketLaufzeitIT {
     }
 
     /** Name, Groesse und SHA-256 jeder Datei (und jedes Ordners) unter dem Ordner, sortiert (AK-25). */
-    private static List<String> inhalt(Path ordner) throws IOException {
+    static List<String> inhalt(Path ordner) throws IOException {
         List<String> zeilen = new ArrayList<>();
         try (Stream<Path> baum = Files.walk(ordner)) {
             for (Path p : baum.toList()) {
@@ -176,7 +184,7 @@ class PaketLaufzeitIT {
         return zeilen.stream().sorted().toList();
     }
 
-    private static Map<String, List<String>> bericht(Path datei) throws IOException {
+    static Map<String, List<String>> bericht(Path datei) throws IOException {
         Map<String, List<String>> m = new java.util.LinkedHashMap<>();
         for (String zeile : Files.readAllLines(datei, StandardCharsets.UTF_8)) {
             int i = zeile.indexOf('=');
@@ -187,19 +195,19 @@ class PaketLaufzeitIT {
         return m;
     }
 
-    private static String eins(Map<String, List<String>> w, String schluessel) {
+    static String eins(Map<String, List<String>> w, String schluessel) {
         List<String> l = w.get(schluessel);
         assertTrue(l != null && l.size() == 1, "Schluessel nicht genau einmal im Bericht: " + schluessel);
         return l.get(0);
     }
 
-    private static boolean unter(String modul, Path ordner) {
+    static boolean unter(String modul, Path ordner) {
         String o = ordner.toString().toLowerCase(java.util.Locale.ROOT);
         return modul.toLowerCase(java.util.Locale.ROOT).startsWith(o.endsWith("\\") ? o : o + "\\");
     }
 
     /** Die erfundenen Quellen der Probe: je eine .txt, .docx, .xlsx und .pdf, ein PNG und ein JPEG mit dem Satz. */
-    private static Path quellenAnlegen(Probenumgebung umgebung) throws IOException {
+    static Path quellenAnlegen(Probenumgebung umgebung) throws IOException {
         Path quellen = Files.createDirectories(umgebung.wurzel().resolve("quellen"));
         Path dokumente = Files.createDirectories(quellen.resolve("dokumente"));
         Files.writeString(dokumente.resolve("probe.txt"), "Der Server 192.0.2.7 antwortet nicht.\n",
@@ -214,6 +222,47 @@ class PaketLaufzeitIT {
         Files.write(bilder.resolve("bild.jpg"), de.skillshield.io.PaketVorab.bildMitText(true,
                 PaketLaufzeitProbe.SATZ));
         return quellen;
+    }
+
+    /**
+     * Prueft den Bericht des Modus {@code dateien} (AK-34, AK-18): die Fundliste am Referenz-Ticket, die vier
+     * Dokumente, PNG und JPEG ueber die Sitzung und die Modulliste. Jede DLL der Texterkennung und
+     * {@code jnidispatch.dll} kommen aus {@code <ordner>/texterkennung}, jedes Modul aus {@code ordner} oder Windows.
+     * Wegen der Wiederverwendung in {@code PaketZipIT} (installationspaket T-4) aus dem Test herausgezogen.
+     */
+    static void pruefeDateienBericht(Map<String, List<String>> w, Path ordner) throws IOException {
+        assertEquals("true", eins(w, "ticket.gleich"), "AK-34: die Fundliste des Referenz-Tickets ist gleich");
+        assertEquals(List.of("probe.docx;DOCX;true", "probe.pdf;PDF;true", "probe.txt;TXT;true",
+                "probe.xlsx;XLSX;true"), w.get("dokument"), "txt, docx, xlsx und pdf werden geladen");
+        for (String art : List.of("png", "jpg")) {
+            String bild = "bild." + art;
+            assertEquals("0", eins(w, bild + ".ausgang"), bild + " geladen");
+            assertEquals("true", eins(w, bild + ".satz"), bild + ": der Satz wurde erkannt");
+            assertEquals(art.equals("png") ? "Bild (PNG)" : "Bild (JPEG)",
+                    eins(w, bild + ".status").replaceFirst("^Datei geladen: ([^,]*).*$", "$1"),
+                    bild + ": Statuszeile");
+            assertEquals("true", eins(w, bild + ".rueckfrage"), bild + ": Rueckfrage vor Fuer KI kopieren");
+            assertEquals("0", eins(w, bild + ".fehler"), bild + ": keine Fehlermeldung");
+        }
+        // AK-18: jede DLL der Texterkennung und jnidispatch.dll kommen aus dem Probeordner
+        List<String> module = w.get("modul");
+        Path texterkennung = ordner.resolve("texterkennung");
+        List<String> tesseractNamen = PaketBauSchritt.sollListe(PaketBauSchritt.SOLL_LISTE).stream()
+                .map(PaketBauSchritt.Teil::pfad).filter(p -> p.endsWith(".dll")).map(String::toLowerCase)
+                .toList();
+        List<String> aus = module.stream().filter(m -> unter(m, texterkennung)).toList();
+        assertTrue(aus.stream().anyMatch(m -> m.toLowerCase().endsWith("\\libtesseract-5.dll")), "Bibliothek");
+        assertTrue(aus.stream().anyMatch(m -> m.toLowerCase().endsWith("\\jnidispatch.dll")), "jnidispatch.dll");
+        for (String m : module) {
+            String name = m.substring(m.lastIndexOf('\\') + 1).toLowerCase();
+            if (tesseractNamen.contains(name)) {
+                assertTrue(unter(m, texterkennung), "Modul der Texterkennung nicht aus dem Probeordner: " + name);
+            }
+            assertFalse(m.toLowerCase().contains("program files\\tesseract-ocr"), "Modul aus dem alten Ort");
+            assertTrue(unter(m, ordner) || unter(m, Path.of(System.getenv("SystemRoot"))),
+                    "Modul ausserhalb von Probeordner, Laufzeit und Windows: "
+                            + m.substring(m.lastIndexOf('\\') + 1));
+        }
     }
 
     @Test
@@ -239,39 +288,7 @@ class PaketLaufzeitIT {
             assertEquals(0, lauf.code(), "Probe endet mit 0: " + Files.readString(lauf.fehler()));
             assertEquals("", Files.readString(lauf.aus(), StandardCharsets.UTF_8), "AK-26: Standardausgabe leer");
             assertEquals("", Files.readString(lauf.fehler(), StandardCharsets.UTF_8), "AK-26: Fehlerausgabe leer");
-            Map<String, List<String>> w = bericht(bericht);
-            assertEquals("true", eins(w, "ticket.gleich"), "AK-34: die Fundliste des Referenz-Tickets ist gleich");
-            assertEquals(List.of("probe.docx;DOCX;true", "probe.pdf;PDF;true", "probe.txt;TXT;true",
-                    "probe.xlsx;XLSX;true"), w.get("dokument"), "txt, docx, xlsx und pdf werden geladen");
-            for (String art : List.of("png", "jpg")) {
-                String bild = "bild." + art;
-                assertEquals("0", eins(w, bild + ".ausgang"), bild + " geladen");
-                assertEquals("true", eins(w, bild + ".satz"), bild + ": der Satz wurde erkannt");
-                assertEquals(art.equals("png") ? "Bild (PNG)" : "Bild (JPEG)",
-                        eins(w, bild + ".status").replaceFirst("^Datei geladen: ([^,]*).*$", "$1"),
-                        bild + ": Statuszeile");
-                assertEquals("true", eins(w, bild + ".rueckfrage"), bild + ": Rueckfrage vor Fuer KI kopieren");
-                assertEquals("0", eins(w, bild + ".fehler"), bild + ": keine Fehlermeldung");
-            }
-            // AK-18: jede DLL der Texterkennung und jnidispatch.dll kommen aus dem Probeordner
-            List<String> module = w.get("modul");
-            Path texterkennung = ordner.resolve("texterkennung");
-            List<String> tesseractNamen = PaketBauSchritt.sollListe(PaketBauSchritt.SOLL_LISTE).stream()
-                    .map(PaketBauSchritt.Teil::pfad).filter(p -> p.endsWith(".dll")).map(String::toLowerCase)
-                    .toList();
-            List<String> aus = module.stream().filter(m -> unter(m, texterkennung)).toList();
-            assertTrue(aus.stream().anyMatch(m -> m.toLowerCase().endsWith("\\libtesseract-5.dll")), "Bibliothek");
-            assertTrue(aus.stream().anyMatch(m -> m.toLowerCase().endsWith("\\jnidispatch.dll")), "jnidispatch.dll");
-            for (String m : module) {
-                String name = m.substring(m.lastIndexOf('\\') + 1).toLowerCase();
-                if (tesseractNamen.contains(name)) {
-                    assertTrue(unter(m, texterkennung), "Modul der Texterkennung nicht aus dem Probeordner: " + name);
-                }
-                assertFalse(m.toLowerCase().contains("program files\\tesseract-ocr"), "Modul aus dem alten Ort");
-                assertTrue(unter(m, ordner) || unter(m, Path.of(System.getenv("SystemRoot"))),
-                        "Modul ausserhalb von Probeordner, Laufzeit und Windows: "
-                                + m.substring(m.lastIndexOf('\\') + 1));
-            }
+            pruefeDateienBericht(bericht(bericht), ordner);
             // AK-25, AK-26: nichts geschrieben
             assertEquals(inhaltVorher, inhalt(ordner), "AK-25: der Probeordner ist byte-gleich zu vorher");
             assertEquals(heimVorher, schnappschuss(umgebung.heim()), "Heim unveraendert");

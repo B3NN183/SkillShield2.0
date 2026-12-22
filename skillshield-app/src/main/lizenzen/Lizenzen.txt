@@ -1,0 +1,82 @@
+Lizenzübersicht von SkillShield
+===============================
+
+Diese Datei nennt jede Komponente von Dritten, die im Programmordner mitgeliefert wird. Die Lizenztexte liegen im
+Ordner "lizenzen" (Texte der Texterkennung im Unterordner "lizenzen/texterkennung"), die der Java-Laufzeit im Ordner
+"laufzeit/legal". Die Lizenz von FlatLaf liegt in der Datei "Lizenz-FlatLaf.txt". Woher die Texte der Texterkennung
+stammen, steht in "lizenzen/texterkennung/QUELLEN.txt". Das ist keine Rechtsauskunft.
+
+Aufbau jeder Zeile: Komponente | Version | Lizenz | Dateien im Paket | Ort des Lizenztexts
+Mehrere Angaben in einer Spalte sind durch ", " getrennt. Alle Pfade gelten ab dem Programmordner.
+"laut Projektangabe" heißt: Die Angabe stammt von der Projektseite und ist am abgelegten Text nicht bestätigt.
+"nicht bekannt" heißt: Die Version ließ sich nicht feststellen.
+
+Komponente | Version | Lizenz | Dateien im Paket | Ort des Lizenztexts
+Java-Laufzeit (Eclipse Temurin 21, mit jlink verkleinert) | siehe Stand.txt, Zeile "Java-Laufzeit" | GPL-2.0 mit Classpath Exception (laut Projektangabe, siehe Hinweis 6) | laufzeit/ | laufzeit/legal/
+FlatLaf | 3.6.1 | Apache-2.0 | skillshield.jar | Lizenz-FlatLaf.txt
+Apache PDFBox | 3.0.5 | Apache-2.0 | skillshield.jar | lizenzen/pdfbox/LICENSE, lizenzen/pdfbox/NOTICE
+Apache FontBox | 3.0.5 | Apache-2.0 | skillshield.jar | lizenzen/fontbox/LICENSE, lizenzen/fontbox/NOTICE
+Apache PDFBox-io (pdfbox-io) | 3.0.5 | Apache-2.0 | skillshield.jar | lizenzen/pdfbox-io/LICENSE, lizenzen/pdfbox-io/NOTICE
+Apache Commons Logging (commons-logging) | 1.3.5 | Apache-2.0 | skillshield.jar | lizenzen/commons-logging/LICENSE.txt, lizenzen/commons-logging/NOTICE.txt
+JNA (Java Native Access, Klassen) | 5.19.1 | Apache-2.0 (gewählt; JNA steht wahlweise auch unter LGPL-2.1 oder neuer) | skillshield.jar | lizenzen/jna/LICENSE, lizenzen/jna/AL2.0
+JNA (native Bibliothek jnidispatch) | 5.19.1 | Apache-2.0 (gewählt, wie die Klassen) | texterkennung/jnidispatch.dll | lizenzen/jna/LICENSE, lizenzen/jna/AL2.0
+libffi (in jnidispatch.dll enthalten) | nicht bekannt | MIT-Lizenz | texterkennung/jnidispatch.dll | lizenzen/texterkennung/libffi-LICENSE.txt
+Tesseract OCR | 5.4.0 (v5.4.0.20240606) | Apache-2.0 | texterkennung/libtesseract-5.dll | lizenzen/texterkennung/tesseract-LICENSE.txt
+Sprachmodell Deutsch (deu) | Fassung nicht bekannt (siehe Hinweis 4) | Apache-2.0 | texterkennung/tessdata/deu.traineddata | lizenzen/texterkennung/tessdata-LICENSE.txt, lizenzen/texterkennung/tessdata_fast-LICENSE.txt, lizenzen/texterkennung/tessdata_best-LICENSE.txt
+Sprachmodell Englisch (eng) | Fassung nicht bekannt (siehe Hinweis 4) | Apache-2.0 | texterkennung/tessdata/eng.traineddata | lizenzen/texterkennung/tessdata-LICENSE.txt, lizenzen/texterkennung/tessdata_fast-LICENSE.txt, lizenzen/texterkennung/tessdata_best-LICENSE.txt
+Leptonica | 1.84.1 | Leptonica-Lizenz (BSD-2-Clause, am Wortlaut erkannt) | texterkennung/libleptonica-6.dll | lizenzen/texterkennung/leptonica-LICENSE.txt
+libarchive | 3.7.4 | BSD-2-Clause (am Wortlaut erkannt; einzelne Dateien stehen laut Text wahlweise unter CC0 1.0, OpenSSL oder Apache-2.0) | texterkennung/libarchive-13.dll | lizenzen/texterkennung/libarchive-COPYING.txt
+libb2 (BLAKE2) | nicht bekannt | CC0 1.0 Universal (laut Text; wahlweise auch Apache-2.0 oder OpenSSL, laut Projektangabe) | texterkennung/libb2-1.dll | lizenzen/texterkennung/libb2-COPYING.txt
+bzip2 (libbz2) | 1.0.8 | bzip2-Lizenz (BSD-artig, am Wortlaut erkannt) | texterkennung/libbz2-1.dll | lizenzen/texterkennung/bzip2-LICENSE.txt
+OpenSSL (libcrypto) | 3.3.1 | Apache-2.0 | texterkennung/libcrypto-3-x64.dll | lizenzen/texterkennung/openssl-LICENSE.txt
+libdeflate | nicht bekannt | MIT-Lizenz (am Wortlaut erkannt) | texterkennung/libdeflate.dll | lizenzen/texterkennung/libdeflate-COPYING.txt
+Expat | nicht bekannt | MIT-Lizenz (am Wortlaut erkannt) | texterkennung/libexpat-1.dll | lizenzen/texterkennung/expat-COPYING.txt
+GCC-Laufzeit (libgcc) | nicht bekannt | GPL-3.0 mit GCC Runtime Library Exception 3.1 (laut Projektangabe, siehe Hinweis 6) | texterkennung/libgcc_s_seh-1.dll | lizenzen/texterkennung/gcc-COPYING3.txt, lizenzen/texterkennung/gcc-COPYING.RUNTIME.txt
+GCC-Laufzeit (libstdc++) | nicht bekannt | GPL-3.0 mit GCC Runtime Library Exception 3.1 (laut Projektangabe, siehe Hinweis 6) | texterkennung/libstdc++-6.dll | lizenzen/texterkennung/gcc-COPYING3.txt, lizenzen/texterkennung/gcc-COPYING.RUNTIME.txt
+giflib | 5.2.1 | MIT-Lizenz (am Wortlaut erkannt) | texterkennung/libgif-7.dll | lizenzen/texterkennung/giflib-COPYING.txt
+GNU libiconv | 1.17 | LGPL-2.1 oder neuer (laut Projektangabe, siehe Hinweise 1 und 6) | texterkennung/libiconv-2.dll | lizenzen/texterkennung/libiconv-COPYING.LIB.txt, lizenzen/texterkennung/libiconv-COPYING.txt
+JBIG-KIT | nicht bekannt | GPL-2.0 oder neuer (laut Projektangabe; abgelegt ist der Text der GPL Fassung 2, siehe Hinweise 2 und 6) | texterkennung/libjbig-0.dll | lizenzen/texterkennung/jbigkit-COPYING.txt
+libjpeg-turbo | 3.0.1 | IJG-Lizenz, BSD-3-Clause und zlib-Lizenz (laut Text) | texterkennung/libjpeg-8.dll | lizenzen/texterkennung/libjpeg-turbo-LICENSE.md, lizenzen/texterkennung/libjpeg-turbo-README.ijg.txt
+LERC (Esri) | nicht bekannt | Apache-2.0 | texterkennung/libLerc.dll | lizenzen/texterkennung/lerc-LICENSE.txt, lizenzen/texterkennung/lerc-NOTICE.txt
+LZ4 | 1.9.4 | Bibliothek: BSD-2-Clause (laut Text) | texterkennung/liblz4.dll | lizenzen/texterkennung/lz4-lib-LICENSE.txt, lizenzen/texterkennung/lz4-LICENSE.txt
+XZ Utils (liblzma) | 5.6.2 laut Dateieigenschaft (Tesseract nennt 5.6.1) | BSD Zero Clause License (0BSD) laut Text (siehe Hinweis 5) | texterkennung/liblzma-5.dll | lizenzen/texterkennung/xz-COPYING.txt, lizenzen/texterkennung/xz-COPYING.0BSD.txt
+OpenJPEG | 2.5.2 | BSD-2-Clause (laut Text) | texterkennung/libopenjp2-7.dll | lizenzen/texterkennung/openjpeg-LICENSE.txt
+libpng | 1.6.43 | PNG Reference Library License Version 2 (laut Text) | texterkennung/libpng16-16.dll | lizenzen/texterkennung/libpng-LICENSE.txt
+libwebp (sharpyuv) | 1.4.0 | BSD-3-Clause mit Patentzusage (am Wortlaut erkannt) | texterkennung/libsharpyuv-0.dll | lizenzen/texterkennung/libwebp-COPYING.txt, lizenzen/texterkennung/libwebp-PATENTS.txt
+libwebp | 1.4.0 | BSD-3-Clause mit Patentzusage (am Wortlaut erkannt) | texterkennung/libwebp-7.dll | lizenzen/texterkennung/libwebp-COPYING.txt, lizenzen/texterkennung/libwebp-PATENTS.txt
+libwebp (webpmux) | 1.4.0 | BSD-3-Clause mit Patentzusage (am Wortlaut erkannt) | texterkennung/libwebpmux-3.dll | lizenzen/texterkennung/libwebp-COPYING.txt, lizenzen/texterkennung/libwebp-PATENTS.txt
+LibTIFF | 4.6.0 | LibTIFF-Lizenz (HPND-artig, am Wortlaut erkannt) | texterkennung/libtiff-6.dll | lizenzen/texterkennung/libtiff-LICENSE.md
+winpthreads (mingw-w64) und mingw-w64-Laufzeit | nicht bekannt (Dateieigenschaft: 1.0.0.0) | MIT-artig und BSD-artig (laut Text); einzelne Teile LGPL-2.1 oder neuer (laut Text) | texterkennung/libwinpthread-1.dll | lizenzen/texterkennung/winpthreads-COPYING.txt, lizenzen/texterkennung/mingw-w64-runtime-COPYING.txt
+Zstandard | 1.5.6 | BSD-3-Clause oder GPL-2.0 nach Wahl (laut Text; gewählt: BSD-3-Clause) | texterkennung/libzstd.dll | lizenzen/texterkennung/zstd-LICENSE.txt, lizenzen/texterkennung/zstd-COPYING.txt
+zlib | 1.3.1 (Tesseract nennt 1.3 und 1.3.1) | zlib-Lizenz (am Wortlaut erkannt) | texterkennung/zlib1.dll | lizenzen/texterkennung/zlib-LICENSE.txt
+
+Hinweise
+--------
+
+Diese Übersicht ist keine Rechtsauskunft. Sie sagt nicht, ob die Weitergabe der Teile zulässig ist.
+
+1. GNU libiconv: Der Server des Projekts war am Abruftag nicht erreichbar. Abgelegt sind die Standardtexte der GNU LGPL 2.1
+   und der GNU GPL 3 von www.gnu.org. Dass die Bibliothek unter der LGPL 2.1 oder neuer steht und nur das Programm "iconv"
+   unter der GPL 3, ist am Quelltext der Fassung 1.17 nicht nachgeprüft.
+
+2. JBIG-KIT (libjbig-0.dll): Die Projektseite nennt die GNU GPL als öffentliche Lizenz und verweist auf den Text der
+   Fassung 2. Abgelegt ist dieser Standardtext von www.gnu.org. Die Datei COPYING aus dem Quellpaket selbst wurde nicht
+   abgerufen. libtiff-6.dll braucht libjbig-0.dll zum Laden. SkillShield liest nur PNG- und JPEG-Bilder und verarbeitet
+   keine JBIG-Daten.
+
+3. Bei Komponenten, für die in lizenzen/texterkennung/QUELLEN.txt "Zweig master" oder "Zweig main" steht, ist die genaue
+   Fassung der mitgelieferten Datei nicht bekannt. Abgelegt ist der Text des aktuellen Stands.
+
+4. Welche Fassung der Sprachmodelle (tessdata, tessdata_fast oder tessdata_best) vorliegt, ist nicht bekannt. Alle drei
+   Texte sind die Apache-Lizenz 2.0. Darum sind alle drei abgelegt.
+
+5. XZ Utils: Im Ordner liegen auch die Texte xz-COPYING.GPLv2.txt, xz-COPYING.GPLv3.txt und xz-COPYING.LGPLv2.1.txt aus dem
+   Quellpaket. Laut xz-COPYING.txt gelten sie für Skripte, Hilfsprogramme und den Bau des Quellpakets, nicht für liblzma.
+
+6. Teile mit Copyleft-Lizenz: libjbig-0.dll (GPL), libiconv-2.dll (LGPL), die beiden GCC-Laufzeit-Dateien (GPL mit
+   Ausnahme) und Teile der mingw-w64-Laufzeit (LGPL) liegen im Paket, weil die Texterkennung sie zum Laden braucht. Welche
+   Pflichten daraus bei der Weitergabe folgen (zum Beispiel zum Quelltext), ist nicht geprüft. Das entscheidet der Betreiber
+   vor der Weitergabe des Pakets. Die Java-Laufzeit steht laut Projektangabe unter der GPL-2.0 mit Classpath Exception.
+
+7. Die Java-Laufzeit enthält auch Dateien von Microsoft (msvcp140.dll, vcruntime140.dll, vcruntime140_1.dll, ucrtbase.dll und
+   api-ms-win-*.dll). Ob die Texte in laufzeit/legal diese Dateien abdecken, ist nicht geprüft.

@@ -1,0 +1,69 @@
+Herkunft der Lizenztexte in diesem Ordner
+=========================================
+
+Abgerufen am 22.12.2026 von den Projektseiten der jeweiligen Komponente.
+Die Texte sind unveraendert abgelegt. Dies ist keine Rechtsauskunft.
+
+Datei im Ordner                  Quelle
+-------------------------------  ---------------------------------------------------------------
+tesseract-LICENSE.txt            github.com/tesseract-ocr/tesseract, Marke 5.4.0, LICENSE
+tessdata-LICENSE.txt             github.com/tesseract-ocr/tessdata, Zweig main, LICENSE
+tessdata_fast-LICENSE.txt        github.com/tesseract-ocr/tessdata_fast, Zweig main, LICENSE
+tessdata_best-LICENSE.txt        github.com/tesseract-ocr/tessdata_best, Zweig main, LICENSE
+leptonica-LICENSE.txt            github.com/DanBloomberg/leptonica, Marke 1.84.1, leptonica-license.txt
+libarchive-COPYING.txt           github.com/libarchive/libarchive, Marke v3.7.4, COPYING
+libb2-COPYING.txt                github.com/BLAKE2/libb2, Zweig master, COPYING
+bzip2-LICENSE.txt                sourceware.org, bzip2.git, Marke bzip2-1.0.8, LICENSE
+openssl-LICENSE.txt              github.com/openssl/openssl, Marke openssl-3.3.1, LICENSE.txt
+libdeflate-COPYING.txt           github.com/ebiggers/libdeflate, Zweig master, COPYING
+expat-COPYING.txt                github.com/libexpat/libexpat, Zweig master, expat/COPYING
+gcc-COPYING3.txt                 gcc.gnu.org, gcc.git, COPYING3
+gcc-COPYING.RUNTIME.txt          gcc.gnu.org, gcc.git, COPYING.RUNTIME
+giflib-COPYING.txt               sourceforge.net/p/giflib, Marke 5.2.1, COPYING
+libiconv-COPYING.LIB.txt         www.gnu.org/licenses/old-licenses/lgpl-2.1.txt (siehe Hinweis 1)
+libiconv-COPYING.txt             www.gnu.org/licenses/gpl-3.0.txt (siehe Hinweis 1)
+jbigkit-COPYING.txt              www.gnu.org/licenses/old-licenses/gpl-2.0.txt (siehe Hinweis 2)
+libjpeg-turbo-LICENSE.md         github.com/libjpeg-turbo/libjpeg-turbo, Marke 3.0.1, LICENSE.md
+libjpeg-turbo-README.ijg.txt     github.com/libjpeg-turbo/libjpeg-turbo, Marke 3.0.1, README.ijg
+lerc-LICENSE.txt                 github.com/Esri/lerc, Zweig master, LICENSE
+lerc-NOTICE.txt                  github.com/Esri/lerc, Zweig master, NOTICE
+lz4-LICENSE.txt                  github.com/lz4/lz4, Marke v1.9.4, LICENSE
+lz4-lib-LICENSE.txt              github.com/lz4/lz4, Marke v1.9.4, lib/LICENSE
+xz-COPYING.txt                   github.com/tukaani-project/xz, Marke v5.6.2, COPYING
+xz-COPYING.0BSD.txt              github.com/tukaani-project/xz, Marke v5.6.2, COPYING.0BSD
+xz-COPYING.LGPLv2.1.txt          github.com/tukaani-project/xz, Marke v5.6.2, COPYING.LGPLv2.1
+xz-COPYING.GPLv2.txt             github.com/tukaani-project/xz, Marke v5.6.2, COPYING.GPLv2
+xz-COPYING.GPLv3.txt             github.com/tukaani-project/xz, Marke v5.6.2, COPYING.GPLv3
+openjpeg-LICENSE.txt             github.com/uclouvain/openjpeg, Marke v2.5.2, LICENSE
+libpng-LICENSE.txt               github.com/pnggroup/libpng, Marke v1.6.43, LICENSE
+libwebp-COPYING.txt              github.com/webmproject/libwebp, Marke v1.4.0, COPYING
+libwebp-PATENTS.txt              github.com/webmproject/libwebp, Marke v1.4.0, PATENTS
+libtiff-LICENSE.md               gitlab.com/libtiff/libtiff, Marke v4.6.0, LICENSE.md
+winpthreads-COPYING.txt          github.com/mingw-w64/mingw-w64, Zweig master,
+                                 mingw-w64-libraries/winpthreads/COPYING
+mingw-w64-runtime-COPYING.txt    github.com/mingw-w64/mingw-w64, Zweig master,
+                                 COPYING.MinGW-w64-runtime/COPYING.MinGW-w64-runtime.txt
+zstd-LICENSE.txt                 github.com/facebook/zstd, Marke v1.5.6, LICENSE
+zstd-COPYING.txt                 github.com/facebook/zstd, Marke v1.5.6, COPYING
+zlib-LICENSE.txt                 github.com/madler/zlib, Marke v1.3.1, LICENSE
+libffi-LICENSE.txt               github.com/libffi/libffi, Zweig master, LICENSE
+
+Hinweise
+--------
+
+1. GNU libiconv: Der Server des Projekts (git.savannah.gnu.org) war am Abruftag nicht
+   erreichbar. Abgelegt sind die Standardtexte der GNU LGPL 2.1 und der GNU GPL 3 von
+   www.gnu.org. Dass die Bibliothek unter der LGPL 2.1 oder neuer steht und nur das
+   Programm "iconv" unter der GPL 3, ist am Quelltext der Fassung 1.17 nicht nachgeprueft.
+
+2. JBIG-KIT (libjbig-0.dll): Die Projektseite www.cl.cam.ac.uk/~mgk25/jbigkit/ nennt die
+   GNU GPL als oeffentliche Lizenz und verweist auf den Text der Fassung 2. Abgelegt ist
+   dieser Standardtext von www.gnu.org. Die Datei COPYING aus dem Quellpaket selbst wurde
+   nicht abgerufen. libtiff-6.dll braucht libjbig-0.dll zum Laden; SkillShield liest nur
+   PNG und JPEG und verarbeitet keine JBIG-Daten.
+
+3. Bei Komponenten mit der Angabe "Zweig master" oder "Zweig main" ist die genaue Fassung
+   der mitgelieferten Datei nicht bekannt; abgelegt ist der Text des aktuellen Stands.
+
+4. Welche Fassung der Sprachmodelle (tessdata, tessdata_fast oder tessdata_best) vorliegt,
+   ist nicht bekannt; alle drei stehen laut den abgelegten Texten unter der Apache-Lizenz 2.0.

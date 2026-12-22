@@ -3,6 +3,7 @@ package de.skillshield.app.paket;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
@@ -13,11 +14,14 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
 import java.util.stream.Stream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -65,6 +69,23 @@ class PaketBauTest {
         return wurzel.resolve("target").resolve("SkillShield");
     }
 
+    /** Erfundene Lizenztexte (installationspaket T-4): die Uebersicht, ein Text einer Bibliothek, zwei der OCR. */
+    private Path lizenzen() throws IOException {
+        Path ordner = Files.createDirectories(wurzel.resolve("src").resolve("main").resolve("lizenzen"));
+        Files.writeString(ordner.resolve("Lizenzen.txt"), "Uebersicht (Attrappe)\n", StandardCharsets.UTF_8);
+        Files.writeString(Files.createDirectories(ordner.resolve("pdfbox")).resolve("LICENSE"), "Text A\r\n",
+                StandardCharsets.UTF_8);
+        Path te = Files.createDirectories(ordner.resolve("texterkennung"));
+        Files.writeString(te.resolve("tesseract-LICENSE.txt"), "Text B\n", StandardCharsets.UTF_8);
+        Files.writeString(te.resolve("QUELLEN.txt"), "Herkunft (Attrappe)\n", StandardCharsets.UTF_8);
+        return ordner;
+    }
+
+    /** Alle Namen unter {@code target} direkt, sortiert (zum Pruefen, dass nur erwartete Dinge dort liegen). */
+    private List<String> imTarget() throws IOException {
+        return namen(wurzel.resolve("target"));
+    }
+
     /** Die Attrappe statt jlink: legt ein kleines Bild mit bin/javaw.exe, release und legal an. */
     private static final PaketBauSchritt.Laufzeitbauer ATTRAPPE = ziel -> {
         Files.createDirectories(ziel.resolve("bin"));
@@ -77,16 +98,16 @@ class PaketBauTest {
     };
 
     /** Baut mit dem Ziel als erwartetem Ordner (die Namenspruefung bleibt echt; die Lage prueft ein eigener Test). */
-    private static void bauenMit(Path jar, Path skript, Path ziel, Path quellen, String version, LocalDate datum)
+    private void bauenMit(Path jar, Path skript, Path ziel, Path quellen, String version, LocalDate datum)
             throws IOException {
         bauen(jar, skript, quellen, ziel, ziel, version, datum, ATTRAPPE);
     }
 
     /** Baut ohne Quelle der Texterkennung (Installation und jnidispatch fehlen: das Paket ist unvollstaendig). */
-    private static boolean bauen(Path jar, Path skript, Path betrieb, Path ziel, Path erwartet, String version,
+    private boolean bauen(Path jar, Path skript, Path betrieb, Path ziel, Path erwartet, String version,
             LocalDate datum, PaketBauSchritt.Laufzeitbauer laufzeit) throws IOException {
-        return PaketBauSchritt.bauen(new PaketBauSchritt.Quellen(jar, skript, betrieb, null, null, List.of()), ziel,
-                erwartet, version, datum, laufzeit);
+        return PaketBauSchritt.bauen(new PaketBauSchritt.Quellen(jar, skript, betrieb, lizenzen(), null, null,
+                List.of()), ziel, erwartet, version, datum, laufzeit);
     }
 
     @Test
@@ -101,7 +122,7 @@ class PaketBauTest {
         assertFalse(Files.exists(erwartet), "auch der erwartete Ordner wurde nicht angelegt");
         // der erwartete Pfad selbst wird gebaut
         bauen(jar(), skript(), quellen(), erwartet, erwartet, "1", LocalDate.of(2026, 1, 1), ATTRAPPE);
-        assertEquals(11, namen(erwartet).size()); // zehn Dateien und der Ordner laufzeit (installationspaket T-2)
+        assertEquals(14, namen(erwartet).size()); // zwoelf Dateien und die Ordner laufzeit und lizenzen (T-2, T-4)
         assertTrue(Files.exists(inhalt), "der fremde Ordner blieb unberuehrt");
     }
 
@@ -125,7 +146,7 @@ class PaketBauTest {
     }
 
     @Test
-    void bauen_erzeugtGenauDieZehnDateienUndDenLaufzeitOrdner_byteGleich_undStandNenntPruefsummeUndJavaVersion()
+    void bauen_erzeugtGenauDieZwoelfDateienUndDieOrdnerLaufzeitUndLizenzen_byteGleich_standNenntPruefsummeUndVersion()
             throws IOException {
         Path jar = jar();
         bauenMit(jar, skript(), ziel(), quellen(), "1.2.3", LocalDate.of(2026, 12, 7));
@@ -133,10 +154,11 @@ class PaketBauTest {
         // Umgestellt durch einsatzreife T-7: acht -> neun Dateien (neu: Erste-Schritte.txt)
         // Erweitert durch datei-import-stufe1 T-8: neun -> zehn Dateien (neu: Anleitung-Dateien.txt)
         // Erweitert durch installationspaket T-2: dazu der Ordner laufzeit
+        // Erweitert durch installationspaket T-4: zwoelf Dateien (neu: Liesmich.txt, Lizenzen.txt), dazu lizenzen
         assertEquals(List.of("Anleitung-Dateien.txt", "Anleitung-Eigene-Begriffe.txt",
                 "Anleitung-Profil-fuer-Administratoren.txt", "Anleitung-Tresor.txt", "Beispiel-Profil.txt",
-                "Erste-Schritte.txt", "Lizenz-FlatLaf.txt", "SkillShield.cmd", "Stand.txt", "laufzeit",
-                "skillshield.jar"), namen(ziel()));
+                "Erste-Schritte.txt", "Liesmich.txt", "Lizenz-FlatLaf.txt", "Lizenzen.txt", "SkillShield.cmd",
+                "Stand.txt", "laufzeit", "lizenzen", "skillshield.jar"), namen(ziel()));
         assertTrue(Files.isRegularFile(ziel().resolve("laufzeit").resolve("bin").resolve("javaw.exe")));
         assertArrayEquals(Files.readAllBytes(jar), Files.readAllBytes(ziel().resolve("skillshield.jar")));
         assertArrayEquals(Files.readAllBytes(wurzel.resolve("target").resolve("SkillShield.cmd")),
@@ -169,8 +191,8 @@ class PaketBauTest {
         }
         soll.add(new PaketBauSchritt.Teil("jnidispatch.dll", Files.size(jna.resolve("jnidispatch.dll")),
                 PaketBauSchritt.sha256(jna.resolve("jnidispatch.dll"))));
-        return new PaketBauSchritt.Quellen(jar, skript, betrieb, tess.getParent(), jna.resolve("jnidispatch.dll"),
-                List.copyOf(soll));
+        return new PaketBauSchritt.Quellen(jar, skript, betrieb, lizenzen(), tess.getParent(),
+                jna.resolve("jnidispatch.dll"), List.copyOf(soll));
     }
 
     @Test
@@ -203,7 +225,7 @@ class PaketBauTest {
         assertTrue(Files.readString(ziel().resolve("Stand.txt"), StandardCharsets.UTF_8)
                 .contains("Texterkennung: fehlt. Paket unvollständig, nicht weitergeben.\n"));
         // auch ein Ordner ohne die Programmbibliothek zaehlt als "Quelle fehlt"
-        PaketBauSchritt.Quellen leer = new PaketBauSchritt.Quellen(jar(), skript(), quellen(),
+        PaketBauSchritt.Quellen leer = new PaketBauSchritt.Quellen(jar(), skript(), quellen(), lizenzen(),
                 Files.createDirectories(wurzel.resolve("leer")), null, List.of());
         assertFalse(PaketBauSchritt.bauen(leer, ziel(), ziel(), "1", LocalDate.of(2026, 1, 1), ATTRAPPE));
     }
@@ -288,7 +310,7 @@ class PaketBauTest {
 
         bauenMit(jar(), skript(), ziel(), quellen(), "1", LocalDate.of(2026, 1, 1));
 
-        assertEquals(11, namen(ziel()).size()); // zehn Dateien und der Ordner laufzeit (installationspaket T-2)
+        assertEquals(14, namen(ziel()).size()); // zwoelf Dateien, laufzeit und lizenzen (installationspaket T-2, T-4)
         assertFalse(Files.exists(ziel().resolve("alt.txt")));
         assertFalse(Files.exists(ziel().resolve("unterordner")));
     }
@@ -304,7 +326,7 @@ class PaketBauTest {
 
         assertTrue(Files.exists(datei), "der Inhalt des Ziels der Junction bleibt");
         assertFalse(Files.exists(ziel().resolve("verweis")), "der Verweis selbst ist weg");
-        assertEquals(11, namen(ziel()).size()); // zehn Dateien und der Ordner laufzeit (installationspaket T-2)
+        assertEquals(14, namen(ziel()).size()); // zwoelf Dateien, laufzeit und lizenzen (installationspaket T-2, T-4)
     }
 
     @Test
@@ -318,7 +340,7 @@ class PaketBauTest {
 
         assertTrue(Files.exists(datei), "die Datei im Ziel der Junction bleibt");
         assertEquals(List.of("bleibt.txt"), namen(fremd), "in das Ziel der Junction wurde nichts geschrieben");
-        assertEquals(11, namen(ziel()).size()); // zehn Dateien und der Ordner laufzeit (installationspaket T-2)
+        assertEquals(14, namen(ziel()).size()); // zwoelf Dateien, laufzeit und lizenzen (installationspaket T-2, T-4)
     }
 
     private static void junction(Path link, Path ziel) throws Exception {
@@ -425,6 +447,169 @@ class PaketBauTest {
         assertEquals(6, Laufzeitbild.MODULE.size());
         assertTrue(Laufzeitbild.MODULE.containsAll(PaketBauSchritt.LAUFZEIT_MODULE));
         assertTrue(Laufzeitbild.MODULE.contains("java.instrument"));
+    }
+
+    // ------------------------------------------------------------------ ZIP, Pruefsumme, Lizenzen (T-4)
+
+    private static List<String> zipEintraege(Path zip) throws IOException {
+        try (ZipFile z = new ZipFile(zip.toFile())) {
+            return Collections.list(z.entries()).stream().map(ZipEntry::getName).toList();
+        }
+    }
+
+    @Test
+    void mitQuelle_entstehenGenauEineZipUndEinePruefsummendatei_einOberstesOrdner_byteGleich_nurImTarget()
+            throws IOException {
+        PaketBauSchritt.Quellen q = mitTexterkennung(jar(), skript(), quellen());
+
+        assertTrue(PaketBauSchritt.bauen(q, ziel(), ziel(), "1.2.3", LocalDate.of(2026, 1, 1), ATTRAPPE));
+
+        Path zip = wurzel.resolve("target").resolve("SkillShield-1.2.3.zip");
+        Path summe = wurzel.resolve("target").resolve("SkillShield-1.2.3.zip.sha256.txt");
+        assertEquals(List.of("SkillShield", "SkillShield-1.2.3.zip", "SkillShield-1.2.3.zip.sha256.txt",
+                "SkillShield.cmd", "skillshield.jar"), imTarget(), "geschrieben wird nur im Ziel und neben ihm");
+        assertEquals("SHA-256 SkillShield-1.2.3.zip: " + PaketBauSchritt.sha256(zip) + "\n",
+                Files.readString(summe, StandardCharsets.UTF_8), "Pruefsummendatei");
+        List<String> eintraege = zipEintraege(zip);
+        assertEquals(java.util.Set.of("SkillShield"), eintraege.stream().map(n -> n.substring(0, n.indexOf('/')))
+                .collect(java.util.stream.Collectors.toSet()), "alle Eintraege liegen unter einem obersten Ordner");
+        assertEquals("SkillShield/", eintraege.get(0));
+        assertTrue(eintraege.stream().noneMatch(n -> n.contains("\\") || n.contains("..") || n.startsWith("/")),
+                "keine Rueckwaertsstriche, kein .., kein absoluter Pfad");
+        int alle = 0;
+        try (ZipFile z = new ZipFile(zip.toFile()); Stream<Path> baum = Files.walk(ziel())) {
+            for (Path p : baum.toList()) {
+                alle++;
+                String relativ = ziel().relativize(p).toString().replace('\\', '/');
+                if (Files.isDirectory(p)) {
+                    assertNotNull(z.getEntry("SkillShield/" + (relativ.isEmpty() ? "" : relativ + "/")), relativ);
+                } else {
+                    ZipEntry e = z.getEntry("SkillShield/" + relativ);
+                    assertNotNull(e, relativ);
+                    try (java.io.InputStream in = z.getInputStream(e)) {
+                        assertArrayEquals(Files.readAllBytes(p), in.readAllBytes(), relativ);
+                    }
+                }
+            }
+        }
+        assertEquals(alle, eintraege.size(), "jede Datei und jeder Ordner des Pakets ist in der ZIP, sonst nichts");
+        assertEquals(eintraege.size(), eintraege.stream().distinct().count(), "kein Eintrag doppelt");
+    }
+
+    @Test
+    void ohneQuelle_entstehtKeineZip_alteZipsUndPruefsummenVerschwinden_andereDateienBleiben() throws IOException {
+        Path target = Files.createDirectories(wurzel.resolve("target"));
+        Files.writeString(target.resolve("SkillShield-0.9.zip"), "alt");
+        Files.writeString(target.resolve("SkillShield-0.9.zip.sha256.txt"), "alt");
+        Files.writeString(target.resolve("andere.zip"), "bleibt");
+        Files.createDirectories(target.resolve("SkillShield-ordner.zip"));
+
+        assertFalse(bauen(jar(), skript(), quellen(), ziel(), ziel(), "1", LocalDate.of(2026, 1, 1), ATTRAPPE));
+
+        assertEquals(List.of("SkillShield", "SkillShield-ordner.zip", "SkillShield.cmd", "andere.zip",
+                "skillshield.jar"), imTarget(), "keine ZIP, keine alte ZIP; fremde Dateien und Ordner bleiben");
+    }
+
+    @Test
+    void eineNeueZipErsetztDieAlte_esBleibtGenauEine() throws IOException {
+        PaketBauSchritt.Quellen q = mitTexterkennung(jar(), skript(), quellen());
+        Files.writeString(wurzel.resolve("target").resolve("SkillShield-0.9.zip"), "alt");
+
+        PaketBauSchritt.bauen(q, ziel(), ziel(), "1.0", LocalDate.of(2026, 1, 1), ATTRAPPE);
+
+        try (Stream<Path> s = Files.list(wurzel.resolve("target"))) {
+            assertEquals(List.of("SkillShield-1.0.zip"), s.map(p -> p.getFileName().toString())
+                    .filter(n -> n.endsWith(".zip")).toList());
+        }
+    }
+
+    @Test
+    void lizenzen_liegenByteGleichImPaket_dieUebersichtOben_derOrdnerOhneUebersicht() throws IOException {
+        Path quelle = lizenzen();
+        bauenMit(jar(), skript(), ziel(), quellen(), "1", LocalDate.of(2026, 1, 1));
+
+        assertArrayEquals(Files.readAllBytes(quelle.resolve("Lizenzen.txt")),
+                Files.readAllBytes(ziel().resolve("Lizenzen.txt")), "Uebersicht oben");
+        assertFalse(Files.exists(ziel().resolve("lizenzen").resolve("Lizenzen.txt")), "nicht doppelt im Ordner");
+        assertArrayEquals(Files.readAllBytes(quelle.resolve("pdfbox").resolve("LICENSE")),
+                Files.readAllBytes(ziel().resolve("lizenzen").resolve("pdfbox").resolve("LICENSE")),
+                "Zeilenenden bleiben, kein Umbau");
+        assertEquals(List.of("pdfbox/LICENSE", "texterkennung/QUELLEN.txt", "texterkennung/tesseract-LICENSE.txt"),
+                PaketBauSchritt.dateienUnter(ziel().resolve("lizenzen")));
+    }
+
+    @Test
+    void fehlenDieLizenztexteDerTexterkennung_scheitertDerBau_einSatz_derAlteOrdnerBleibt() throws IOException {
+        PaketBauSchritt.Quellen q = mitTexterkennung(jar(), skript(), quellen());
+        Probenumgebung.loeschen(q.lizenzen().resolve("texterkennung"));
+        Files.createDirectories(ziel());
+        Path alt = Files.writeString(ziel().resolve("alt.txt"), "alt");
+
+        IllegalStateException e = assertThrows(IllegalStateException.class,
+                () -> PaketBauSchritt.bauen(q, ziel(), ziel(), "1", LocalDate.of(2026, 1, 1), ATTRAPPE));
+
+        assertTrue(e.getMessage().contains("Lizenztexte der Texterkennung"), e.getMessage());
+        assertFalse(e.getMessage().contains(wurzel.toString()), "kein Pfad in der Meldung");
+        assertTrue(Files.exists(alt), "der bisherige Ordner blieb unveraendert");
+        assertEquals(List.of("SkillShield", "SkillShield.cmd", "skillshield.jar"), imTarget(), "keine ZIP");
+    }
+
+    @Test
+    void fehlenDieUebersichtOderDerLizenzordner_scheitertDerBauVorDemLoeschen() throws IOException {
+        PaketBauSchritt.Quellen q = mitTexterkennung(jar(), skript(), quellen());
+        Files.createDirectories(ziel());
+        Path alt = Files.writeString(ziel().resolve("alt.txt"), "alt");
+        Files.delete(q.lizenzen().resolve("Lizenzen.txt"));
+        assertThrows(IllegalStateException.class,
+                () -> PaketBauSchritt.bauen(q, ziel(), ziel(), "1", LocalDate.of(2026, 1, 1), ATTRAPPE));
+        PaketBauSchritt.Quellen ohneOrdner = new PaketBauSchritt.Quellen(q.jar(), q.skript(), q.betrieb(),
+                wurzel.resolve("gibt-es-nicht"), q.tesseract(), q.jnidispatch(), q.soll());
+        assertThrows(IllegalStateException.class,
+                () -> PaketBauSchritt.bauen(ohneOrdner, ziel(), ziel(), "1", LocalDate.of(2026, 1, 1), ATTRAPPE));
+        assertTrue(Files.exists(alt), "der bisherige Ordner blieb unveraendert");
+    }
+
+    @Test
+    void zipBauen_nurNebenDemPaketMitDemRichtigenNamen_keinVerweis_keineHalbeZip() throws Exception {
+        Files.createDirectories(ziel());
+        Files.writeString(ziel().resolve("a.txt"), "x");
+        for (Path schlecht : List.of(wurzel.resolve("anderswo").resolve("SkillShield-1.zip"),
+                wurzel.resolve("target").resolve("x.zip"), wurzel.resolve("target").resolve("SkillShield-1.jar"),
+                wurzel.resolve("target").resolve("SkillShield.zip"))) {
+            assertThrows(IllegalArgumentException.class, () -> PaketBauSchritt.zipBauen(ziel(), schlecht),
+                    schlecht.getFileName().toString());
+        }
+        Path fremd = Files.createDirectories(wurzel.resolve("fremdes-ziel"));
+        junction(ziel().resolve("verweis"), fremd);
+        Path zip = wurzel.resolve("target").resolve("SkillShield-1.zip");
+
+        assertThrows(IllegalStateException.class, () -> PaketBauSchritt.zipBauen(ziel(), zip));
+
+        assertFalse(Files.exists(zip), "keine halbe ZIP bleibt zurueck");
+    }
+
+    @Test
+    void zipBauen_einfachesPaket_legtDenOberstenOrdnerAnUndFolgtKeinemVerweis() throws IOException {
+        Files.createDirectories(ziel().resolve("unter").resolve("tief"));
+        Files.writeString(ziel().resolve("unter").resolve("tief").resolve("b.txt"), "bb");
+        Files.writeString(ziel().resolve("a.txt"), "a");
+        Path zip = wurzel.resolve("target").resolve("SkillShield-2.zip");
+
+        PaketBauSchritt.zipBauen(ziel(), zip);
+
+        assertEquals(List.of("SkillShield/", "SkillShield/a.txt", "SkillShield/unter/", "SkillShield/unter/tief/",
+                "SkillShield/unter/tief/b.txt"), zipEintraege(zip));
+    }
+
+    @Test
+    void versionMitSonderzeichen_wirdAbgelehnt_eineSnapshotVersionNicht() throws IOException {
+        for (String version : new String[] {"a/b", "a b", "..\\x", "1:2", "x".repeat(61)}) {
+            assertThrows(IllegalArgumentException.class, () -> bauenMit(jar(), skript(), ziel(), quellen(), version,
+                    LocalDate.of(2026, 1, 1)), version);
+        }
+        assertFalse(Files.exists(ziel()), "nichts wurde gebaut");
+        bauenMit(jar(), skript(), ziel(), quellen(), "0.1.0-SNAPSHOT", LocalDate.of(2026, 1, 1));
+        assertTrue(Files.isDirectory(ziel()));
     }
 
     @Test
