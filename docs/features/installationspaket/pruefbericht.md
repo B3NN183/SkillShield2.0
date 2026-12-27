@@ -179,3 +179,23 @@ gibt keine Rechtsauskunft. Der Nutzer entscheidet vor der Weitergabe des Pakets,
 innerhalb der KV annehmbar sind und wer das bestätigt. Die Belege stehen in
 `skillshield-app/src/main/lizenzen/Lizenzen.txt` und `skillshield-app/src/main/lizenzen/texterkennung/QUELLEN.txt`.
 Die Java-Laufzeit steht laut Projektangabe unter der GPL-2.0 mit Classpath Exception.
+
+## 7. Nachprüfung am 27.12.2026 (Hauptsitzung, auf Auftrag des Nutzers)
+
+Diese Prüfungen hat die Hauptsitzung selbst ausgeführt, nicht die Abnahme. Stand des Codes: unverändert seit T-5.
+
+| Punkt | Ergebnis |
+|---|---|
+| AK-7: SHA-256 der Quelle `C:\Program Files\Tesseract-OCR` gegen `texterkennung-soll.txt` | 28 von 28 Dateien gleich (Größe und SHA-256). `jnidispatch.dll` stammt aus JNA, nicht aus der Quelle. |
+| AK-6: Bau mit `mvn -o clean verify -DskipTests` | BUILD SUCCESS in 57 s; unter `skillshield-app/target` entsteht kein ZIP und kein Ordner `SkillShield`. |
+| Entpacken mit dem Entpacker des Windows-Explorers (über `Shell.Application`) | 239 Dateien, byte-gleich zum Programmordner, 6,2 s. Kein Klick im Explorer-Fenster. |
+| ZIP mit Internet-Markierung (Zone 3) | Die Markierung geht beim Entpacken auf alle Dateien über, auch auf `SkillShield.cmd`, `skillshield.jar`, `javaw.exe` und die DLLs. Eine Sicherheitswarnung beim Doppelklick ist damit zu erwarten; der Doppelklick selbst ist nicht ausgeführt. |
+| AK-16: Registry vorher und nachher (Schlüssel unter `HKCU\Software`, Inhalt von `HKCU\Software\JavaSoft`) | gleich, über den ganzen Lauf mit Bildschirm hinweg. |
+| Voller Lauf mit Bildschirm (`-Dui.headless=false`, 2:13 h) | core 8339 (1 Fehler: `LaufzeitUnterLastTest`, erlaubt), io 2623 (20 übersprungen), vault 360, ui 1404 (4 übersprungen), app 445 (2 übersprungen) + 1, Integrationstests 140 (2 Fehler, 11 übersprungen). |
+| Bildschirm-Szenarien | `HauptprobeIT` 7 Tests gelaufen, 6 grün; `ErsatzpruefungenIT` 6 (2 übersprungen), darin 125 % und 150 % grün; `FehlerfaelleIT` 5 (1 übersprungen); `ProbestartIT` 7, `StartketteIT` 6, `PaketLaufzeitIT` 4, `PaketZipIT` 1, `SpurenfreiheitIT` 12 grün. |
+| Die 2 Fehler im Lauf mit Bildschirm | Beide sind die am 07.12.2026 angenommenen Grenzen (einsatzreife, Prüfbericht Kap. 4 d und 4 m): `HauptprobeIT.nachAllenSzenarien_…` (der Grafiktreiber legt `AppData/Local/AMD/DX9Cache` im Wegwerf-Heim an) und `StartbareJarIT.auslieferungsordnerEnthaelt…` (findet die Tresordateien der Probeläufe unter `target/hauptprobe`). Kein neuer Fehlschlag. |
+
+Weiter nicht geprüft: Wortgleichheit der Lizenztexte und dependency-check (Netzzugriff gesperrt), Start auf einem
+Windows ohne Java und ohne Tesseract (AK-38), echter Doppelklick mit Sicherheitswarnung, andere Zeichentabellen als
+Windows-1252, rechtliche Bewertung. Die Abschlussprüfung der Hauptprobe (Klartextsuche im Wegwerf-Heim) bricht wegen
+der Treiberdateien weiter ab.
